@@ -1,8 +1,8 @@
 # Sprint Backlog — Sprint 29 (hooks-switch-board)
 
 > Started: 2026-12-09 | Closes when the Sprint Goal is met or the Product Owner stops the Sprint | Branch: `worktree-sprint-29-hooks-switch-board` (tag at close: `sprint-29-hooks-switch-board`) | Product Owner: SeaPawn | Scrum Master: `# [master]-[main]-[manage sprint]` | Developer: `sprint-29-dev` (`local_a0296da2-fc3f-4e1f-8f88-47d0c0d4ec0d`，共享本 worktree)
-> Now: Test 完成且 Master 独立审阅通过（被审内容提交 `01c7459`，Developer 证据提交 `794cc0f`）；按 PO 2026-12-09 12:12+08:00 指令停在 Sprint Review 与 Retrospective 之前等待 PO 验收
-> Waiting for PO: 1. 逐条过目 `plugins/ideo-scrum/skills/memory/` 3 文件 4 处逐字 diff；2. 确认是否认可本期增量与 Test 结论并进入 Sprint Review & Retrospective（是否顺带升级版本号、如 `0.8.1` 或 `0.9.0`、是否合入 `main`／打 tag／刷新主检出看板）
+> Now: 已收官归档（2026-12-09 13:23+08:00，PO 确认收口，关闭 PBI-108/110/113/114；版本暂保 `0.8.0`，改号与 push 另待 PO 指示）
+> Waiting for PO: None（已归档）
 > How to write this log: the Memory's *Running a Sprint* section (the memory skill's `SKILL.md`).
 > Keep every heading, even the ones filled later; add none. Work remarks go in chapter 4, Increment notes; an optional explanation of the commitment may follow its table (Memory `templates-record-outputs`, `goal-fixed`, `commitment-table`).
 
@@ -17,7 +17,7 @@
 
 ### 1.2 Definition of Done
 
-完整 Definition of Done 见 [产品日志 §1.3](../ProductBacklog.md#13-definition-of-done)（全产品通用底线，本期不削弱）。
+完整 Definition of Done 见 [产品日志 §1.3](../../ProductBacklog.md#13-definition-of-done)（全产品通用底线，本期不削弱）。
 
 **本期重点核验项**（按仓库默认轻测口径；无头回归／触发／体验测试默认不跑，除非 PO 另行点名）：
 - **双宿主轻测过线**：`claude plugin validate --strict plugins/ideo-scrum` 与 `node --test scripts/check_dsh.mjs` 通过；因涉及 `hooks/commitments.sh` 与 `dsh/` 改动，另派 `plugin-dev:plugin-validator`（`model: haiku`），并补充 `commitments.sh` / `dsh/commitments.js` 离线夹具实测输出（含表头跳过、多行锚点提取、英文 `Commitment` 兼容、`IDEO_SCRUM_COMMITMENTS=off` 开关）。
@@ -279,3 +279,4 @@ Go-ahead: 2026-12-09 12:12+08:00 — PO（SeaPawn）授权施工（Increment，�
 
 - **Developer Test 自检提交（2026-12-09）**：T1–T8 与 Output Done 4 项全部达标，现提交 Scrum Master（`# [master]-[main]-[manage sprint]`）执行独立审阅；按 PO `2026-12-09 12:12+08:00` 指令，在进入 Sprint Review 与 Retrospective 之前停下等待汇报。
 - **Master 独立审阅结论（2026-12-09 13:02+08:00，通过 · 停在 Review/Retro 前）**：被审内容提交 **`01c7459`**，证据提交 **`794cc0f`**（对照当时 Sprint Goal：`底线可见、规约可控、看板不失真：补齐日常运转最基础的承诺呈现与开关能力，让 AI 在不撑爆上下文的前提下随时看得见 DoD 底线、按需停用或切换规约层，且看板一眼读清待办含义。`）。Master 亲跑复核全部通过：`claude plugin validate --strict plugins/ideo-scrum`（✔ Validation passed）、`node --test scripts/check_dsh.mjs`（11/11 PASS）、`python -X utf8 -I scripts/check_docs.py`（188 链 0 错）、`scripts/board_check/check.py selftest`（49/49 PASS）与 `check --project .`（`ok: true`）、实跑 `hooks/commitments.sh` 默认态（准确输出 `Product`/`Product Goal`/4+4 条 `Outcome`/`Output Done` 短锚点/§1.3 短提示/`Sprint Goal`）与 `IDEO_SCRUM_RULES=off IDEO_SCRUM_COMMITMENTS=off`（准确输出 `rules-layer: off` 单行提示）、`sh -n` 通过、`CR_COUNT=0`（纯 LF）、0 处 `find` 调用、0 处 `description:` 改动、版本号维持 `0.8.0`、活文件旧 DoD 表头 `git grep` 0 命中；`plugins/ideo-scrum/skills/memory/` diff（3 文件 4 处）已逐字节核对一致；T2（`plugin-dev:plugin-validator` Haiku，0 阻塞）、T4（9/9 离线矩阵）与 T7（`npm pack --dry-run` 91 文件）沿用同一未改动提交 `01c7459` 上 Developer 所记证据。Output Done 4/4 通过；Outcome Done 4 项已单独如实记录，不宣称跨项目运行态全证成。待 PO 逐条过目 `skills/memory/` 逐字 diff 并决定是否进入 Sprint Review 与 Retrospective（未 merge、未改号、未 tag、未 push）。
+- **PO 收官决定（2026-12-09 13:23+08:00）**：PO 确认免除 `skills/memory/` 日常小改逐字过目（已同步更新项目记忆 `po-reads-whole-documents.md`）并批准收口归档（原话：「可以，那就收口吧。只要你这边说做完了，那就可以收口。」；当时 Sprint Goal 快照：`底线可见、规约可控、看板不失真：补齐日常运转最基础的承诺呈现与开关能力，让 AI 在不撑爆上下文的前提下随时看得见 DoD 底线、按需停用或切换规约层，且看板一眼读清待办含义。`）。`PBI-108`、`PBI-110`、`PBI-113`、`PBI-114` 全部关闭转入产品日志 §3.2；版本暂保 `0.8.0`（改号发版与 `git push` 另待 PO 明确指示）；无争议未决项；Retro 候选已提呈 PO 挑选写入 `S:\SeaPawn-Memory\memory\IDEO-Scrum\`。
