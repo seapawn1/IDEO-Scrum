@@ -85,7 +85,6 @@ description: "Use only when summoned: an ideo-scrum role command tells you to lo
 
 - **open-ideo-log** Use the IDEO five modes across the Sprint: 1-2 methods in one session go in the log served; more opens an IDEO log (`IdeoBacklog.md`). Read details/ideo-ending.md first.
 - **diverge-first** Diverge before converging: at least two methods, including at least one ideo-kernel Ideate method; quantity first, judgment later. Read details/ideo-ending.md first.
-- **isolated-sketches** When distinct approaches are wanted, have fresh isolated subagents sketch separately without sharing one example summary. Read details/ideo-ending.md first.
 - **prototype-not-increment** Prototypes are rough, quick and built to learn — never put a prototype into an Increment. Read details/ideo-ending.md first.
 - **keep-test-evidence** Keep who tested, what showed up, and the answers in `IdeoBacklog.md` or the log served, whether or not conclusions are built. Read details/ideo-ending.md first.
 - **ideo-log-ends** Conclusions flow back to the log that asked and the PO decides; archive the IDEO log to `scrum/documents/ideo/` at the next Review. Read details/ideo-ending.md first.

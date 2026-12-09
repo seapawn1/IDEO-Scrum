@@ -5,8 +5,8 @@ description: "Use when the user wants to brainstorm or diverge, define a problem
 
 # IDEO Kernel
 
-> Source: the five-mode summaries and 38 methods in `methods/` come from the Stanford d.school Design Thinking Bootleg and IDEO's Design Guides; 3 methods (`end-state-goal.md`, `risk-questions.md`, `sprint-map.md`) and the surrounding text are the plugin author's.
-> License: the d.school material is CC BY-NC-SA 4.0 (© Stanford d.school) — https://dschool.stanford.edu/tools/design-thinking-bootleg; the 3 author-original methods and the plugin's own text are MIT (see `ATTRIBUTION.md`).
+> Source: the five-mode summaries and 38 methods in `methods/` come from the Stanford d.school Design Thinking Bootleg and IDEO's Design Guides; 7 methods (`end-state-goal.md`, `risk-questions.md`, `sprint-map.md`, `scope-the-challenge.md`, `cross-domain-reference-scan.md`, `independent-solution-sketches.md`, `interaction-storyboard.md`) and the surrounding text are the plugin author's.
+> License: the d.school material is CC BY-NC-SA 4.0 (© Stanford d.school) — https://dschool.stanford.edu/tools/design-thinking-bootleg; the 7 author-original methods and the plugin's own text are MIT (see `ATTRIBUTION.md`).
 
 ## The Shared Toolbox
 
@@ -16,15 +16,14 @@ This kernel is the plugin's shared toolbox and the foundation of every practice:
 
 ## The Memory
 
-When to open an IDEO log, the four operational disciplines (diverge first, isolated subagent sketches, prototypes never entering Increments, preserving test evidence), and how an IDEO log archives are in the memory skill (`../memory/SKILL.md`), its *The five modes and the IDEO log* section, with details in `../memory/details/ideo-ending.md`; the role commands load it last, and if it is not loaded yet, invoke `ideo-scrum:memory`. The log template is `../../template/ideo-backlog-template.md`. If session context marks `ideo-scrum rules-layer: off`, skip invoking `ideo-scrum:memory` and reading `../memory/*`; `../../template/ideo-backlog-template.md` still applies.
+When to open an IDEO log, the three operational disciplines (diverge first, prototypes never entering Increments, preserving test evidence), and how an IDEO log archives are in the memory skill (`../memory/SKILL.md`), its *The five modes and the IDEO log* section, with details in `../memory/details/ideo-ending.md`; the role commands load it last, and if it is not loaded yet, invoke `ideo-scrum:memory`. The log template is `../../template/ideo-backlog-template.md`. If session context marks `ideo-scrum rules-layer: off`, skip invoking `ideo-scrum:memory` and reading `../memory/*`; `../../template/ideo-backlog-template.md` still applies.
 
 ## IDEO design thinking
 
 Design Thinking is a **human-centered approach to innovation** that integrates the needs of people, the possibilities of technology, and the requirements for business success. Originating from IDEO and formalized at Stanford's Hasso Plattner Institute of Design (the d.school, founded by David Kelley), it is an iterative, non-linear methodology for tackling complex, ill-defined problems. Its core ethos is **bias toward action** — learning by doing rather than analysis alone.
 
-**Working disciplines for solo + AI teams.** Four operational rules sit on top of the five modes (details in `../memory/details/ideo-ending.md`):
+**Working disciplines for solo + AI teams.** Three operational rules sit on top of the five modes (details in `../memory/details/ideo-ending.md`):
 - **Diverge before converging (`diverge-first`)**: explore multiple ideas with at least two methods (including at least one Ideate method here) before choosing a direction.
-- **Sketch in isolation (`isolated-sketches`)**: when genuinely different approaches are wanted, let isolated fresh subagents sketch independently so they do not converge on one example.
 - **Prototypes are for learning, never an Increment (`prototype-not-increment`)**: keep prototypes rough, quick, and disposable — built to learn, never slipped into a formal Increment. While an associated Sprint is using a prototype as reference, keep it there and clean it up at Sprint close; otherwise prototype files may be deleted once the run ends.
 - **Preserve test evidence (`keep-test-evidence`)**: keep who tested, what showed up, and the answers to your questions in `IdeoBacklog.md` (or the log served) and archive them at Sprint Review whether or not the conclusions are built.
 
@@ -48,13 +47,13 @@ The process is **not linear** — teams move back and forth between modes as ins
 
 Methods by mode — names only; the Trigger and the file for each are in the table below:
 
-- **Empathize** (14): Assume a beginner's mindset; What? How? Why?; Interview Preparation; Interview for Empathy; Extreme Users; Story Share-and-Capture; Journey Map; Prototype for Empathy; Empathetic Data; Empathy Probe; Analogous Empathy; Shooting Video; Editing Video; Risk & Fear Questions
+- **Empathize** (15): Assume a beginner's mindset; What? How? Why?; Interview Preparation; Interview for Empathy; Extreme Users; Story Share-and-Capture; Journey Map; Prototype for Empathy; Empathetic Data; Empathy Probe; Analogous Empathy; Shooting Video; Editing Video; Scope the Challenge; Risk & Fear Questions
 - **Define** (16): What? How? Why?; Extreme Users; Story Share-and-Capture; Journey Map; Powers of Ten; 2x2 Matrix; Why-How Laddering; Point of View; Design Guidelines; How Might We Questions; Storytelling; Review Your Portfolio; Surprise-to-Insights Leap; End-State Goal; Risk & Fear Questions; Sprint Map
-- **Ideate** (13): Analogous Empathy; Powers of Ten; Why-How Laddering; Design Guidelines; How Might We Questions; Stoke; Brainstorming; Facilitate a brainstorm; Brainstorm selection; Impose Constraints; I Like, I Wish, What If; Describe Your Concept; Yes, And! Brainstorm
-- **Prototype** (10): Prototype for Empathy; Brainstorm selection; Impose Constraints; Describe Your Concept; Improvise to Life; Scenes/Props/Roles; Prototype to Decide; Identify a Variable; User-Driven Prototyping; Wizard of Oz Prototyping
+- **Ideate** (16): Analogous Empathy; Powers of Ten; Why-How Laddering; Design Guidelines; How Might We Questions; Stoke; Brainstorming; Facilitate a brainstorm; Brainstorm selection; Impose Constraints; I Like, I Wish, What If; Describe Your Concept; Yes, And! Brainstorm; Cross-Domain Reference Scan; Independent Solution Sketches; Interaction Storyboard
+- **Prototype** (11): Prototype for Empathy; Brainstorm selection; Impose Constraints; Describe Your Concept; Interaction Storyboard; Improvise to Life; Scenes/Props/Roles; Prototype to Decide; Identify a Variable; User-Driven Prototyping; Wizard of Oz Prototyping
 - **Test** (13): Empathetic Data; Shooting Video; Editing Video; Storytelling; Review Your Portfolio; I Like, I Wish, What If; Scenes/Props/Roles; Prototype to Decide; Identify a Variable; User-Driven Prototyping; Wizard of Oz Prototyping; Testing with Users; Feedback Capture Matrix
 
-In the table, each of the 41 methods is listed once (38 from the d.school Bootleg under CC BY-NC-SA 4.0; End-State Goal, Risk & Fear Questions, and Sprint Map by the plugin author under MIT); **Modes** names the modes it serves.
+In the table, each of the 45 methods is listed once (38 from the d.school Bootleg under CC BY-NC-SA 4.0; 7 by the plugin author under MIT — Scope the Challenge, End-State Goal, Risk & Fear Questions, Sprint Map, Cross-Domain Reference Scan, Independent Solution Sketches, and Interaction Storyboard); **Modes** names the modes it serves.
 
 | Method | Modes | Document | Trigger |
 | --- | --- | --- | --- |
@@ -71,6 +70,7 @@ In the table, each of the 41 methods is listed once (38 from the d.school Bootle
 | Analogous Empathy | Empathize, Ideate | `methods/analogous-empathy.md` | Use when the direct domain is stuck and analogous human experiences may reveal patterns. |
 | Shooting Video | Empathize, Test | `methods/shooting-video.md` | Use when video can preserve behavior, setting, emotion, or interaction evidence. |
 | Editing Video | Empathize, Test | `methods/editing-video.md` | Use when video material must be turned into a shareable learning artifact. |
+| Scope the Challenge | Empathize | `methods/scope-the-challenge.md` | Use at the start of an open-ended or high-stakes exploration to size the stakes, urgency, and stuckness and anchor discovery on the user-facing surface first. |
 | Powers of Ten | Define, Ideate | `methods/powers-of-ten.md` | Use when the problem frame may be too narrow or too broad. |
 | 2x2 Matrix | Define | `methods/two-by-two-matrix.md` | Use to compare observations, users, insights, or concepts along two meaningful dimensions. |
 | Why-How Laddering | Define, Ideate | `methods/why-how-laddering.md` | Use to move between concrete needs and deeper purpose. |
@@ -91,6 +91,9 @@ In the table, each of the 41 methods is listed once (38 from the d.school Bootle
 | I Like, I Wish, What If | Ideate, Test | `methods/i-like-i-wish-what-if.md` | Use to gather constructive feedback while keeping possibility open. |
 | Describe Your Concept | Ideate, Prototype | `methods/describe-your-concept.md` | Use when a concept must become clear enough to build, compare, or test. |
 | Yes, And! Brainstorm | Ideate | `methods/yes-and-brainstorm.md` | Use when ideas are killed too early or need collaborative build-up. |
+| Cross-Domain Reference Scan | Ideate | `methods/cross-domain-reference-scan.md` | Use before generating or sketching options when a problem has mature precedents in your domain or adjacent fields — scan 3–5 strong examples to extract transferable mechanisms instead of inventing from a blank page or copying one competitor. |
+| Independent Solution Sketches | Ideate | `methods/independent-solution-sketches.md` | Use when moving from raw ideas or reference mechanisms to concrete, self-contained solution proposals — developing multiple variants step by step, or dispatching isolated fresh subagents with separate inputs so options do not converge. |
+| Interaction Storyboard | Ideate, Prototype | `methods/interaction-storyboard.md` | Use after a direction is chosen and before building a prototype to lay out a 10–15 step end-to-end static interaction sequence and expose missing transitions. |
 | Improvise to Life | Prototype | `methods/improvise-to-life.md` | Use when a service or interaction can be made tangible through enactment. |
 | Scenes/Props/Roles | Prototype, Test | `methods/scenes-props-roles.md` | Use when testing an experience rather than a static artifact. |
 | Prototype to Decide | Prototype, Test | `methods/prototype-to-decide.md` | Use when alternatives need concrete comparison. |

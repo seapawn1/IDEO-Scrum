@@ -32,7 +32,7 @@ Read any other method in full before using it. Material already present in the c
 
 ## Using IDEO Modes Across a Sprint
 
-The IDEO five modes (`../ideo-kernel/SKILL.md`) are the shared toolbox behind every Sprint stage — invoke them on demand when the work calls for them, and skip ceremony when the path is already straightforward. In particular, **How corresponds to Ideate**: when a Sprint involves multiple viable routes, design or architecture tradeoffs, or solution options, read `../ideo-kernel/IDEO-modes/ideate.md` first and diverge before converging (using isolated fresh subagents when distinct approaches are needed; Memory `diverge-first`, `isolated-sketches`); straightforward small changes need no ceremony.
+The IDEO five modes (`../ideo-kernel/SKILL.md`) are the shared toolbox behind every Sprint stage — invoke them on demand when the work calls for them, and skip ceremony when the path is already straightforward. In particular, **How corresponds to Ideate**: when a Sprint involves multiple viable routes, design or architecture tradeoffs, or solution options, read `../ideo-kernel/IDEO-modes/ideate.md` first and diverge before converging (Memory `diverge-first`); straightforward small changes need no ceremony.
 
 | Sprint stage | On-demand IDEO mode | When to pull it in |
 | --- | --- | --- |

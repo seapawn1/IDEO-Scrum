@@ -1,6 +1,6 @@
 # The five modes and the IDEO log
 
-When to open an IDEO log, the four operational disciplines for solo + AI discovery, where an IDEO run lives, where its conclusions go, and how prototypes and test evidence are handled when the work is done. Read this file before running the IDEO five modes, opening an IDEO log, or ending one. The list lines that point here are `open-ideo-log`, `diverge-first`, `isolated-sketches`, `prototype-not-increment`, `keep-test-evidence`, and `ideo-log-ends`.
+When to open an IDEO log, the three operational disciplines for solo + AI discovery, where an IDEO run lives, where its conclusions go, and how prototypes and test evidence are handled when the work is done. Read this file before running the IDEO five modes, opening an IDEO log, or ending one. The list lines that point here are `open-ideo-log`, `diverge-first`, `prototype-not-increment`, `keep-test-evidence`, and `ideo-log-ends`.
 
 ## When to open an IDEO log (`open-ideo-log`)
 
@@ -10,12 +10,11 @@ When to open an IDEO log, the four operational disciplines for solo + AI discove
 - Each chapter holds what that mode produced, not every step taken.
 - Before a mode, read its file in `../ideo-kernel/IDEO-modes/`; before a method, read the method's file, as the ideo-kernel skill's Use Protocol says.
 
-## Four operational disciplines
+## Three operational disciplines
 
-1. **Diverge before converging (`diverge-first`)** — Before choosing a solution, diverge first using at least two methods, including at least one Ideate method from `../ideo-kernel/SKILL.md`. Go for quantity and hold judgment back; keep raw ideas as working material, and record only the meaningful options and the Product Owner's choice in the log.
-2. **Isolated subagent sketches (`isolated-sketches`)** — When several solutions that genuinely differ in approach are wanted, dispatch fresh subagents that cannot see one another to sketch independently. Give each the problem context and its own inspiration (or none), never one shared example summary (a shared summary causes subagents to converge on one idea), and tell them not to copy the current implementation. If the host still injects shared project instructions, note that in the log.
-3. **Prototypes are for learning, never an Increment (`prototype-not-increment`)** — Build prototypes rough, quick, and disposable to test risky assumptions; never slip a prototype into a formal Increment.
-4. **Preserve test evidence (`keep-test-evidence`)** — Record who tested (users, the Product Owner, or fresh role-card Stakeholders), what they did and said, and the answer to each question in chapter 5 of `IdeoBacklog.md` (or in the log served). Keep this evidence and the conclusions whether or not the conclusions are later built.
+1. **Diverge before converging (`diverge-first`)** — Before choosing a solution, diverge first using at least two methods, including at least one Ideate method from `../ideo-kernel/SKILL.md`. Go for quantity and hold judgment back; keep raw ideas as working material, and record only the meaningful options and the Product Owner's choice in the log; when distinct self-contained proposals are needed, use `../ideo-kernel/methods/independent-solution-sketches.md`.
+2. **Prototypes are for learning, never an Increment (`prototype-not-increment`)** — Build prototypes rough, quick, and disposable to test risky assumptions; never slip a prototype into a formal Increment.
+3. **Preserve test evidence (`keep-test-evidence`)** — Record who tested (users, the Product Owner, or fresh role-card Stakeholders), what they did and said, and the answer to each question in chapter 5 of `IdeoBacklog.md` (or in the log served). Keep this evidence and the conclusions whether or not the conclusions are later built.
 
 ## Where it lives and branches
 

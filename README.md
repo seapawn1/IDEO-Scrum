@@ -169,7 +169,7 @@ Two small things help you find your place when a project has several logs.
 
 ## License and attribution
 
-The original parts of this repository (the plugin's structure, how its skills are organized, three original Sprint-framing methods in `ideo-kernel/methods/`, and the work records in `scrum/`) are released under the [MIT license](LICENSE). The third-party methods and excerpts the plugin carries come from three sources, each under its own terms, which MIT does not cover:
+The original parts of this repository (the plugin's structure, how its skills are organized, seven original methods in `ideo-kernel/methods/`, and the work records in `scrum/`) are released under the [MIT license](LICENSE). The third-party methods and excerpts the plugin carries come from three sources, each under its own terms, which MIT does not cover:
 
 | Source | License |
 | --- | --- |

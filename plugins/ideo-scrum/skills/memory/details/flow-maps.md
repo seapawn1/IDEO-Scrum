@@ -13,7 +13,7 @@ flowchart TD
     DEV["Developer"]
     SH["Stakeholders"]
     SU["Supporter"]
-    IDEO["Shared toolbox: IDEO five modes (Empathize · Define · Ideate · Prototype · Test)<br/>open-ideo-log, diverge-first, isolated-sketches, prototype-not-increment, keep-test-evidence"]
+    IDEO["Shared toolbox: IDEO five modes (Empathize · Define · Ideate · Prototype · Test)<br/>open-ideo-log, diverge-first, prototype-not-increment, keep-test-evidence"]
     PO --> A["Write the product log: product, architecture, items<br/>write-product-log, product-log-header, blank-page"]
     SM --> A
     A -- "PO authorizes Why" --> S1["Why: Sprint Goal & risk questions<br/>sprint-goal, share-goal-and-checks"]
@@ -31,7 +31,7 @@ flowchart TD
     IDEO -. "Empathize / Define (blank page or unclear goal)" .-> A
     IDEO -. "Empathize / Define (goal & risk questions)" .-> S1
     IDEO -. "Define (Sprint Map / HMW in refinement)" .-> S2
-    IDEO -. "Ideate (diverge-first, isolated-sketches)" .-> S3
+    IDEO -. "Ideate (diverge-first)" .-> S3
     IDEO -. "Prototype (prototype-not-increment)" .-> S4
     IDEO -. "Test (user checks, keep-test-evidence)" .-> S5
     V --> E["End: Sprint Goal met, Increment delivered, Product Goal one step closer"]
@@ -57,7 +57,7 @@ flowchart TD
     A["Opening<br/>sprint-folder, no-end-date, small-sprint"] -- "PO authorizes Why" --> W["Why<br/>sprint-goal, share-goal-and-checks"]
     W -- "PO sets the goal and authorizes What" --> H["What<br/>select-items, refinement"]
     H -. "unvalidated user question: IDEO methods / IdeoBacklog.md" .-> H
-    H -- "PO ends refinement and authorizes How" --> P["How<br/>how-is-a-plan, diverge-first, isolated-sketches, go-ahead, review-handover"]
+    H -- "PO ends refinement and authorizes How" --> P["How<br/>how-is-a-plan, diverge-first, go-ahead, review-handover"]
     P -- "PO gives the go-ahead" --> I["Increment<br/>increment-notes, mark-done, checkpoints, outline-first, full-text-review, prototype-not-increment"]
     I -- "PO authorizes Sprint Test" --> T["Test<br/>tests-criteria-first, check-script-misses, reviewer-required, acceptance-when-written, record-the-tests, keep-test-evidence"]
     T -- "fix on the spot, test again" --> T
@@ -69,7 +69,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    Q["A question with no ready answer (in product log or Sprint)"] --> FM["IDEO five modes (Empathize · Define · Ideate · Prototype · Test)<br/>diverge-first, isolated-sketches, prototype-not-increment, keep-test-evidence"]
+    Q["A question with no ready answer (in product log or Sprint)"] --> FM["IDEO five modes (Empathize · Define · Ideate · Prototype · Test)<br/>diverge-first, prototype-not-increment, keep-test-evidence"]
     FM -- "1–2 methods in one session" --> SPOT["Record in the log served<br/>(open-ideo-log)"]
     FM -- "multi-method or multi-session run" --> SEQ["Open an IDEO log<br/>(scrum/ideo-suffix/IdeoBacklog.md, no stage gates)"]
     SPOT --> R["Conclusions flow back to the log served; PO decides"]

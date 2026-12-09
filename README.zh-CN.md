@@ -169,7 +169,7 @@ claude plugin update ideo-scrum@ideo-scrum
 
 ## 授权与署名
 
-本仓库的原创部分（插件的结构、技能的组织方式、`ideo-kernel/methods/` 下三份原创冲刺前段方法，以及 `scrum/` 里的工作记录）以 [MIT 许可](LICENSE)发布。插件里带的第三方方法与摘录来自三个来源，各有各的条款，MIT 不覆盖它们：
+本仓库的原创部分（插件的结构、技能的组织方式、`ideo-kernel/methods/` 下七份原创方法，以及 `scrum/` 里的工作记录）以 [MIT 许可](LICENSE)发布。插件里带的第三方方法与摘录来自三个来源，各有各的条款，MIT 不覆盖它们：
 
 | 来源 | 许可 |
 | --- | --- |

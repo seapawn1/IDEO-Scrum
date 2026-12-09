@@ -18,7 +18,7 @@
 
 ## 3. Ideate
 
-<!-- Diverge before converging (Memory `diverge-first`, `isolated-sketches`); record the ideas or options and the one the Product Owner picked. -->
+<!-- Diverge before converging (Memory `diverge-first`; for distinct self-contained proposals, read `methods/independent-solution-sketches.md` in the `ideo-kernel` skill); record the ideas or options and the one the Product Owner picked. -->
 
 ## 4. Prototype
 

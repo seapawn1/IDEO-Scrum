@@ -1,8 +1,8 @@
 # Glossary 词汇表
 
-The plugin's own terms, in the plugin's own words, in English and Chinese. Most methods behind them come from the Scrum Guide, the Scrum Guide Expansion Pack, and the Stanford d.school, alongside three MIT-licensed Sprint-framing methods by the plugin author; their sources and licenses are in [ATTRIBUTION.md](../ATTRIBUTION.md). The Chinese README is [here](../README.zh-CN.md).
+The plugin's own terms, in the plugin's own words, in English and Chinese. Most methods behind them come from the Scrum Guide, the Scrum Guide Expansion Pack, and the Stanford d.school, alongside seven MIT-licensed methods by the plugin author; their sources and licenses are in [ATTRIBUTION.md](../ATTRIBUTION.md). The Chinese README is [here](../README.zh-CN.md).
 
-插件自己的词，用插件自己的话讲，中英对照。背后的方法主要出自 Scrum Guide、Scrum Guide Expansion Pack 和斯坦福 d.school，另含插件作者以 MIT 许可编写的三份冲刺前段方法；来源和许可见 [ATTRIBUTION.md](../ATTRIBUTION.md)（中文）。英文 README 在[这里](../README.md)。
+插件自己的词，用插件自己的话讲，中英对照。背后的方法主要出自 Scrum Guide、Scrum Guide Expansion Pack 和斯坦福 d.school，另含插件作者以 MIT 许可编写的七份原创方法；来源和许可见 [ATTRIBUTION.md](../ATTRIBUTION.md)（中文）。英文 README 在[这里](../README.md)。
 
 ## Logs and files 日志和文件
 
