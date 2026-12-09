@@ -2,10 +2,17 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "ideo-scrum",
+      "name": "scrum-board",
       "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "8765", "--bind", "127.0.0.1", "--directory", "S:/IDEO-Scrum"],
-      "port": 8765
+      "runtimeArgs": [
+        "-I",
+        "-X",
+        "utf8",
+        "-c",
+        "import http.server, functools; Base = http.server.SimpleHTTPRequestHandler; H = type('H', (Base,), {'do_GET': lambda s: (s.send_response(302), s.send_header('Location', '/scrum/ScrumBoard.html'), s.end_headers()) if s.path.split('?', 1)[0] in ('', '/') else Base.do_GET(s)}); http.server.ThreadingHTTPServer(('127.0.0.1', 8765), functools.partial(H, directory='S:/IDEO-Scrum')).serve_forever()"
+      ],
+      "port": 8765,
+      "autoPort": false
     }
   ]
 }
