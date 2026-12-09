@@ -1,8 +1,8 @@
 # Sprint Backlog — Sprint 30 (ideo-sprint-board)
 
 > Started: 2026-12-09 | Closes when the Sprint Goal is met or the Product Owner stops the Sprint | Branch: `worktree-sprint-30-ideo-sprint-board` (tag at close: `sprint-30-ideo-sprint-board`) | Product Owner: SeaPawn | Scrum Master: 当前会话 | Developer: `sprint-30-dev`（`local_2ee4b9df-4969-4c62-9cc3-d941891a2dbc`，共享本 worktree）
-> Now: Test 期复修完工（`5aa71bb`），待 SM 复核后报请 PO 进入 Review & Retro
-> Waiting for PO: 待 SM 复核 `5aa71bb` 复修结果后，报请 PO 进入 Review & Retro
+> Now: 已收官归档（`2026-12-09 19:01+08:00`，PO 确认收官，关闭 `PBI-107` / `PBI-117`；版本暂保 `0.8.0`，改号与 push 另待 PO 指示；Retro 候选 `R1–R4` 待 PO 指定编号再落记忆）
+> Waiting for PO: None（已归档）
 > How to write this log: the Memory's *Running a Sprint* section (the memory skill's `SKILL.md`).
 > Keep every heading, even the ones filled later; add none. Work remarks go in chapter 4, Increment notes; an optional explanation of the commitment may follow its table (Memory `templates-record-outputs`, `goal-fixed`, `commitment-table`).
 
@@ -29,7 +29,7 @@
 
 ### 1.2 Definition of Done
 
-完整 Definition of Done 见 [产品日志 §1.3](../ProductBacklog.md#13-definition-of-done)（全产品通用底线，本期不削弱）。
+完整 Definition of Done 见 [产品日志 §1.3](../../ProductBacklog.md#13-definition-of-done)（全产品通用底线，本期不削弱）。
 
 **本期重点核验项**（默认轻测口径；无头回归／触发／体验测试除非 PO 点名不跑）：
 
@@ -48,7 +48,7 @@
 
 ### 2.1 Product Backlog Items
 
-*(自狗食试跑新 `2.1` 轻量 Map + 索引表，偏离旧 `select-items` 逐字抄写 5 列约定，说明记入第 4 章；完整用户故事与原始备注见 [产品日志 §3.1](../ProductBacklog.md#31-当前的-pbi) 第 134、138 行。)*
+*(自狗食试跑新 `2.1` 轻量 Map + 索引表，偏离旧 `select-items` 逐字抄写 5 列约定，说明记入第 4 章；完整用户故事与原始备注见 [产品日志 §3.1](../../ProductBacklog.md#31-当前的-pbi) 第 134、138 行。)*
 
 ```mermaid
 flowchart TD
