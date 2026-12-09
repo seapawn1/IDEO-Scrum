@@ -7,6 +7,17 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
 import { apply, resolveRules } from '../dsh/index.js'
+import {
+  cpLen,
+  DSH_CATALOG_MAX_LENGTH,
+  DSH_COMPACT_DESCRIPTIONS,
+  DSH_PRUNER_THRESHOLD_CP,
+  effectiveChunkBudget,
+  expandModelSkill,
+  normalizeCatalogDescription,
+  renderDshSkillContent,
+  splitSkillBody,
+} from '../dsh/chunks.js'
 import { readCommitments } from '../dsh/commitments.js'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -48,32 +59,183 @@ function canonical(path) {
   return { description: JSON.parse(description), content }
 }
 
-test('register the four role bodies and three kernels with resolvable resource bases', () => {
+function catalogDescription(value, maxLength = DSH_CATALOG_MAX_LENGTH) {
+  const normalized = normalizeCatalogDescription(value)
+  return normalized.length <= maxLength ? normalized : `${normalized.slice(0, maxLength - 3)}...`
+}
+
+function simulatePruner(text, threshold = DSH_PRUNER_THRESHOLD_CP, head = 4096, tail = 1024) {
+  const pts = Array.from(text)
+  if (pts.length <= threshold) return null
+  return `${pts.slice(0, head).join('')}\n\n[... tool result middle pruned ...]\n\n${pts.slice(pts.length - tail).join('')}`
+}
+
+function reassembleChunks(entries) {
+  let acc = ''
+  for (let idx = 0; idx < entries.length; idx++) {
+    const part = idx + 1
+    const total = entries.length
+    let body = entries[idx].content
+    if (part > 1) {
+      const hdrRe = /^> \[Part (\d+)\/(\d+) of ([a-z-]+) — continued from ([a-z0-9-]+)\]\n\n/
+      const hm = hdrRe.exec(body)
+      assert.ok(hm, `part ${part} of ${entries[0].name} must carry continuation header`)
+      assert.equal(Number(hm[1]), part)
+      assert.equal(Number(hm[2]), total)
+      body = body.slice(hm[0].length)
+    } else {
+      assert.doesNotMatch(body, /^> \[Part /)
+    }
+    if (part < total) {
+      const ftrRe = /\n\n---\n> \[Continued in part (\d+)\/(\d+): call `skill` with `\{"name":"([a-z0-9-]+)"\}` now before acting on `([a-z-]+)`\.\]$/
+      const fm = ftrRe.exec(body)
+      assert.ok(fm, `part ${part} of ${entries[0].name} must carry continuation footer`)
+      assert.equal(Number(fm[1]), part + 1)
+      assert.equal(Number(fm[2]), total)
+      assert.equal(fm[3], `${entries[0].name}-${part + 1}`)
+      body = body.slice(0, -fm[0].length)
+    } else {
+      assert.doesNotMatch(body, /\[Continued in part /)
+    }
+    if (idx === 0) {
+      acc = body
+      continue
+    }
+    const contMatch = /^## (.+?) \(continued\)\n\n/.exec(body)
+    if (contMatch) {
+      let rest = body.slice(contMatch[0].length)
+      const restLines = rest.split('\n')
+      if (restLines.length >= 3 && restLines[0].includes('|') && /^\|?[ \t]*:?-+:?/.test(restLines[1]) && acc.includes(`${restLines[0]}\n${restLines[1]}\n`)) {
+        rest = restLines.slice(2).join('\n')
+        acc += `\n${rest}`
+      } else {
+        acc += `\n\n${rest}`
+      }
+    } else {
+      acc += `\n\n${body}`
+    }
+  }
+  return acc
+}
+
+function collectParts(skills, baseName) {
+  const parts = []
+  if (skills.has(baseName)) parts.push(skills.get(baseName))
+  for (let k = 2; skills.has(`${baseName}-${k}`); k++) {
+    parts.push(skills.get(`${baseName}-${k}`))
+  }
+  return parts
+}
+
+test('register the four role bodies and three kernels with resolvable resource bases, compact <=500 descriptions, and <8192 chunks', () => {
   const { skills, contexts, dispose } = mount()
-  assert.deepEqual([...skills.keys()], [...kernels, 'memory', ...roles])
+  const keys = [...skills.keys()]
+  const primaryKeys = keys.filter(k => !/-\d+$/.test(k))
+  assert.deepEqual(primaryKeys, [...kernels, 'memory', ...roles])
   assert.ok(!skills.has('design-kernel') && !skills.has('designer'))
+  const win260AmpPath = `S:\\${'deep&worktree_'.repeat(16)}plugins\\ideo-scrum\\skills\\sprint-kernel`.slice(0, 260)
+
   for (const [name, entry] of skills) {
+    assert.match(name, /^[a-z0-9]+(?:-[a-z0-9]+)*$/)
     const role = roles.includes(name)
+    const isContinuation = !role && /-\d+$/.test(name)
+    const baseName = role ? name : name.replace(/-\d+$/, '')
     const expected = canonical(entry.path)
-    assert.equal(entry.path, role ? join(plugin, 'commands', `${name}.md`) : join(plugin, 'skills', name, 'SKILL.md'))
+    assert.equal(entry.path, role ? join(plugin, 'commands', `${name}.md`) : join(plugin, 'skills', baseName, 'SKILL.md'))
     assert.deepEqual(entry.resourceBase, { kind: 'directory', path: dirname(entry.path) })
-    assert.equal(entry.description, expected.description)
-    assert.equal(entry.content.slice(-expected.content.length), expected.content)
+    assert.equal(entry.content.isWellFormed(), true, `${name} content must have no lone UTF-16 surrogates`)
+
     if (role) {
+      assert.equal(entry.description, expected.description)
       assert.deepEqual(entry.invocation, { userInvocable: true, modelInvocable: false })
+      assert.equal(entry.content.slice(-expected.content.length), expected.content)
       const ideo = canonical(join(plugin, 'skills', 'ideo-kernel', 'SKILL.md')).content
       const scrum = canonical(join(plugin, 'skills', 'scrum-kernel', 'SKILL.md')).content
       const memory = canonical(join(plugin, 'skills', 'memory', 'SKILL.md')).content
       const i = entry.content.indexOf(ideo)
       const s = entry.content.indexOf(scrum)
       const m = entry.content.indexOf(memory)
-      assert.ok(i >= 0 && s > i && m > s, `${name} must preload the ideo and scrum bodies and the Memory, in that order`)
+      assert.ok(i >= 0 && s > i && m > s, `${name} must preload the full unsplit ideo and scrum bodies and the Memory, in that order`)
       assert.doesNotMatch(entry.content, /Preloaded kernel: sprint-kernel/)
+      assert.doesNotMatch(entry.content, /\[Continued in part /)
+    } else {
+      assert.equal(entry.content.includes('\r'), false, `${name} chunk must be LF-normalized`)
+      const normDesc = normalizeCatalogDescription(entry.description)
+      assert.ok(normDesc.length > 0 && normDesc.length <= DSH_CATALOG_MAX_LENGTH, `${name} description (${normDesc.length}) must be <= 500`)
+      assert.equal(catalogDescription(entry.description, 500), normDesc, `${name} must have zero '...' catalog truncation`)
+
+      if (isContinuation) {
+        assert.deepEqual(entry.invocation, { userInvocable: false, modelInvocable: true })
+        assert.ok(normDesc.length <= 160)
+        assert.match(normDesc, new RegExp(`continuing ${baseName}`))
+        assert.match(normDesc, /never load standalone/)
+      } else if (name === 'memory') {
+        assert.equal(entry.description, expected.description)
+      } else {
+        assert.equal(entry.description, DSH_COMPACT_DESCRIPTIONS[name])
+        assert.ok(normDesc.length <= 480)
+      }
+
+      const renderedLocal = renderDshSkillContent(entry)
+      const renderedDeep = renderDshSkillContent({ ...entry, resourceBase: { kind: 'directory', path: win260AmpPath } })
+      assert.ok(cpLen(renderedLocal) < DSH_PRUNER_THRESHOLD_CP, `${name} local rendered cp >= 8192`)
+      assert.ok(cpLen(renderedDeep) < DSH_PRUNER_THRESHOLD_CP, `${name} 260-char path rendered cp (${cpLen(renderedDeep)}) >= 8192`)
+      assert.equal(simulatePruner(renderedDeep), null, `${name} must never be pruned by ToolResultPruner`)
     }
-    if (!role) assert.equal(entry.content, expected.content)
   }
-  const sprint = skills.get('sprint-kernel')
-  assert.match(readFileSync(join(sprint.resourceBase.path, '..', 'ideo-kernel', 'IDEO-modes', 'ideate.md'), 'utf8'), /Ideate/i)
+
+  // Contiguous continuation ordering, zero role continuations, and 100% lossless bijective reassembly
+  for (const role of roles) {
+    assert.ok(!keys.some(k => k.startsWith(`${role}-`)), `${role} must not emit continuation skills`)
+  }
+  for (const baseName of [...kernels, 'memory']) {
+    const parts = collectParts(skills, baseName)
+    assert.ok(parts.length >= 2, `${baseName} (>12.5K chars) must split into >=2 chunks`)
+    const firstIdx = keys.indexOf(baseName)
+    parts.forEach((p, offset) => assert.equal(keys[firstIdx + offset], p.name))
+    assert.ok(!skills.has(`${baseName}-${parts.length + 1}`))
+    const expectedLf = canonical(join(plugin, 'skills', baseName, 'SKILL.md')).content
+      .replace(/\r\n?/g, '\n')
+      .trim()
+      .replace(/\n{3,}/g, '\n\n')
+    assert.equal(reassembleChunks(parts), expectedLf, `${baseName} chunks must reassemble 100% losslessly`)
+
+    // Baseline unsplit skill positive control: proves ToolResultPruner WOULD prune the unsplit body
+    const unsplitRendered = renderDshSkillContent({
+      name: baseName,
+      resourceBase: { kind: 'directory', path: join(plugin, 'skills', baseName) },
+      content: expectedLf,
+    })
+    assert.match(simulatePruner(unsplitRendered) ?? '', /\[... tool result middle pruned ...\]/)
+  }
+
+  // Semantic guardrails on the 3 compact kernel descriptions
+  assert.match(skills.get('ideo-kernel').description, /^Use when /)
+  assert.match(skills.get('ideo-kernel').description, /Empathize, Define, Ideate, Prototype, Test/)
+  assert.match(skills.get('ideo-kernel').description, /Does not itself summon Scrum\.$/)
+  assert.match(skills.get('scrum-kernel').description, /^Use only when summoned/)
+  assert.match(skills.get('scrum-kernel').description, /ProductBacklog\.md.*产品日志/)
+  assert.match(skills.get('scrum-kernel').description, /answer normally without loading/)
+  assert.match(skills.get('sprint-kernel').description, /^Use only when summoned/)
+  assert.match(skills.get('sprint-kernel').description, /SprintBacklog\.md.*冲刺日志/)
+  assert.match(skills.get('sprint-kernel').description, /answer normally without loading/)
+
+  // Every chunk of every model-invocable skill resolves all concrete relative .md/.html links in <=2 parent hops
+  const relRefRe = /(?:`|\]\()((?:\.\.\/)*(?:methods|references|IDEO-modes|events|details|assets|template|board|[a-z]+-kernel)\/[A-Za-z0-9._/-]+\.(?:md|html))(?:`|#|\))/g
+  let verifiedLinkCount = 0
+  for (const baseName of [...kernels, 'memory']) {
+    for (const part of collectParts(skills, baseName)) {
+      for (const m of part.content.matchAll(relRefRe)) {
+        const rel = m[1]
+        if (rel.includes('<')) continue
+        const parentHops = (rel.match(/^\.\.\//) ? rel.split('/').filter(seg => seg === '..').length : 0)
+        assert.ok(parentHops <= 2, `${part.name} relative link ${rel} exceeds 2 parent hops`)
+        assert.equal(existsSync(join(part.resourceBase.path, rel)), true, `${part.name} relative link ${rel} must exist`)
+        verifiedLinkCount++
+      }
+    }
+  }
+  assert.ok(verifiedLinkCount >= 60, `expected >=60 concrete relative links across chunks, got ${verifiedLinkCount}`)
   dispose()
   assert.equal(skills.size + contexts.size, 0)
 })
@@ -229,13 +391,14 @@ test('runtime section re-reads current workspace, preserves braces and respects 
   assert.equal(section.text(context), '')
 })
 
-test('replay the Memory reload hint as a named context, only for an agent', () => {
+test('replay the Memory and Sprint reload hints as a named context, only for an agent', () => {
   const { contexts, dispose } = mount()
   const section = contexts.get('ideo-scrum:memory')
   assert.equal(section.interpolate, false)
   assert.equal(section.text({}), '')
   const text = section.text({ agent: { session: { cwd: tmpdir() } } })
-  assert.match(text, /`memory`/)
+  assert.match(text, /\(1\)[^;]*`memory`[^;]*continuation parts[^;]*`{"name":"memory"}`[^;]*continuation part/)
+  assert.match(text, /\(2\)[^;]*`sprint-kernel`[^;]*continuation parts[^;]*`{"name":"sprint-kernel"}`[^;]*continuation part/)
   assert.match(text, /compacted/)
   dispose()
   assert.equal(contexts.size, 0)
@@ -249,7 +412,7 @@ test('PBI-108: switch rules layer off in DSH via env or config, honor precedence
   })
   delete process.env.IDEO_SCRUM_RULES
 
-  // Default / explicit 'memory': exact v0.8.0 registration (8 skills, 2 contexts)
+  // Default / explicit 'memory'
   assert.deepEqual(resolveRules({}, {}), { mode: 'memory', warning: '' })
   assert.deepEqual(resolveRules({ rules: ' memory\r\n' }, {}), { mode: 'memory', warning: '' })
   // Future PBI-109 wiki carrier resolves cleanly once installed without renaming the switch
@@ -258,14 +421,18 @@ test('PBI-108: switch rules layer off in DSH via env or config, honor precedence
 
   // Off via config.rules, and env overrides config
   const offMount = mount({ rules: 'off' })
-  assert.deepEqual([...offMount.skills.keys()], [...kernels, ...roles])
-  assert.ok(!offMount.skills.has('memory'))
+  const offKeys = [...offMount.skills.keys()]
+  assert.deepEqual(offKeys.filter(k => !/-\d+$/.test(k)), [...kernels, ...roles])
+  assert.ok(!offKeys.some(k => k === 'memory' || /^memory-\d+$/.test(k)), 'rules=off must omit memory and all memory-* continuations')
   assert.ok(!offMount.contexts.has('ideo-scrum:memory'))
   const rulesCtx = offMount.contexts.get('ideo-scrum:rules')
   assert.ok(rulesCtx)
   assert.equal(rulesCtx.interpolate, false)
   assert.equal(rulesCtx.text({}), '')
-  assert.match(rulesCtx.text({ agent: { session: { cwd: tmpdir() } } }), /ideo-scrum rules-layer: off/)
+  const offText = rulesCtx.text({ agent: { session: { cwd: tmpdir() } } })
+  assert.match(offText, /ideo-scrum rules-layer: off/)
+  assert.match(offText, /`memory-\*`/)
+  assert.match(offText, /`{"name":"sprint-kernel"}` and each continuation part/)
   for (const role of roles) {
     const body = offMount.skills.get(role).content
     assert.match(body, /Preloaded kernel: ideo-kernel/)
@@ -279,7 +446,8 @@ test('PBI-108: switch rules layer off in DSH via env or config, honor precedence
 
   process.env.IDEO_SCRUM_RULES = ' off\r'
   const envOff = mount({ rules: 'memory' })
-  assert.ok(!envOff.skills.has('memory') && !envOff.contexts.has('ideo-scrum:memory'))
+  assert.ok(![...envOff.skills.keys()].some(k => k === 'memory' || /^memory-\d+$/.test(k)))
+  assert.ok(!envOff.contexts.has('ideo-scrum:memory'))
   envOff.dispose()
 
   // Fail-closed fallback on premature 'wiki', typos, control chars, and non-string config
@@ -291,7 +459,7 @@ test('PBI-108: switch rules layer off in DSH via env or config, honor precedence
     if (envVal) process.env.IDEO_SCRUM_RULES = envVal
     else delete process.env.IDEO_SCRUM_RULES
     const m = mount(cfg)
-    assert.ok(m.skills.has('memory') && m.contexts.has('ideo-scrum:memory'))
+    assert.ok(m.skills.has('memory') && m.skills.has('memory-2') && m.contexts.has('ideo-scrum:memory'))
     const warn = m.contexts.get('ideo-scrum:rules')
     assert.ok(warn)
     assert.equal(warn.text({}), '')
@@ -472,3 +640,141 @@ test('PBI-113 & PBI-108: commitments.sh and dsh/commitments.js extract §1.3 DoD
   assert.ok(!kept.includes('s-0.fp') && !kept.includes('s-5.fp'))
   assert.ok(!kept.includes('s-0.rules') && !kept.includes('s-5.rules'))
 })
+
+test('PBI-112: chunker handles >=17.5KB 45+ method tables, SGEP attribution co-location, code fences, astral surrogates, and budget guards', () => {
+  // 1. Simulate Sprint 30+31+future growth: >=17.5 KB ideo-kernel with a >10,200-cp single ## Method Catalog table
+  const liveIdeoPath = join(plugin, 'skills', 'ideo-kernel', 'SKILL.md')
+  const liveIdeo = canonical(liveIdeoPath)
+  const extraRows = Array.from({ length: 24 }, (_, idx) => (
+    `| Synthetic Method ${idx + 1} | Ideate, Prototype | \`methods/synthetic-${idx + 1}.md\` | Use when stress-testing large single-section GFM tables across chunk boundaries without dropping rows or orphaning headers (${idx + 1}). |`
+  )).join('\n')
+  const grownBody = liveIdeo.content.replace(
+    /(\| Feedback Capture Matrix \|[^\r\n]+)/,
+    `$1\n${extraRows}`,
+  )
+  assert.ok(Buffer.byteLength(grownBody, 'utf8') >= 17500, 'grown ideo-kernel fixture must be >= 17.5 KB')
+  const grownParts = expandModelSkill({
+    name: 'ideo-kernel',
+    description: liveIdeo.description,
+    path: liveIdeoPath,
+    resourceBase: { kind: 'directory', path: dirname(liveIdeoPath) },
+    source: 'runtime',
+    content: grownBody,
+  })
+  assert.ok(grownParts.length >= 3, 'grown >=17.5 KB ideo-kernel must split into >= 3 chunks')
+  for (const part of grownParts) {
+    const rendered = renderDshSkillContent(part)
+    assert.ok(cpLen(rendered) < DSH_PRUNER_THRESHOLD_CP)
+    assert.equal(simulatePruner(rendered), null)
+    // No 0-row orphan table header at the tail of any chunk
+    assert.doesNotMatch(part.content, /\| --- \| --- \| --- \| --- \|\s*(\n\n---\n> \[Continued|$)/)
+  }
+  const contTableParts = grownParts.filter(p => p.content.includes('## Method Catalog (continued)'))
+  assert.ok(contTableParts.length >= 1, 'oversized ## Method Catalog must split cleanly with repeated heading and table header')
+  for (const p of contTableParts) {
+    assert.match(p.content, /## Method Catalog \(continued\)\n\n\| Method \| Modes \| Document \| Trigger \|\n\| --- \| --- \| --- \| --- \|\n\| /)
+  }
+  assert.equal(
+    reassembleChunks(grownParts),
+    grownBody.replace(/\r\n?/g, '\n').trim().replace(/\n{3,}/g, '\n\n'),
+  )
+
+  // 2. SGEP CC BY-SA 4.0 attribution blockquote co-location right before ## Sprint Backlog
+  const liveSprint = canonical(join(plugin, 'skills', 'sprint-kernel', 'SKILL.md')).content
+  const paddedSprint = liveSprint.replace(
+    '## The Scrum Events in the Expansion Pack\n',
+    `## The Scrum Events in the Expansion Pack\n\n${'Padding paragraph to push section boundary right onto SGEP attribution. '.repeat(35)}\n`,
+  )
+  const sprintChunks = splitSkillBody(paddedSprint, 7200)
+  const sbChunk = sprintChunks.find(c => c.includes('## Sprint Backlog'))
+  assert.ok(sbChunk, 'must locate ## Sprint Backlog chunk')
+  assert.match(sbChunk, /> Source: Scrum Guide Expanded v2026\.1/)
+  assert.match(sbChunk, /> License: CC BY-SA 4\.0/)
+  for (const other of sprintChunks.filter(c => c !== sbChunk)) {
+    assert.doesNotMatch(other, /> Source: Scrum Guide Expanded v2026\.1/)
+  }
+
+  // 3. Fenced code blocks with fake '## ' / '|', CRLF invariance, and astral emoji surrogate-pair safety
+  const adversarial = [
+    '# Header',
+    '````markdown',
+    '## Fake H2 inside 4-backtick fence',
+    '```js',
+    '| Fake | Table |',
+    '| --- | --- |',
+    '```',
+    '````',
+    '## Real Section',
+    `${'🚀🧪'.repeat(2100)}`,
+  ].join('\r\n')
+  const advCrlf = splitSkillBody(adversarial, 2500)
+  const advLf = splitSkillBody(adversarial.replaceAll('\r\n', '\n'), 2500)
+  assert.deepEqual(advCrlf, advLf, 'CRLF and LF inputs must produce identical chunks')
+  for (const c of advCrlf) {
+    assert.ok(cpLen(c) <= 2500)
+    assert.equal(c.isWellFormed(), true, 'astral surrogate pairs must never be split')
+  }
+  assert.ok(!advCrlf.some(c => c.includes('## Fake H2 inside 4-backtick fence (continued)')))
+
+  // 4. Clamped-budget long skill name (>=38 chars, >=3 chunks), Tier-3 meta flush, post-slice fence packing, and unclosed EOF fence
+  const clampedPath = `S:\\${'a&b\\'.repeat(62)}skill`
+  const longName = 'project-stakeholder-registration-agent'
+  const clampedBudget = effectiveChunkBudget(longName, clampedPath)
+  assert.ok(clampedBudget >= 1000 && clampedBudget < 7200, `expected clamped budget, got ${clampedBudget}`)
+  const clampedChunks = expandModelSkill({
+    name: longName,
+    description: 'Use when testing clamped deep-path middle chunk banner reserve.',
+    path: liveIdeoPath,
+    resourceBase: { kind: 'directory', path: clampedPath },
+    source: 'runtime',
+    content: [1, 2, 3].map(n => `## Part ${n}\n\n${'word '.repeat(1300)}`).join('\n\n'),
+  }, {})
+  assert.ok(clampedChunks.length >= 3)
+  for (const c of clampedChunks) {
+    assert.ok(cpLen(renderDshSkillContent(c)) < DSH_PRUNER_THRESHOLD_CP)
+  }
+
+  const metaTbl = splitSkillBody([
+    `> Source: ${'S'.repeat(940)}`,
+    '## Wide Table',
+    '| Col A | Col B |',
+    '| --- | --- |',
+    `| ${'r'.repeat(900)} | ok |`,
+    '| second | row |',
+  ].join('\n'), 1000)
+  for (const c of metaTbl) {
+    assert.ok(cpLen(c) <= 1000, `meta-only prefix + table must never overflow budget (${cpLen(c)})`)
+  }
+  assert.ok(metaTbl.some(c => c.includes(`| ${'r'.repeat(900)} | ok |`)), 'fitting GFM table row must not be sliced mid-cell')
+
+  const fenceTail = splitSkillBody(`## Code\n\n\`\`\`sh\n${'x'.repeat(1100)}\necho second_line\n\`\`\``, 1000)
+  for (const c of fenceTail) {
+    assert.ok(cpLen(c) <= 1000)
+    assert.doesNotMatch(c, /```\n\n```sh/, 'Tier-3 slice must not close and reopen the same fence mid-chunk')
+  }
+  assert.equal(splitSkillBody('## Unclosed\n```', 1000)[0], '## Unclosed\n```\n```')
+
+  // 5. Single-chunk passthrough (0 continuation banners) and nit-3 diagnostic RangeError guards
+  const single = expandModelSkill({
+    name: 'tiny-skill',
+    description: 'Use when testing single-chunk passthrough.',
+    path: liveIdeoPath,
+    resourceBase: { kind: 'directory', path: dirname(liveIdeoPath) },
+    source: 'runtime',
+    content: '## Short\n\nFits in one chunk.',
+  }, {})
+  assert.equal(single.length, 1)
+  assert.doesNotMatch(single[0].content, /\[Part |\[Continued in part /)
+
+  assert.throws(() => splitSkillBody('## Body', 999), RangeError)
+  assert.throws(() => effectiveChunkBudget('ideo-kernel', 'S:\\' + 'a&b\\'.repeat(1800)), RangeError)
+  assert.throws(() => expandModelSkill({
+    name: 'unmapped-long',
+    description: 'x'.repeat(501),
+    path: liveIdeoPath,
+    resourceBase: { kind: 'directory', path: dirname(liveIdeoPath) },
+    source: 'runtime',
+    content: '## Body',
+  }, {}), RangeError)
+})
+
