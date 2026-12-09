@@ -1,9 +1,9 @@
 # Sprint Backlog — Sprint 31 (ideo-extra-methods)
 
 > Started: 2026-12-09 | Closes when the Sprint Goal is met or the Product Owner stops the Sprint | Branch: `worktree-sprint-31-ideo-extra-methods` (tag at close: `sprint-31-ideo-extra-methods`) | Product Owner: SeaPawn | Scrum Master: 当前会话 | Developer: `sprint-31-dev`（`local_0a0d4962-a933-4f9b-99fe-b5b04524c539`，共享本 worktree）
-> Now: Test（选项 A 篇幅瘦身 + `M1`/`L1` 打包修订已完成并提交 `1da193c`，全套复验 PASS，交回 SM 逐字复核并收官合入 `main`） — PO 于 `2026-12-09 19:44+08:00` 全部放权自动推进至 Review & Retro 收官
-> Waiting for PO: None（PO 已于 `2026-12-09 19:44+08:00` 全部放权至收官；当前待 Scrum Master 逐字复核 4 篇瘦身方法后执行 Review & Retro 收官合入 `main`）
-> Definition of Done（单源，不复写）：[产品日志 §1.3](../ProductBacklog.md#13-definition-of-done)（全产品通用底线，本期重点核验项见 §2.2 测试口径段）。
+> Now: 已收官归档（`2026-12-09 20:00+08:00`，按 PO `19:44+08:00` 全权授权与 `19:59+08:00`「处理31」收官，关闭 `PBI-119`；SM 已逐字复核 4 篇精炼方法 `42/48/49/46` 行；版本暂保 `0.8.0`，改号与 push 另待 PO 指示）
+> Waiting for PO: None（已归档）
+> Definition of Done（单源，不复写）：[产品日志 §1.3](../../ProductBacklog.md#13-definition-of-done)（全产品通用底线，本期重点核验项见 §2.2 测试口径段）。
 > How to write this log: the Memory's *Running a Sprint* section (the memory skill's `SKILL.md`). Work remarks go in chapter 4, Increment notes.
 
 ## 1. Why
@@ -36,7 +36,7 @@
 
 ### 2.1 Map
 
-*(目标态轻量流程图；完整 `PBI-119` 见 [产品日志 §3.1](../ProductBacklog.md#31-当前的-pbi) 第 140 行，已于 `main` `429741e` 提交并 `ff` 追平至本分支。)*
+*(目标态轻量流程图；完整 `PBI-119` 见 [产品日志 §3.1](../../ProductBacklog.md#31-当前的-pbi) 第 140 行，已于 `main` `429741e` 提交并 `ff` 追平至本分支。)*
 
 ```mermaid
 flowchart TD
@@ -128,7 +128,7 @@ flowchart TD
 
 **六、已冻结 `Test` 验证方法与过线标准（于正式 Sprint Test 启动前按 `tests-criteria-first` 冻结并提交）**
 
-- **完整 DoD 底线（不削弱）**：[产品日志 §1.3](../ProductBacklog.md#13-definition-of-done)（常规由承诺 hook 注入，此链接兜底 `IDEO_SCRUM_COMMITMENTS=off` 与 `PBI-118` 未修边界）。
+- **完整 DoD 底线（不削弱）**：[产品日志 §1.3](../../ProductBacklog.md#13-definition-of-done)（常规由承诺 hook 注入，此链接兜底 `IDEO_SCRUM_COMMITMENTS=off` 与 `PBI-118` 未修边界）。
 - **本期重点核验项**：① 版权与原创性（4 篇 MIT + `## Method`，零 Knapp 原文／逐句改写／专属案例；原 38 篇与 Sprint 30 3 篇零改动；`ATTRIBUTION.md` 区分 38 + 7 = 45）；② 旧纪律活引用 grep 清零及纪律数 4→3 改准（含 D1 轻指向）；③ 双宿主与打包轻测；④ 双语文档对称与死链；⑤ 账面同步与脱敏（UTC+8、零泄密、不动 `AGENTS.md` / `CLAUDE.md` 与版本号 `0.8.0`）。
 
 | # | 核验项 | 执行方式 | 过线标准 |
