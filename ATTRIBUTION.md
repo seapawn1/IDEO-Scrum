@@ -2,7 +2,7 @@
 
 本仓库是方法论插件，内容分为两类：
 
-1. **原创部分** —— 插件结构、skill 组织方式、agent 定义、工作记录（`scrum/`，含 `scrum/documents/`）。以 [MIT](LICENSE) 发布。
+1. **原创部分** —— 插件结构、skill 组织方式、agent 定义、日志与看板模板（`template/`、`board/`）、`plugins/ideo-scrum/skills/ideo-kernel/methods/` 下的 3 份作者原创方法（`end-state-goal.md`、`risk-questions.md`、`sprint-map.md`），以及工作记录（`scrum/`，含 `scrum/documents/`）。以 [MIT](LICENSE) 发布。
 2. **第三方内容** —— 来自下列公开方法论材料。各自的许可条款以本文件所列为准，**不受 MIT 覆盖**。
 
 本仓库**不包含任何未授权商业书籍全文或原始出版物**；所有第三方内容均为遵循对应公开许可（CC BY-SA / CC BY-NC-SA）的署名全文或方法摘录。若这些方法论对你有价值，请通过官方渠道获取原作。
@@ -41,7 +41,7 @@
 
 ## 3. Stanford d.school — Design Process Mini-Guide (2010) 与 Design Thinking Bootleg (2018)
 
-五模式（`IDEO-modes/`）由 d.school 的两份材料合并而成：2010 年的 *Design Process Mini-Guide* 是底本，2018 年的 *Design Thinking Bootleg* 补料。两份的许可版本不同，分列如下；方法库（`methods/`）只来自 2018 年的 Bootleg。
+五模式（`IDEO-modes/`）由 d.school 的两份材料合并而成：2010 年的 *Design Process Mini-Guide* 是底本，2018 年的 *Design Thinking Bootleg* 补料。两份的许可版本不同，分列如下；方法库（`methods/`，共 41 篇）中 38 篇来自 2018 年的 Bootleg（CC BY-NC-SA 4.0），其余 3 篇（`end-state-goal.md`、`risk-questions.md`、`sprint-map.md`）为插件作者原创，以 MIT 发布（不属 d.school 材料，亦不含商业书籍摘录）。
 
 ### 3.1 Design Process Mini-Guide（2010，五模式的底本）
 
@@ -61,7 +61,7 @@
 | 出品 | Hasso Plattner Institute of Design at Stanford University (d.school) |
 | 许可 | **CC BY-NC-SA 4.0** — https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode |
 | 原始出处 | https://dschool.stanford.edu/tools/design-thinking-bootleg（许可标注在这个页面上；它指向的 PDF 本身没写许可，第 90 页标 Bootleg 2018） |
-| 本仓库位置 | `plugins/ideo-scrum/skills/ideo-kernel/IDEO-modes/`（五模式的补料，见下表）<br>`plugins/ideo-scrum/skills/ideo-kernel/methods/`（方法库） |
+| 本仓库位置 | `plugins/ideo-scrum/skills/ideo-kernel/IDEO-modes/`（五模式的补料，见下表）<br>`plugins/ideo-scrum/skills/ideo-kernel/methods/`（其中 38 篇 Bootleg 方法，文件头均标 Stanford d.school / CC BY-NC-SA 4.0；同目录另 3 篇作者原创 MIT 方法除外） |
 | 修改说明 | 方法库条目补充 Use Before / Use Notes / Do Not Use When 字段。 |
 
 五模式里 2018 补料的对应（对 2018 PDF 逐词比对）：

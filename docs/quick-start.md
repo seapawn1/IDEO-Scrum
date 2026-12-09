@@ -49,8 +49,8 @@ Ask the Scrum Master to open a Sprint and authorize Why. It gets a branch and a 
 
 | Stage | What happens | You decide |
 | --- | --- | --- |
-| Why | The Sprint Goal and verification priorities are set; the full DoD still applies | The Sprint Goal; whether What may start |
-| What | Items are selected from the product log and refined | That refinement is over; whether How may start |
+| Why | The Sprint Goal and key risk & fear questions are set; the product log's full DoD still applies | The Sprint Goal; whether What may start |
+| What | A target-state Sprint Map is drawn, items are selected from the product log and refined, and DoD verification focus is recorded | That refinement is over; whether How may start |
 | How | A solution plan and work items are written (using IDEO Ideate when choosing between routes) | The go-ahead |
 | Increment | The work is built, with notes in the sprint log | That it can go into testing |
 | Test | The work is tested and reviewed | To close, or to go back |

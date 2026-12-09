@@ -16,8 +16,8 @@ flowchart TD
     IDEO["Shared toolbox: IDEO five modes (Empathize · Define · Ideate · Prototype · Test)<br/>open-ideo-log, diverge-first, isolated-sketches, prototype-not-increment, keep-test-evidence"]
     PO --> A["Write the product log: product, architecture, items<br/>write-product-log, product-log-header, blank-page"]
     SM --> A
-    A -- "PO authorizes Why" --> S1["Why: the Sprint Goal<br/>sprint-goal, share-goal-and-checks"]
-    S1 -- "PO authorizes What" --> S2["What: the items, refined<br/>select-items, refinement"]
+    A -- "PO authorizes Why" --> S1["Why: Sprint Goal & risk questions<br/>sprint-goal, share-goal-and-checks"]
+    S1 -- "PO authorizes What" --> S2["What: Sprint Map & items refined<br/>select-items, refinement"]
     S2 -- "PO authorizes How" --> S3["How: full solution plan (Ideate when multi-route)<br/>how-is-a-plan, go-ahead, review-handover"]
     S3 -- "PO gives the go-ahead" --> S4["Increment: build, with notes<br/>increment-notes, mark-done"]
     DEV --> S3
@@ -29,8 +29,8 @@ flowchart TD
     SM -- "what only the PO decides (ask-the-po)" --> SU
     SU -- "asks the PO in one go; carries answers back (answers-back)" --> PO
     IDEO -. "Empathize / Define (blank page or unclear goal)" .-> A
-    IDEO -. "Empathize (unclear value or users)" .-> S1
-    IDEO -. "Define (POV / HMW in refinement)" .-> S2
+    IDEO -. "Empathize / Define (goal & risk questions)" .-> S1
+    IDEO -. "Define (Sprint Map / HMW in refinement)" .-> S2
     IDEO -. "Ideate (diverge-first, isolated-sketches)" .-> S3
     IDEO -. "Prototype (prototype-not-increment)" .-> S4
     IDEO -. "Test (user checks, keep-test-evidence)" .-> S5
@@ -81,7 +81,7 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    L["The logs<br/>product log and open Sprint logs only"] --> R["Read<br/>board-rules"]
+    L["The logs<br/>product log, open Sprint logs, and open IDEO logs"] --> R["Read<br/>board-rules"]
     R --> D["Write the data<br/>board-rules"]
     D --> G["Put it in the template<br/>board-rules"]
     G --> B["scrum/ScrumBoard.html<br/>one-board, board-owns-nothing, board-writer, board-rules"]

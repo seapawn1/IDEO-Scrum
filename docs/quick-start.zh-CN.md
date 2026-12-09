@@ -49,8 +49,8 @@ Scrum Master 和你一起写 `scrum/ProductBacklog.md`：产品、Product Goal�
 
 | 阶段 | 做什么 | 你定什么 |
 | --- | --- | --- |
-| Why | 定下 Sprint Goal 与核验重点，完整 DoD 仍生效 | Sprint Goal；是否开始 What |
-| What | 从产品日志里选条目，并精化 | 精化到此为止；是否开始 How |
+| Why | 定下 Sprint Goal 与关键风险恐惧问题，产品日志完整 DoD 仍生效 | Sprint Goal；是否开始 What |
+| What | 画出目标态冲刺地图，从产品日志选出条目并精化（附产品 DoD 回查与本期核验重点） | 精化到此为止；是否开始 How |
 | How | 写方案式计划和工作项（多路线取舍时用 IDEO Ideate） | 放行 |
 | Increment | 动手做，笔记记在冲刺日志里 | 可以进入测试了 |
 | Test | 测试和审阅 | 收官，或者回去再做 |
