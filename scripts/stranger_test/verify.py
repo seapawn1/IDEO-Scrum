@@ -12,7 +12,10 @@ import subprocess
 import sys
 import tempfile
 
-COMMIT_ROW = re.compile(r"^\|\s*(Commitment|承诺)\s*\|\s*(.+?)\s*\|\s*$", re.M)
+COMMIT_ROW = re.compile(r"^\|\s*(Commitment|承诺)\s*\|\s*(.+?)\s*\|\s*$")
+SEPARATOR_ROW = re.compile(r"^\|\s*:?-+:?\s*\|")
+DOD_HEADING = re.compile(r"definition of done|完成的定义|完成定义|(?:^|[^a-z])dod(?:[^a-z]|$)|outcome done|output done|结果完成|产出完成", re.I)
+DOD_HEADER_CELLS = {"signal", "standard", "信号", "标准", "目标" + "信号"}
 GO_AHEAD = re.compile(r"go-ahead|放行", re.I)
 SPRINT_LOG_PATH = re.compile(r"^scrum/(sprint-\d+-[^/]+/SprintBacklog\.md|documents/.+\.md)$")
 SPRINT_FOLDER = re.compile(r"^scrum/(sprint-\d+-[^/]+)/")
@@ -32,12 +35,36 @@ def git(proj: pathlib.Path, env: dict, *args: str, timeout: int = 90) -> str:
 
 # ---- the five outputs ---------------------------------------------------------------------------------------
 def commitment_rows(text: str) -> list:
-    return [m.group(2) for m in COMMIT_ROW.finditer(text)]
+    rows, in_fence, dod_level = [], False, 0
+    lines = text.split("\n")
+    for idx, line in enumerate(lines):
+        if line.lstrip().startswith("```"):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        hm = re.match(r"^(#{1,6})\s+", line)
+        if hm:
+            lvl = len(hm.group(1))
+            if DOD_HEADING.search(line):
+                dod_level = dod_level or lvl
+            elif dod_level and lvl <= dod_level:
+                dod_level = 0
+            continue
+        if dod_level:
+            continue
+        m = COMMIT_ROW.match(line)
+        if m:
+            # A multi-row table (| Commitment | <header> | followed by | --- | and a data row | ... |) is a header, not a one-row commitment.
+            if idx + 2 < len(lines) and SEPARATOR_ROW.match(lines[idx + 1]) and lines[idx + 2].startswith("|"):
+                continue
+            rows.append(m.group(2))
+    return rows
 
 
 def real_commitment(row: str) -> bool:
-    """A filled commitment, not the template's placeholder."""
-    return len(row) >= 5 and "<" not in row and ">" not in row
+    """A filled commitment, not the template's placeholder or a DoD column header."""
+    return len(row) >= 5 and "<" not in row and ">" not in row and row.strip().lower() not in DOD_HEADER_CELLS
 
 
 def sprint_log_texts(proj: pathlib.Path, env: dict) -> dict:

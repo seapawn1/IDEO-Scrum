@@ -20,6 +20,7 @@ On a Claude Code role command, invoke the skills in the order shown before doing
 - In Claude Code, use the Skill tool one at a time, wait for success, and skip only calls already successful in this conversation. Stop and report a failed load rather than substituting a file read.
 - In DSH, native role entries instead preload ideo, scrum and memory in order, then load sprint as needed for Sprint work. DSH keeps only a summary of the role text when it compacts a conversation: after that, call the `memory` skill again before going on.
 - Subagents a role dispatches load the ideo-kernel, scrum-kernel and memory skills too. In DSH a subagent receives only its delegation message, so say in it that the subagent loads memory.
+- Setting `IDEO_SCRUM_RULES=off` (or `config.rules: "off"` in DSH) switches the rules layer off: DSH omits `memory` from registration, preloads and compaction hints at mount time, and Claude Code's hook marks `ideo-scrum rules-layer: off` on the next prompt so roles and subagents skip loading or reading `memory` without treating it as a failed load.
 - The Product Owner, the Scrum Master, and the Developer keep the sprint log together; without a Developer, the Product Owner and the Scrum Master run the Sprint alone.
 
 ## Who gets which work (`who-gets-which-work`)

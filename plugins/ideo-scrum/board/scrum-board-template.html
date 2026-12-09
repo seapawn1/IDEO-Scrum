@@ -43,7 +43,7 @@
   .mono { font-family:var(--mono); }
 
   .app { display:grid; grid-template-columns:minmax(26rem,.9fr) 1.4fr; gap:1.6rem; max-width:1400px; margin:0 auto; padding:1.4rem; align-items:start; }
-  .panel { background:var(--bg); border:1px solid var(--edge); border-radius:14px; padding:1rem 1.2rem 1.3rem; box-shadow:0 10px 30px var(--shadow); }
+  .panel { min-width:0; background:var(--bg); border:1px solid var(--edge); border-radius:14px; padding:1rem 1.2rem 1.3rem; box-shadow:0 10px 30px var(--shadow); }
   .fail { margin:1.4rem; padding:1rem 1.2rem; color:var(--dim); }
 
   /* overview */
@@ -247,7 +247,7 @@
     return null;
   }
   function numOf(id) { var m = /(\d+)\s*$/.exec(String(id)); return m ? m[1] : String(id); }
-  function shortOf(t) { t = String(t || ''); var s = t.split(/——| — |：|: /)[0]; return s || t; }
+  function shortOf(t) { t = String(t || ''); var s = t.split(/——| — /)[0].trim(); return s || t; }
   function sprintName(s) { var m = /^sprint-(\d+)/i.exec(String(s.id)); return m ? 'Sprint ' + m[1] : String(s.id); }
   function goalShort(s) {
     var g = String(s.goal || ''), i = g.search(/：|: /);

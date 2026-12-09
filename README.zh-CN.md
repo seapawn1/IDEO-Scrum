@@ -152,11 +152,11 @@ claude plugin update ideo-scrum@ideo-scrum
 
 ![同一张看板，深色](docs/images/board-overview.png)
 
-**承诺。** 产品、Product Goal 和 Sprint Goal 都逐字来自日志的承诺表。提醒按 `scrum/` 下的活动路径（`scrum/sprint-*/`）发现冲刺日志，已经结束、尚待归档的日志也可能仍在那里；现行多日志提示仍把数量写为「开着」，因此发现日志或报出数量，都不代表工作仍开放或阶段已放行：要查 `Now` 和日志中的授权。
+**承诺。** 产品、Product Goal 和 Sprint Goal 逐字来自日志的单行承诺表，Outcome Done 与 Output Done 的短锚点来自 `scrum/ProductBacklog.md` 1.3 节的 `承诺`（`Commitment`）列（附一句回查 1.3 节信号与标准细则的短提示）。提醒按 `scrum/` 下的活动路径（`scrum/sprint-*/`）发现冲刺日志，已经结束、尚待归档的日志也可能仍在那里；现行多日志提示仍把数量写为「开着」，因此发现日志或报出数量，都不代表工作仍开放或阶段已放行：要查 `Now` 和日志中的授权。
 
 - **Claude Code：** 会话开始、恢复、压缩或承诺变化时，一个小 hook 把承诺逐字放进上下文。它要 POSIX 的 `sh`：Windows 上要装 Git for Windows。没在 macOS 上试过。
 - **DSH：** 每次模型执行前，插件读取当前检出的日志。在首次使用、文字变化或压缩移除了上次快照时，把承诺快照补进上下文。压缩后的补入已在 DSH `0.2.2-rc.5` 配插件 `0.6.3` 上实机验证。活动路径下发现的冲刺日志不止一份时，只报该数量，不替你选目标。自动读不到承诺时，让角色重读原日志。不用 shell hook。
-- 要关闭此功能，Claude Code 可把 `IDEO_SCRUM_COMMITMENTS=off` 设在设置文件的 `env` 或 shell 里；DSH 在启动前设置这个环境变量。
+- 要关闭承诺提醒，Claude Code 可把 `IDEO_SCRUM_COMMITMENTS=off` 设在设置文件的 `env` 或 shell 里，DSH 在启动前设置该环境变量。要关闭规约层（当前为 Memory），设 `IDEO_SCRUM_RULES=off`（DSH 也可设 `config: { "rules": "off" }`）：DSH 在插件挂载期生效（修改后需重载插件或重启 DSH），不再注册、预载 `memory` 也不再发压缩重装提示；Claude Code 由 hook 在下一轮提示时写入上下文，使角色与子代理跳过加载或读取 `memory`，但因 Claude Code 静态扫描磁盘技能，`ideo-scrum:memory` 仍会显示在 `/` 列表中。
 
 ## 了解更多
 

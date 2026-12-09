@@ -22,7 +22,7 @@ description: "Use only when summoned: an ideo-scrum role command tells you to lo
 - **relay-limits** Permissions, settings, CLAUDE.md/AGENTS.md, pushes, releases: only an authorized Supporter may relay. Read details/roles.md first.
 - **goal-fixed** Each log's commitment (a Goal, the Definition of Done) stays fixed; the plan under it may change. Read details/goal-fixed.md first.
 - **po-owns-commitments** Only the PO changes a commitment or cancels a Sprint whose goal can no longer be met.
-- **commitment-table** Keep each commitment in a one-row table, the only source of it. Read details/goal-fixed.md first.
+- **commitment-table** Keep each Goal and Product statement in a one-row table, and 1.3 DoD anchors in a Commitment column. Read details/goal-fixed.md first.
 
 ## The product log
 

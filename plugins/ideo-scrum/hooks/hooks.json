@@ -1,5 +1,5 @@
 {
-  "description": "Puts the commitments written in the project's logs (Product, Product Goal, and the open Sprint Goal) into Claude's context. Switch off with IDEO_SCRUM_COMMITMENTS=off.",
+  "description": "Puts the commitments written in the project's logs (Product, Product Goal, section 1.3 DoD anchors, and the open Sprint Goal) and any non-default IDEO_SCRUM_RULES state into Claude's context. Switch off commitments with IDEO_SCRUM_COMMITMENTS=off; switch off the rules layer with IDEO_SCRUM_RULES=off.",
   "hooks": {
     "SessionStart": [
       {

@@ -16,7 +16,7 @@ What each log adds:
 
 ## The commitment table (`commitment-table`)
 
-Keep the product statement in the product log's section 1.1, the Product Goal in its section 1.2, and the Sprint Goal in the sprint log's section 1.1. Each has one one-row table: the first cell is `Commitment` (`承诺` in a Chinese log), the second is the exact text, without bold.
+Keep the product statement in the product log's section 1.1, the Product Goal in its section 1.2, and the Sprint Goal in the sprint log's section 1.1. Each has one one-row table: the first cell is `Commitment` (`承诺` in a Chinese log), the second is the exact text, without bold. In the product log's section 1.3 (Definition of Done), Outcome Done and Output Done use multi-row tables (`Commitment | Signal` and `Commitment | Standard`; `承诺 | 信号` and `承诺 | 标准` in Chinese) whose `Commitment` (`承诺`) column holds short, self-contained anchors.
 
 - Keep one copy, not another at the file's top; its section heading identifies it.
 - The table is the only source of the current commitment.
@@ -25,7 +25,7 @@ Keep the product statement in the product log's section 1.1, the Product Goal in
 - Give each goal one short name and keep using that name.
 - An IDEO log has no commitment of its own: its `For` field points to the log it serves.
 
-The commitments hook, the board and the check script read this table, so keep its shape exactly.
+The commitments hook reads these one-row tables and the section 1.3 `Commitment` (`承诺`) column; the board and the check script read only the one-row tables, so keep both shapes exact.
 
 ## What the Scrum Guide says
 

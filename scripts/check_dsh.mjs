@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import fs, { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { syncBuiltinESMExports } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
-import { apply } from '../dsh/index.js'
+import { apply, resolveRules } from '../dsh/index.js'
 import { readCommitments } from '../dsh/commitments.js'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
@@ -13,7 +14,7 @@ const plugin = join(root, 'plugins', 'ideo-scrum')
 const roles = ['scrum-master', 'developer', 'stakeholder', 'supporter']
 const kernels = ['ideo-kernel', 'scrum-kernel', 'sprint-kernel']
 
-function mount() {
+function mount(config) {
   const skills = new Map()
   const contexts = new Map()
   const register = bucket => entry => {
@@ -23,6 +24,7 @@ function mount() {
   }
   const effects = []
   apply({
+    config,
     effect: install => effects.push(install()),
     skills: { register: register(skills) },
     systemPrompt: { context: register(contexts) },
@@ -237,4 +239,236 @@ test('replay the Memory reload hint as a named context, only for an agent', () =
   assert.match(text, /compacted/)
   dispose()
   assert.equal(contexts.size, 0)
+})
+
+test('PBI-108: switch rules layer off in DSH via env or config, honor precedence, reserve wiki, and fail closed on unknown values', t => {
+  const saved = process.env.IDEO_SCRUM_RULES
+  t.after(() => {
+    if (saved === undefined) delete process.env.IDEO_SCRUM_RULES
+    else process.env.IDEO_SCRUM_RULES = saved
+  })
+  delete process.env.IDEO_SCRUM_RULES
+
+  // Default / explicit 'memory': exact v0.8.0 registration (8 skills, 2 contexts)
+  assert.deepEqual(resolveRules({}, {}), { mode: 'memory', warning: '' })
+  assert.deepEqual(resolveRules({ rules: ' memory\r\n' }, {}), { mode: 'memory', warning: '' })
+  // Future PBI-109 wiki carrier resolves cleanly once installed without renaming the switch
+  assert.deepEqual(resolveRules({ rules: 'wiki' }, {}, id => id === 'wiki'), { mode: 'wiki', warning: '' })
+  assert.deepEqual(resolveRules({ rules: 'off' }, { IDEO_SCRUM_RULES: 'wiki' }, id => id === 'wiki'), { mode: 'wiki', warning: '' })
+
+  // Off via config.rules, and env overrides config
+  const offMount = mount({ rules: 'off' })
+  assert.deepEqual([...offMount.skills.keys()], [...kernels, ...roles])
+  assert.ok(!offMount.skills.has('memory'))
+  assert.ok(!offMount.contexts.has('ideo-scrum:memory'))
+  const rulesCtx = offMount.contexts.get('ideo-scrum:rules')
+  assert.ok(rulesCtx)
+  assert.equal(rulesCtx.interpolate, false)
+  assert.equal(rulesCtx.text({}), '')
+  assert.match(rulesCtx.text({ agent: { session: { cwd: tmpdir() } } }), /ideo-scrum rules-layer: off/)
+  for (const role of roles) {
+    const body = offMount.skills.get(role).content
+    assert.match(body, /Preloaded kernel: ideo-kernel/)
+    assert.match(body, /Preloaded kernel: scrum-kernel/)
+    assert.doesNotMatch(body, /Preloaded kernel: memory/)
+    assert.doesNotMatch(body, /and the Memory are already loaded below/)
+    assert.match(body, /ideo-scrum rules-layer: off/)
+  }
+  offMount.dispose()
+  assert.equal(offMount.skills.size + offMount.contexts.size, 0)
+
+  process.env.IDEO_SCRUM_RULES = ' off\r'
+  const envOff = mount({ rules: 'memory' })
+  assert.ok(!envOff.skills.has('memory') && !envOff.contexts.has('ideo-scrum:memory'))
+  envOff.dispose()
+
+  // Fail-closed fallback on premature 'wiki', typos, control chars, and non-string config
+  for (const [cfg, envVal, pattern] of [
+    [{}, 'wiki', /carrier "wiki" is not installed; falling back to "memory"/],
+    [{}, 'bad\nval!', /unrecognized rules value "bad\?val\?"; valid: "memory", "off"; falling back to "memory"/],
+    [{ rules: false }, '', /non-string config\.rules; valid: "memory", "off"; falling back to "memory"/],
+  ]) {
+    if (envVal) process.env.IDEO_SCRUM_RULES = envVal
+    else delete process.env.IDEO_SCRUM_RULES
+    const m = mount(cfg)
+    assert.ok(m.skills.has('memory') && m.contexts.has('ideo-scrum:memory'))
+    const warn = m.contexts.get('ideo-scrum:rules')
+    assert.ok(warn)
+    assert.equal(warn.text({}), '')
+    assert.match(warn.text({ agent: { session: { cwd: tmpdir() } } }), pattern)
+    m.dispose()
+  }
+})
+
+test('PBI-113 & PBI-108: commitments.sh and dsh/commitments.js extract §1.3 DoD anchors identically and track rules transitions', t => {
+  const hookScript = join(plugin, 'hooks', 'commitments.sh')
+  assert.equal(readFileSync(hookScript).includes(13), false, 'commitments.sh must use LF line endings')
+
+  const runHook = (cwd, event, envOverrides = {}, sessionId = 'sess-1', source = 'startup') => {
+    const res = spawnSync('sh', [hookScript], {
+      cwd,
+      input: JSON.stringify({ hook_event_name: event, session_id: sessionId, source }),
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        IDEO_SCRUM_COMMITMENTS: '',
+        IDEO_SCRUM_RULES: '',
+        ...envOverrides,
+      },
+    })
+    assert.equal(res.status, 0, `commitments.sh must always exit 0 (stderr: ${res.stderr})`)
+    return res.stdout.replace(/\r\n/g, '\n').replace(/\n$/, '')
+  }
+
+  const stateBase = mkdtempSync(join(tmpdir(), 'ideo-scrum-hook-state-'))
+  t.after(() => rmSync(stateBase, { recursive: true, force: true }))
+
+  // 1. Live repository parity (Chinese §1.3 Outcome Done + Output Done anchors + pointer + Sprint Goal)
+  const liveJs = readCommitments(root)
+  const liveSh = runHook(root, 'SessionStart', { CLAUDE_PLUGIN_DATA: stateBase }, 'live-repo')
+  assert.equal(liveSh, liveJs)
+  assert.match(liveJs, /Outcome Done：角色自走守规约、少靠口述；压缩重开与换端可凭日志续接/)
+  assert.match(liveJs, /Output Done：源文忠实、署名与非商授权合规；内容自足、≤2 跳可达、无死链旧值/)
+  assert.match(liveJs, /（DoD 信号与标准细则见 scrum\/ProductBacklog\.md §1\.3）/)
+  assert.doesNotMatch(liveJs, /Outcome Done：信号|Output Done：标准|多项目日常会话中|第三方摘录核对至官方具体版本/)
+
+  // 2. Bilingual, heading-subblock, single-table, escaped-pipe, legacy-header, template, and change-detection parity
+  const { dir, put } = fixture(t)
+  const enDoc = [
+    '# Product Backlog — Demo',
+    '### 1.1 Product',
+    '| Commitment | Demo CLI: fast daily notes. |',
+    '| --- | --- |',
+    '### 1.2 Product Goal',
+    '| Commitment | Usable in five seconds: capture without friction. |',
+    '| --- | --- |',
+    '### 1.3 Definition of Done',
+    '#### Outcome Done',
+    '| Commitment | Signal |',
+    '| :--- | :--- |',
+    '| Zero-setup first run | A new user captures a note within 10s without reading docs |',
+    '| Pipe \\| and\ttab safe | Escaped pipes and internal tabs stay intact while long signals stay out |',
+    '#### Outcome Done',
+    '| Commitment | Signal |',
+    '| --- | --- |',
+    '| Duplicate table without blank line | Ignored because first table per subblock wins |',
+    '#### Output Done',
+    '| Commitment | Standard |',
+    '| --- | --- |',
+    '| Offline & strict tests | All checks pass offline with zero network calls |',
+    '| <unfilled placeholder> | Ignored |',
+    '## 2. Architecture',
+    '| Commitment | Must not leak from chapter 2 |',
+  ].join('\r\n')
+  put('scrum/ProductBacklog.md', String.fromCharCode(0xfeff) + enDoc)
+  const enJs = readCommitments(dir)
+  const enSh = runHook(dir, 'SessionStart', { CLAUDE_PLUGIN_DATA: stateBase }, 'en-sess')
+  assert.equal(enSh, enJs)
+  assert.equal(enJs, [
+    "Commitments from this project's logs (verbatim):",
+    'Product: Demo CLI: fast daily notes.',
+    'Product Goal: Usable in five seconds: capture without friction.',
+    'Outcome Done: Zero-setup first run; Pipe \\| and\ttab safe',
+    'Output Done: Offline & strict tests',
+    '(See scrum/ProductBacklog.md §1.3 for full DoD signals and standards.)',
+  ].join('\n'))
+
+  // UserPromptSubmit: unchanged DoD outputs nothing; modified DoD anchor triggers re-injection
+  assert.equal(runHook(dir, 'UserPromptSubmit', { CLAUDE_PLUGIN_DATA: stateBase }, 'en-sess'), '')
+  put('scrum/ProductBacklog.md', enDoc.replace('Offline & strict tests', 'Offline, strict & deterministic'))
+  const updatedJs = readCommitments(dir)
+  assert.match(updatedJs, /Output Done: Offline, strict & deterministic/)
+  assert.equal(runHook(dir, 'UserPromptSubmit', { CLAUDE_PLUGIN_DATA: stateBase }, 'en-sess'), updatedJs)
+  assert.equal(runHook(dir, 'UserPromptSubmit', { CLAUDE_PLUGIN_DATA: stateBase }, 'en-sess'), '')
+
+  // Unfilled product-backlog-template.md produces empty output on both hosts
+  put('scrum/ProductBacklog.md', readFileSync(join(plugin, 'template', 'product-backlog-template.md'), 'utf8'))
+  assert.equal(readCommitments(dir), '')
+  assert.equal(runHook(dir, 'SessionStart', { CLAUDE_PLUGIN_DATA: stateBase }, 'tpl-sess'), '')
+
+  // Legacy DoD headers (built via split literals so grep for retired headers stays at 0) degrade gracefully
+  const oldHdrA = `| ${'Mea' + 'sure'} | ${'Sig' + 'nal'} |`
+  const oldHdrB = `| ${'Dimen' + 'sion'} | ${'Stan' + 'dard'} |`
+  const oldHdrZh = `| ${'度' + '量'} | ${'目标' + '信号'} |`
+  put('scrum/ProductBacklog.md', [
+    '### 1.1 Product',
+    '| Commitment | Legacy project. |',
+    '| --- | --- |',
+    '### 1.3 Product DoD',
+    '**Outcome Done**',
+    oldHdrA,
+    '| --- | --- |',
+    '| Old row | Should be skipped without error |',
+    '**Output Done**',
+    oldHdrB,
+    '| --- | --- |',
+    '| Old output | Also skipped |',
+    oldHdrZh,
+    '| --- | --- |',
+    '| 旧行 | 同样跳过 |',
+  ].join('\n'))
+  const legJs = readCommitments(dir)
+  const legSh = runHook(dir, 'SessionStart', { CLAUDE_PLUGIN_DATA: stateBase }, 'leg-sess')
+  assert.equal(legSh, legJs)
+  assert.equal(legJs, "Commitments from this project's logs (verbatim):\nProduct: Legacy project.")
+
+  // IDEO_SCRUM_COMMITMENTS=off suppresses commitments on both hosts
+  assert.equal(runHook(dir, 'SessionStart', { CLAUDE_PLUGIN_DATA: stateBase, IDEO_SCRUM_COMMITMENTS: 'off' }, 'off-c'), '')
+
+  // IDEO_SCRUM_RULES in commitments.sh works in blank directories, with COMMITMENTS=off, and across off -> memory transitions
+  const blankDir = mkdtempSync(join(tmpdir(), 'ideo-scrum-blank-'))
+  t.after(() => rmSync(blankDir, { recursive: true, force: true }))
+  assert.equal(runHook(blankDir, 'SessionStart', { CLAUDE_PLUGIN_DATA: stateBase }, 'rules-blank'), '')
+  const offBanner = runHook(blankDir, 'SessionStart', {
+    CLAUDE_PLUGIN_DATA: stateBase,
+    IDEO_SCRUM_COMMITMENTS: 'off',
+    IDEO_SCRUM_RULES: ' off\r',
+  }, 'rules-1')
+  assert.match(offBanner, /^ideo-scrum rules-layer: off \(IDEO_SCRUM_RULES=off\)\./)
+  // Unchanged on next prompt
+  assert.equal(runHook(blankDir, 'UserPromptSubmit', {
+    CLAUDE_PLUGIN_DATA: stateBase,
+    IDEO_SCRUM_COMMITMENTS: 'off',
+    IDEO_SCRUM_RULES: 'off',
+  }, 'rules-1'), '')
+  // Restoration to default emits 1-line restore notice even when ProductBacklog.md commitments also exist
+  const restored = runHook(dir, 'UserPromptSubmit', {
+    CLAUDE_PLUGIN_DATA: stateBase,
+    IDEO_SCRUM_RULES: '',
+  }, 'rules-1')
+  assert.match(restored, /^ideo-scrum rules-layer: memory \(restored to default;/)
+  assert.match(restored, /Product: Legacy project\./)
+
+  // Unknown and uninstalled wiki values in commitments.sh fail closed to memory and exit 0
+  assert.match(
+    runHook(blankDir, 'SessionStart', { CLAUDE_PLUGIN_DATA: stateBase, IDEO_SCRUM_RULES: 'wiki' }, 'rules-wiki'),
+    /ideo-scrum rules-layer: memory \(carrier "wiki" is not installed; falling back to "memory"\)\./,
+  )
+  assert.match(
+    runHook(blankDir, 'SessionStart', { CLAUDE_PLUGIN_DATA: stateBase, IDEO_SCRUM_RULES: 'bad\nval!' }, 'rules-bad'),
+    /ideo-scrum rules-layer: memory \(unrecognized rules value "bad\?val\?"; valid: "memory", "off"; falling back to "memory"\)\./,
+  )
+
+  // Independent 200-file pruning caps for *.fp and *.rules (active session protected even on mtime tie)
+  const pruneBase = mkdtempSync(join(tmpdir(), 'ideo-scrum-prune-'))
+  t.after(() => rmSync(pruneBase, { recursive: true, force: true }))
+  const pruneStateDir = join(pruneBase, 'ideo-scrum-commitments')
+  mkdirSync(pruneStateDir, { recursive: true })
+  const baseSec = Math.floor(Date.now() / 1000) - 300
+  for (let i = 0; i < 205; i++) {
+    const fpFile = join(pruneStateDir, `s-${i}.fp`)
+    const rulesFile = join(pruneStateDir, `s-${i}.rules`)
+    writeFileSync(fpFile, 'fp')
+    writeFileSync(rulesFile, 'off')
+    const ts = baseSec + i
+    fs.utimesSync(fpFile, ts, ts)
+    fs.utimesSync(rulesFile, ts, ts)
+  }
+  runHook(dir, 'SessionStart', { CLAUDE_PLUGIN_DATA: pruneBase, IDEO_SCRUM_RULES: 'off' }, 's-new', 'startup')
+  const kept = readdirSync(pruneStateDir)
+  assert.equal(kept.filter(f => f.endsWith('.fp')).length, 200)
+  assert.equal(kept.filter(f => f.endsWith('.rules')).length, 200)
+  assert.ok(kept.includes('s-new.fp') && kept.includes('s-new.rules'))
+  assert.ok(!kept.includes('s-0.fp') && !kept.includes('s-5.fp'))
+  assert.ok(!kept.includes('s-0.rules') && !kept.includes('s-5.rules'))
 })

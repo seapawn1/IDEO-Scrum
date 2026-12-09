@@ -21,16 +21,16 @@
 
 ### 1.3 Definition of Done
 
-<!-- Outcome Done: what shows that the product delivers value to its stakeholders. Output Done: the quality standard every Increment meets. -->
+<!-- Outcome Done: what shows that the product delivers value to its stakeholders. Output Done: the quality standard every Increment meets. In a Chinese log, use `承诺 | 信号` and `承诺 | 标准`. The commitments hook injects only the `Commitment` (`承诺`) column as short anchors (aim for a self-contained phrase, ~10–18 Chinese characters or 3–8 English words), leaving the full Signal / Standard text here. -->
 
 **Outcome Done**
 
-| Measure | Signal |
+| Commitment | Signal |
 | --- | --- |
 
 **Output Done**
 
-| Dimension | Standard |
+| Commitment | Standard |
 | --- | --- |
 
 ## 2. Architecture

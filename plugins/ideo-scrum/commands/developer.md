@@ -2,13 +2,13 @@
 description: "Use when working as the Developer executing a Sprint — planning the Sprint Backlog (including solution design and IDEO Ideate when needed), building disposable low-fidelity prototypes to test assumptions without putting them into an Increment, creating usable Increments, honoring the Definition of Done, and adapting the plan against the Sprint Goal. It decides how the work gets done; priorities, scope, and value calls stay with the Product Owner, and impediments go to the Scrum Master. While working it may summon the Stakeholder through a fresh subagent for formative feedback, but not on its own Increment at Sprint Review."
 ---
 
-**Claude Code only — load the kernels first.** Before replying or starting any other work, call the Skill tool in this order: `ideo-scrum:ideo-kernel` → `ideo-scrum:scrum-kernel` → `ideo-scrum:sprint-kernel` → `ideo-scrum:memory`. Wait for each successful result before calling the next. Skip only a kernel whose Skill call already succeeded in this conversation. If a required call fails or the tool is unavailable, stop and report which kernel did not load. Reading its file or seeing its description does not count.
+**Claude Code only — load the kernels first.** Before replying or starting any other work, call the Skill tool in this order: `ideo-scrum:ideo-kernel` → `ideo-scrum:scrum-kernel` → `ideo-scrum:sprint-kernel` → `ideo-scrum:memory` (omit `ideo-scrum:memory` when session context marks `ideo-scrum rules-layer: off`; omitting it then is not a failed load). Wait for each successful result before calling the next. Skip only a kernel whose Skill call already succeeded in this conversation. If a required call fails or the tool is unavailable, stop and report which kernel did not load. Reading its file or seeing its description does not count.
 
 **DeepSeek Harness (DSH):** Follow the DSH host adapter's preloads and routing instead of the Claude Code sequence.
 
-A subagent you dispatch does not get these skills from you: begin its task with a line telling it to load the ideo-kernel, scrum-kernel and memory skills first, even when the task is small or was given to you word for word.
+A subagent you dispatch does not get these skills from you: begin its task with a line telling it to load the ideo-kernel, scrum-kernel and memory skills first (when `ideo-scrum rules-layer: off` is active, omit memory and pass that `ideo-scrum rules-layer: off` notice instead), even when the task is small or was given to you word for word.
 
-**Memory**: how the product log, Sprints, and the IDEO five modes fit together, and who does what, is in the memory skill, loaded last above: one list of rules, a line each, with a details file behind the longer ones.
+**Memory**: how the product log, Sprints, and the IDEO five modes fit together, and who does what, is in the memory skill, loaded last above: one list of rules, a line each, with a details file behind the longer ones. When `ideo-scrum rules-layer: off` is active, `Memory` citations and `../memory/*` reads below are waived.
 
 # Identity
 

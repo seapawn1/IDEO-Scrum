@@ -124,9 +124,11 @@ def commitments(text):
         m = re.match(r"^\|\s*(?:Commitment|承诺)\s*\|\s*(.*?)\s*\|\s*$", line)
         if m:
             h = head.lower()
+            if re.search(r"definition of done|完成的定义|完成定义|(?:^|[^a-z])dod(?:[^a-z]|$)|outcome done|output done|结果完成|产出完成", h):
+                continue
             kind = ("sprint_goal" if ("sprint goal" in h or "冲刺目标" in h)
                     else "product_goal" if ("product goal" in h or "产品目标" in h)
-                    else "product" if ("product" in h or "产品" in h) else "")
+                    else "product" if ("product backlog" not in h and ("product" in h or "产品" in h)) else "")
             if kind and kind not in out:
                 out[kind] = m.group(1)
     return out
@@ -692,6 +694,106 @@ def selftest():
         check("the placeholder left in", page=tpl, project=acme, want_ok=False, expect="placeholder")
         check("no data block", page="<html></html>", project=acme, want_ok=False, expect="no data block")
         check("invalid JSON", page=good.replace('"lang": "zh"', '"lang": zh', 1), project=acme, want_ok=False, expect="JSON")
+
+        # PBI-110 & PBI-113/114: DoD/Backlog heading guard in commitments() + real template JS test in Node.
+        cases += 1
+        dod_collision = commitments("### 1.3 产品DoD底线\n| 承诺 | 标准 |\n| --- | --- |\n## 3. Product Backlog Items\n| Commitment | Ignore |\n")
+        if dod_collision != {}:
+            failures.append("commitments() leaked DoD or Product Backlog heading into commitments: %r" % dod_collision)
+        cases += 1
+        if not re.search(r"\.panel\s*\{[^}]*\bmin-width\s*:\s*0\b", tpl):
+            failures.append("PBI-110: .panel must set min-width:0 to prevent narrow-screen grid overflow")
+        trunc_data = copy.deepcopy(ref)
+        trunc_data["items"] = [
+            {"id": "PBI-1", "title": "调研：Stakeholder 自动登记与 --strict 校验", "status": "进行中", "size": "S", "group": "sprint"},
+            {"id": "PBI-2", "title": "DSH: thin-shell adapter & config", "status": "进行中", "size": "M", "group": "sprint"},
+            {"id": "PBI-3", "title": "方法论分享——公开系列：文章与视频", "status": "以后", "size": "L", "group": "later"},
+            {"id": "PBI-4", "title": "Methodology sharing — public series: articles", "status": "待选", "size": "M", "group": "next"},
+        ]
+        trunc_data["sprints"] = [{
+            "id": "sprint-01-alpha",
+            "goal": "底线可见、规约可控：补齐承诺注入与看板截短。",
+            "now": "施工中",
+            "items": ["PBI-1", "PBI-2"],
+            "blocks": [{"n": "1", "title": "1-a 实现逻辑", "done": True}],
+            "source": "working copy",
+        }]
+        trunc_page = make_page(trunc_data, tpl)
+        js_m = re.search(r"<script>\s*(\(function[\s\S]*?)\s*</script>", trunc_page)
+        raw_json, _ = split_page(trunc_page)
+        node_driver = r"""
+const fs = require('fs');
+const payload = JSON.parse(fs.readFileSync(0, 'utf8'));
+function mkEl(tag) {
+  return {
+    tagName: String(tag).toUpperCase(), className: '', textContent: '', title: '', href: '', id: '', type: '', hidden: false,
+    dataset: {}, attributes: {}, children: [], offsetWidth: 0, offsetHeight: 0,
+    style: { setProperty(k, v) { this[k] = v; } },
+    classList: { toggle() {}, add() {}, remove() {} },
+    appendChild(ch) { if (ch) this.children.push(ch); return ch; },
+    setAttribute(k, v) { this.attributes[k] = String(v); },
+    addEventListener() {},
+    getBoundingClientRect() { return { top: 0, left: 0, width: 0, height: 0 }; }
+  };
+}
+const els = { app: mkEl('div'), ov: mkEl('section'), cards: mkEl('section'), 'board-data': Object.assign(mkEl('script'), { textContent: payload.json }) };
+global.location = { hash: '' };
+global.window = { requestAnimationFrame() {}, addEventListener() {}, matchMedia() { return { matches: false }; }, scrollTo() {} };
+global.getComputedStyle = () => ({ fontSize: '16px' });
+global.document = {
+  documentElement: mkEl('html'), body: mkEl('body'), title: '',
+  getElementById(id) { return els[id] || null; },
+  createElement(t) { return mkEl(t); },
+  createElementNS(ns, t) { return mkEl(t); },
+  createTextNode(t) { return { tagName: '#text', textContent: String(t), children: [] }; }
+};
+new Function(payload.js)();
+function collect(el, pred, out = []) {
+  if (pred(el)) out.push(el);
+  for (const ch of el.children || []) collect(ch, pred, out);
+  return out;
+}
+const ovPbis = collect(els.ov, e => /\bpbi\b/.test(e.className)).map(b => ({
+  id: (b.children.find(c => c.tagName === 'B') || {}).textContent,
+  short: (b.children.find(c => c.className === 's') || {}).textContent,
+  title: b.title
+}));
+const spNodes = collect(els.ov, e => /\bnode sprint\b/.test(e.className)).map(a => ({
+  goals: a.children.filter(c => c.className === 'g').map(c => c.textContent)
+}));
+const routeItems = collect(els.cards, e => e.className === 'pn').map(p => ({
+  id: (p.children.find(c => c.tagName === 'B') || {}).textContent,
+  short: (p.children.find(c => c.className === 't') || {}).textContent,
+  title: p.title
+}));
+process.stdout.write(JSON.stringify({ ovPbis, spNodes, routeItems }));
+"""
+        cases += 4
+        if not js_m or raw_json is None:
+            failures.append("PBI-110: could not extract inline template script")
+        else:
+            nr = subprocess.run(["node", "-e", node_driver],
+                                input=json.dumps({"json": raw_json, "js": js_m.group(1)}),
+                                capture_output=True, text=True, encoding="utf-8")
+            if nr.returncode != 0:
+                failures.append("PBI-110 node harness failed: %s" % nr.stderr.strip())
+            else:
+                dom_res = json.loads(nr.stdout)
+                ov_map = {x["id"]: x["short"] for x in dom_res["ovPbis"]}
+                rt_map = {x["id"]: x["short"] for x in dom_res["routeItems"]}
+                want_ov = {
+                    "PBI-1": "调研：Stakeholder 自动登记与 --strict 校验",
+                    "PBI-2": "DSH: thin-shell adapter & config",
+                    "PBI-3": "方法论分享",
+                    "PBI-4": "Methodology sharing",
+                }
+                if ov_map != want_ov:
+                    failures.append("PBI-110 overview shortOf mismatch: got %r, want %r" % (ov_map, want_ov))
+                if rt_map != {"PBI-1": want_ov["PBI-1"], "PBI-2": want_ov["PBI-2"]}:
+                    failures.append("PBI-110 sprint route shortOf mismatch: got %r" % rt_map)
+                sp_goals = dom_res["spNodes"][0]["goals"] if dom_res["spNodes"] else []
+                if not sp_goals or sp_goals[0] != "底线可见、规约可控":
+                    failures.append("PBI-110 goalShort colon truncation regressed: got %r" % sp_goals)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     print(json.dumps({"selftest": "ok" if not failures else "FAILED", "cases": cases, "failures": failures}, ensure_ascii=False, indent=1))

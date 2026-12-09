@@ -16,7 +16,7 @@ This kernel is the plugin's shared toolbox and the foundation of every practice:
 
 ## The Memory
 
-When to open an IDEO log, the four operational disciplines (diverge first, isolated subagent sketches, prototypes never entering Increments, preserving test evidence), and how an IDEO log archives are in the memory skill (`../memory/SKILL.md`), its *The five modes and the IDEO log* section, with details in `../memory/details/ideo-ending.md`; the role commands load it last, and if it is not loaded yet, invoke `ideo-scrum:memory`. The log template is `../../template/ideo-backlog-template.md`.
+When to open an IDEO log, the four operational disciplines (diverge first, isolated subagent sketches, prototypes never entering Increments, preserving test evidence), and how an IDEO log archives are in the memory skill (`../memory/SKILL.md`), its *The five modes and the IDEO log* section, with details in `../memory/details/ideo-ending.md`; the role commands load it last, and if it is not loaded yet, invoke `ideo-scrum:memory`. The log template is `../../template/ideo-backlog-template.md`. If session context marks `ideo-scrum rules-layer: off`, skip invoking `ideo-scrum:memory` and reading `../memory/*`; `../../template/ideo-backlog-template.md` still applies.
 
 ## IDEO design thinking
 
