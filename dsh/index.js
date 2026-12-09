@@ -57,7 +57,7 @@ export function resolveRules(
 function readEntry(url, skillName) {
   const path = fileURLToPath(url)
   const text = readFileSync(path, 'utf8')
-  const match = /^(?:﻿)?---\r?\n(.*?)\r?\n---[ \t]*\r?\n/s.exec(text)
+  const match = /^(?:\uFEFF)?---\r?\n(.*?)\r?\n---[ \t]*\r?\n/s.exec(text)
   // The shared headers use one double-quoted, JSON-compatible description line.
   const description = match?.[1].match(/^description:[ \t]*("[^\r\n]*")[ \t]*\r?$/m)
   if (!description) throw new Error(`Expected a quoted description in ${path}`)

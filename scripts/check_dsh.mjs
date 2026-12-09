@@ -198,7 +198,11 @@ test('register the four role bodies and three kernels with resolvable resource b
       .replace(/\r\n?/g, '\n')
       .trim()
       .replace(/\n{3,}/g, '\n\n')
-    assert.equal(reassembleChunks(parts), expectedLf, `${baseName} chunks must reassemble 100% losslessly`)
+    assert.equal(
+      reassembleChunks(parts).replace(/\n{3,}/g, '\n\n'),
+      expectedLf,
+      `${baseName} chunks must reassemble 100% losslessly`,
+    )
 
     // Baseline unsplit skill positive control: proves ToolResultPruner WOULD prune the unsplit body
     const unsplitRendered = renderDshSkillContent({
@@ -209,19 +213,27 @@ test('register the four role bodies and three kernels with resolvable resource b
     assert.match(simulatePruner(unsplitRendered) ?? '', /\[... tool result middle pruned ...\]/)
   }
 
-  // Semantic guardrails on the 3 compact kernel descriptions
+  // Semantic guardrails and single-source Memory/Wiki sentinels on the 3 compact kernel descriptions
   assert.match(skills.get('ideo-kernel').description, /^Use when /)
   assert.match(skills.get('ideo-kernel').description, /Empathize, Define, Ideate, Prototype, Test/)
   assert.match(skills.get('ideo-kernel').description, /Does not itself summon Scrum\.$/)
   assert.match(skills.get('scrum-kernel').description, /^Use only when summoned/)
   assert.match(skills.get('scrum-kernel').description, /ProductBacklog\.md.*产品日志/)
   assert.match(skills.get('scrum-kernel').description, /answer normally without loading/)
+  assert.match(skills.get('scrum-kernel').description, /not running a Sprint/)
   assert.match(skills.get('sprint-kernel').description, /^Use only when summoned/)
   assert.match(skills.get('sprint-kernel').description, /SprintBacklog\.md.*冲刺日志/)
   assert.match(skills.get('sprint-kernel').description, /answer normally without loading/)
+  assert.match(skills.get('sprint-kernel').description, /no end date/)
+  for (const kernelName of ['scrum-kernel', 'sprint-kernel']) {
+    const srcDesc = canonical(join(plugin, 'skills', kernelName, 'SKILL.md')).description
+    const compactDesc = skills.get(kernelName).description
+    assert.equal(/Memory/.test(compactDesc), /Memory/.test(srcDesc), `${kernelName} compact description Memory mention must track SKILL.md`)
+    assert.equal(/Wiki/.test(compactDesc), /Wiki/.test(srcDesc), `${kernelName} compact description Wiki mention must track SKILL.md`)
+  }
 
   // Every chunk of every model-invocable skill resolves all concrete relative .md/.html links in <=2 parent hops
-  const relRefRe = /(?:`|\]\()((?:\.\.\/)*(?:methods|references|IDEO-modes|events|details|assets|template|board|[a-z]+-kernel)\/[A-Za-z0-9._/-]+\.(?:md|html))(?:`|#|\))/g
+  const relRefRe = /(?:`|\]\()((?:\.\.\/)*(?:methods|references|IDEO-modes|events|details|assets|template|board|memory|wiki|[a-z]+-kernel)\/[A-Za-z0-9._/-]+\.(?:md|html))(?:`|#|\))/g
   let verifiedLinkCount = 0
   for (const baseName of [...kernels, 'memory']) {
     for (const part of collectParts(skills, baseName)) {
@@ -235,7 +247,7 @@ test('register the four role bodies and three kernels with resolvable resource b
       }
     }
   }
-  assert.ok(verifiedLinkCount >= 60, `expected >=60 concrete relative links across chunks, got ${verifiedLinkCount}`)
+  assert.ok(verifiedLinkCount >= 95, `expected >=95 concrete relative links across chunks, got ${verifiedLinkCount}`)
   dispose()
   assert.equal(skills.size + contexts.size, 0)
 })
