@@ -1,6 +1,6 @@
 # Sprint 21–26：使用反馈收齐
 
-2026-11-19，PO：SeaPawn。方向：把前期使用积累的反馈和待做的插件条目落实到产品里，做成一版经过实际使用打磨的插件。现有 Product Goal 不变；这里确定六期的分工，不代替每期自己的 Sprint Goal、How 或施工放行。PBI 的故事、状态与规模只在[产品日志](../ProductBacklog.md)维护。
+2026-11-19，PO：SeaPawn。方向：把前期使用积累的反馈和待做的插件条目落实到产品里，做成一版经过实际使用打磨的插件。现有 Product Goal 不变；这里确定六期的分工，不代替每期自己的 Sprint Goal、How 或施工放行。PBI 的故事、状态与规模只在[产品日志](../../ProductBacklog.md)维护。
 
 ## 六期分工
 
@@ -48,7 +48,7 @@
 
 **范围之外**：PBI-12 公开方法论分享留待以后；PBI-67 的自然触发专项按 PO 决定取消，从当前项撤下，不算已修好，不改写 Sprint 18 历史。
 
-**交接依据**：[产品日志及 DoD](../ProductBacklog.md)、[无头验证约定](headless-testing.md)、[看板约定](../../plugins/ideo-scrum/board/board-log.md)。看板使用模板和 `scripts/board_check/check.py`，源文档与用户说明使用 `scripts/check_docs.py`；插件／分发按现行 DoD 验证。各期先定自己的判据再测，不把某期专项测试当六期统一门槛。
+**交接依据**：[产品日志及 DoD](../../ProductBacklog.md)、无头验证约定（原 `headless-testing.md`，已删，见 git 历史）、[看板约定](../../../plugins/ideo-scrum/board/board-log.md)。看板使用模板和 `scripts/board_check/check.py`，源文档与用户说明使用 `scripts/check_docs.py`；插件／分发按现行 DoD 验证。各期先定自己的判据再测，不把某期专项测试当六期统一门槛。
 
 ## 续：Sprint 26、27 两线并行（2026-11-22）
 
@@ -79,7 +79,7 @@
 
 **进展（2026-11-23，Master 记）**：
 
-- **27 已收官**：tag `sprint-27-wrap-up`，main 快进到 `2572530`，未推送；归档在 [sprint-27-wrap-up.md](sprint/sprint-27-wrap-up.md)。上面「同一批文件不同时改」的前提已满足：26 把 main 同步进自己的分支后，即可动插件文件。
+- **27 已收官**：tag `sprint-27-wrap-up`，main 快进到 `2572530`，未推送；归档在 [sprint-27-wrap-up.md](sprint-27-wrap-up.md)。上面「同一批文件不同时改」的前提已满足：26 把 main 同步进自己的分支后，即可动插件文件。
 - **PO 全面放权**：「我不审了，后面自动过吧，你作为master监督审阅他们……」「26 27的review这些交给你和codex就可以，我只负责放行什么的」。所以 26 改为 PO 免审：Master 审定，派 Codex 或全新子代理做对抗审查，PO 只管放行。上表 26 一行里的「照常由 PO 过」「PO 强审」，由此替代；原话与范围见两期日志第 4 章。
 - **26 的载体**：PO 定 A1——独立 `memory` 技能，由角色入口调用；「dsh要支持要记得」。
 - **问题分流**：PO 定三级分流（自己定 → 问 Master → 经 Supporter 交 PO），Supporter 转达的 PO 意见算 PO 的（有例外），已随 27 写进约定 14。
@@ -94,4 +94,4 @@
   - 授权范围：DSH 临时读 26 工作树（交 Supporter 做）；收官放行与推送已同意；Review、Retro 的内容由 Master 定、事后报；一直做到全部合入 main、推送远端、更新本机 DSH 与 Claude Code 上的插件（收官照常升版本号）。
   - 仍回 PO：改 Product Goal、取消冲刺、推翻 PO 说过的话、PO 点名要看的品味；GitHub Release 这类超出推送的公开发布；CLAUDE.md／AGENTS.md 除 44、56 行以外的改动；宿主要 PO 在场确认的权限提示。
   - 核对点照旧留成动作：推送前扫提交，推送后 `ls-remote`，装完核版本，审阅派 Codex。
-- **26 收官（2026-11-23，Developer 按 Master 指示记）**：PO 直接对 Master 说「你决定即可」，委托 Master 决定；Master 定 A：Sprint 26 收官，Outcome 如实写「未证」。理由：对照臂不干净，这一轮测不出 Memory 的增益（探路 33 条，入选 0 条）。Memory 照常落地（结构、加载、DSH 都已验过）。重新设计效果测试另开 PBI-101。日志归档 [sprint-26-plugin-memory.md](sprint/sprint-26-plugin-memory.md)；版本 0.7.0 待推送。
+- **26 收官（2026-11-23，Developer 按 Master 指示记）**：PO 直接对 Master 说「你决定即可」，委托 Master 决定；Master 定 A：Sprint 26 收官，Outcome 如实写「未证」。理由：对照臂不干净，这一轮测不出 Memory 的增益（探路 33 条，入选 0 条）。Memory 照常落地（结构、加载、DSH 都已验过）。重新设计效果测试另开 PBI-101。日志归档 [sprint-26-plugin-memory.md](sprint-26-plugin-memory.md)；版本 0.7.0 待推送。

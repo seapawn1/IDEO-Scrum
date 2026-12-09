@@ -171,6 +171,6 @@ Go-ahead: 2026-11-10，Master 放行，PO 授权（「让他继续往下走」�
 - 新增 PBI-53（约定写明 Developer 在别的工具里时怎么协作）、PBI-54（熟手的意见：约定第二次集中修订）。
 - PBI-51、52 留在 3.1（PBI-52 备注补第四轮的观察）；PBI-25 补 ⑦、⑧；PBI-12 备注补一句（ExpertNotes 的附录图 `five-stage-mapping.svg` 里冲刺还是旧的三段，用前要改成五个阶段）；PBI-30、44、45、46 的过时备注改掉；2.2 架构图加白纸入口，How 的「方案」改「计划」，⑥ 改成 Test，⑦ 把已结束的设计日志也算进归档；1.2「之后的方向」补上 Sprint 14 的结果。
 - **Product Goal** 不变（Master 核过，没有反证）。
-- `scrum/documents/` 过了一遍，拿不准的两件都留（Master 定）：`conventions-review-log.md` 是 Sprint 11 的审阅记录，属历史；`five-stage-mapping.svg` 是 ExpertNotes 的素材，见上面 PBI-12。
+- `scrum/documents/` 过了一遍，拿不准的两件都留（Master 定）：`conventions-review-log.md`（已删，见 git 历史）是 Sprint 11 的审阅记录，属历史；`five-stage-mapping.svg` 是 ExpertNotes 的素材，见上面 PBI-12。
 
 **发布**：版本 5.2.0（PO 把版本交给 Master：模板和约定的结构都变了，但已有项目的日志照旧能用）；tag `sprint-14-conventions-tuning` 与 `v5.2.0`。PO 2026-11-10 同意收官后推送 main 与两个 tag，并把本机 Claude Code 的插件更新到 5.2.0；本机 Codex 的安装不动（这次只做 Claude 版，Codex 包已同步到 5.2.0）。

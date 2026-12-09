@@ -25,7 +25,7 @@ Output Done 三条：内容忠实、可导航、无死链。插件描述一个�
 
 ### 2.2 Refinement
 
-清单：`scrum/documents/conventions-review-log.md`（19 处）；理由见同目录四份中文译文。Master 逐条核过，PO 2026-11-09 全部同意（英文全文在放行前的对话里给 PO 看过，以提交为准）。
+清单：`conventions-review-log.md`（已删，见 git 历史；19 处）；理由见同目录四份中文译文。Master 逐条核过，PO 2026-11-09 全部同意（英文全文在放行前的对话里给 PO 看过，以提交为准）。
 
 | 文件 | 处 | 结论 |
 | --- | --- | --- |

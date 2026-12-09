@@ -1,109 +1,133 @@
-> 按 Scrum Guide Expanded v2026.1 的 Product / Increment / Product Backlog artifact 框架定义。
-> Product Owner: SeaPawn
+# Product Backlog — IDEO-Scrum
 
-# 一、Product
+> Product Owner: SeaPawn | Started: 2026-07-22
 
-## 1.1 Product
+## 1. 产品
 
-| 承诺 | IDEO-Scrum：把 Design Thinking 与 Scrum Sprint 装进 Claude Code。 |
+### 1.1 Product
+
+| 承诺 | IDEO-Scrum——面向单人与 AI 协同的跨宿主方法论插件，以 Scrum Sprint 为唯一交付主轨、IDEO 五模式为按需探索工具箱，引导人与多 AI 会话把项目从想法推进到可验收增量。 |
 | --- | --- |
 
-**IDEO-Scrum** 是 Claude Code marketplace 插件，也是可从仓库根目录安装的 DeepSeek Harness（DSH）bundle。两者直接共用同一套 Design Thinking 与 Scrum Sprint 方法论正文，通过角色入口和技能提供结构化的引导与流程框架。
+> **形态与边界**：当前作为 Claude Code 插件与 DeepSeek Harness（DSH）bundle 分发、共用同一份方法论正文；只提供方法论引导、流程规约与轻量化辅助工具（角色入口、技能与 Memory 规约、日志模板、承诺注入 hook、只读看板），不做项目管理软件或团队协同平台（不接 JIRA / Linear，不另存任务状态），也不做通用大模型执行或编排底座。所有事实与状态只留在项目的 Markdown 日志与 Git 历史中。
 
-**边界**：不做项目管理工具本身，不做 JIRA/Linear 集成，也不做团队协作平台——只提供方法论引导和流程框架。看板只读日志、不另存状态，由便宜的模型生成，不是项目管理工具。
+### 1.2 Product Goal
 
-## 1.2 Product Goal
-
-| 承诺 | 产品化：从作者能用到大家都好用；看板一眼看清进度，文档讲清规矩；懂 Scrum 的人照着就能走完第一个冲刺。 |
+| 承诺 | 实战可用与机制自洽：让插件在多项目、多会话的真实日常使用中（Claude Code 与 DSH）稳定运转——AI 少靠口述也能守住承诺与角色边界、长会话不因篇幅与检索失控，且 IDEO 探索与 Scrum 交付同样成熟顺手。 |
 | --- | --- |
 
-**常态**：优化插件——用的时候攒下的反馈，随时开小冲刺改进插件；熟手照着就能走。它不是目标，是一直在做的事，由副线承担（PO 2026-11-13）。
+> **长期愿景（表外，不进承诺）**：成为单人与 AI 长期协同的随身方法论底座——从规则集演进为结构化、可互链、忠于原文的方法论知识库，让懂或想学 Scrum 与设计思维的人都能直接拿来用。
+> **目标变更（2026-12-09 草案，待 PO 确认生效）**：原目标（2026-11-13）为「产品化：从作者能用到大家都好用；看板一眼看清进度，文档讲清规矩；懂 Scrum 的人照着就能走完第一个冲刺。」变更依据：Sprint 20 / 25 / 28 已完成看板改版、双语入门文档、DSH 分发与 v0.8.0 架构收敛（前期六期总表见 [sprint-roadmap.md](documents/sprint/sprint-roadmap.md)）；2026-11-24～12-09 在 `SeaPawn`、`RockMass-Harness` 等真实项目中的一线反馈显示，当前主要价值落差已转为实战稳定性、上下文预算控制与 IDEO 侧成熟度。
+> **常态**：日常使用中攒下的小修小补随时登记、按需开小冲刺处理，不单列为目标。
 
-**远景**：让 Claude Code 成为一个随身的设计思维与敏捷教练——有方法论需求的人打开 Claude Code 调用 IDEO-Scrum，就能获得结构化、忠于原文、可操作的方法论引导。
+### 1.3 Definition of Done
 
-**换目标**（2026-11-13）：「优化现有插件」（2026-11-12 定）换成产品化——PO 定产品化更要紧，优化转为常态。更早的目标见 git 历史。
+**Outcome Done**
 
-**本轮与之后**：v0.8.0（Sprint 28，移除设计冲刺与 Designer、看板聚焦 Scrum、放开 Sprint How 为方案计划并锚定 Ideate、清零 Knapp 全版权摘录）已发布，前期六期分工归档见[六期总表](documents/sprint-roadmap.md)。下一步聚焦 Memory 效果测试重新设计（PBI-101）、DSH 技能描述截断核查（PBI-100）及按需评估 Stakeholder 自动登记（PBI-87）；公开方法论分享（PBI-12）留待以后。
-
-## 1.3 Definition of Done
-
-### Definition of Outcome Done
-
-| 度量 | 目标信号 |
+| 承诺 | 信号 |
 | --- | --- |
-| 一次会话走通方法论环节：完整引导（结构化、忠于原文） | 用户不反复追问 |
-| 懂 Scrum 的陌生人走完第一个冲刺 | 体验测试（PBI-63）里不问作者、没有卡死的点 |
+| 规约真管用、少靠口述 | 真实多项目会话（及隔离对照测试）中，AI 进入角色后不靠 PO 反复提醒即可主动守住承诺、阶段门禁、角色分工与起草前读原文要求，同类纠偏明显减少 |
+| 上下文稳、跨宿主一致 | 在 Claude Code 与 DSH 的真实长会话中，核心技能正文与描述不因宿主阈值发生关键性截断，Master 不亲自做大段源码检索挤爆上下文；两宿主下核心方法论行为口径一致 |
+| 探索与交付同样顺手 | 面对模糊问题时 IDEO 五模式不抢跑、能撞出 PO 的真实取舍与隐性品味；一次性原型与正式增量隔离清晰，测试证据与结论自然回流日志与看板 |
+| 新环境可自足跑通 | 懂 Scrum、未见过本仓库的使用者仅凭插件与公开文档，无需问作者即可完成安装、开冲刺、交付、收官与查看看板（体验测试无文档级卡死） |
 
-### Definition of Output Done
+**Output Done**
 
-| 维度 | 标准 |
+| 承诺 | 标准 |
 | --- | --- |
-| 内容忠实 | 忠于源材料（SGEP / d.school）；方法论设计部分（融合、solo+AI）标注来源与依据 |
-| 署名 | 第三方摘录带 Source / License 两行，与 ATTRIBUTION.md 一致 |
-| 可导航 | 从 SKILL.md 入口 ≤2 跳到达任意 reference |
-| 无死链 | 所有 markdown 内部链接可解析，无 404 |
-| 插件校验 | `claude plugin validate --strict plugins/ideo-scrum` 通过 |
-| 描述长度 | 每个技能的 description 不超过 1024 字符 |
-| DSH 分发 | `node --test scripts/check_dsh.mjs` 通过，共用的正文无需同步；分发改动另验实际安装与角色入口 |
+| 忠于源材料且署名合规 | 第三方摘录核对到具体版本官方原文（SG2020 / SGEP v2026.1 / d.school 2010 & 2018），顶部带 `> Source:` 与 `> License:` 两行且与 `ATTRIBUTION.md` 一致（命令类组件署名由 `ATTRIBUTION.md` 承担）；作者自创的融合与 solo+AI 约定进 `skills/memory/` 并标明依据；非商业授权（d.school CC BY-NC-SA）不混用；例图改画 Mermaid `flowchart TD` 或文字，不放图片 |
+| 内容自足、可导航、无死链 | 插件文本不依赖未言明的外部或私有配置，跨技能引用写 `../<kernel>/file.md`；从 `SKILL.md` 入口 ≤ 2 跳到达任意 reference；改动涉及的 Markdown 内部链接全部可解析、无死链；迁移类改动（路径、位置、名称）在同一提交内全仓 grep 旧值归零（豁免历史事实记录须明注） |
+| 技能描述守界 | 每个技能的 `description` ≤ 1024 字符（采用 `Use when...` 触发条件写法，同类组件有区分度）；触发测试默认不强制，按需由 PO 点名 |
+| Claude Code 校验通过 | `claude plugin validate --strict plugins/ideo-scrum` 通过；涉及结构、清单、frontmatter 或 `hooks/` 改动时，另派 `plugin-dev:plugin-validator`（显式写 `model`）通过；`hooks/*.sh` 保持 POSIX `sh`、LF 换行、不靠可执行位、不用 `find` |
+| DSH 跨宿主分发通过 | `node --test scripts/check_dsh.mjs` 通过（与 Claude Code 共用方法论正文，不做生成包同步）；改动 `dsh/`、`package.json`、`cordis.patch.yml` 或入口/分发逻辑时，须在隔离临时 profile 实测安装与角色入口并留可复核输出 |
+| 版本、账面与提交同步 | 改版本号时 `plugins/ideo-scrum/.claude-plugin/plugin.json`、`README.md`、`README.zh-CN.md` 首行同步，发版前核 `origin/main` 无同号碰撞；内容改动与改号分开提交；`ProductBacklog.md`、`SprintBacklog.md` 与 `ScrumBoard.html` 口径一致；改动涉及的 `AGENTS.md` / `README` 与实物一致；所有日期与时间戳采用 UTC+8；本地提交按精确路径暂存，`push` 与发布须 PO 确认 |
 
-# 二、架构
+> **边界说明**：以上为全产品通用底线，不随单个冲刺削弱；每个冲刺在 Planning 时只选重点核验项，未触及项在 Test 注明不适用。单条目专属或尚在试探中的标准写进对应 PBI 的验收条件，不提前塞入 DoD。
 
-> 2.1 是谁，2.2 一张 Map。流程怎么走，见插件的 Memory（`plugins/ideo-scrum/skills/memory/`）。
+## 2. 架构
 
-## 2.1 Stakeholders
+### 2.1 Stakeholders
 
-> 召唤 Stakeholder 时报卡名，它按卡上的身份看、只看卡上写的东西；常驻会话另加「负责 / 不负责」两栏。派子代理做审阅、外部视角、测试、方案评议时，能用卡就用（PO 2026-11-08）。
+> 召唤独立 Stakeholder 子代理时指定一行作为角色卡，它只看「视角与边界」允许的范围；Supporter 为常驻支持会话（SGEP 中 Stakeholder 的一种），不替代独立外部审阅。
 
-| | 熟手 | 陌生人 | 读者 | Supporter（秘书，常驻会话） |
-| --- | --- | --- | --- | --- |
-| 是谁 | 像作者这样的 solo 开发者：用 Claude Code 和本插件做自己的项目，熟悉这套流程 | 懂 Scrum、第一次装本插件的 solo 开发者：会用 Claude Code，没见过本仓库，也没有作者的记忆和配置 | 不装插件、只看公开分享（文章、网页、视频）的人：想学 solo + AI 怎么用 Scrum 与设计思维 | 常驻的 Claude Code 会话，做不碰源码的杂活（SGEP 里 Stakeholder 的一种），也是 PO 的联络点 |
-| 要什么 | 流程跟着插件走，不用每次口述规矩；会话断了、压缩了能接上 | 装上就知道第一句说什么；插件自己的词有解释；很快进入干活 | 一套讲得清、能照着做的方法 | PO 或 Master 交代的事说得清、有出处；等 PO 定的问题一次收齐、带着上下文问到 |
-| 怎么算满意 | 不用反复提醒 AI 规矩；冲刺照约定开、记、收 | 不问作者也能走完第一个冲刺 | 读完能在自己的项目里用起来 | 产品日志与实际一致；PO 不用自己动手整理；要 PO 定的事不漏、不一件件追着问 |
-| 看得到什么 | 全部：插件、产品日志、冲刺日志 | 插件、README，和 README 链到的文档（体验测试只给这些；Sprint 20 Master 定，快速上手和词汇表放在 `docs/`） | 只有公开发布的内容 | 全部：插件、产品日志、冲刺日志 |
-| 何时召唤 | Review 看增量；改约定前看顺不顺手 | 体验测试（PBI-63）；Review 涉及入口、说明、术语时 | 分享内容的草稿（PBI-12） | PO 或 Master 要登记 PBI、改状态与备注、要进度汇总、要看板、要讲机制，或有事要找 PO 时 |
-| 负责 | — | — | — | 照 PO 或 Master 的话改产品日志、写看板、汇总进度；收齐等 PO 的问题并把答复原话带回；转达 PO 的话（标明是 PO 的意见，附原话、日期、在哪里说的） |
-| 不负责 | — | — | — | 排序、定目标、替 PO 拍板与答复；改插件文件；审阅；没问过不删条目；工具权限与设置、`CLAUDE.md`／`AGENTS.md`、推送发布这些要 PO 亲口确认的事，转达也不算 |
+| 谁 | 想要什么 | 视角与边界 | 何时召唤 |
+| --- | --- | --- | --- |
+| **SeaPawn（PO，人）** | 在多项目日常里顺手落地 IDEO + Scrum，把握产品方向与关键品味 | 唯一人类角色；拥有 Product / Sprint Goal、优先级、阶段放行、承诺变更与对外发布决定权 | 每个阶段门禁、冲刺事件、方向与品味裁决 |
+| **熟手**（重度 solo 开发者） | 跨项目、跨宿主（CC / DSH）流程自动跟着插件走，不用反复口述规矩，断线或压缩后能接上 | 可看全部：插件、产品日志、冲刺日志、实战反馈 | Sprint Review 看增量；改规约、模板或 hook 前验顺手度 |
+| **陌生人**（首次安装者） | 装上就知道第一句说什么、术语清楚，不问作者也能走完首个冲刺 | 仅看插件、`README` 及其直链文档（不看本仓内部日志与作者记忆） | 体验测试；Review 涉及入口、快速上手、术语或安装迁移时 |
+| **读者**（公开分享受众） | 不装插件也能读懂并套用 solo + AI 的 Scrum 与设计思维做法 | 仅看公开发布的文章、网页或视频 | 公开方法论分享草稿评审（PBI-12） |
+| **Supporter**（常驻 AI 秘书） | 交代的事说得清、有出处，账面与实际一致，待 PO 问题一次收齐不漏 | 负责整理产品日志、写看板、汇总进度、原话传话；**不负责**排序、定目标、拍板、审阅、改插件源码，也不得未经授权代确认权限/配置/`AGENTS.md`/推送 | 登记 PBI、刷新看板、汇总进度、归集 `Waiting for PO` 与跨会话传话 |
+| **下游项目 AI 会话**（SM / Dev / 子代理） | 入口顺序明确、原文按需直达、描述与正文不被关键截断、上下文可控 | 仅靠插件技能、Memory 与所在项目日志运作，不依赖作者私人配置 | 无头回归、触发测试、跨宿主加载与长会话上下文验证 |
+| **AI 宿主平台**（CC / DSH，非人） | 清单、frontmatter、hook（POSIX `sh`）、bundle 入口及描述/上下文预算符合宿主契约 | Claude Code marketplace 规范与 DeepSeek Harness bundle 规范 | 改结构/清单/hook、改分发适配、宿主版本升级前后 |
 
-## 2.2 架构
-
-> 上面是人，下面是结局，中间是步骤；括号里是挂在这一步上的 PBI。Scrum Sprint 是产品日志之下的唯一交付主轨，IDEO 五模式是各阶段按需调用的共享工具箱。
+### 2.2 地图
 
 ```mermaid
 flowchart TD
-    U["用户：懂 Scrum 的 solo 开发者（也是 PO）"]
-    M["Master"]
-    D["Developer"]
-    S["Stakeholder（含 Supporter）"]
-    IDEO["共享工具箱：IDEO 五模式（共情·定义·构思·原型·测试；1–2 方法就地记，多轮开 IDEO 日志）"]
-    U --> A["① 装插件，读 README 与快速上手（PBI-62、64）"]
-    A --> A2["② 召唤角色进门（PBI-73、81）"]
-    A2 --> B["③ 写产品日志：Product · 架构 · PBI（product-log）"]
-    M --> B
-    B --> C["④ Planning：Why → What（精化）→ How（方案计划，锚定 Ideate）"]
-    IDEO -. "白纸／目标不清：Empathize · Define" .-> B
-    IDEO -. "精化与 How 方案发散：Define · Ideate" .-> C
-    C --> P["⑤ PO 放行（go-ahead）"]
-    P --> W["⑥ 施工（Increment）"]
-    D --> C
-    D --> W
-    IDEO -. "验证假设：低保真原型（不进 Increment）" .-> W
-    W --> R["⑦ Test：测试 · 审阅 · PO 决定收官或回去"]
-    IDEO -. "用户测试并留证" .-> R
-    R --> V["⑧ Review：冲刺日志与已结束的 IDEO 日志归档 · 产品日志保鲜"]
-    S --> V
-    V --> T["⑨ Retro（PBI-69）"]
-    T --> E["结局：Sprint Goal 达成，增量交付，Product Goal 向前一步（体验测试 PBI-63 从 ① 走到这里）"]
-    C -. "日志头部" .-> K["看进度：纯 Scrum 看板卡片 · 目标常驻 hook（PBI-68）"]
-    K -.-> U
+    PO(["PO（solo 开发者，人）"])
+    AI["AI 角色会话（SM / Dev / 独立 Stakeholder）"]
+    SP["Supporter（常驻支持）"]
+
+    H["① 安装与宿主入口（Claude Code 插件 / DSH bundle，共用正文）"]
+    R["② 召唤角色并按序加载（ideo / scrum / sprint 内核 + Memory）"]
+    PB["③ 产品日志（Product · Goal · DoD · 架构 · PBI）"]
+    IDEO["IDEO 五模式工具箱（共情 · 定义 · 构思 · 原型 · 测试；多轮开 IdeoBacklog）"]
+    PL["④ Sprint Planning（Why → What 精化 → How 方案计划）"]
+    GA["⑤ PO 放行（go-ahead）"]
+    INC["⑥ Increment 施工（原型不进增量）"]
+    TST["⑦ Test 与独立审阅（核验 DoD 与验收条件）"]
+    REV["⑧ Sprint Review（归档冲刺/IDEO 日志 · 保鲜产品日志）"]
+    RET["⑨ Retrospective（可复用教训分条写入记忆）"]
+    OBS["态势与防漂移（承诺注入 hook · 只读离线看板）"]
+
+    E(["交付达标增量，持续推进 Product Goal"])
+
+    PO --> H
+    H --> R
+    AI --> R
+    R --> PB
+    SP -. "整理日志 / 刷新看板 / 原话传话" .-> PB
+
+    PB --> PL
+    IDEO -. "白纸或目标不清：Empathize / Define" .-> PB
+    IDEO -. "精化与多方案发散：Define / Ideate" .-> PL
+    PL --> GA
+    PO -. "阶段门禁授权" .-> GA
+    GA --> INC
+    IDEO -. "假设验证：低保真原型" .-> INC
+    INC --> TST
+    IDEO -. "用户测试并留证" .-> TST
+    TST --> REV
+    IDEO -. "已收尾日志归档至 documents/ideo/" .-> REV
+    REV --> PB
+    REV --> RET
+    RET --> E
+    REV --> E
+
+    PB -. "只读" .-> OBS
+    PL -. "只读" .-> OBS
+    OBS -.-> PO
+    OBS -.-> AI
 ```
 
-# 三、Product Backlog Items
+#### 产品组成与宿主边界
+
+| 层 | 仓库位置 | 职责 | 宿主覆盖 |
+| --- | --- | --- | --- |
+| 方法论正文与共享规约 | `plugins/ideo-scrum/skills/` | `ideo-kernel`、`scrum-kernel`、`sprint-kernel` 与 `memory`（规则清单 + `details/`） | CC & DSH 共用 |
+| 角色入口 | `plugins/ideo-scrum/commands/`、`dsh/` | `scrum-master`、`developer`、`stakeholder`、`supporter` 四角色入口与加载顺序 | CC & DSH 各自适配 |
+| 日志模板与只读看板 | `plugins/ideo-scrum/template/`、`plugins/ideo-scrum/board/` | 产品 / 冲刺 / IDEO 三类日志模板，与只读离线 HTML 看板及 `board-log.md` | CC & DSH 共用 |
+| 承诺注入 | `plugins/ideo-scrum/hooks/commitments.sh`、`dsh/commitments.js` | 会话启动、压缩恢复或承诺变更时将原文注入上下文 | CC & DSH 各自适配 |
+| 专属扩展能力 | `plugins/ideo-scrum/claude-skills/`、`plugins/ideo-scrum/agents/advisor.md` | `project-stakeholder`（角色卡转项目 Agent）、`second-opinion`（独立只读参谋） | 仅 Claude Code |
+| 外部文档与校验 | `README*.md`、`docs/`、`scripts/` | 快速上手、词汇表、跨宿主维护说明、`check_dsh.mjs` 与看板检查脚本 | 仓库级 |
+
+## 3. Product Backlog Items
 
 > 编号只是枚举序，不是优先级。行按三组排：主线（新功能）、副线（插件的规矩与讲规矩的文档）、以后；不加节（PO 2026-11-12、11-13）。备注只写决定和开放点，做法到做的时候写进冲刺日志（PO 2026-11-13）。七列写法见插件 Memory 的 `item-columns`（`skills/memory/details/product-log.md`）。
 
-## 3.1 当前的 PBI
+### 3.1 当前的 PBI
 
-> 「规划：Sprint NN」表示已分配到该期，不表示已开工或已通过验收。新增项的规模由对应 Developer 在三方 Planning 时估量；F 编号对应[总表中的反馈对账](documents/sprint-roadmap.md#反馈对账)。
+> 「规划：Sprint NN」表示已分配到该期，不表示已开工或已通过验收。新增项的规模由对应 Developer 在三方 Planning 时估量；F 编号对应[总表中的反馈对账](documents/sprint/sprint-roadmap.md#反馈对账)。
 
 | 编号 | 标题 | 用户故事 | 架构定位 | 当前状态 | 规模 | 备注 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -114,7 +138,7 @@ flowchart TD
 | PBI-102 | 远程并发跑测试 | 作为 Developer，我想让无头测试能远程并发跑，以便不被本机内存限制 | 分发：测试基础设施 | 以后 | 待估 | PO 2026-11-23 定：不做，记在以后。来源：Sprint 26 的测试里本机内存紧张时，系统多次收走后台任务。 |
 | PBI-107 | 调研：Sprint 第 2 章改写为问题／恐惧 | 作为 PO，我想在未来评估是否将 Sprint 第 2 章从 DoD 改为聚焦当前问题与恐惧，以便更直接对齐关键风险 | 插件：冲刺日志模板与 Memory | 以后 | 待估 | 来源：PO 2026-11-24。本次架构重构暂不动 Sprint 第 2 章 DoD 结构，作为未来备选想法留档。 |
 
-## 3.2 已完成 / 已关闭的 PBI
+### 3.2 已完成 / 已关闭的 PBI
 
 > 每个冲刺一行，列出条目编号，细节见出处与 git 历史（PO 2026-11-13：条目多了按条列读不完，偏离 product-log 第 17 条的每条一行）。Sprint 08 起，出处是 `scrum/documents/` 里归档的冲刺日志。
 
@@ -123,7 +147,7 @@ flowchart TD
 | 1.x（至 2026-08-30） | PBI-1～11 | 1.x 以 v1.0.2 收官；PBI-7～11 于 08-30 废弃 | git 历史；记忆档 sprint-01～05 |
 | Sprint 06（2026-08-31～10-24，v2.0.0→v3.2.0） | PBI-13 角色体系（撤销）、14 设计阶段快原则、15 ideo 与设计冲刺融合（关闭）、16 双内核联动；17、18 并入 23，19 并入 20 | 双内核成形 | tag `v2.0.0`、`v3.1.0`；记忆档 sprint-06-dual-kernel-refactor |
 | Sprint 07（2026-10-25，v4.0.0） | PBI-20 角色重定义、21 ideo-kernel 改名、22 角色命令自动加载内核、24 全文英文化 | 角色与内核成体系 | tag `sprint-07-done`；记忆档 sprint-07-roles-kernels |
-| 精化（2026-11-07） | PBI-26 并入 30（11-08 删去判据）、27 Bot 工作方式研究 | 研究结论用于架构 v1 | [documents/PBI-27-bot-research.md](documents/PBI-27-bot-research.md) |
+| 精化（2026-11-07） | PBI-26 并入 30（11-08 删去判据）、27 Bot 工作方式研究 | 研究结论用于架构 v1 | [documents/sprint/PBI-27-bot-research.md](documents/sprint/PBI-27-bot-research.md) |
 | Sprint 08（2026-11-08，v5.0.0） | PBI-28 设计日志约定、29 ideo-kernel 收窄、34 新建 design-kernel、36 角色命令先加载 ideo-kernel | 设计冲刺进插件 | [documents/sprint/sprint-08-design-kernel.md](documents/sprint/sprint-08-design-kernel.md) |
 | Sprint 09（2026-11-08，v5.0.1） | PBI-38 设计日志模板只记产出 | — | [documents/sprint/sprint-09-design-template.md](documents/sprint/sprint-09-design-template.md) |
 | Sprint 10（2026-11-08，v5.1.0） | PBI-23 冲刺日志约定、31 产品日志约定、32 角色命令接上约定、37 开设计与接手、39 总览约定 | 流程全部进插件 | [documents/sprint/sprint-10-conventions.md](documents/sprint/sprint-10-conventions.md) |
@@ -131,13 +155,13 @@ flowchart TD
 | Sprint 12（2026-11-09，v5.1.2） | PBI-42 总览挪到 scrum-kernel 根目录 | — | [documents/sprint/sprint-12-overview-to-root.md](documents/sprint/sprint-12-overview-to-root.md) |
 | Sprint 13（2026-11-10，版本不动） | PBI-43 Codex 版 | Codex 包由脚本生成，并入 main | [documents/sprint/sprint-13-codex.md](documents/sprint/sprint-13-codex.md) |
 | Sprint 14（2026-11-10，v5.2.0） | PBI-40 约定第一次集中修订、47 构思先发散后收敛、48 设计阶段对上五模式、49 约定精调、50 什么时候必须开设计 | 约定精调；白纸题没过线，登记 PBI-52 | [documents/sprint/sprint-14-conventions-tuning.md](documents/sprint/sprint-14-conventions-tuning.md) |
-| Sprint 15（2026-11-12，版本不动） | PBI-55 自我反馈 | 反馈进全局记忆 | [documents/design/design-feedback-loop.md](documents/design/design-feedback-loop.md)、[documents/sprint/sprint-15-feedback-loop.md](documents/sprint/sprint-15-feedback-loop.md) |
+| Sprint 15（2026-11-12，版本不动） | PBI-55 自我反馈 | 反馈进全局记忆 | [documents/ideo/design-feedback-loop.md](documents/ideo/design-feedback-loop.md)、[documents/sprint/sprint-15-feedback-loop.md](documents/sprint/sprint-15-feedback-loop.md) |
 | Sprint 16（2026-11-12，版本不动） | PBI-44 内核结构统一、57 加载分层 | 四个内核、按需加载 | [documents/sprint/sprint-16-kernel-structure.md](documents/sprint/sprint-16-kernel-structure.md) |
 | Sprint 17（2026-11-13，v6.0.0） | PBI-54 产品日志与冲刺约定修订、58 设计约定修订、56 设计冲刺与五阶段法分清、53 Developer 在别的工具里、52 白纸入口 | 约定改顺、IDEO 日志；题 9、10 的缺口登记 PBI-59 | [documents/sprint/sprint-17-conventions-rewrite.md](documents/sprint/sprint-17-conventions-rewrite.md) |
 | 产品日志整理（2026-11-13） | PBI-30 产品化、25 插件小修、46 Codex 小修、59 分界题的直接路径、45 流程命令、33 方法库改写 | 30 拆成 62 教学、63 体验测试、64 发布包装（看板、hook 另有 35、61）；61 拆出 66；25 关闭（③ 删，图标转 64）；46 关闭（Codex 不是核心）；59 删（普通时候不触发是好事，测试结果转为 65 的来源）；45 删（角色命令加约定已够，陌生人真在哪一步迷路再带证据登记）；33 删（与原文优先相反） | git 历史 |
 | Sprint 18（2026-11-13，随 Sprint 19 发 v6.0.2） | PBI-66 日志头部、65 加载边界、60 角色说明 | 日志头部统一（承诺小表、Now、Waiting for PO、✓ 完成标记、决定前引用目标）；scrum、sprint、design 召唤才来；Master 在书面授权内代行、PO 助手身份写清。C 组 ideo 自然触发 3/9 没过，转 PBI-67（PO 定）；白纸项目的直接路径不再自动进设计冲刺——65 有意的结果，PBI-52 的直接路径行为就此改变，从角色命令进来照旧 | [documents/sprint/sprint-18-rules-first.md](documents/sprint/sprint-18-rules-first.md) |
 | Sprint 19（2026-11-14，发 v6.0.2，连同 Sprint 18） | PBI-35 看板、61 目标常驻 hook | 看板第 1 版：scrum-kernel 的 `conventions/board.md` 与 `board-template.html`，单文件网页，产品卡、冲刺卡、设计卡，只读日志、不存状态，便宜的模型照约定生成；hook：开会话、恢复、压缩后各注一次承诺原文，承诺变了再注，可关，Codex 一并同步。频率测试：不装 hook 也过线，约定是主力、hook 补位。PO 看过真实看板，第 1 版认可，要强审重做，登记 PBI-68 | [documents/sprint/sprint-19-board-hook.md](documents/sprint/sprint-19-board-hook.md) |
-| Sprint 20（2026-11-14，v6.0.3） | PBI-68 看板改版、64 发布包装、62 教学、63 体验测试、70 约定小修（七处） | 看板照设计的第 3 版重做成「固定页面 + 一块数据」，三档屏、离线、跟着系统的深浅色，检查脚本 `scripts/board_check/check.py`，便宜的模型能写，PO 看过说「非常好」；README、快速上手、词汇表、CHANGELOG、图标、升级与反馈；七处约定小修；体验测试照 63-a 跑：一组 3 次里两次走完，没有文档的卡点，陌生人一路装插件、开冲刺、收官、看看板 | [documents/sprint/sprint-20-presentable.md](documents/sprint/sprint-20-presentable.md)、[documents/design/design-board.md](documents/design/design-board.md) |
+| Sprint 20（2026-11-14，v6.0.3） | PBI-68 看板改版、64 发布包装、62 教学、63 体验测试、70 约定小修（七处） | 看板照设计的第 3 版重做成「固定页面 + 一块数据」，三档屏、离线、跟着系统的深浅色，检查脚本 `scripts/board_check/check.py`，便宜的模型能写，PO 看过说「非常好」；README、快速上手、词汇表、CHANGELOG、图标、升级与反馈；七处约定小修；体验测试照 63-a 跑：一组 3 次里两次走完，没有文档的卡点，陌生人一路装插件、开冲刺、收官、看看板 | [documents/sprint/sprint-20-presentable.md](documents/sprint/sprint-20-presentable.md)、[documents/ideo/design-board.md](documents/ideo/design-board.md) |
 | Sprint 21（2026-11-21，版本不动，仍 v6.0.3） | PBI-74 看板重做设计冲刺卡、PBI-71 服务产品日志／已收尾的 IDEO 日志处理 | 设计卡重做为「目标原文／地图主线／独立方案区（故事板可选折叠、未选定不编造）」，产品卡与普通 Sprint 卡不变；独立 Sonnet 盲读 B 卡过线，6 组离线环境 42 卡次通过；IDEO 归属按 `For` 实际开放宿主与 `Now` 收尾态对齐 `board-log.md` 第 11、16 条与 `check.py`（13 份独立夹具＋5 负例＋79 项自测）。PO 接受增量与品味并拍板 ①（接受 2010 *Design Process Mini-Guide* 维基存档证据、另立 PBI-84 补双源署名）；「熟手」Review 无阻塞落差，3 条非阻塞建议并入 PBI-79「21+23 合流回验」备注 | [documents/sprint/sprint-21-design-board.md](documents/sprint/sprint-21-design-board.md) |
 | Sprint 22（2026-11-21） | PBI-73 独立参谋、PBI-75 项目 Stakeholder 登记 | 参谋只读、手动发起，不传旧评议、不代 PO 决定；登记先预览同意，普通 Agent 与 Workflow 交互双入口各自按名命中。两处入口仅 Claude Code；实际模型三态仍待验证，登记写入职责的口径并入 PO 秘书议题，文档导航留 25 合流。 | [documents/sprint/sprint-22-project-agents.md](documents/sprint/sprint-22-project-agents.md) |
 | Sprint 23（2026-11-21） | PBI-76 DoD、PBI-77 阶段放行、PBI-78 承诺、PBI-79 设计归档、PBI-69 Retro | DoD、阶段授权、承诺按原文、设计工作材料保全、Retro 分条记忆；按冻结口径 10/10，s10 定向复测 3/3。跨期核对及 Sprint 21 熟手提出的非阻塞留项见归档。 | [documents/sprint/sprint-23-log-rules.md](documents/sprint/sprint-23-log-rules.md) |

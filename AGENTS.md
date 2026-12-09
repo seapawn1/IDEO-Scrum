@@ -30,13 +30,16 @@
 - `description` 是触发条件，不是自我介绍：`Use when...` + 具体场景词；同类组件要有区分度。
 - scrum、sprint 两个内核召唤才加载（角色命令叫、用户点名、建改本插件日志）；泛问通用词不加载；ideo-kernel 对发散、定义问题、原型、用户研究与测试放开。
 - 「何时来」与「来了先做什么」分开写。
-- 描述上限 1024 字符，改前先量（ideo-kernel 已顶线 1023）；改了描述就重跑触发测试，结果不能比改前差。
+- 描述上限 1024 字符，改前先量（ideo-kernel 已顶线 1023）；默认不强制重跑触发测试，按需由 PO 点名。
 
 ## 插件验证
 
 - 插件无 build/test。收官改完版本号跑 `claude plugin validate --strict plugins/ideo-scrum`；只改文字、它没报问题就够了。
 - 它报问题，或改了结构、清单、frontmatter，才派 `plugin-dev:plugin-validator`，显式写 `model`（Haiku）；skill 质量用 `plugin-dev:skill-reviewer`。
 - hook 用 shell 形式 `sh "${CLAUDE_PLUGIN_ROOT}/hooks/<脚本>"; exit 0`，不靠可执行位；`.gitattributes` 让 `*.sh` 保 LF；脚本别用 `find`（Windows 有同名程序）。改了 `hooks/` 是结构变化，跑完 `--strict` 再派 validator。
+- 默认轻测只跑 `claude plugin validate --strict plugins/ideo-scrum` 与 `node --test scripts/check_dsh.mjs`；无头回归／触发／体验测试默认不跑，仅在 PO 点名时启用。真跑无头 CLI 时用 `claude-magpie`（非 Haiku），子进程用最小白名单环境变量、禁 PowerShell 与写工具，超时用 `taskkill /T /F` 杀整棵进程树（更细参数见 git 历史）。
+- DSH 打包核验可用 `npm pack --dry-run --json --ignore-scripts`；若实测 DSH 角色或承诺注入，以会话日志（`skill-invocation` / `runtime-context`）为准，不以模型复述为准。
+- 脱敏底线：测试原始输出放仓库外，仓库只留结论汇总；提交前扫一遍提供方地址、凭据与令牌。
 
 ## 源材料与授权
 
@@ -58,8 +61,7 @@
 - 收官：合入 main，关分支与 worktree；Review 与 Retro 只出一个提交。
 - worktree 用原生方式建（`--worktree` 或 Claude 建，落在 `.claude/worktrees/`），不裸跑 `git worktree add`；`.worktreeinclude` 决定带过去的文件。
 - 两条线并行：按「改已有内核」和「加新东西」分线；共用接口由改约定那条先交，Master 审过转给另一条；后收官的先合 main。
-- 大改约定：Developer 起草 → Master 审 → 对抗审查（全新子代理）→ PO 强审 → 最后一轮流程测试 → 收官。
+- 大改约定：Developer 起草 → Master 审 → 对抗审查（全新子代理）→ PO 强审 → 收官（流程／无头测试仅在 PO 点名时加跑）。
 - 约定攒着集中改，冲刺进行中不改；PBI 与约定都不带版本标记。
 - PBI 状态只写产品日志；冲刺日志引用编号，不复写状态。
 - PO 全部放权时：原话逐字记进日志第 4 章，并写明仍回 PO 的事——改 Product Goal、推送发布、取消冲刺、推翻 PO 说过的话、PO 点名要看的品味。
-- 回归测试的做法（无头、magpie、触发测试、超时与判定）见 `scrum/documents/headless-testing.md`。
