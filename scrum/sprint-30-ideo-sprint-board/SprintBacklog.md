@@ -1,8 +1,8 @@
 # Sprint Backlog — Sprint 30 (ideo-sprint-board)
 
 > Started: 2026-12-09 | Closes when the Sprint Goal is met or the Product Owner stops the Sprint | Branch: `worktree-sprint-30-ideo-sprint-board` (tag at close: `sprint-30-ideo-sprint-board`) | Product Owner: SeaPawn | Scrum Master: 当前会话 | Developer: `sprint-30-dev`（`local_2ee4b9df-4969-4c62-9cc3-d941891a2dbc`，共享本 worktree）
-> Now: Increment 已完成并提交，待 SM 独立审阅（含 3 份新方法全文）并等待 PO 放行正式 Sprint Test
-> Waiting for PO: 待 SM 完成 Increment 与 3 份新方法全文审阅后，请 PO 决定是否放行正式 Sprint Test
+> Now: Test 期复修完工（`5aa71bb`），待 SM 复核后报请 PO 进入 Review & Retro
+> Waiting for PO: 待 SM 复核 `5aa71bb` 复修结果后，报请 PO 进入 Review & Retro
 > How to write this log: the Memory's *Running a Sprint* section (the memory skill's `SKILL.md`).
 > Keep every heading, even the ones filled later; add none. Work remarks go in chapter 4, Increment notes; an optional explanation of the commitment may follow its table (Memory `templates-record-outputs`, `goal-fixed`, `commitment-table`).
 
@@ -436,8 +436,54 @@ Go-ahead: 2026-12-09 17:41+08:00 — SM 独立审阅 `## 3. How`（含内嵌 `ou
 | 中英双语公开文档对称与死链检查 | `python -X utf8 -I scripts/check_docs.py` 与 `--selftest` | `links_checked: 188, errors: []`；`selftest: "ok", cases: 19, failures: []`（35 个 `GLOSSARY_TERMS` 完整保留，中英各节形状与链接集合 1:1 对称） |
 | 版权红线、旧说法清理、未授权文件与脱敏 | 原 38 篇 d.school 方法 `git diff 429741e`；拆分词扫描旧表述与商业书专名／案例；红线文件 diff 与凭据／私有路径扫描 | 原 38 篇 d.school 方法 `diff = 0 B`；旧表述拆分词扫描 `0` 命中；商业书作者／专有步骤名／专属案例拆分词全仓（含本日志与 3 份新方法）`0` 命中；红线文件（`AGENTS.md`、`CLAUDE.md`、`package.json`、`plugin.json`、`hooks/`、`dsh/`、`docs/images/`、`scrum/ProductBacklog.md`）`diff = 0 B`；凭据／令牌／私有用户路径 `0` 命中 |
 
-### 5.2 正式 Sprint Test 留白（待 SM 审阅与 PO 放行后填写）
+### 5.2 正式 Sprint Test 与独立盲审记录（`2026-12-09 18:43+08:00`，证据功能 SHA：`48fa63c`，日志基线：`a02c2c1`）
 
-- **Output Done 逐项正式核验**：待正式 `Test` 阶段填写。
-- **PBI-107 / PBI-117 验收条件正式核验与 `§1.1` 风险假设问题（Q1–Q4）回标**：待正式 `Test` 阶段填写。
-- **SM 独立审阅结论（含 3 份原创 MIT 方法全文审阅）**：待 Scrum Master 填写。
+- **门禁授权与视觉确认**：
+  - `2026-12-09 18:31+08:00` — PO 放行进入正式 `Sprint Test` 并指定采用 `model: opus` 派新注册项目 Agent `veteran-user`（熟手）做独立盲审（原话：「认同，审阅这次采用opus进行把」）。
+  - `2026-12-09 18:42+08:00` — 在仓外临时目录（`ideo-scrum-board-demo`，未入库）以 `48fa63c` 模板 + `check.py` 渲染成熟示例「记账喵」（12 PBI / 4 并行冲刺 / 8 IDEO / 已完成 13 组，`check_page` 0 error，1 条预期孤儿 `For:` warning），交付浅色总览+产品卡、中文目录冲刺级 IDEO 详情卡、冲刺卡附着区、深色孤儿 IDEO 详情卡共 4 张 HiDPI 截图；PO 确认接受现行视觉设计（原话：「OKOKOK，也可以，我尊重你们的设计。」）。
+- **SM 独立审阅与复跑核验（功能 SHA：`48fa63c`）**：**PASS（0 阻塞）**
+  - **3 份原创 MIT 方法逐字全文审阅（`full-text-review`）**：`end-state-goal.md`（48 行 / `3,520 B`）、`risk-questions.md`（44 行 / `3,804 B`）、`sprint-map.md`（56 行 / `3,720 B`）均为纯 LF、统一 MIT 头 + `## Method` + 自编「Bookmark Checker CLI」中立示例，零商业书原文／专属案例。
+  - **SM 亲核项**：分支工作区干净（26 文件 `+1383/-224`）；红线路径（`hooks/`、`dsh/`、`commands/`、`IDEO-modes/`、`.claude-plugin/`、`ProductBacklog.md`、`AGENTS.md`、`CLAUDE.md`、原 38 篇 `methods/*.md`）0 改动；4 个顶层 skill YAML `description` 与 `429741e` 逐字一致（`894 / 943 / 940 / 353`）；`ideo-kernel/SKILL.md` LF `15,133 B ≤ 15,200 B`；`scrum-board-template.html` 0 `innerHTML` 等危险 API，`safeFolderLog`（`:283-287`）拦截 `..`/`/`/`\`/控制字符并 `encodeURIComponent`，`route()`（`:636-642`）用 `try/catch decodeURIComponent` + `cardEls[id]` 白名单；`check.py` 含 `<` 转义；凭据／用户绝对路径 0 命中。
+  - **SM 独立复跑命令**：`claude plugin validate --strict plugins/ideo-scrum` **通过**（0 error）；`node --test scripts/check_dsh.mjs` **11/11**；`npm pack --dry-run --json --ignore-scripts` → `@seapawn/ideo-scrum 0.8.0`、`entryCount: 94`（`methods/` 共 41 篇）；`check.py selftest` **75/75**；`check.py check --project . --render` → `ok: true, errors: [], warnings: [], pbi: 12, nodes: 1, ideo_pills: 0, cards: 2`；`check_docs.py` **188 链 0 错**；`check_docs.py --selftest` **19/19**。*(未重跑、沿用 Developer `48fa63c` 自报的 2 项：150 处相对路径脚本核验、`$TEMP` 下离线双样本 Chromium CDP 渲染与 `<details>` 展开断言。)*
+  - **对 `§5.1` 与 `§3` 的实况勘误（不回改历史快照）**：① `§5.1` 末行称商业书禁词「含本日志 0 命中」略有说满——SM 复扫确认 **`48fa63c` 全部交付物 0 违规命中**（`ideo-kernel/SKILL.md` 仅在 `Use Protocol` 第 4 条以 `Cleaned Transcription` 区分 d.school 源文与 `Method`），仅本冲刺日志自身的版权禁令／AC／T5 行含原书作者与出版商字面词（无摘录）；② `§3` 第 359 行称缺省 `ideos` 视为 `[]`，实际 `check.py:447-449` 严格要求 `ideos` 为 `list`（与 `board-log.md:57` 一致）；③ `§3` 第 356 行称 `discover()` 用 `(stamp, branch)` 比对，实际 `check.py:82,90` 为 `stamp > best[key][0]`，隐式依赖 `git for-each-ref` 默认 `refname` 升序；④ 另记 `README.md:172` 与 `README.zh-CN.md:172` 写有 `three original Sprint-framing methods`／`三份原创冲刺前段方法`，待本分支合入 `main` 后由 Sprint 31 阶段 B 同步改准。
+- **独立「熟手」Stakeholder 盲审（首次启用 `.claude/agents/veteran-user.md`，派发参数 `model: opus`〔注：运行时未返回底层实际模型读回字段，按派发参数记〕，只读无 `Bash`）**：**判定 `有条件满意`（0 阻塞、1 中、2 低、2 建议）**——以下行位均已由 SM 在 `48fa63c`/`a02c2c1` 上复核确认：
+
+  | 编号 | 严重度 | 位置 | 实核问题摘要 | 建议处置 |
+  | --- | --- | --- | --- | --- |
+  | M1 | 中 | `scripts/board_check/check.py:39,192` | `META_KEY_RE` 允许任意中文词+全角 `[:：]`，而 `:192` 仅匹配 ASCII `(Question\|For\|Now)\s*:`：① 中文 `Question:`/`Now:` 中未加反引号的 `\| 备选 B：...` 会被误切截断；② 全角键名切分通过却失配置空退化为 `unattached` | 收紧 `META_KEY_RE` 为 ASCII 键+半角 `:` 并补 `selftest` 防误切负例（可选对全角键给 warning） |
+  | L1 | 低 | `plugins/ideo-scrum/skills/memory/details/product-log.md:10` | 仅轻指 `risk-questions.md`，未并列轻指同样声明适用于 `Product Goal` 的 `end-state-goal.md` | 补半句并列轻指，或留入 `PBI-115` |
+  | L2 | 低 | `SprintBacklog.md:356,359,442` | 日志 3 处小出入：`:442` 漏列 `Q5`（本节已补全）；`:359` 与 `:356` 与 `check.py` 实况微偏（见上文勘误） | 文档侧本节已勘误；代码侧可选在 `check.py:82` 等处显式加 `--sort=refname` 或元组比对 |
+  | S1 | 建议 | `scripts/board_check/fixtures/acme/scrum/sprint-02-beta/SprintBacklog.md:17` | 英文夹具 `1.2` 表头列名（`What must be true \| Basis ... \| Fear question`）与定稿英文模板（`Premise that must hold \| Source ... \| Risk question`）略有差异 | 顺手同步为模板表头 |
+  | S2 | 建议 | `plugins/ideo-scrum/board/scrum-board-template.html:350-356` | 总览 `.ideo-pill` 仅取 `x.now`，刚开日志未填 `Now:` 时不回退 `x.question` | 可保 `D5` 极简，或留后续小改 |
+
+- **Output Done 逐项核验（`ProductBacklog.md §1.3`，独立于 Outcome Done）**：
+  1. **源文忠实、署名与非商授权合规**：**通过**（3 份新方法 `Source` / `License: MIT` + `## Method`，零商业书摘录；原 38 篇 `CC BY-NC-SA 4.0` 0 改动；`ATTRIBUTION.md`、`ideo-kernel/SKILL.md`、`README*.md` 口径一致）。
+  2. **内容自足、≤2 跳可达、无死链旧值**：**通过**（`check_docs.py` 188 链 0 错、`--selftest` 19/19；Developer 150 处相对路径 `missing: []`；旧表述 0 命中；`hooks/` 未改）。
+  3. **CC/DSH 共正文且轻测校验通过**：**通过**（共正文无分叉；`--strict` 通过、`description` 0 改；`check_dsh.mjs` 11/11；`npm pack` 94 文件含 41 篇方法；`plugin.json`/`hooks/` 未改故免 `plugin-validator`）。
+  4. **日志看板版本同步、原型隔离、零泄密**：**通过**（实仓 `check.py --render` `ok: true`；版本暂保 `0.8.0`；仓外样本未入库；UTC+8；0 泄密）。
+- **Outcome Done 四项信号（与 Output Done 分列）**：角色自走守规约、压缩重开换端续接、IDEO 先发散撞品味、新用户走通首冲刺 —— 本期均无跨项目多冲刺实测证据，全部据实标为 **尚未观察**（不宣称全套 DoD 已就这些信号通过）。
+- **验收条件覆盖汇总**：`AC-107-1..5` **通过**；`AC-117-1 / 2 / 4` **通过**；`AC-117-3` **75/75 通过，附盲审中度项 `M1` 待 PO 定先修或后记**；`AC-117-5` **通过**（SM 亲跑实仓 `--render` + PO 确认 4 张仓外成熟示例截图 + Developer `48fa63c` 离线 CDP / `<details>` 自报）。
+- **`§1.1` 风险假设／恐惧问题（`Q1–Q5` 完整回标：`是 / 否 / 尚未观察`）**：
+  - `Q1`（新前段是否真正抓住重点、不流于套话）：**尚未观察**（Sprint 31/32 已提前自狗食，尚需多项目日常验证）
+  - `Q2`（Scrum 单线与 IDEO 工具箱界线是否清晰、不再犹豫归属）：**尚未观察**（待跨项目日常实战观察）
+  - `Q3`（去掉重复 DoD 节后底线与阶段记录是否依然稳定）：**尚未观察**（待跨会话续接、关 hook 及 `PBI-118` 未修边界下日常观察）
+  - `Q4`（看板放回 IDEO 后能否分清主线交付与探索、不误导成双轨）：**尚未观察（仓外示例初步为是）**（4 冲刺 + 8 IDEO 示例 4 张截图已获 PO `18:42+08:00` 接受，实仓尚无进行中 `ideo-*`）
+  - `Q5`（加入 IDEO 后便宜模型／Supporter 能否无损维护看板）：**尚未观察**（待后续在含活动 IDEO 的真实项目上实测）
+- **当前状态**：**0 阻塞，待 PO 裁决**——① 先由 `sprint-30-dev` 在本分支修 `M1`（+ 可选 `L1`/`L2` 代码/`S1`）并复跑 `selftest` 后再收官合入 `main`；或 ② 直接接受 `有条件满意` 收官 Sprint 30 合入 `main`（解冻 Sprint 31 阶段 B），将 `M1` 等记入后续产品日志条目。
+
+### 5.3 盲审复修验证（`2026-12-09 18:55+08:00`，修复提交 SHA：`5aa71bb`）
+
+- **PO 授权**：`2026-12-09 18:49+08:00` PO 回复「按照你的建议来就行，最后到。Retro.和 review 之前向我报告。」，授权按选项 A 定向修妥 `M1 / L1 / L2（代码侧）/ S1`（`S2` 保持现行极简设计不动），并在 Review & Retro 前回报。
+- **修复提交 `5aa71bb` 改动文件与行位**（3 个文件，`+72 / -12`，遵循 `review-commit-vs-evidence-commit` 先提交代码修复、再单独落盘本证据节）：
+  1. **`M1`**（`scripts/board_check/check.py:39-40, 168-206, 378-385, 895-938`）：`META_KEY_RE` 收紧为 ASCII 英文键 + 半角冒号（`^(?:[A-Za-z][A-Za-z0-9 _/-]{0,24}\s*:|Opened\s+\S)`），防止中文 `Question:`/`Now:` 内未加反引号的 `| 方案二：...` / `| 备选 B：...` 被误切截断；新增 `FULLWIDTH_HEADER_KEY_RE`（`^(Question|For|Now)\s*：`）在行首与行内反引号外顶层 `|` 处检出全角冒号键名并发出显式 warning（`header uses full-width colon 'Question：'; use ASCII 'Question:'`）；在 `selftest()` 新增 2 组夹具共 **+6 项断言**（`cases: 75 → 81`）。
+  2. **`L1`**（`plugins/ideo-scrum/skills/memory/details/product-log.md:10`）：在 `risk-questions.md` 旁并列补入 `../ideo-kernel/methods/end-state-goal.md` 轻指，与 `end-state-goal.md` 适用 `Product Goal` 的声明对齐。
+  3. **`L2`（代码侧）**（`scripts/board_check/check.py:83, 91, 118, 123`）：`discover()` 与 `find_product_log()` 调用 `git for-each-ref` 均显式传入 `--sort=refname`，并在 Python 侧显式以 `stamp > best_stamp or (stamp == best_stamp and branch < best_branch)` 做确定性决胜。
+  4. **`S1`**（`scripts/board_check/fixtures/acme/scrum/sprint-02-beta/SprintBacklog.md:17`）：将英文夹具 `1.2` 表头列名同步为定稿英文模板 `| # | Premise that must hold | Source (first-hand / second-hand) | Risk question to answer |`。
+- **复跑验证真实输出（基于修复提交 `5aa71bb`）**：
+  - `python -X utf8 -I scripts/board_check/check.py selftest` → `{"selftest": "ok", "cases": 81, "failures": []}`
+  - `python -X utf8 -I scripts/board_check/check.py check --project . --render`（同步刷新 gitignored `scrum/ScrumBoard.html` 后）→ `{"ok": true, "errors": [], "warnings": [], "render": {"pbi": 12, "nodes": 1, "ideo_pills": 0, "fail": false, "cards": 2}}`
+  - `python -X utf8 -I scripts/check_docs.py` → `links_checked: 188, errors: []`；`--selftest` → `{"selftest": "ok", "cases": 19, "failures": []}`
+  - `node --test scripts/check_dsh.mjs` → `tests 11, pass 11, fail 0`
+  - `claude plugin validate --strict plugins/ideo-scrum` → `✔ Validation passed`（0 error / 0 warning）
+  - 改动行脱敏与范围核查：`git diff a02c2c1..5aa71bb` 仅触及上述 3 个文件，凭据／令牌／私有用户路径 `0` 命中。
+- **既有证据延续说明**：`5aa71bb` 未触碰 `plugins/ideo-scrum/board/scrum-board-template.html`、`board-log.md`、3 份原创 MIT 方法（`ideo-kernel/methods/*.md`）、原 38 篇 d.school 方法、`ideo-kernel/SKILL.md`、`sprint-kernel/SKILL.md`、`template/**`、`ATTRIBUTION.md`、`README*.md` 及 `docs/**`（`git diff 48fa63c..5aa71bb` 在上述路径均为 `0 B`），因此 `§5.1` / `§5.2` 基于 `48fa63c` 的离线双样本 Chromium CDP 渲染验真、4 张成熟示例看板截图确认及 3 份原创 MIT 方法逐字全文审阅结论继续完整有效。
