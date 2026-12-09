@@ -3,7 +3,7 @@
 > Started: 2026-12-09 | Closes when the Sprint Goal is met or the Product Owner stops the Sprint | Branch: `worktree-sprint-32-dsh-shell-limits` (tag at close: `sprint-32-dsh-shell-limits`) | Product Owner: SeaPawn | Scrum Master: 主控 SM 会话 | Developer: `sprint-32-dev`（`local_f6cf02df-851e-46e6-a625-fcbdc2762bbc`，模式 2 独立会话，共享本 worktree）
 > Now: Closed — 正式 `Sprint Test` 与独立 `veteran-user` 盲审（`有条件满意`，0 阻塞）均已通过，盲审定向微修 **`b24d655`** 已闭合 `SM-L1` / `L1` / `L2-b` / `S2-b`（`M1` 已补录事实偏离，`L2-a` 随收官同步双语 `docs/maintaining*.md:15`），按 PO `2026-12-09 19:44+08:00` 全权授权收官合入 `main` 并归档
 > Waiting for PO: None（版本暂保 `0.8.0`、**未推送远端**；改号／`git push` 与 `PBI-118` 等后续事项汇总交总账）
-> Definition of Done（单源，不复写）：[产品日志 §1.3](../ProductBacklog.md#13-definition-of-done)（全产品通用底线，本期重点核验项待 Developer 与 PO 在 §2.2 测试口径段定出）。
+> Definition of Done（单源，不复写）：[产品日志 §1.3](../../ProductBacklog.md#13-definition-of-done)（全产品通用底线，本期重点核验项待 Developer 与 PO 在 §2.2 测试口径段定出）。
 > How to write this log: the Memory's *Running a Sprint* section (the memory skill's `SKILL.md`). Work remarks go in chapter 4, Increment notes.
 
 ## 1. Why
@@ -14,7 +14,7 @@
 | --- | --- |
 
 > **对准 Product Goal / 背景与硬约束（表外，不进承诺）**：
-> - 承接 Product Goal「在多项目、多会话的真实日常使用中（Claude Code 与 DSH）稳定运转——长会话不因篇幅与检索失控」。对应 `PBI-112`（[产品日志 §3.1](../ProductBacklog.md#31-当前的-pbi) 行 136，基线 `8d22185`），涵盖 ① 描述截断、② 正文剪枝与过渡期篇幅／适配规范、③ 现行 DSH 薄壳迁独立分支解耦 vs 留主仓评估；**不含**远期深度原生插件重构（`PBI-100`）。
+> - 承接 Product Goal「在多项目、多会话的真实日常使用中（Claude Code 与 DSH）稳定运转——长会话不因篇幅与检索失控」。对应 `PBI-112`（[产品日志 §3.1](../../ProductBacklog.md#31-当前的-pbi) 行 136，基线 `8d22185`），涵盖 ① 描述截断、② 正文剪枝与过渡期篇幅／适配规范、③ 现行 DSH 薄壳迁独立分支解耦 vs 留主仓评估；**不含**远期深度原生插件重构（`PBI-100`）。
 > - **PO 硬约束 ①（CC 正文绝对不能动）**：不为了迁就 DSH 的截断／剪枝上限去改动 `plugins/ideo-scrum/` 下的 Claude Code 方法论正文与 `description`（`skills/*/SKILL.md`、`commands/*.md`、`skills/*/references/**`、`skills/*/methods/**`）。若实测发现不改 CC 就彻底无解，须上报 PO 裁决，不得擅改。
 > - **PO 硬约束 ②（过渡期可用原型定位）**：远期 `PBI-100` 才会做 DSH 深度原生插件，当前薄壳只是过渡期可用原型——方案须**轻量、低维护、可丢弃、不过度设计**。
 > - **基线长度实测（`main` `8d22185`，LF 字符数；`dsh/index.js:67-83` 原样透传）**：`ideo-kernel/SKILL.md` total=14,083 / body=13,147 / desc=894（并行 Sprint 30+31 合入后预计约 16.3–16.7 KB）；`scrum-kernel/SKILL.md` total=13,456 / body=12,470 / desc=943；`sprint-kernel/SKILL.md` total=13,602 / body=12,618 / desc=940；`memory/SKILL.md` total=13,014 / body=12,624 / desc=353；`commands/scrum-master.md` body=8,912 / desc=729；`commands/supporter.md` body=8,273 / desc=977；`commands/stakeholder.md` body=6,472 / desc=599；`commands/developer.md` body=6,393 / desc=630。另有 `rolePrelude()` 将多份内核拼接进角色入口。
@@ -182,7 +182,7 @@ flowchart TD
   | `T4` | **本机 DSH `0.2.3-alpha.4` 隔离临时 WebUI + 本窗口内置浏览器（`mcp__Claude_Browser__*`）与会话日志双验**（建无 BOM UTF-8 临时 profile、零读取凭据、不动用户 `desktop`/`web` profile） | 同时检查内置浏览器 WebUI 与持久化 `session.v4.jsonl.zstd`（不靠模型口头复述）：① `/` 菜单 4 角色完整描述可见且无 `*-2` 续片混入，`skill-catalog` 事件无 `...` 截尾；② `/scrum-master` 产生完整 `skill-invocation` + `runtime-context`，调 `skill` 连载多分片后执行无参 `/compact` 能正常回放 `runtime-context` 并触发多片重载；③ 额外用本机 `@deepseek-ai/dsh-compaction-tool-result-pruner` 实核全部 `skill` `tool/result`（配 `> 8192` 未切分正例对照），`compaction/prune` 与 `[... tool result middle pruned ...]` 严格为 **0** |
   | `T5` | **SM 独立审阅 + `Q1–Q4` 风险问题终局回标**（依 `reviewer-required`） | 非施工者（主控 SM 会话或独立审阅子代理）逐条核对 `AC-112-1..5` 与产品日志 `§1.3` DoD 0 阻塞；`§1.2` `Q1–Q4` 全部有实证回标 |
 
-- **[产品日志 §1.3 Definition of Done](../ProductBacklog.md#13-definition-of-done) 本期核验口径（依 `dod-in-product-log`、`record-the-tests`）**：
+- **[产品日志 §1.3 Definition of Done](../../ProductBacklog.md#13-definition-of-done) 本期核验口径（依 `dod-in-product-log`、`record-the-tests`）**：
   - **Output Done 重点核验项**：① *内容自足、≤2 跳可达、无死链旧值*（重点核分片 `resourceBase` `≤ 2` 跳与无死链，`T2`）；② *CC/DSH 共正文且轻测校验通过*（重点核单源共正文、`--strict`、`check_dsh.mjs`、`npm pack` 及 `T4` 隔离环境会话日志，`T1–T4`）；③ *日志看板版本同步、原型隔离、零泄密*（重点核日志状态一致、UTC+8、无原型混入、仓内零凭据与私网地址，`T1/T5`）。
   - **Output Done 条件未触发／沿用基线项**：*源文忠实、署名与非商授权合规*（本期 `plugins/ideo-scrum/**` 与 `ATTRIBUTION.md` 0 改动，`dsh/` 新增纯运行时适配代码属仓库自有代码，不引入新第三方摘录，`T1` diff 为证）。
   - **Outcome Done 观察口径**：本期直接支撑 *压缩重开与换端可凭日志续接* 与 *角色自走守规约、少靠口述* 在 DSH 侧的底座修复（通过 `T2/T4` 验证压缩后规约不再被剪空）；跨多项目长期日常体感在 `## 5. Test` 按实证如实标注「部分观察（隔离实测通过，跨项目日常待持续观察）」，不夸大宣称全量 Outcome 已完结。
@@ -411,7 +411,7 @@ Go-ahead: `2026-12-09 19:33+08:00` — **PO 批准 `## 3. How`（附 SM 4 条 ni
 | **`AC-112-4`（篇幅分工规矩与仓库形态定案落盘）** | **满足** | PO 拍板的 `D2=G1`（CC 按 1024 与自足性演进，DSH 限制由 `dsh/` 吸收）与 `D3=R1`（过渡期继续留主仓 `main`，结构拆分留待 `PBI-100`）及完整对比理由已落盘于本日志 `§2.2`、`§3` 与 `§4` |
 | **`AC-112-5`（DSH 打包与隔离环境实证）** | **满足** | `npm pack --dry-run --json --ignore-scripts` 95 文件覆盖 `dsh/chunks.js` 与 `dsh/index.js` 且 0 脏文件（`T3`）；本窗口内置浏览器 DSH `0.2.3-alpha.4` WebUI + `session.v4.jsonl.zstd` + 真实剪枝器取证闭环且正式 profile 零改动（`T4`） |
 
-3. **[产品日志 §1.3 Definition of Done](../ProductBacklog.md#13-definition-of-done) 开发者自检对照**
+3. **[产品日志 §1.3 Definition of Done](../../ProductBacklog.md#13-definition-of-done) 开发者自检对照**
 
 | DoD 维度 | 条目 | 自检结论与证据映射 |
 | --- | --- | --- |
@@ -454,10 +454,10 @@ Go-ahead: `2026-12-09 19:33+08:00` — **PO 批准 `## 3. How`（附 SM 4 条 ni
 | **`S2-a`** | 建议 | `veteran-user` | **暂缓 · 不改 `T4` 快照** | `scrum-kernel`/`sprint-kernel` 紧凑描述中 `a role command` 已有上下文限定且语义清晰，不改 `dsh/chunks.js` 以免偏离 `T4` 实测 `471/475` 字清单快照。 |
 
 - **验收条件（`AC-112-1..5`）终局核定**：**5/5 满足**（CC `plugins/ideo-scrum/**` 与 `dsh/commitments.js` 0 字节改动；紧凑描述 `476/471/475/353` 字与续片 `123–144` 字在 `<available_skills>` 0 截尾且 4 角色完整；全分片 `< 8192` cp、真实 `ToolResultPruner` 10/10 返回 `null`、未切分正例 `14664 → 5159` 命中剪枝、相对链接扩容至 `../memory/*` 全部 `≤ 2` 跳可达；`D2=G1` 与 `D3=R1` 结论落盘；`npm pack` 与隔离 profile 实证完成且清理干净）。
-- **DoD（[产品日志 §1.3](../ProductBacklog.md#13-definition-of-done)）终局分层核定**：
+- **DoD（[产品日志 §1.3](../../ProductBacklog.md#13-definition-of-done)）终局分层核定**：
   - **Output Done（4/4 满足）**：① 源文与授权合规（沿用基线零新增摘录，SGEP `CC BY-SA 4.0` 署名块与 `## Sprint Backlog` 同片绑定）；② 内容自足、≤2 跳可达、无死链旧值（`check_dsh.mjs` `L1` 扩容后全分片实存全绿）；③ CC/DSH 共正文且轻测通过（见下条合入 `main` 复跑记录）；④ 日志、版本号（暂保 `0.8.0`）、原型隔离（`M1` 偏离已如实补注）、零泄密（扫描 0 命中）全部到位。
   - **Outcome Done（部分观察，不外推）**：隔离 DSH `0.2.3-alpha.4` WebUI 已实证 `/compact` 后自动按序重载 `memory`（1–3）与 `sprint-kernel`（1–2）且零中段剪枝；跨多项目长期日常使用体感留待合入 `main` 后持续观察。
 - **`§1.2` 风险假设／恐惧问题（`Q1–Q4`）终局回标**：**`Q1`：是**｜**`Q2`：是**｜**`Q3`：是**（隔离单会话与真剪枝器已实证；跨多项目长期观察中）｜**`Q4`：是**（`D2=G1` + `D3=R1` 落地）。
 - **`PBI-118` 边界注明**：`dsh/index.js:20-21` 已顺带补齐 DSH 侧 `offRouting` / `offContextText` 向子代理透传 `ideo-scrum rules-layer: off`（仅涵盖 `PBI-118` ② 的 DSH 半边）；`plugins/ideo-scrum/hooks/commitments.sh`、`dsh/commitments.js` 及 `PBI-118` 其余全部条目与 Codex 全量复扫均未触碰，**`PBI-118` 保持开放不关闭**。
-- **合入 `main`（45 篇方法基线）前状态**：`b24d655` 分支干净、仅改 4 个白名单文件，即将 `--no-ff` 合入 `main`（`1d2ffe1`）并于归档收官提交中补记合流后实跑结果。
+- **合入 `main`（45 篇方法基线，合并提交 `387e318`）后终验记录**：`1d2ffe1..387e318` 禁区路径 diff **0 字节**；SM 亲跑 `node --test scripts/check_dsh.mjs` **12/12 全绿**（`ideo-kernel` `5633 / 7671 / 3631` cp、`scrum-kernel` `6308 / 7042` cp、`sprint-kernel` `6898 / 7317` cp、`memory` `5532 / 6667 / 1836` cp，全部 10 个模型可调分片 `< 8192` cp，4 角色完整注册共 14 项，`verifiedLinkCount = 118`）、`claude plugin validate --strict plugins/ideo-scrum` **通过**、`npm pack --dry-run --json --ignore-scripts` **99 文件**（`unpackedSize: 573,531 B`，45 篇方法，含 `dsh/chunks.js` 与 `dsh/index.js`）。
 
