@@ -38,7 +38,7 @@ The IDEO five modes (`../ideo-kernel/SKILL.md`) are the shared toolbox behind ev
 | --- | --- | --- |
 | **Why** | Empathize / Define (`../ideo-kernel/IDEO-modes/empathize.md`, `../ideo-kernel/methods/end-state-goal.md`, `../ideo-kernel/methods/risk-questions.md`) | The user need is unclear, or framing an end-state Sprint Goal and surfacing failure assumptions |
 | **What** | Define (`../ideo-kernel/methods/sprint-map.md`, `../ideo-kernel/methods/how-might-we-questions.md`) | Mapping the target Sprint flow and opening refinement choices with lightweight HMW questions |
-| **How** | Ideate (`../ideo-kernel/IDEO-modes/ideate.md`) | Choosing between routes, architecture tradeoffs, or solution proposals before writing the plan |
+| **How** | Ideate (`../ideo-kernel/IDEO-modes/ideate.md`, `../ideo-kernel/methods/cross-domain-reference-scan.md`, `../ideo-kernel/methods/independent-solution-sketches.md`) | Choosing between routes, architecture tradeoffs, or solution proposals before writing the plan |
 | **Increment** | Prototype (`../ideo-kernel/IDEO-modes/prototype.md`) | Low-fidelity, disposable checks of risky assumptions (never put prototypes into an Increment; Memory `prototype-not-increment`) |
 | **Test** | Test (`../ideo-kernel/IDEO-modes/test.md`) | Validating experience and gathering user or role-card reactions (Memory `keep-test-evidence`) |
 
