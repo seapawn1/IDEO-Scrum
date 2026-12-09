@@ -1,8 +1,8 @@
 # Sprint Backlog — Sprint 31 (ideo-extra-methods)
 
 > Started: 2026-12-09 | Closes when the Sprint Goal is met or the Product Owner stops the Sprint | Branch: `worktree-sprint-31-ideo-extra-methods` (tag at close: `sprint-31-ideo-extra-methods`) | Product Owner: SeaPawn | Scrum Master: 当前会话 | Developer: `sprint-31-dev`（`local_0a0d4962-a933-4f9b-99fe-b5b04524c539`，共享本 worktree）
-> Now: Increment（阶段 A + B 已完成并本地提交，停在正式 Sprint Test 前待 SM 复核与 PO 授权进入 Test） — 阶段 A 逐字 `full-text-review` PASS（PO `18:34+08:00`「可以，认同」）；已合入 `main` `7fdf02d`（含 Sprint 30 收官），完成 `119-B1`～`119-B3` 并提交功能增量 `a00e426`（不含合入 `main` / tag / push）
-> Waiting for PO: None（Increment 与开发者施工自检已完成并本地提交，待 Scrum Master 复核后报请 PO 授权进入正式 Sprint Test）
+> Now: Test（选项 A 篇幅瘦身 + `M1`/`L1` 打包修订已完成并提交 `1da193c`，全套复验 PASS，交回 SM 逐字复核并收官合入 `main`） — PO 于 `2026-12-09 19:44+08:00` 全部放权自动推进至 Review & Retro 收官
+> Waiting for PO: None（PO 已于 `2026-12-09 19:44+08:00` 全部放权至收官；当前待 Scrum Master 逐字复核 4 篇瘦身方法后执行 Review & Retro 收官合入 `main`）
 > Definition of Done（单源，不复写）：[产品日志 §1.3](../ProductBacklog.md#13-definition-of-done)（全产品通用底线，本期重点核验项见 §2.2 测试口径段）。
 > How to write this log: the Memory's *Running a Sprint* section (the memory skill's `SKILL.md`). Work remarks go in chapter 4, Increment notes.
 
@@ -306,6 +306,9 @@ Go-ahead（升级至选项 B）: `2026-12-09 18:16+08:00` — PO 将放行范围
   - **合并 `main`（`7fdf02d`）**：在 `worktree-sprint-31-ideo-extra-methods` 执行 `git merge main`，零冲突 Fast-forward 至 `7fdf02d`（含 Sprint 30 合并提交 `7029742` 与收官提交 `7fdf02d`，以及 `f70f442`、`8d22185`）。
   - **`119-B1` & `119-B2` 活文件与双语文档更新**：清理全部 9 份插件活文件（基线 16 行）的旧纪律句柄并将纪律数改准为 3 条（保留 `diverge-first`、`prototype-not-increment`、`keep-test-evidence`，完整保留 Sprint 30 的新 `2 + 2` 模板、3 篇原创方法、`product-log.md:10` 及 `sprint-kernel/SKILL.md` 末尾内联 SGEP 摘录）；在 `ideo-ending.md:15`、`sprint.md:16` 与 `ideo-backlog-template.md:21`（仿 `sprint-backlog-template.md` 句式）补齐 3 处 **D1** 轻指向；更新 `ideo-kernel/SKILL.md` 至 **45 篇**（按模式 `15 / 16 / 16 / 11 / 13`，LF 字节数 **`16,425 B`**，相对 `7fdf02d` 的 `15,133 B` 净增 `+1,292 B`，磁盘 `16,540 B`；YAML `description` 维持 `894` 字符零改动）；更新 `ATTRIBUTION.md`（第 5、44、64 行登记 38 Bootleg + 7 原创 MIT = 45 篇）；同步更新 `README.md:172`（`seven original methods`）、`README.zh-CN.md:172`（`七份原创方法`）以及实核抓出的 `docs/glossary.md:3,5`（`seven MIT-licensed methods` / `七份原创方法`）。
   - **本地提交划分（依 `AGENTS.md:22` 逐文件 `git add`）**：① 功能增量提交 **`a00e426`**（`feat(ideo-kernel): 新增 4 篇原创 MIT 方法并收敛 Memory 操作纪律为 3 条 (PBI-119)`，17 files changed, 271 insertions, 32 deletions）；② 本日志与 `§2.2` 判据冻结／开发者自检证据提交紧随其后。`scrum/ProductBacklog.md`、`hooks/`、`dsh/`、`board/`、`.claude/agents/`、`AGENTS.md`、`CLAUDE.md`、版本号 `0.8.0`、原有 41 篇 `methods/*.md` 与 5 篇 `IDEO-modes/*.md` 全部 **0 改动**；未执行合入 `main`、`tag` 或 `push`，现停在正式 Sprint Test 前等待 SM 复核与 PO 阶段授权。
+- `2026-12-09 19:44+08:00` — **PO 全部放权记录（依 `AGENTS.md` 逐字登记）**：PO SeaPawn 授权 Sprint 31 与 Sprint 32 自动推进至 Review & Retro 收官完结，**原话**：「你来做就行，现在给你们授权，每个都做到review retro自动完成，每个都做完即可，中间不需要我来参与了，包括32，好吧？全都全部自动施工完毕即可」。**仍回 PO 的事（绝不越权）**：① 改 `Product` / `Product Goal` 或削弱 `DoD`；② 改版本号与 `git push`／对外发布（版本暂保 `0.8.0`，不推送）；③ 取消冲刺；④ 推翻 PO 说过的话（含 Sprint 31 新方法压至 `~50` 行、零投票、保留跨界参考快扫重要性与 5 项防趋同要点；不动 `AGENTS.md` / `CLAUDE.md`）；⑤ PO 点名要看的品味。
+- `2026-12-09 19:45+08:00` — **SM 在全权范围内裁定 Sprint 31 修订方案：采用选项 A**（理由：① 落实 PO `19:40+08:00` 硬品味「基本上 50 行左右就可以了，有三个都 60 多行了，不可取」；② 顺手闭合 `veteran-user` 盲审 `M1`，防 Sprint `How` 在 `IDEO_SCRUM_RULES=off` 或未翻 `details/sprint.md:16` 时退回 `IDEO-modes/ideate.md:41` 的三标准投票；③ 顺手修正 SM 审 `How` 时 `nit-2` 引入的 `L1` 相对路径基准差异，将 4 篇新方法统一回 Skill 根目录 `Base directory`，与 Sprint 30 及 `dsh/index.js:17` 一致；与并行 Sprint 32 零文件重叠）。
+- `2026-12-09 19:52+08:00` — **执行选项 A 打包修订并完成本地提交 `1da193c`**：`sprint-31-dev`（`local_0a0d4962-a933-4f9b-99fe-b5b04524c539`）仅改动 7 个插件文件并提交 **`1da193c`**（`refactor(ideo-kernel): 精炼 4 篇原创方法至 50 行内并闭合盲审 M1/L1 (PBI-119)`，7 files changed, 76 insertions, 129 deletions）——4 篇新方法行数分别压至 **`42 / 48 / 49 / 46` 行**（纯 LF，`2,962 / 4,644 / 4,341 / 4,015 B`，核心要点零丢失）、4 篇相对路径全部改回 `ideo-kernel` 根目录基准（`L1` 闭合，`missing: []`）、3 处 Sprint `How` 入口补齐非门禁轻指（`M1` 闭合）；`ideo-kernel/SKILL.md` 及其他红线文件 0 改动。复验证据已记入 `### 5.3`，交回 SM 逐字复核并收官。
 
 ## 5. Test
 
@@ -319,3 +322,53 @@ Go-ahead（升级至选项 B）: `2026-12-09 18:16+08:00` — PO 将放行范围
 | **T4** 旧纪律清零与数量核对 | 仓外内存 `python -X utf8 -I -c` 拆分词扫描全部活路径（`plugins/`、`dsh/`、`docs/`、`README*.md`、`scripts/`、`ATTRIBUTION.md`） | `'isolated-' + 'sketches'`（不区分大小写）= **0**；`'four ' + 'operational'`（不区分大小写）= **0**；紧邻 `'isolated' + ' subagent'`（不区分大小写）仅命中专门承载防趋同协议的新文件 `independent-solution-sketches.md:22, 65`（排除该新文件后 = **0**）；按模式计数与表内 45 行逐项累加严格一致（`Empathize 15 / Define 16 / Ideate 16 / Prototype 11 / Test 13`） |
 | **T5** 版权红线、LF 与既有文件完整 | 二进制字节核验 4 篇新文件 + 拆分词扫描商业书作者／出版商／专属步骤名（含 `heat-map voting`）／案例词 + `git diff 7fdf02d` 核对原 41 篇 `methods/*.md` 与 5 篇 `IDEO-modes/*.md` | 4 篇新文件均为纯 LF（`CR=False, ends_LF=True`）且头部 `Text status:` 与 Sprint 30 逐字一致；全部商业书作者姓氏、专属步骤名、公司／产品／人物案例词在全活路径均为 **0**（唯一一条 `'simon' + ' & schuster'` 位于未动分毫的 CC BY-SA 4.0 原文 `scrum-guide-expansion-pack-2026.1.md:530` 参考文献 `[20] Womack & Jones 1996 Lean Thinking`，属既有 SGEP 学术引用而非设计冲刺书籍）；原 38 篇 Bootleg 方法 + Sprint 30 3 篇方法 + 5 篇 `IDEO-modes/*.md` 相对 `7fdf02d` 的 `git diff` 均为 **`0 B`** |
 | **T6（施工自检部分）** 脱敏与边界检查 | 扫描 `git diff 7fdf02d..a00e426` 与本日志全部新增行 | 0 凭据／令牌／私网地址／本地绝对隐私路径（活路径扫描仅有的路径字符串位于既有未改动的 `scripts/stranger_test/driver.py` 测试桩），日志时间戳均为 `UTC+8`，公开英文方法示例使用通用 `UTC`；禁改文件（`scrum/ProductBacklog.md`、`hooks/`、`dsh/`、`board/`、`.claude/agents/`、`AGENTS.md`、`CLAUDE.md`、`0.8.0` 版本号）均为 **0 改动**。*(注：T6 中的 SM 独立审阅、全新 Stakeholder 子代理盲审与 `Q1–Q4` 终局回标留待 PO 授权进入正式 Sprint Test 后执行。)* |
+
+### 5.2 正式 Sprint Test、SM 复跑与独立盲审记录（`2026-12-09 19:42+08:00`，证据功能 SHA：`a00e426`，日志基线：`d4ca0ac`）
+
+- **门禁与 PO 篇幅意见**：
+  - `2026-12-09 19:33+08:00` — PO 放行进入正式 `Sprint Test` 并派 `veteran-user`（`熟手`，`model: opus`）独立盲审（原话：「全部同意你的推荐」）。
+  - `2026-12-09 19:40+08:00` — PO 审看 4 篇新方法行数后提出硬品味要求（原话：「其实我觉得31的几个技能有点长了，基本上50行左右就可以了，不要那么长，有三个都60多行了，不可取」）。
+- **SM 独立复核与全套亲跑校验（功能 SHA：`a00e426`）**：**PASS（0 阻塞）**
+  - 红线路径与原有 41 篇 `methods/*.md` 0 改动；4 个顶层 YAML `description` 逐字不变（`894 / 943 / 940 / 353`）；`ideo-kernel/SKILL.md` LF **`16,425 B`**，按模式声明与实数严格等于 `15 / 16 / 16 / 11 / 13`，目录表 **`45` 篇**。
+  - `independent-solution-sketches.md:45` 已改 `sticker scoring`；4 篇新方法纯 LF，19 处文件相对链接 `missing: []`；`ATTRIBUTION.md`、`README.md:172`、`README.zh-CN.md:172`、`docs/glossary.md:3,5` 均同步为 `seven`／`七份原创方法`；3 处 **D1** 轻指向准确。
+  - 121 份活文件拆分词扫描：旧纪律句柄 `0`、`four operational` `0`、`isolated subagent`（排除新 `independent-solution-sketches.md`）`0`、凭据／用户绝对路径 `0`、交付物版权词 `0`（仅未触碰的上游 SGEP 参考文献既有 1 处书目）。
+  - SM 亲跑命令：`claude plugin validate --strict plugins/ideo-scrum` **通过**；`node --test scripts/check_dsh.mjs` **11/11**；`npm pack --dry-run --json --ignore-scripts` → `@seapawn/ideo-scrum 0.8.0`、`entryCount: 98`（`methods/` **45 篇**）；`check_docs.py` **188 链 0 错** / `--selftest` **19/19**；`board_check selftest` **81/81**。
+- **独立「熟手」Stakeholder 盲审（`.claude/agents/veteran-user.md`，派发参数 `model: opus`〔注：运行时未返回底层实际模型读回字段，按派发参数记〕，只读无 `Bash`）**：**判定 `有条件满意`（0 阻塞、1 中、2 低、1 建议）**——引用行位均已由 SM 复核证实：
+
+  | 编号 | 严重度 | 位置 | 实核问题摘要 | 建议处置 |
+  | --- | --- | --- | --- | --- |
+  | M1 | 中 | `template/sprint-backlog-template.md:45`、`skills/sprint-kernel/SKILL.md:35-41`、`commands/developer.md:33`（对照 `IDEO-modes/ideate.md:39-41`） | Sprint `How` 内联构思入口仅指向含团队三标准投票原文的 `IDEO-modes/ideate.md`；在 `IDEO_SCRUM_RULES=off` 或未深翻 `details/sprint.md:16` 时，易漏掉 `cross-domain-reference-scan.md` 与 `independent-solution-sketches.md` | 本期顺手在 `sprint-backlog-template.md:45`、`sprint-kernel/SKILL.md:41`（及 `details/sprint.md:16`）补半句非门禁轻指，或移交 `PBI-115` ③ |
+  | L1 | 低 | 新增 4 篇 `methods/*.md` 相对路径（对照 `end-state-goal.md:43` 与 `dsh/index.js:17`） | 本期 4 篇按 SM 审 How 时 `nit-2` 写成以 `methods/` 子目录为基准（`./...`、`../IDEO-modes/...`、`../../memory/...`），与 Sprint 30（`methods/...`）、`memory/details/*.md`（`../ideo-kernel/...`）及 `dsh/index.js:17`（以所属 Skill 根目录 `Base directory` 为基准）混用 | 随本次 50 行瘦身一并统一改为 **Skill 根目录基准**（`methods/...`、`IDEO-modes/...`、`../memory/...`） |
+  | L2 | 低 | `SprintBacklog.md:4-5, 39, 310-322` | ① 施工期自检提前写入 `## 5. Test`（后续冲刺留在 `## 4`）；② `:39` 引 `ProductBacklog.md` 行号合入 `7fdf02d` 后现为 `:137` | 本节已补正式 Test 账面，不回改历史快照 |
+  | S1 | 建议 | `ProductBacklog.md:137` | 收官移入 `§3.2` 时勿照抄英文旧纪律句柄原词，以免全仓扫描复燃命中 | 收官仿 Sprint 28 用中文「移除原隔离子代理草图 Memory 纪律（4→3 条）」 |
+
+- **Output Done（`ProductBacklog.md §1.3`，4/4 通过，待后续瘦身提交复验）** / **Outcome Done（4/4 尚未观察）** / **`AC-119-1..5`**：全部 5 条 AC 静态与 SM 亲跑均通过。
+- **`§1.2` 恐惧问题（`Q1–Q4` 终局回标：`是 / 否 / 尚未观察`）**：
+  - `Q1`（跨界参考快扫是否会在发散前被主动调用）：**尚未观察**（待跨项目实战观察；若补 `M1` 可降低冲刺 `How` 漏触风险）
+  - `Q2`（防趋同做法迁入独立草图后日常发散是否不丢失）：**尚未观察**（同上）
+  - `Q3`（45 篇方法库下能否一眼区分相近方法）：**尚未观察**（熟手盲审确认静态边界清晰，待实战观察）
+  - `Q4`（4 篇是否轻量可执行、无多人线下仪式残留）：**尚未观察（PO `19:40+08:00` 指出其中 3 篇超 60 行偏长，待压回 ~50 行）**
+- **当前状态**：**待 PO 拍板合并修订范围**（3 篇压回 **≤ 50 行** + 是否同步带修 `M1` 与 `L1`）。
+
+### 5.3 篇幅瘦身与盲审复修验证（2026-12-09 19:52+08:00）
+
+- **证据绑定修订提交 SHA**：**`1da193c`**（`refactor(ideo-kernel): 精炼 4 篇原创方法至 50 行内并闭合盲审 M1/L1 (PBI-119)`，仅改动 7 个授权插件文件：`7 files changed, 76 insertions(+), 129 deletions(-)`；`ideo-kernel/SKILL.md`、`ATTRIBUTION.md`、`README*.md`、`docs/**`、`ProductBacklog.md`、原有 41 篇 `methods/*.md` 与 5 篇 `IDEO-modes/*.md` 均 `0 B` 改动）。
+- **4 篇新方法瘦身后精确行数／字节数与 `L1` 路径基准实测**：
+
+  | 文件（`plugins/ideo-scrum/skills/ideo-kernel/methods/`） | LF 行数（`splitlines` / `\n`） | LF 字节数 | 换行与头部／`Trigger` 核验 | `L1` Skill 根目录相对路径解析（以 `ideo-kernel/` 为基准） |
+  | --- | --- | --- | --- | --- |
+  | `scope-the-challenge.md` | **42 / 42**（`≤ 50`，原 47） | **2,962 B**（原 `4,279 B`） | `CR=False, ends_LF=True`；5 行 MIT 头与 `Use Before` 首句逐字匹配 `Trigger` | `methods/interview-for-empathy.md` → **存在** |
+  | `cross-domain-reference-scan.md` | **48 / 48**（`≤ 50`，原 65） | **4,644 B**（原 `7,843 B`） | `CR=False, ends_LF=True`；保留重要性、4 类触发时机、4 行 `Borrow/Leave behind` 表（通用 `UTC`）、分散单喂禁共用摘要、solo+AI 用法与不替代真人访谈；`Use Before` 首句逐字匹配 `Trigger` | `methods/independent-solution-sketches.md`、`methods/analogous-empathy.md`、`IDEO-modes/empathize.md`、`methods/interview-for-empathy.md` → **全部存在** |
+  | `independent-solution-sketches.md` | **49 / 49**（`≤ 50`，原 65） | **4,341 B**（原 `7,175 B`） | `CR=False, ends_LF=True`；彻底零投票／`sticker scoring`、单画手 4 步递进（真实文案无占位符）、5 项隔离子代理防趋同一条不漏、3 子代理示例；`Use Before` 首句逐字匹配 `Trigger` | `../memory/SKILL.md`、`methods/cross-domain-reference-scan.md`、`methods/prototype-to-decide.md`、`methods/interaction-storyboard.md`、`methods/brainstorming.md` → **全部存在** |
+  | `interaction-storyboard.md` | **46 / 46**（`≤ 50`，原 61） | **4,015 B**（原 `6,420 B`） | `CR=False, ends_LF=True`；真实开场第一格、紧凑 10 格静态 CLI 恢复分镜表（满足 `10–15`）、暴露低磁盘断层、显式标静态死胡同与 `prototype-not-increment`；`Use Before` 首句逐字匹配 `Trigger` | `methods/independent-solution-sketches.md`、`../memory/SKILL.md`、`../memory/details/ideo-ending.md`、`methods/storytelling.md`、`methods/scenes-props-roles.md`、`methods/improvise-to-life.md`、`methods/identify-a-variable.md` → **全部存在** |
+
+- **盲审 `M1` 与 `L1` 闭合核验**：
+  - **`M1`（3 处 Sprint `How` 非门禁轻指）**：已在 `template/sprint-backlog-template.md:45`、`skills/sprint-kernel/SKILL.md:41` 与 `skills/memory/details/sprint.md:16` 并列补入 `cross-domain-reference-scan.md` 与 `independent-solution-sketches.md` 轻指（零新门禁；`sprint-kernel/SKILL.md` YAML `description` 940 字符与末尾内联 SGEP 摘录逐字节不变）。
+  - **`L1`（路径基准统一）**：4 篇新方法内独立 `./`、`../IDEO-modes/`、`../../memory/` 均为 **0 命中**；全部 17 处文件内路径 + 3 处 `M1` 入口路径按各自所属 Skill 根目录解析 **`missing: []`**。
+- **全套轻测与拆分词复跑真实输出（于 `1da193c` 取证）**：
+  - `claude plugin validate --strict plugins/ideo-scrum` → **`✔ These checks found nothing to report` / `✔ Validation passed`**（exit 0）；4 个顶层 YAML `description` 维持 `894 / 943 / 940 / 353` 逐字不变；`ideo-kernel/SKILL.md` 自 `a00e426` 零改动（LF `16,425 B`）。
+  - `node --test scripts/check_dsh.mjs` → **`tests 11, pass 11, fail 0`**。
+  - `npm pack --dry-run --json --ignore-scripts` → **`@seapawn/ideo-scrum@0.8.0`，`entryCount: 98`（`methods/` 全部 45 篇入包，`unpackedSize: 558,797 B`）**。
+  - `python -X utf8 -I scripts/check_docs.py` & `--selftest` → **`links_checked: 188, errors: []`**；`--selftest`: **`cases: 19, failures: [], selftest: ok`**。
+  - `python -X utf8 -I scripts/board_check/check.py selftest` → **`cases: 81, failures: [], selftest: ok`**。
+  - **仓外内存 `python -X utf8 -I -c` 拆分词扫描全活路径**：旧纪律句柄 = **`0`**；`four operational`（不区分大小写）= **`0`**；紧邻 `isolated subagent`（排除专门承载防趋同协议的新 `independent-solution-sketches.md`）= **`0`**；`heat-map voting` = **`0`**；商业书版权敏感词（交付物）= **`0`**（仅未动分毫的上游 SGEP 原文参考文献 `[20]` 既有 1 处）；4 篇新方法内 `utc+8` = **`0`**；改动行凭据／令牌／用户私有绝对路径 = **`0`**；原有 41 篇 `methods/*.md` 与 5 篇 `IDEO-modes/*.md` `git diff 7fdf02d` = **`0 B`**。
