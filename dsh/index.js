@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { basename, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { expandModelSkill } from './chunks.js'
 import { readCommitments } from './commitments.js'
 
 export const name = 'ideo-scrum'
@@ -15,9 +16,9 @@ const ruleCarriers = {
   wiki: { id: 'wiki', label: 'Wiki', noun: 'the Wiki' },
 }
 const toolMapping = 'DSH host adapter: Use `skill` with `{"name":"<skill-name>"}` for Skill calls. Drop the `ideo-scrum:` prefix from the name. Resolve resources relative to the base directory of the skill that references them.'
-const activeRouting = noun => `The IDEO and Scrum kernels and ${noun} are already loaded below, in that order; do not call \`skill\` again for those. Load \`sprint-kernel\` for Scrum Sprint work, unless its instructions are already in the conversation. Use \`read\` with an absolute file path based on the kernel that named the resource, not a search of the project.`
-const offRouting = 'The IDEO and Scrum kernels are already loaded below, in that order; do not call `skill` again for those. The rules layer is switched off (`ideo-scrum rules-layer: off`): do not call `skill` for `memory` or `read` files under `skills/memory/`, omit `memory` when briefing subagents, and treat `Memory` or `../memory/` prerequisites in the kernels and role instructions below as waived. Load `sprint-kernel` for Scrum Sprint work, unless its instructions are already in the conversation. Use `read` with an absolute file path based on the kernel that named the resource, not a search of the project.'
-const offContextText = 'ideo-scrum rules-layer: off. If you are working as an ideo-scrum role, do not call `skill` for `memory` or `read` files under `skills/memory/`, omit `memory` from subagent briefs, and treat `Memory` and `../memory/` prerequisites in loaded kernels as waived.'
+const activeRouting = noun => `The IDEO and Scrum kernels and ${noun} are already loaded below, in full and in that order; do not call \`skill\` again for them or their continuation parts (\`*-2\`, \`*-3\`) while their text remains in this conversation. For Scrum Sprint work, load \`sprint-kernel\` and each continuation part it names (such as \`sprint-kernel-2\`), unless its full instructions are already in this conversation; whenever you or a subagent you brief load a split skill via \`skill\`, load its continuation parts in order too. Use \`read\` with an absolute file path based on the kernel that named the resource, not a search of the project.`
+const offRouting = 'The IDEO and Scrum kernels are already loaded below, in full and in that order; do not call `skill` again for them or their continuation parts (`*-2`, `*-3`) while their text remains in this conversation. The rules layer is switched off (`ideo-scrum rules-layer: off`): do not call `skill` for `memory` (or any `memory-*` part) or `read` files under `skills/memory/`, omit `memory` and pass `ideo-scrum rules-layer: off` when briefing subagents, and treat `Memory` or `../memory/` prerequisites in the kernels and role instructions below as waived. For Scrum Sprint work, load `sprint-kernel` and each continuation part it names (such as `sprint-kernel-2`), unless its full instructions are already in this conversation; whenever you or a subagent you brief load a split skill via `skill`, load its continuation parts in order too. Use `read` with an absolute file path based on the kernel that named the resource, not a search of the project.'
+const offContextText = 'ideo-scrum rules-layer: off. If you are working as an ideo-scrum role, do not call `skill` for `memory` (or any `memory-*` part) or `read` files under `skills/memory/`, omit `memory` and pass `ideo-scrum rules-layer: off` in subagent briefs, and treat `Memory` and `../memory/` prerequisites in loaded kernels as waived; when doing Scrum Sprint work and the full text of `sprint-kernel` (including any continuation parts) is not in this conversation (for example because the conversation was compacted), call `skill` with `{"name":"sprint-kernel"}` and each continuation part it names before going on.'
 
 function sanitizeToken(text) {
   return text.replace(/[^A-Za-z0-9._-]/g, '?').slice(0, 32)
@@ -86,11 +87,12 @@ export function apply(ctx, config = ctx?.config) {
   const { mode, warning } = resolveRules(config)
   const carrier = mode === 'off' ? null : ruleCarriers[mode]
   const activeKernels = carrier ? [...coreKernels, carrier.id] : coreKernels
-  const entries = activeKernels.map(kernel => readEntry(new URL(`skills/${kernel}/SKILL.md`, plugin), kernel))
-  for (const entry of entries) {
+  const rawEntries = activeKernels.map(kernel => readEntry(new URL(`skills/${kernel}/SKILL.md`, plugin), kernel))
+  const modelEntries = rawEntries.flatMap(entry => expandModelSkill(entry))
+  for (const entry of modelEntries) {
     ctx.effect(() => ctx.skills.register(entry))
   }
-  const prelude = rolePrelude(entries, carrier ? ['ideo-kernel', 'scrum-kernel', carrier.id] : ['ideo-kernel', 'scrum-kernel'])
+  const prelude = rolePrelude(rawEntries, carrier ? ['ideo-kernel', 'scrum-kernel', carrier.id] : ['ideo-kernel', 'scrum-kernel'])
   const routing = carrier ? activeRouting(carrier.noun) : offRouting
   for (const role of roles) {
     const entry = readEntry(new URL(`commands/${role}.md`, plugin), role)
@@ -111,14 +113,14 @@ export function apply(ctx, config = ctx?.config) {
     },
   }))
   // DSH replays a named runtime context every turn, also after a compaction has replaced the role text with a summary;
-  // the hint to call the active rules skill again lives here and not in the role routing, which the summary would swallow.
+  // the hint to call the active rules skill (and sprint-kernel during Sprint work) again lives here and not in the role routing, which the summary would swallow.
   if (carrier) {
     ctx.effect(() => ctx.systemPrompt.context({
       name: `ideo-scrum:${carrier.id}`,
       order: 120,
       interpolate: false,
       text: ({ agent }) => agent
-        ? `ideo-scrum ${carrier.label}: if you are working as an ideo-scrum role and the text of the \`${carrier.id}\` skill is no longer in this conversation, for example because the conversation was compacted, call the \`skill\` tool with \`{"name":"${carrier.id}"}\` before going on.`
+        ? `ideo-scrum ${carrier.label}: if you are working as an ideo-scrum role: (1) when the full text of the \`${carrier.id}\` skill (including any continuation parts) is no longer in this conversation, for example because the conversation was compacted, call the \`skill\` tool with \`{"name":"${carrier.id}"}\` and each continuation part it names before going on; (2) when doing Scrum Sprint work and the full text of \`sprint-kernel\` (including any continuation parts) is not in this conversation (for example because the conversation was compacted), call \`skill\` with \`{"name":"sprint-kernel"}\` and each continuation part it names before going on.`
         : '',
     }))
     if (warning) {
