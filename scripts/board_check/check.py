@@ -36,7 +36,8 @@ PATHS = {k: re.compile(r"^scrum/(%s-[^/]+)/%s$" % (k, v)) for k, v in LOG_FILES.
 GROUPS = ("sprint", "next", "later")
 WORK_ITEM_COL_RE = re.compile(r"(?:work\s*item|工作项)", re.I)
 DONE_WHEN_COL_RE = re.compile(r"(?:done\s*when|完成条件)", re.I)
-META_KEY_RE = re.compile(r"^(?:[A-Za-z一-龥][A-Za-z0-9一-龥 _/-]{0,24}\s*[:：]|Opened\s+\S)")
+META_KEY_RE = re.compile(r"^(?:[A-Za-z][A-Za-z0-9 _/-]{0,24}\s*:|Opened\s+\S)")
+FULLWIDTH_HEADER_KEY_RE = re.compile(r"^(Question|For|Now)\s*：")
 UNSAFE_FOLDER_RE = re.compile(r"[/\\\x00-\x1f\x7f]")
 BROWSERS = [r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
             r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
@@ -79,7 +80,7 @@ def discover(root):
                         found[(kind, m.group(1))] = {"path": rel, "source": "working copy", "commit": ""}
     if (root / ".git").exists():
         best = {}
-        for branch in (git(root, "for-each-ref", "--format=%(refname:short)", "refs/heads") or "").split():
+        for branch in (git(root, "for-each-ref", "--sort=refname", "--format=%(refname:short)", "refs/heads") or "").split():
             sha = (git(root, "rev-parse", branch) or "").strip()
             stamp = int((git(root, "log", "-1", "--format=%ct", branch) or "0").strip() or 0)
             for rel in (git(root, "ls-tree", "-r", "--name-only", branch, "--", "scrum") or "").split("\n"):
@@ -87,7 +88,7 @@ def discover(root):
                     m = pat.match(rel.strip())
                     if m and (kind, m.group(1)) not in found:
                         key = (kind, m.group(1))
-                        if key not in best or stamp > best[key][0]:
+                        if key not in best or stamp > best[key][0] or (stamp == best[key][0] and branch < best[key][1]):
                             best[key] = (stamp, branch, sha, rel.strip())
         for key, (stamp, branch, sha, rel) in best.items():
             found[key] = {"path": rel, "source": "branch %s @ %s" % (branch, sha[:7]), "commit": sha}
@@ -114,12 +115,12 @@ def find_product_log(root):
         return norm_nl(in_copy.read_text(encoding="utf-8")), "working copy"
     if (root / ".git").exists():
         best = None
-        for branch in (git(root, "for-each-ref", "--format=%(refname:short)", "refs/heads") or "").split():
+        for branch in (git(root, "for-each-ref", "--sort=refname", "--format=%(refname:short)", "refs/heads") or "").split():
             if not (git(root, "ls-tree", "--name-only", branch, "--", PRODUCT_LOG) or "").strip():
                 continue
             sha = (git(root, "rev-parse", branch) or "").strip()
             stamp = int((git(root, "log", "-1", "--format=%ct", branch) or "0").strip() or 0)
-            if best is None or stamp > best[0]:
+            if best is None or stamp > best[0] or (stamp == best[0] and branch < best[1]):
                 best = (stamp, branch, sha)
         if best:
             source = "branch %s @ %s" % (best[1], best[2][:7])
@@ -152,7 +153,7 @@ def now_line(text):
 
 
 def split_header_segments(body):
-    """Split a header `>` line at top-level `|` characters outside inline backticks where the next segment starts a metadata key."""
+    """Split a header `>` line at top-level `|` characters outside inline backticks where the next segment starts an ASCII metadata key (or a malformed full-width Question/For/Now key so it can be warned)."""
     segs = []
     in_tick = False
     start = 0
@@ -164,7 +165,7 @@ def split_header_segments(body):
             in_tick = not in_tick
         elif ch == "|" and not in_tick:
             rest = body[i + 1:].lstrip()
-            if META_KEY_RE.match(rest):
+            if META_KEY_RE.match(rest) or FULLWIDTH_HEADER_KEY_RE.match(rest):
                 segs.append(body[start:i].strip())
                 start = i + 1
         i += 1
@@ -174,8 +175,9 @@ def split_header_segments(body):
 
 def ideo_header(text):
     """Extract Question, For, and Now strictly from header `>` lines before the first `## ` heading (skipping code fences)."""
-    out = {"question": "", "for": "", "now": ""}
+    out = {"question": "", "for": "", "now": "", "warnings": []}
     seen = set()
+    fw_seen = set()
     in_fence = False
     for line in text.split("\n"):
         if re.match(r"^\s*```", line):
@@ -195,6 +197,13 @@ def ideo_header(text):
                 if key not in seen:
                     out[key] = km.group(2).strip()
                     seen.add(key)
+                continue
+            fm = FULLWIDTH_HEADER_KEY_RE.match(seg)
+            if fm:
+                raw_k = fm.group(1)
+                if raw_k not in fw_seen:
+                    out["warnings"].append("header uses full-width colon '%s：'; use ASCII '%s:'" % (raw_k, raw_k))
+                    fw_seen.add(raw_k)
     return out
 
 
@@ -368,12 +377,14 @@ def read_project(root):
         if body is None:
             continue
         hdr = ideo_header(body)
+        h_warns = ["ideo %s: %s" % (ident, w) for w in hdr["warnings"]]
         target, t_warns = resolve_ideo_target(ident, hdr["for"], open_sprint_ids)
+        all_warns = h_warns + t_warns
         if not hdr["question"]:
-            t_warns.append("ideo %s: header Question is empty or missing" % ident)
+            all_warns.append("ideo %s: header Question is empty or missing" % ident)
         P["ideos"][ident] = {
             "source": info["source"], "question": hdr["question"], "for": hdr["for"],
-            "now": hdr["now"], "target": target, "warnings": t_warns}
+            "now": hdr["now"], "target": target, "warnings": all_warns}
     return P
 
 
@@ -893,6 +904,55 @@ def selftest():
         if ibody["for"] != "" or ibody["target"] != "unattached":
             failures.append("body-only For leaked into IDEO header: %r" % ibody)
         check("orphan For emits warning while page passes", hdr_ref, project=hdr_proj, expect_warning="not an open Sprint")
+
+        # M1 regressions: ① unquoted Chinese `| 方案二：...` / `| 备选 B：...` in Question/Now is NOT truncated;
+        # ② misused full-width `Question：` / `| For：` emits explicit full-width colon warning.
+        m1_ok_proj = build_fixture("acme", pathlib.Path(tmp) / "m1cnpipe")
+        (m1_ok_proj / "scrum/ideo-cn-pipe").mkdir(parents=True)
+        (m1_ok_proj / "scrum/ideo-cn-pipe/IdeoBacklog.md").write_text(
+            "# IDEO — CN Pipe\n\n"
+            "> Opened: 2026-11-16 | For: ../ProductBacklog.md | Product Owner: SeaPawn\n"
+            "> Question: 结账入口选哪种：方案一：顶栏常驻 | 方案二：底栏浮动 | 备选 B：侧边抽屉？\n"
+            "> Now: Prototype：对比草图 | 备选 B：店员反馈更顺手\n",
+            encoding="utf-8",
+        )
+        m1_ok_ref = reference_data(m1_ok_proj, ACME_SUMM)
+        icn = ideo_data(m1_ok_ref, "ideo-cn-pipe")
+        cases += 1
+        if (icn["question"] != "结账入口选哪种：方案一：顶栏常驻 | 方案二：底栏浮动 | 备选 B：侧边抽屉？"
+                or icn["now"] != "Prototype：对比草图 | 备选 B：店员反馈更顺手"
+                or icn["target"] != "product"):
+            failures.append("M1 unquoted Chinese pipe/colon truncated Question or Now: %r" % icn)
+        check("M1 unquoted Chinese pipe/colon passes with 0 warnings", m1_ok_ref, project=m1_ok_proj, forbid_warning=True)
+
+        m1_fw_proj = build_fixture("acme", pathlib.Path(tmp) / "m1fwcolon")
+        (m1_fw_proj / "scrum/ideo-fw-q").mkdir(parents=True)
+        (m1_fw_proj / "scrum/ideo-fw-q/IdeoBacklog.md").write_text(
+            "# IDEO — FW Question\n\n"
+            "> Question：误用全角冒号的问题\n"
+            "> For: ../ProductBacklog.md\n"
+            "> Now: Empathize\n",
+            encoding="utf-8",
+        )
+        (m1_fw_proj / "scrum/ideo-fw-for").mkdir(parents=True)
+        (m1_fw_proj / "scrum/ideo-fw-for/IdeoBacklog.md").write_text(
+            "# IDEO — FW For\n\n"
+            "> Question: 正常半角问题 | For：../ProductBacklog.md\n"
+            "> Now: Define\n",
+            encoding="utf-8",
+        )
+        m1_fw_ref = reference_data(m1_fw_proj, ACME_SUMM)
+        ifwq = ideo_data(m1_fw_ref, "ideo-fw-q")
+        ifwf = ideo_data(m1_fw_ref, "ideo-fw-for")
+        cases += 2
+        if ifwq["question"] != "" or ifwq["target"] != "product":
+            failures.append("M1 full-width Question： parsed unexpectedly: %r" % ifwq)
+        if ifwf["question"] != "正常半角问题" or ifwf["for"] != "" or ifwf["target"] != "unattached":
+            failures.append("M1 pipe full-width For： parsed unexpectedly: %r" % ifwf)
+        check("M1 full-width Question： emits explicit warning", m1_fw_ref, project=m1_fw_proj,
+              expect_warning="ideo ideo-fw-q: header uses full-width colon 'Question：'; use ASCII 'Question:'")
+        check("M1 full-width For： emits explicit warning", m1_fw_ref, project=m1_fw_proj,
+              expect_warning="ideo ideo-fw-for: header uses full-width colon 'For：'; use ASCII 'For:'")
 
         # Regression ④: Multi-branch IDEO newest-commit dedup, equal-timestamp lexicographical tie-break, and working-copy override.
         ibr_proj = build_fixture("acme", pathlib.Path(tmp) / "ideobranch")

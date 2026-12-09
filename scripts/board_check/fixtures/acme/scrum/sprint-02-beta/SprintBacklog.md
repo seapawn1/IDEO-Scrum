@@ -14,7 +14,7 @@
 
 ### 1.2 Risk & Fear Questions
 
-| # | What must be true | Basis (first-hand / second-hand) | Fear question to answer |
+| # | Premise that must hold | Source (first-hand / second-hand) | Risk question to answer |
 | --- | --- | --- | --- |
 | Q1 | The browser print sheet fits standard A4 paper without clipping | First-hand (clerk printer check) | Does clicking Print produce a single clean page with no cut-off items? |
 
