@@ -1,7 +1,3 @@
 {
-  "worktree": {
-    "bgIsolation": "none",
-    "baseRef": "head"
-  },
   "autoMemoryDirectory": "S:/SeaPawn-Memory/memory/IDEO-Scrum"
 }
