@@ -31,7 +31,7 @@ description: "Use only when summoned: an ideo-scrum role command tells you to lo
 - **blank-page** If the product or Product Goal cannot be written yet, Empathize has not gone far enough: use the IDEO five modes (Empathize/Define) to fill the log. Read details/product-log.md first.
 - **facts-then-questions** [sm] *Supplement.* Look up facts yourself; ask the PO in one numbered message, each with a recommended answer.
 - **product-log-header** Product statement (1.1) and Product Goal (1.2): one-row commitment tables; no Now or Waiting for PO line (other logs only).
-- **dod-in-product-log** Keep the full Definition of Done in 1.3; a Sprint picks where to focus checks, never which standards apply.
+- **dod-in-product-log** Keep the full Definition of Done in 1.3 of the product log; a sprint log links to it in 2.2 and picks verification focus without weakening any standard.
 - **dod-standards** Write standards precisely; keep only what holds across the product; item-specific or tentative ones go in acceptance criteria.
 - **stakeholder-table** List stakeholders in 2.1 in a short table; a Stakeholder subagent gets one row, the AI fills in details; if empty, ask the PO.
 - **architecture-map** Open 2.2 with a Mermaid flowchart TD map: actors (AI too) on top, ending at the bottom, 5-15 steps; subsections only if needed.
@@ -52,10 +52,10 @@ description: "Use only when summoned: an ideo-scrum role command tells you to lo
 - **sprint-folder** One branch and folder per Sprint, scrum/sprint-NN-<suffix>/; the tag has the same name. Read details/sprint.md first.
 - **no-end-date** A Sprint closes when its goal is met or the PO stops it; the PO watches for one that drags on (departs from the Guide).
 - **small-sprint** Even half an hour of work gets a Sprint, each step a line or two; stage gates, review and close still apply.
-- **sprint-goal** [po,sm] The PO sets the Sprint Goal in their own style, usually with the Scrum Master: one unifying value goal.
-- **share-goal-and-checks** [po,sm] Share the Sprint Goal and the checks to focus on with the Scrum Master and the Developer.
-- **select-items** [po,sm] Copy items into 2.1 word for word; each serves the Sprint Goal: add a missing one to the product log first; never pad.
-- **refinement** [sm,po] The Scrum Master leads refinement with the PO; seven steps; the PO says when it is over. Read details/refinement.md first.
+- **sprint-goal** [po,sm] The PO sets the Sprint Goal in 1.1 (one unifying end-state value goal, usually with the Scrum Master) and reviews key risk questions in 1.2.
+- **share-goal-and-checks** [po,sm] Share the Sprint Goal, 1.2 risk questions, and 2.2 verification focus (linking product log 1.3 DoD) with the Scrum Master and Developer.
+- **select-items** [po,sm] Sketch the target 5–15 step Sprint Map in 2.1 with a 2-column # | Map step table; each item serves the Sprint Goal — add missing ones to the product log first, never pad.
+- **refinement** [sm,po] The Scrum Master leads refinement with the PO in 2.2 using lightweight HMWs (no mandatory POV or voting); the PO says when it is over. Read details/refinement.md first.
 - **how-is-a-plan** [dev] Write chapter 3 as a full solution plan (use IDEO Ideate for multi-route tradeoffs), keeping the work items table (each <=1 session). Read details/sprint.md first.
 - **go-ahead** Build only on the PO's go-ahead, with its date and reach (commit … push); approving a plan is not one. Read details/sprint.md first.
 - **review-handover** [po,sm] The PO may hand the review of the How, new structures and full texts to the Scrum Master in writing; not the go-ahead.
@@ -68,7 +68,7 @@ description: "Use only when summoned: an ideo-scrum role command tells you to lo
 - **check-script-misses** When a check script judges wrongly (false alarm or miss), go through the cases one by one and write down why.
 - **reviewer-required** The builder never reviews: the Scrum Master does, or a fresh subagent if the Scrum Master built. Read details/sprint.md first.
 - **acceptance-when-written** PO acceptance follows the DoD and the acceptance criteria; where they ask for none, a glance from the PO is enough.
-- **record-the-tests** [dev] In chapter 5, show valid evidence for each applicable standard and criterion, else no pass. Read details/sprint.md first.
+- **record-the-tests** [dev] In chapter 5, show valid evidence for each applicable standard and criterion, and mark 1.2 risk questions (yes/no/not yet observed). Read details/sprint.md first.
 - **review-at-close** At close, review: compress the sprint log to key decisions, archive it, refresh the product log. Read details/closing.md first.
 - **disputed-points** At Review and Retro the Scrum Master lists disputed or deep-research points; the PO may keep any in scrum/documents/ or memory.
 - **retro-in-memory** Retro saves only key reusable lessons, one memory entry each; no summary, no instruction files. Read details/closing.md first.

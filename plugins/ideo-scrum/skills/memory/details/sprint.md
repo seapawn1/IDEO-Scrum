@@ -15,8 +15,8 @@ The detail behind the Sprint lines that point here: opening, the How, the go-ahe
 - The Developer writes chapter 3 as a full solution plan for making the selected items — architecture, interfaces, tradeoffs, and steps to whatever depth the work needs — while keeping the `# | Work item | Output | Done when` table (each work item done within one session, with its output and how to tell it is done, prefixed `✓ <date>` when finished), the key choices and their reasons, and the known risks and open points.
 - **How corresponds to IDEO Ideate:** when the work has multiple viable routes, design or architecture tradeoffs, or solution proposals to choose from, read `../ideo-kernel/IDEO-modes/ideate.md` first and diverge before converging (`diverge-first`, `isolated-sketches`); straightforward small changes need no ceremony.
 - **On-demand IDEO modes across the five Sprint stages:**
-  - **Why** → Empathize (`../ideo-kernel/IDEO-modes/empathize.md`): when the goal or user need is unclear;
-  - **What** → Define (`../ideo-kernel/IDEO-modes/define.md`): when refining items into POV, HMW questions, and crisp scope;
+  - **Why** → Empathize / Define (`../ideo-kernel/IDEO-modes/empathize.md`, `../ideo-kernel/methods/end-state-goal.md`, `../ideo-kernel/methods/risk-questions.md`): when the user need is unclear, or when framing an end-state Sprint Goal and surfacing failure assumptions;
+  - **What** → Define (`../ideo-kernel/methods/sprint-map.md`, `../ideo-kernel/methods/how-might-we-questions.md`): when mapping the target Sprint flow and opening refinement choices with lightweight HMW questions;
   - **How** → Ideate (`../ideo-kernel/IDEO-modes/ideate.md`): when exploring routes or architecture tradeoffs before committing to a plan;
   - **Increment** → Prototype (`../ideo-kernel/IDEO-modes/prototype.md`): when low-fidelity disposable checks are needed (never put prototypes into an Increment; `prototype-not-increment`);
   - **Test** → Test (`../ideo-kernel/IDEO-modes/test.md`): when validating experience with users or role cards (`keep-test-evidence`).
@@ -38,7 +38,7 @@ The detail behind the Sprint lines that point here: opening, the How, the go-ahe
 
 ## Tests: criteria first (`tests-criteria-first`, `check-script-misses`)
 
-- In section 2.2, set the method and pass lines: what needs fresh evidence, what earlier evidence is expected to still hold, and which outcome signals must be shown in this Test.
+- In section 2.2, include a single-line link back to `../ProductBacklog.md#13-definition-of-done` with this Sprint's verification focus (`dod-in-product-log`, `share-goal-and-checks`), and set the method and pass lines: what needs fresh evidence, what earlier evidence is expected to still hold, and which outcome signals must be shown in this Test.
 - Commit the method and pass lines before running the Test; do not change them after seeing results.
 - Check a script’s wrong calls — its false alarms and its misses — one by one and write down why.
 
@@ -63,6 +63,6 @@ The detail behind the Sprint lines that point here: opening, the How, the go-ahe
 
 - In chapter 5, keep the Developer’s tests, the independent check, and any required Product Owner acceptance.
 - Show the result of every Output Done standard and item acceptance criterion: link the new evidence or cite the old evidence and why it still holds. When a stated condition did not arise, record it and why it did not apply. An applicable standard without valid evidence does not pass, even if it was not a focus.
-- Record the result of each Outcome Done signal separately from Output Done. An outcome required for this Test by the Sprint Goal, an item’s outcome or acceptance criteria, or another pass line set beforehand blocks a Test pass if unmet or unproven. Otherwise record a signal without evidence as not yet observed; report contrary evidence as not met and explain its effect. Do not claim the full DoD has passed on those signals.
+- Record the result of each Outcome Done signal separately from Output Done, and mark each section 1.2 Risk & Fear Question as `yes`, `no`, or `not yet observed` with brief evidence. An outcome or risk question required for this Test by the Sprint Goal, an item’s outcome or acceptance criteria, or another pass line set beforehand blocks a Test pass if unmet or unproven. Otherwise record a signal or risk question without evidence as not yet observed; report contrary evidence as not met and explain its effect. Do not claim the full DoD has passed on those signals.
 - The Increment’s quality can pass on its own evidence; the Sprint Test passes only when all its required checks, review, and acceptance pass.
 - Fix a problem within Test and test again; a return to an earlier stage needs a decision under `stage-gates`.

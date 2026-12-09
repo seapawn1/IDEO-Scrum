@@ -17,7 +17,7 @@ Read this file before you start a Sprint stage, return to one, or record a stage
 
 ## In a Sprint (`read-the-goal`)
 
-- Follow the rule above, at entry and on return. Record explicit permission to start Why when opening; if no Sprint Goal is set yet, do not record a placeholder as a commitment. Closing is a separate decision from the stage transitions.
+- Follow the rule above, at entry and on return. Record explicit permission to start Why when opening (keeping Why stage decisions at the end of chapter 1, right after section 1.2 Risk & Fear Questions, and What stage decisions at the end of section 2.2 Refinement); if no Sprint Goal is set yet, do not record a placeholder as a commitment. Closing is a separate decision from the stage transitions.
 - The Product Owner sets the goal before What, ends refinement before How, authorizes building with the go-ahead (`go-ahead`), authorizes Sprint Test separately from approving the Increment, and after Test decides to close or authorizes a return to the stage that needs work.
 - A Developer’s checks while building are not Sprint Test.
 - For the decision that sets the goal, put the exact text in the §1.1 table. Before that decision is recorded and before each later stage decision, read the exact Sprint Goal from the table, and the Product Goal too if product direction is at issue. Check the work against what you read. If the required text cannot be read, stop at that gate.

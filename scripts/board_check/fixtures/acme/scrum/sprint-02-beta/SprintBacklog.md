@@ -3,7 +3,7 @@
 > Started: 2026-11-13 | Closes when the Sprint Goal is met | Branch: sprint-02-beta | Product Owner: SeaPawn
 > Now: Increment: block 1 done, block 2 under way
 > Waiting for PO: None
-> How to write this log: `sprint-log.md`.
+> Full Definition of Done: `../ProductBacklog.md#13-definition-of-done` (applies in full; record this Sprint's verification focus in §2.2).
 
 ## 1. Why
 
@@ -12,13 +12,28 @@
 | Commitment | Ship slips that print: a packing slip from any order in two clicks. |
 | --- | --- |
 
+### 1.2 Risk & Fear Questions
+
+| # | What must be true | Basis (first-hand / second-hand) | Fear question to answer |
+| --- | --- | --- | --- |
+| Q1 | The browser print sheet fits standard A4 paper without clipping | First-hand (clerk printer check) | Does clicking Print produce a single clean page with no cut-off items? |
+
 ## 2. What
 
-### 2.1 Product Backlog Items
+### 2.1 Map
 
-| # | Title | User story | Place | Size |
-| --- | --- | --- | --- | --- |
-| PBI-2 | 发货单 | 作为店员，我想要发货单 | ② | S |
+```mermaid
+flowchart TD
+    C(["Clerk"]) --> S1["1. Open fulfilled order & click Print slip (PBI-2 · Q1)"] --> E(["Attach single-page slip to parcel"])
+```
+
+| # | Map step |
+| --- | --- |
+| PBI-2 | Step 1 |
+
+### 2.2 Refinement
+
+Full Definition of Done: `../ProductBacklog.md#13-definition-of-done` (verification focus: broken-link check and one-page print layout).
 
 ## 3. How
 
@@ -30,5 +45,9 @@
 Go-ahead: Master 2026-11-13 放行。
 
 ## 4. Increment notes
+
+none.
+
+## 5. Test
 
 none.

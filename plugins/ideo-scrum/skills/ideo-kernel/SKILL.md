@@ -5,14 +5,14 @@ description: "Use when the user wants to brainstorm or diverge, define a problem
 
 # IDEO Kernel
 
-> Source: the five-mode summaries and the method catalog come from the Stanford d.school Design Thinking Bootleg and IDEO's Design Guides; the surrounding text is the plugin author's.
-> License: the d.school material is CC BY-NC-SA 4.0 (© Stanford d.school) — https://dschool.stanford.edu/tools/design-thinking-bootleg; the plugin's own text is MIT.
+> Source: the five-mode summaries and 38 methods in `methods/` come from the Stanford d.school Design Thinking Bootleg and IDEO's Design Guides; 3 methods (`end-state-goal.md`, `risk-questions.md`, `sprint-map.md`) and the surrounding text are the plugin author's.
+> License: the d.school material is CC BY-NC-SA 4.0 (© Stanford d.school) — https://dschool.stanford.edu/tools/design-thinking-bootleg; the 3 author-original methods and the plugin's own text are MIT (see `ATTRIBUTION.md`).
 
 ## The Shared Toolbox
 
 This kernel is the plugin's shared toolbox and the foundation of every practice: the IDEO five modes and the method catalog. Every role loads it first. Scrum Sprints (sprint-kernel skill) are the single delivery track, and they draw on these modes and methods whenever the work calls for them — for example, running Empathize and Define when a blank-page product goal is unclear, framing problems in refinement, ideating solution options in How, prototyping to test an assumption, or testing with users.
 
-*(Author's methodology design for solo + AI teams, 2026-11-08; revised 2026-11-24.)*
+*(Author's methodology design for solo + AI teams, 2026-11-08; revised 2026-12-09.)*
 
 ## The Memory
 
@@ -28,7 +28,7 @@ Design Thinking is a **human-centered approach to innovation** that integrates t
 - **Prototypes are for learning, never an Increment (`prototype-not-increment`)**: keep prototypes rough, quick, and disposable — built to learn, never slipped into a formal Increment. While an associated Sprint is using a prototype as reference, keep it there and clean it up at Sprint close; otherwise prototype files may be deleted once the run ends.
 - **Preserve test evidence (`keep-test-evidence`)**: keep who tested, what showed up, and the answers to your questions in `IdeoBacklog.md` (or the log served) and archive them at Sprint Review whether or not the conclusions are built.
 
-Optional Empathize/Define prompt: when framing a goal or challenge, also ask what failure assumptions could break it and turn each risky assumption into a testable question.
+Optional Empathize/Define prompt: when framing a goal, also ask what failure assumptions could break it and turn each risky assumption into a testable question (`methods/risk-questions.md`).
 
 IDEO's five-mode model:
 
@@ -48,13 +48,13 @@ The process is **not linear** — teams move back and forth between modes as ins
 
 Methods by mode — names only; the Trigger and the file for each are in the table below:
 
-- **Empathize** (13): Assume a beginner's mindset; What? How? Why?; Interview Preparation; Interview for Empathy; Extreme Users; Story Share-and-Capture; Journey Map; Prototype for Empathy; Empathetic Data; Empathy Probe; Analogous Empathy; Shooting Video; Editing Video
-- **Define** (13): What? How? Why?; Extreme Users; Story Share-and-Capture; Journey Map; Powers of Ten; 2x2 Matrix; Why-How Laddering; Point of View; Design Guidelines; How Might We Questions; Storytelling; Review Your Portfolio; Surprise-to-Insights Leap
+- **Empathize** (14): Assume a beginner's mindset; What? How? Why?; Interview Preparation; Interview for Empathy; Extreme Users; Story Share-and-Capture; Journey Map; Prototype for Empathy; Empathetic Data; Empathy Probe; Analogous Empathy; Shooting Video; Editing Video; Risk & Fear Questions
+- **Define** (16): What? How? Why?; Extreme Users; Story Share-and-Capture; Journey Map; Powers of Ten; 2x2 Matrix; Why-How Laddering; Point of View; Design Guidelines; How Might We Questions; Storytelling; Review Your Portfolio; Surprise-to-Insights Leap; End-State Goal; Risk & Fear Questions; Sprint Map
 - **Ideate** (13): Analogous Empathy; Powers of Ten; Why-How Laddering; Design Guidelines; How Might We Questions; Stoke; Brainstorming; Facilitate a brainstorm; Brainstorm selection; Impose Constraints; I Like, I Wish, What If; Describe Your Concept; Yes, And! Brainstorm
 - **Prototype** (10): Prototype for Empathy; Brainstorm selection; Impose Constraints; Describe Your Concept; Improvise to Life; Scenes/Props/Roles; Prototype to Decide; Identify a Variable; User-Driven Prototyping; Wizard of Oz Prototyping
 - **Test** (13): Empathetic Data; Shooting Video; Editing Video; Storytelling; Review Your Portfolio; I Like, I Wish, What If; Scenes/Props/Roles; Prototype to Decide; Identify a Variable; User-Driven Prototyping; Wizard of Oz Prototyping; Testing with Users; Feedback Capture Matrix
 
-In the table, each method is listed once; **Modes** names the modes it serves.
+In the table, each of the 41 methods is listed once (38 from the d.school Bootleg under CC BY-NC-SA 4.0; End-State Goal, Risk & Fear Questions, and Sprint Map by the plugin author under MIT); **Modes** names the modes it serves.
 
 | Method | Modes | Document | Trigger |
 | --- | --- | --- | --- |
@@ -80,6 +80,9 @@ In the table, each method is listed once; **Modes** names the modes it serves.
 | Storytelling | Define, Test | `methods/storytelling.md` | Use when others need to understand a user, problem, or prototype experience. |
 | Review Your Portfolio | Define, Test | `methods/review-your-portfolio.md` | Use when multiple artifacts, prototypes, or evidence points need review. |
 | Surprise-to-Insights Leap | Define | `methods/surprise-to-insights-leap.md` | Use when material contains surprise, contradiction, or unexpected behavior. |
+| End-State Goal | Define | `methods/end-state-goal.md` | Use when setting a Product Goal or Sprint Goal as an observable future outcome rather than a task list. |
+| Risk & Fear Questions | Empathize, Define | `methods/risk-questions.md` | Use after drafting a goal to turn unspoken failure assumptions into testable yes/no questions. |
+| Sprint Map | Define | `methods/sprint-map.md` | Use in Sprint What to sketch the target actor-to-outcome flow (5–15 steps) and anchor selected items. |
 | Stoke | Ideate | `methods/stoke.md` | Use before divergent work when energy is low or judgment is premature. |
 | Brainstorming | Ideate | `methods/brainstorming.md` | Use after an HMW is clear and many varied ideas are needed. |
 | Facilitate a brainstorm | Ideate | `methods/facilitate-a-brainstorm.md` | Use when a group needs structure, pace, and guardrails for ideation. |
@@ -104,6 +107,6 @@ In the table, each method is listed once; **Modes** names the modes it serves.
 1. Confirm the current mode, and the Sprint, product log, or IDEO log the work belongs to.
 2. Prefer a method whose Modes include the current mode and whose trigger matches the current work. A method from another mode is fine when its trigger fits the work — say which mode it comes from and why.
 3. Before using the method, read its document under `methods/`. Never invoke a method only by name — state which method you are using and why it fits the current mode.
-4. Treat the `Cleaned Transcription` section as source text.
-5. Treat `Use Before`, `Use Notes`, and `Do Not Use When` as project-specific notes, not source text.
+4. In d.school methods, treat `Cleaned Transcription` as third-party source text (CC BY-NC-SA 4.0); in author-original methods (MIT), `Method` holds the plugin's own procedure.
+5. Treat `Use Before`, `Use Notes`, and `Do Not Use When` as project-specific working conventions, not third-party source text.
 6. When exploration spans more than one or two methods or more than one session, record it in an IDEO log (`IdeoBacklog.md`, Memory `open-ideo-log`); when findings must become planned, executable work, hand off to the sprint-kernel skill.

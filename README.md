@@ -137,7 +137,7 @@ Your project grows a `scrum/` folder. This is the author's layout; use your proj
 | `scrum/ProductBacklog.md` | The product log: the product, the Product Goal, the items |
 | `scrum/sprint-NN-<name>/SprintBacklog.md` | One Sprint, from Why to Test, with its notes |
 | `scrum/ideo-<name>/IdeoBacklog.md` | One multi-method run of the IDEO five modes |
-| `scrum/ScrumBoard.html` | The board: a one-page view of the product and open Sprints, written from the logs; it keeps no state of its own |
+| `scrum/ScrumBoard.html` | The board: a one-page view of the product, open Sprints, and attached open IDEO logs, written from the logs; it keeps no state of its own |
 | `scrum/documents/` | Archived Sprint and IDEO logs (with test evidence in `documents/ideo/`), and files serving the whole project |
 
 The plugin calls these files logs: the product log is the Product Backlog, the sprint log is the Sprint Backlog. A real example is this repository's own `scrum/` folder, written in Chinese: start with [`ProductBacklog.md`](scrum/ProductBacklog.md) and one archived sprint log, [`sprint-19-board-hook.md`](scrum/documents/sprint/sprint-19-board-hook.md).
@@ -146,7 +146,7 @@ The plugin calls these files logs: the product log is the Product Backlog, the s
 
 Two small things help you find your place when a project has several logs.
 
-**The board.** Ask the Supporter, or the Scrum Master, for the board: it writes `scrum/ScrumBoard.html` from your logs. Open it in a browser. A flow diagram shows the product, the items not done, and the Sprint each one flows into. Open a Sprint card for its goal, route, and work items done so far (standalone IDEO logs are not shown on the board). It is made to be read at a glance, on a wide screen, a portrait screen, or a phone, and it follows your system's light or dark setting. A cheap model can write it, following [`board-log.md`](plugins/ideo-scrum/board/board-log.md); delete it any time and ask again.
+**The board.** Ask the Supporter, or the Scrum Master, for the board: it writes `scrum/ScrumBoard.html` from your logs. Open it in a browser. A flow diagram shows the product, the items not done, the Sprint each one flows into, and any open IDEO discovery logs attached via `For:`. Open a Sprint card for its goal, route, and work items done so far, or an IDEO capsule for its question, progress, and host log. It is made to be read at a glance, on a wide screen, a portrait screen, or a phone, and it follows your system's light or dark setting. A cheap model can write it, following [`board-log.md`](plugins/ideo-scrum/board/board-log.md); delete it any time and ask again.
 
 ![The board of this repository, drawn from its own logs, in the light setting](docs/images/board-overview-light.png)
 
@@ -169,7 +169,7 @@ Two small things help you find your place when a project has several logs.
 
 ## License and attribution
 
-The original parts of this repository (the plugin's structure, how its skills are organized, and the work records in `scrum/`) are released under the [MIT license](LICENSE). The methods the plugin carries come from three sources, each under its own terms, which MIT does not cover:
+The original parts of this repository (the plugin's structure, how its skills are organized, three original Sprint-framing methods in `ideo-kernel/methods/`, and the work records in `scrum/`) are released under the [MIT license](LICENSE). The third-party methods and excerpts the plugin carries come from three sources, each under its own terms, which MIT does not cover:
 
 | Source | License |
 | --- | --- |

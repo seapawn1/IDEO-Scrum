@@ -1,13 +1,14 @@
-"""Check a written scrum/ScrumBoard.html against the project's logs (acceptance 68-4, updated for PBI-105 & PBI-106).
+"""Check a written scrum/ScrumBoard.html against the project's logs (acceptance 68-4, updated for PBI-105/106/107/117).
 
     python -X utf8 -I scripts/board_check/check.py check --project DIR [--page FILE] [--template FILE] [--render]
     python -X utf8 -I scripts/board_check/check.py selftest
     python -X utf8 -I scripts/board_check/check.py ref --project DIR --summaries FILE --out FILE
 
-`check` compares the data block with the logs (ProductBacklog.md and open SprintBacklog.md files only) and the rest of
-the page with the template. It checks copied fields, map labels, sources, and chapter 3 work items (matched by header so
-solution comparison tables in How do not interfere). It does not judge whether a summary makes sense or follows the
-map's main line. `--render` counts the rendered elements, not their visual readability.
+`check` compares the data block with the logs (ProductBacklog.md, open SprintBacklog.md files, and open single-level
+IdeoBacklog.md files) and the rest of the page with the template. It checks copied fields, map labels, sources, IDEO
+For-attachment targets, and chapter 3 work items (matched by header so solution comparison tables in How do not
+interfere). It does not judge whether a summary makes sense or follows the map's main line. `--render` counts the
+rendered elements, not their visual readability.
 
 `selftest` checks reference pages for fixture projects and verifies that deliberate data errors are reported.
 `ref` writes a data file from the logs and supplied summaries.
@@ -29,12 +30,14 @@ TEMPLATE = REPO / "plugins/ideo-scrum/board/scrum-board-template.html"
 PLACEHOLDER = '{"todo": "Replace this line with the board data (board-log.md lists the fields)."}'
 # the data block runs to the next script, so a stray </script> inside the data cannot hide itself
 BLOCK_RE = re.compile(r'(<script type="application/json" id="board-data">)(.*?)(</script>\s*<script>)', re.S)
-LOG_FILES = {"sprint": "SprintBacklog.md"}
+LOG_FILES = {"sprint": "SprintBacklog.md", "ideo": "IdeoBacklog.md"}
 PRODUCT_LOG = "scrum/ProductBacklog.md"
 PATHS = {k: re.compile(r"^scrum/(%s-[^/]+)/%s$" % (k, v)) for k, v in LOG_FILES.items()}
 GROUPS = ("sprint", "next", "later")
 WORK_ITEM_COL_RE = re.compile(r"(?:work\s*item|工作项)", re.I)
 DONE_WHEN_COL_RE = re.compile(r"(?:done\s*when|完成条件)", re.I)
+META_KEY_RE = re.compile(r"^(?:[A-Za-z一-龥][A-Za-z0-9一-龥 _/-]{0,24}\s*[:：]|Opened\s+\S)")
+UNSAFE_FOLDER_RE = re.compile(r"[/\\\x00-\x1f\x7f]")
 BROWSERS = [r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
             r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
             r"C:\Program Files\Google\Chrome\Application\chrome.exe"]
@@ -51,8 +54,17 @@ def norm_nl(text):
     return text.replace("\r\n", "\n")
 
 
+def is_safe_folder_id(ident, prefix):
+    if not isinstance(ident, str) or not ident.startswith(prefix):
+        return False
+    if ident in (".", "..") or ".." in ident or UNSAFE_FOLDER_RE.search(ident):
+        return False
+    return len(ident) > len(prefix)
+
+
 def discover(root):
-    """Open Sprint logs: in the working copy, else on a branch (the newest commit wins). Ignores documents/ and IDEO."""
+    """Open Sprint and IDEO logs: in the working copy, else on a branch (newest commit wins; ties break lexicographically).
+    Ignores scrum/documents/ and legacy scrum/design-*/."""
     root = pathlib.Path(root)
     found = {}
     scrum = root / "scrum"
@@ -139,6 +151,72 @@ def now_line(text):
     return m.group(1).strip() if m else ""
 
 
+def split_header_segments(body):
+    """Split a header `>` line at top-level `|` characters outside inline backticks where the next segment starts a metadata key."""
+    segs = []
+    in_tick = False
+    start = 0
+    i = 0
+    n = len(body)
+    while i < n:
+        ch = body[i]
+        if ch == "`":
+            in_tick = not in_tick
+        elif ch == "|" and not in_tick:
+            rest = body[i + 1:].lstrip()
+            if META_KEY_RE.match(rest):
+                segs.append(body[start:i].strip())
+                start = i + 1
+        i += 1
+    segs.append(body[start:].strip())
+    return [s for s in segs if s]
+
+
+def ideo_header(text):
+    """Extract Question, For, and Now strictly from header `>` lines before the first `## ` heading (skipping code fences)."""
+    out = {"question": "", "for": "", "now": ""}
+    seen = set()
+    in_fence = False
+    for line in text.split("\n"):
+        if re.match(r"^\s*```", line):
+            in_fence = not in_fence
+            continue
+        if in_fence:
+            continue
+        if re.match(r"^##\s+", line):
+            break
+        m = re.match(r"^>\s*(.*)$", line)
+        if not m:
+            continue
+        for seg in split_header_segments(m.group(1)):
+            km = re.match(r"^(Question|For|Now)\s*:\s*(.*)$", seg)
+            if km:
+                key = km.group(1).lower()
+                if key not in seen:
+                    out[key] = km.group(2).strip()
+                    seen.add(key)
+    return out
+
+
+def resolve_ideo_target(ident, for_raw, open_sprint_ids):
+    """Return (target, warnings) for an IDEO log's raw `For:` header value."""
+    warns = []
+    clean = (for_raw or "").strip()
+    if len(clean) >= 2 and clean.startswith("`") and clean.endswith("`") and "`" not in clean[1:-1]:
+        clean = clean[1:-1].strip()
+    if clean == "../ProductBacklog.md":
+        return "product", warns
+    m = re.match(r"^\.\./(sprint-[^/]+)/SprintBacklog\.md$", clean)
+    if m:
+        sp_id = m.group(1)
+        if sp_id in open_sprint_ids:
+            return sp_id, warns
+        warns.append("ideo %s: For %r points to %s, which is not an open Sprint (target is unattached)" % (ident, for_raw, sp_id))
+        return "unattached", warns
+    warns.append("ideo %s: For %r does not match ../ProductBacklog.md or an open Sprint (target is unattached)" % (ident, for_raw))
+    return "unattached", warns
+
+
 def split_table_row(line):
     s = line.strip()
     if s.startswith("|"):
@@ -157,7 +235,13 @@ def table_after(text, heading_re):
     for i, line in enumerate(lines):
         if re.match(heading_re, line):
             rows = []
+            in_fence = False
             for nxt in lines[i + 1:]:
+                if re.match(r"^\s*```", nxt):
+                    in_fence = not in_fence
+                    continue
+                if in_fence:
+                    continue
                 if nxt.startswith("|"):
                     rows.append(split_table_row(nxt))
                 elif rows:
@@ -253,7 +337,7 @@ def squash(s):
 
 def read_project(root):
     root = pathlib.Path(root)
-    P = {"product": None, "sprints": {}}
+    P = {"product": None, "sprints": {}, "ideos": {}}
     text, product_source = find_product_log(root)
     if text is None:
         return P
@@ -263,15 +347,33 @@ def read_project(root):
     P["product"] = {"statement": c.get("product", ""), "goal": c.get("product_goal", ""), "items": items,
                     "closed": len([r for r in table_after(text, r"^#{2,3}\s*3\.2\b") if r and r[0]]),
                     "map_labels": map_labels(text, r"^#{2,3}\s*2\.2\b"), "source": product_source}
-    for (kind, ident), info in discover(root).items():
+    found = discover(root)
+    for (kind, ident) in sorted(found):
+        if kind != "sprint":
+            continue
+        info = found[(kind, ident)]
         body = read_log(root, info["path"], info["source"])
         if body is None:
             continue
-        if kind == "sprint":
-            P["sprints"][ident] = {
-                "source": info["source"], "goal": commitments(body).get("sprint_goal", ""), "now": now_line(body),
-                "items": [r[0] for r in table_after(body, r"^#{2,3}\s*2\.1\b") if r and r[0]],
-                "blocks": work_item_table(body)}
+        P["sprints"][ident] = {
+            "source": info["source"], "goal": commitments(body).get("sprint_goal", ""), "now": now_line(body),
+            "items": [r[0] for r in table_after(body, r"^#{2,3}\s*2\.1\b") if r and r[0]],
+            "blocks": work_item_table(body)}
+    open_sprint_ids = set(P["sprints"])
+    for (kind, ident) in sorted(found):
+        if kind != "ideo":
+            continue
+        info = found[(kind, ident)]
+        body = read_log(root, info["path"], info["source"])
+        if body is None:
+            continue
+        hdr = ideo_header(body)
+        target, t_warns = resolve_ideo_target(ident, hdr["for"], open_sprint_ids)
+        if not hdr["question"]:
+            t_warns.append("ideo %s: header Question is empty or missing" % ident)
+        P["ideos"][ident] = {
+            "source": info["source"], "question": hdr["question"], "for": hdr["for"],
+            "now": hdr["now"], "target": target, "warnings": t_warns}
     return P
 
 
@@ -342,7 +444,7 @@ def check_data(D, P, errors, warnings):
         errors.append("lang must be zh or en, not %r" % D.get("lang"))
     if not re.match(r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$", str(D.get("generated", ""))):
         errors.append("generated must be YYYY-MM-DD HH:MM, not %r" % D.get("generated"))
-    for key in ("items", "sprints"):
+    for key in ("items", "sprints", "ideos"):
         if not isinstance(D.get(key), list):
             errors.append("%s must be a list" % key)
             return
@@ -369,6 +471,9 @@ def check_data(D, P, errors, warnings):
                 errors.append("items %s: the page has %r, the log has %r" % (w["id"], g, w))
     in_sprint = {i for s in D["sprints"] if isinstance(s, dict) for i in (s.get("items") or [])}
     for it in D["items"]:
+        if not isinstance(it, dict):
+            errors.append("items contains a non-object entry")
+            continue
         g, ident = it.get("group"), it.get("id")
         if g not in GROUPS:
             errors.append("item %s: group %r is not one of %s" % (ident, g, "/".join(GROUPS)))
@@ -398,7 +503,18 @@ def check_data(D, P, errors, warnings):
                 errors.append("product.map[%d] here %r is not an open Sprint" % (i, h))
 
     # Sprints
-    sdata = {s.get("id"): s for s in D["sprints"] if isinstance(s, dict)}
+    sdata = {}
+    for s in D["sprints"]:
+        if not isinstance(s, dict):
+            errors.append("sprints contains a non-object entry")
+            continue
+        sid = s.get("id")
+        if not is_safe_folder_id(sid, "sprint-"):
+            errors.append("sprints: invalid folder id %r" % sid)
+            continue
+        if sid in sdata:
+            errors.append("sprints: duplicate id %r" % sid)
+        sdata[sid] = s
     if set(sdata) != set(P["sprints"]):
         errors.append("sprints: the page has %s, the open Sprint logs are %s" % (sorted(sdata), sorted(P["sprints"])))
     for ident, s in sdata.items():
@@ -416,6 +532,33 @@ def check_data(D, P, errors, warnings):
             if i not in known:
                 warnings.append("sprint %s: item %s is not an item that is not done" % (ident, i))
 
+    # IDEO discovery logs
+    idata = {}
+    for x in D["ideos"]:
+        if not isinstance(x, dict):
+            errors.append("ideos contains a non-object entry")
+            continue
+        iid = x.get("id")
+        if not is_safe_folder_id(iid, "ideo-"):
+            errors.append("ideos: invalid folder id %r" % iid)
+            continue
+        if iid in idata:
+            errors.append("ideos: duplicate id %r" % iid)
+        idata[iid] = x
+    if set(idata) != set(P["ideos"]):
+        errors.append("ideos: the page has %s, the open IDEO logs are %s" % (sorted(idata), sorted(P["ideos"])))
+    for ident in sorted(P["ideos"]):
+        warnings.extend(P["ideos"][ident]["warnings"])
+    for ident, x in idata.items():
+        w = P["ideos"].get(ident)
+        if not w:
+            continue
+        eq(errors, "ideo %s question" % ident, x.get("question"), w["question"])
+        eq(errors, "ideo %s for" % ident, x.get("for"), w["for"])
+        eq(errors, "ideo %s now" % ident, x.get("now"), w["now"])
+        eq(errors, "ideo %s target" % ident, x.get("target"), w["target"])
+        eq(errors, "ideo %s source" % ident, x.get("source"), w["source"])
+
 
 def render_counts(page_path):
     exe = next((b for b in BROWSERS if os.path.isfile(b)), None)
@@ -424,7 +567,9 @@ def render_counts(page_path):
     r = subprocess.run([exe, "--headless", "--disable-gpu", "--allow-file-access-from-files", "--virtual-time-budget=5000",
                         "--dump-dom", pathlib.Path(page_path).resolve().as_uri()], capture_output=True, timeout=120)
     dom = r.stdout.decode("utf-8", "replace")
-    return {"pbi": len(re.findall(r'class="pbi[ "]', dom)), "nodes": len(re.findall(r'class="node sprint[ "]', dom)),
+    return {"pbi": len(re.findall(r'class="pbi[ "]', dom)),
+            "nodes": len(re.findall(r'class="node sprint[ "]', dom)),
+            "ideo_pills": len(re.findall(r'class="ideo-pill[ "]', dom)),
             "fail": re.search(r'id="app"[^>]*>\s*<div class="fail"', dom) is not None,
             "cards": len(re.findall(r'class="card"', dom))}
 
@@ -441,12 +586,16 @@ def reference_data(root, summ):
         items.append({"id": i[0], "title": i[1], "status": i[2], "size": i[3], "group": grp})
     name = pp["statement"].split("：")[0].split(": ")[0]
     sprints = [{"id": k, "goal": v["goal"], "now": v["now"], "items": v["items"], "source": v["source"],
-                "blocks": [{"n": b[0], "title": b[1], "done": b[2]} for b in v["blocks"]]} for k, v in P["sprints"].items()]
-    lang = "zh" if re.search(r"[\u4e00-\u9fff]", pp["statement"]) else "en"
+                "blocks": [{"n": b[0], "title": b[1], "done": b[2]} for b in v["blocks"]]}
+               for k, v in sorted(P["sprints"].items())]
+    ideos = [{"id": k, "question": v["question"], "for": v["for"], "target": v["target"],
+              "now": v["now"], "source": v["source"]}
+             for k, v in sorted(P["ideos"].items())]
+    lang = "zh" if re.search(r"[一-龥]", pp["statement"]) else "en"
     return {"lang": lang, "generated": "2026-11-24 12:00",
             "product": {"name": name, "statement": pp["statement"], "goal": pp["goal"], "source": pp["source"],
                         "map": summ.get("map", []), "closed": pp["closed"]},
-            "items": items, "sprints": sprints}
+            "items": items, "sprints": sprints, "ideos": ideos}
 
 
 def make_page(data, template_text):
@@ -504,12 +653,128 @@ def build_fixture(name, dst, branch=False, product_branches=()):
     return dst
 
 
+def run_node_dom(tpl, data, initial_hash="", next_hash=""):
+    page = make_page(data, tpl)
+    js_m = re.search(r"<script>\s*(\(function[\s\S]*?)\s*</script>", page)
+    raw_json, _ = split_page(page)
+    if not js_m or raw_json is None:
+        raise RuntimeError("could not extract inline template script")
+    node_driver = r"""
+const fs = require('fs');
+const payload = JSON.parse(fs.readFileSync(0, 'utf8'));
+const listeners = {};
+function mkEl(tag) {
+  return {
+    tagName: String(tag).toUpperCase(), className: '', textContent: '', title: '', href: '', id: '', type: '', hidden: false,
+    dataset: {}, attributes: {}, children: [], offsetWidth: 480, offsetHeight: 40,
+    style: { setProperty(k, v) { this[k] = v; } },
+    classList: {
+      _s: new Set(),
+      toggle(c, f) { const on = f === undefined ? !this._s.has(c) : !!f; if (on) this._s.add(c); else this._s.delete(c); },
+      add(c) { this._s.add(c); },
+      remove(c) { this._s.delete(c); }
+    },
+    appendChild(ch) { if (ch) this.children.push(ch); return ch; },
+    setAttribute(k, v) { this.attributes[k] = String(v); },
+    getAttribute(k) { return this.attributes[k] || null; },
+    addEventListener() {},
+    querySelectorAll() { return []; },
+    getBoundingClientRect() { return { top: 0, left: 0, width: 120, height: 40 }; }
+  };
+}
+const els = { app: mkEl('div'), ov: mkEl('section'), cards: mkEl('section'), 'board-data': Object.assign(mkEl('script'), { textContent: payload.json }) };
+global.location = { hash: payload.initial_hash || '' };
+global.window = {
+  requestAnimationFrame(fn) { if (fn) fn(); },
+  addEventListener(ev, fn) { (listeners[ev] = listeners[ev] || []).push(fn); },
+  matchMedia() { return { matches: false }; },
+  scrollTo() {}
+};
+global.getComputedStyle = () => ({ fontSize: '16px' });
+global.document = {
+  documentElement: mkEl('html'), body: mkEl('body'), title: '',
+  getElementById(id) { return els[id] || null; },
+  createElement(t) { return mkEl(t); },
+  createElementNS(ns, t) { return mkEl(t); },
+  createTextNode(t) { return { tagName: '#text', textContent: String(t), children: [] }; }
+};
+new Function(payload.js)();
+if (payload.next_hash) {
+  global.location.hash = payload.next_hash;
+  for (const fn of (listeners.hashchange || [])) fn();
+}
+function textOf(el) {
+  if (!el) return '';
+  if (el.tagName === '#text') return el.textContent || '';
+  let s = el.textContent || '';
+  for (const ch of el.children || []) s += textOf(ch);
+  return s;
+}
+function collect(el, pred, out = []) {
+  if (pred(el)) out.push(el);
+  for (const ch of el.children || []) collect(ch, pred, out);
+  return out;
+}
+const ovPbis = collect(els.ov, e => /\bpbi\b/.test(e.className)).map(b => ({
+  id: textOf(b.children.find(c => c.tagName === 'B')),
+  short: textOf(b.children.find(c => c.className === 's')),
+  title: b.title
+}));
+const spNodes = collect(els.ov, e => /\bnode sprint\b/.test(e.className)).map(a => ({
+  href: a.href,
+  goals: a.children.filter(c => c.className === 'g').map(textOf)
+}));
+const routeItems = collect(els.cards, e => e.className === 'pn').map(p => ({
+  id: textOf(p.children.find(c => c.tagName === 'B')),
+  short: textOf(p.children.find(c => c.className === 't')),
+  title: p.title
+}));
+const prodIdeos = collect(els.ov, e => e.className === 'prod-ideos');
+const sprintIdeos = collect(els.ov, e => e.className === 'sprint-ideos');
+const ideoPills = collect(els.ov, e => /\bideo-pill\b/.test(e.className)).map(a => ({
+  href: a.href,
+  tag: textOf(a.children.find(c => c.className === 'itag')),
+  name: textOf(a.children.find(c => c.tagName === 'B')),
+  now: textOf(a.children.find(c => c.className === 'inow')),
+  top: a.style.top || ''
+}));
+const ideoRows = collect(els.cards, e => e.className === 'ideo-row').map(a => ({
+  href: a.href,
+  name: textOf(a.children.find(c => c.tagName === 'B')),
+  tag: textOf(a.children.find(c => c.className === 'itag')),
+  q: textOf(a.children.find(c => c.className === 'iq'))
+}));
+const cards = collect(els.cards, e => e.className === 'card').map(c => ({
+  hidden: !!c.hidden,
+  typ: textOf(collect(c, x => x.className === 'typ')[0]),
+  text: textOf(c),
+  links: collect(c, x => x.tagName === 'A').map(a => ({ cls: a.className, href: a.href, text: textOf(a) }))
+}));
+process.stdout.write(JSON.stringify({
+  view: els.app.dataset.view,
+  ovPbis, spNodes, routeItems,
+  prodIdeosCount: prodIdeos.length,
+  sprintIdeosCount: sprintIdeos.length,
+  sprintIdeosTops: sprintIdeos.map(x => x.style.top || ''),
+  ideoPills, ideoRows, cards
+}));
+"""
+    nr = subprocess.run(
+        ["node", "-e", node_driver],
+        input=json.dumps({"json": raw_json, "js": js_m.group(1), "initial_hash": initial_hash, "next_hash": next_hash}),
+        capture_output=True, text=True, encoding="utf-8",
+    )
+    if nr.returncode != 0:
+        raise RuntimeError(nr.stderr.strip())
+    return json.loads(nr.stdout), raw_json
+
+
 def selftest():
     tpl = TEMPLATE.read_text(encoding="utf-8")
     tmp = tempfile.mkdtemp(prefix="board-selftest-")
     failures, cases = [], 0
 
-    def check(label, data=None, page=None, project=None, want_ok=True, expect="", expect_warning=""):
+    def check(label, data=None, page=None, project=None, want_ok=True, expect="", expect_warning="", forbid_warning=False):
         nonlocal cases
         cases += 1
         p = page if page is not None else make_page(data, tpl)
@@ -521,31 +786,159 @@ def selftest():
             failures.append("%s: expected error containing %r, got %s" % (label, expect, errs))
         elif expect_warning and not any(expect_warning in w for w in warns):
             failures.append("%s: expected warning containing %r, got %s" % (label, expect_warning, warns))
+        elif forbid_warning and warns:
+            failures.append("%s: expected 0 warnings, got %s" % (label, warns))
 
     def card_data(data, ident):
         return next(c for c in data["sprints"] if c["id"] == ident)
 
+    def ideo_data(data, ident):
+        return next(c for c in data["ideos"] if c["id"] == ident)
+
     try:
+        # Case 1 (also covers regression ①: Sprint-attached IDEO with 0 warnings)
         acme = build_fixture("acme", pathlib.Path(tmp) / "acme")
         ref = reference_data(acme, ACME_SUMM)
-        check("acme reference passes", ref, project=acme)
+        check("acme reference passes (with Sprint-attached IDEO)", ref, project=acme, forbid_warning=True)
+        cases += 1
+        if len(ref["ideos"]) != 1 or ref["ideos"][0]["target"] != "sprint-01-alpha":
+            failures.append("acme Sprint-attached IDEO target mismatch: %r" % ref["ideos"])
 
+        # Regression ⑤: Zero-IDEO blank project + 0 IDEO DOM elements
         blank = build_fixture("blank", pathlib.Path(tmp) / "blank")
-        check("blank project passes", reference_data(blank, {}), project=blank)
+        blank_ref = reference_data(blank, {})
+        check("blank project passes (zero IDEO)", blank_ref, project=blank, forbid_warning=True)
+        cases += 1
+        b_dom, _ = run_node_dom(tpl, blank_ref)
+        if b_dom["prodIdeosCount"] or b_dom["sprintIdeosCount"] or b_dom["ideoPills"] or b_dom["ideoRows"]:
+            failures.append("zero-IDEO blank rendered unexpected IDEO DOM elements: %r" % b_dom)
 
-        # Legacy design-* and ideo-* folders must be ignored by discovery and board data.
+        # Updated legacy/archive discovery test: design-* silently ignored, active ideo-* discovered, documents/* excluded.
         legacy = build_fixture("acme", pathlib.Path(tmp) / "legacy")
         (legacy / "scrum/design-old").mkdir(parents=True)
         (legacy / "scrum/design-old/DesignBacklog.md").write_text(
             "# Design Backlog — old\n\n### 1.2 Design goal\n\n| 承诺 | 旧设计目标 |\n| --- | --- |\n", encoding="utf-8")
         (legacy / "scrum/ideo-notes").mkdir(parents=True)
         (legacy / "scrum/ideo-notes/IdeoBacklog.md").write_text(
-            "# IDEO Backlog — notes\n\n> For: ../sprint-01-alpha/SprintBacklog.md\n> Now: Empathize\n", encoding="utf-8")
+            "# IDEO Backlog — notes\n\n> Question: 店员如何一眼区分加急单？\n> For: ../sprint-01-alpha/SprintBacklog.md\n> Now: Empathize\n",
+            encoding="utf-8")
+        (legacy / "scrum/documents/ideo").mkdir(parents=True)
+        (legacy / "scrum/documents/ideo/ideo-archived.md").write_text("# Archived IDEO\n", encoding="utf-8")
+        (legacy / "scrum/documents/ideo-99-old").mkdir(parents=True)
+        (legacy / "scrum/documents/ideo-99-old/IdeoBacklog.md").write_text(
+            "# Archived IDEO folder\n\n> Question: old\n> For: ../ProductBacklog.md\n> Now: Closed\n", encoding="utf-8")
+        archived = legacy / "scrum/documents/sprint-99-old"
+        archived.mkdir(parents=True)
+        shutil.copy(legacy / "scrum/sprint-01-alpha/SprintBacklog.md", archived / "SprintBacklog.md")
+        l_disc = discover(legacy)
         lref = reference_data(legacy, ACME_SUMM)
-        cases += 1
-        if set(k for k, _ in discover(legacy)) != {"sprint"}:
-            failures.append("legacy discovery found non-sprint logs: %r" % list(discover(legacy)))
-        check("legacy design-* and ideo-* ignored", lref, project=legacy)
+        cases += 2
+        if any(k == "design" or "design" in ident for k, ident in l_disc):
+            failures.append("legacy design-* was not ignored: %r" % list(l_disc))
+        if ("ideo", "ideo-notes") not in l_disc or any("99" in ident or "archived" in ident for _, ident in l_disc):
+            failures.append("IDEO / documents archive discovery mismatch: %r" % list(l_disc))
+        check("legacy design-* silently ignored while active ideo-* passes", lref, project=legacy, forbid_warning=True)
+
+        # Regression ② & ③ & table_after code-fence guard:
+        # Product-attached (with trailing `| Branch: ...` and backticked For), inline backtick pipe in Question,
+        # orphan For -> closed Sprint, missing For (with body-only `> For:`), and fenced pipe inside 2.1 Map.
+        hdr_proj = build_fixture("acme", pathlib.Path(tmp) / "hdrcase")
+        # Add pipe inside 2.1 mermaid fence in sprint-01-alpha to test table_after fence skipping
+        hs1 = hdr_proj / "scrum/sprint-01-alpha/SprintBacklog.md"
+        hs1.write_text(
+            hs1.read_text(encoding="utf-8").replace(
+                "flowchart TD\n",
+                "flowchart TD\n    %% | fake | fenced | row |\n",
+                1,
+            ),
+            encoding="utf-8",
+        )
+        (hdr_proj / "scrum/ideo-prod").mkdir(parents=True)
+        (hdr_proj / "scrum/ideo-prod/IdeoBacklog.md").write_text(
+            "# IDEO — Prod\n\n"
+            "> Opened: 2026-11-15 | For: `../ProductBacklog.md` | Branch: ideo-prod | Product Owner: SeaPawn\n"
+            "> Question: 比较 `a | For: ../sprint-02-beta/SprintBacklog.md` 语法是否干扰头部解析？\n"
+            "> Now: Define：结论已收束，待归档\n\n"
+            "## 1. Empathize\n\n> For: ../sprint-02-beta/SprintBacklog.md\n> Question: 正文引用不应覆盖头部\n",
+            encoding="utf-8",
+        )
+        (hdr_proj / "scrum/ideo-orphan").mkdir(parents=True)
+        (hdr_proj / "scrum/ideo-orphan/IdeoBacklog.md").write_text(
+            "# IDEO — Orphan\n\n"
+            "> Question: 指向已关闭冲刺的遗留探索如何显示？ | For: ../sprint-99-closed/SprintBacklog.md\n"
+            "> Now: Test：已完成验证\n",
+            encoding="utf-8",
+        )
+        (hdr_proj / "scrum/ideo-bodyonly").mkdir(parents=True)
+        (hdr_proj / "scrum/ideo-bodyonly/IdeoBacklog.md").write_text(
+            "# IDEO — Missing header For\n\n"
+            "> Question: 头部未填 For 时如何回退？\n"
+            "> Now: Empathize：访谈中\n\n"
+            "## 1. Empathize\n\n> For: ../ProductBacklog.md\n",
+            encoding="utf-8",
+        )
+        hdr_ref = reference_data(hdr_proj, ACME_SUMM)
+        cases += 4
+        if card_data(hdr_ref, "sprint-01-alpha")["items"] != ["PBI-1"]:
+            failures.append("table_after code-fence guard failed: %r" % card_data(hdr_ref, "sprint-01-alpha")["items"])
+        iprod = ideo_data(hdr_ref, "ideo-prod")
+        if (iprod["target"] != "product"
+                or iprod["for"] != "`../ProductBacklog.md`"
+                or iprod["question"] != "比较 `a | For: ../sprint-02-beta/SprintBacklog.md` 语法是否干扰头部解析？"):
+            failures.append("Product-attached / inline-backtick IDEO header parse failed: %r" % iprod)
+        iorphan = ideo_data(hdr_ref, "ideo-orphan")
+        if iorphan["target"] != "unattached":
+            failures.append("orphan IDEO expected unattached, got %r" % iorphan)
+        ibody = ideo_data(hdr_ref, "ideo-bodyonly")
+        if ibody["for"] != "" or ibody["target"] != "unattached":
+            failures.append("body-only For leaked into IDEO header: %r" % ibody)
+        check("orphan For emits warning while page passes", hdr_ref, project=hdr_proj, expect_warning="not an open Sprint")
+
+        # Regression ④: Multi-branch IDEO newest-commit dedup, equal-timestamp lexicographical tie-break, and working-copy override.
+        ibr_proj = build_fixture("acme", pathlib.Path(tmp) / "ideobranch")
+        shutil.rmtree(ibr_proj / "scrum/ideo-checkout-flow")
+
+        def git_ibr(*a, env=None):
+            subprocess.run(["git", "-C", str(ibr_proj), *a], check=True, capture_output=True, env=env)
+
+        git_ibr("init", "-q", "-b", "main")
+        git_ibr("config", "user.email", "t@t")
+        git_ibr("config", "user.name", "t")
+        git_ibr("add", ".")
+        git_ibr("commit", "-qm", "base")
+        for bname, stamp, qtext in [
+            ("ideo-b-old", "2026-11-15T10:00:00Z", "旧分支问题"),
+            ("ideo-c-newer", "2026-11-15T12:00:00Z", "较新分支问题"),
+            ("ideo-a-tie", "2026-11-15T12:00:00Z", "同时间戳字典序优先问题"),
+        ]:
+            git_ibr("checkout", "-qb", bname, "main")
+            idir = ibr_proj / "scrum/ideo-shared"
+            idir.mkdir(parents=True, exist_ok=True)
+            (idir / "IdeoBacklog.md").write_text(
+                "# IDEO\n\n> Question: %s\n> For: ../ProductBacklog.md\n> Now: Ideate\n" % qtext,
+                encoding="utf-8",
+            )
+            git_ibr("add", ".")
+            env = {**os.environ, "GIT_AUTHOR_DATE": stamp, "GIT_COMMITTER_DATE": stamp}
+            git_ibr("commit", "-qm", bname, env=env)
+        git_ibr("checkout", "-q", "main")
+        ibr_ref = reference_data(ibr_proj, ACME_SUMM)
+        cases += 2
+        ishared = ideo_data(ibr_ref, "ideo-shared")
+        if not ishared["source"].startswith("branch ideo-a-tie @ ") or ishared["question"] != "同时间戳字典序优先问题":
+            failures.append("multi-branch IDEO dedup/tie-break failed: %r" % ishared)
+        check("multi-branch IDEO reference passes", ibr_ref, project=ibr_proj, forbid_warning=True)
+        # Working-copy override over branches
+        (ibr_proj / "scrum/ideo-shared").mkdir(parents=True, exist_ok=True)
+        (ibr_proj / "scrum/ideo-shared/IdeoBacklog.md").write_text(
+            "# IDEO\n\n> Question: 工作区覆盖问题\n> For: ../ProductBacklog.md\n> Now: Prototype\n",
+            encoding="utf-8",
+        )
+        ibr_wc_ref = reference_data(ibr_proj, ACME_SUMM)
+        ishared_wc = ideo_data(ibr_wc_ref, "ideo-shared")
+        if ishared_wc["source"] != "working copy" or ishared_wc["question"] != "工作区覆盖问题":
+            failures.append("working-copy override for IDEO failed: %r" % ishared_wc)
+        check("working-copy IDEO overrides branch copy", ibr_wc_ref, project=ibr_proj, forbid_warning=True)
 
         # PBI-106: Chapter 3 with a solution comparison table BEFORE the work-item table, and Chapter 3 without a work-item table.
         how_proj = build_fixture("acme", pathlib.Path(tmp) / "howcase")
@@ -580,11 +973,9 @@ def selftest():
         edge_proj = build_fixture("acme", pathlib.Path(tmp) / "edgecase")
         ep_path = edge_proj / "scrum/ProductBacklog.md"
         ep_text = ep_path.read_text(encoding="utf-8")
-        # Plant an escaped pipe in a ProductBacklog item title (exercises table_after)
         ep_path.write_text(ep_text.replace("| PBI-1 | ", "| PBI-1 | A \\| B ", 1), encoding="utf-8")
         es1_path = edge_proj / "scrum/sprint-01-alpha/SprintBacklog.md"
         es1_text = es1_path.read_text(encoding="utf-8")
-        # Plant a `### 3.` subheading inside chapter 2 before `## 3. How`, and reorder columns + include \| in `## 3. How`
         distractor_sub = (
             "### 3. 备忘干扰项\n\n"
             "| # | Work item | Output | Done when |\n"
@@ -616,14 +1007,6 @@ def selftest():
         if any(b["n"] == "99" for b in eblocks):
             failures.append("### 3. subheading interference leaked into work_item_table: %r" % eblocks)
         check("escaped pipe, non-default column order, and ### 3. guard pass", eref, project=edge_proj)
-
-        # Archived sprint logs under scrum/documents/ must not be discovered.
-        archived = legacy / "scrum/documents/sprint-99-old"
-        archived.mkdir(parents=True)
-        shutil.copy(legacy / "scrum/sprint-01-alpha/SprintBacklog.md", archived / "SprintBacklog.md")
-        cases += 1
-        if any("99" in ident for _, ident in discover(legacy)):
-            failures.append("archived sprint under scrum/documents/ was discovered")
 
         # Branch discovery
         br_dir = pathlib.Path(tmp) / "branchcase"
@@ -688,6 +1071,17 @@ def selftest():
         mutate("a bad time", lambda d: d.update(generated="today"), "generated")
         mutate("a bad lang", lambda d: d.update(lang="fr"), "lang")
 
+        # Regression ⑥: IDEO ★ field mutations, omission, duplicate id, invalid folder id, missing ideos list
+        mutate("ideos missing or not a list", lambda d: d.update(ideos=None), "ideos must be a list")
+        mutate("an open IDEO log omitted", lambda d: d["ideos"].pop(), "ideos:")
+        mutate("duplicate IDEO id", lambda d: d["ideos"].append(copy.deepcopy(d["ideos"][0])), "duplicate id")
+        mutate("unsafe IDEO folder id", lambda d: d["ideos"].append({"id": "ideo-../bad"}), "invalid folder id")
+        mutate("IDEO Question changed", lambda d: ideo_data(d, "ideo-checkout-flow").update(question="改一字"), "ideo ideo-checkout-flow question")
+        mutate("IDEO For changed", lambda d: ideo_data(d, "ideo-checkout-flow").update(**{"for": "../ProductBacklog.md"}), "ideo ideo-checkout-flow for")
+        mutate("IDEO Now changed", lambda d: ideo_data(d, "ideo-checkout-flow").update(now="改一字"), "ideo ideo-checkout-flow now")
+        mutate("IDEO target wrong", lambda d: ideo_data(d, "ideo-checkout-flow").update(target="product"), "ideo ideo-checkout-flow target")
+        mutate("IDEO source wrong", lambda d: ideo_data(d, "ideo-checkout-flow").update(source="branch x @ 1234567"), "ideo ideo-checkout-flow source")
+
         good = make_page(ref, tpl)
         check("a character lost from the template", page=good.replace("flex-wrap:wrap", "flex-wrp:wrap", 1), project=acme, want_ok=False, expect="template")
         check("a raw </script in a text", page=good.replace('"下单"', '"下</script>单"', 1), project=acme, want_ok=False, expect="</script")
@@ -695,22 +1089,38 @@ def selftest():
         check("no data block", page="<html></html>", project=acme, want_ok=False, expect="no data block")
         check("invalid JSON", page=good.replace('"lang": "zh"', '"lang": zh', 1), project=acme, want_ok=False, expect="JSON")
 
-        # PBI-110 & PBI-113/114: DoD/Backlog heading guard in commitments() + real template JS test in Node.
+        # PBI-110 & PBI-113/114 + Regressions ⑦ & ⑧: DoD heading guard + Node DOM sandbox (truncation, Chinese IDEO folder,
+        # dual-attachment pills, ideo._t fallback, 4-item IDEO card, and <script> escaping via textContent).
         cases += 1
         dod_collision = commitments("### 1.3 产品DoD底线\n| 承诺 | 标准 |\n| --- | --- |\n## 3. Product Backlog Items\n| Commitment | Ignore |\n")
         if dod_collision != {}:
             failures.append("commitments() leaked DoD or Product Backlog heading into commitments: %r" % dod_collision)
-        cases += 1
+        cases += 2
         if not re.search(r"\.panel\s*\{[^}]*\bmin-width\s*:\s*0\b", tpl):
             failures.append("PBI-110: .panel must set min-width:0 to prevent narrow-screen grid overflow")
-        trunc_data = copy.deepcopy(ref)
-        trunc_data["items"] = [
+        if "innerHTML" in tpl:
+            failures.append("scrum-board-template.html must not use innerHTML")
+
+        zh_proj = build_fixture("acme", pathlib.Path(tmp) / "zhideocase")
+        (zh_proj / "scrum/ideo-看板调研").mkdir(parents=True)
+        (zh_proj / "scrum/ideo-看板调研/IdeoBacklog.md").write_text(
+            "# IDEO — 看板调研\n\n"
+            "> Question: 中文目录与 <script>alert(1)</script> 标签能否安全渲染？\n"
+            "> For: ../ProductBacklog.md\n"
+            "> Now: Test：已完成双端核对\n",
+            encoding="utf-8",
+        )
+        zh_ref = reference_data(zh_proj, ACME_SUMM)
+        check("Chinese IDEO folder & <script> escaping pass check_page", zh_ref, project=zh_proj, forbid_warning=True)
+
+        dom_data = copy.deepcopy(zh_ref)
+        dom_data["items"] = [
             {"id": "PBI-1", "title": "调研：Stakeholder 自动登记与 --strict 校验", "status": "进行中", "size": "S", "group": "sprint"},
             {"id": "PBI-2", "title": "DSH: thin-shell adapter & config", "status": "进行中", "size": "M", "group": "sprint"},
             {"id": "PBI-3", "title": "方法论分享——公开系列：文章与视频", "status": "以后", "size": "L", "group": "later"},
             {"id": "PBI-4", "title": "Methodology sharing — public series: articles", "status": "待选", "size": "M", "group": "next"},
         ]
-        trunc_data["sprints"] = [{
+        dom_data["sprints"] = [{
             "id": "sprint-01-alpha",
             "goal": "底线可见、规约可控：补齐承诺注入与看板截短。",
             "now": "施工中",
@@ -718,82 +1128,53 @@ def selftest():
             "blocks": [{"n": "1", "title": "1-a 实现逻辑", "done": True}],
             "source": "working copy",
         }]
-        trunc_page = make_page(trunc_data, tpl)
-        js_m = re.search(r"<script>\s*(\(function[\s\S]*?)\s*</script>", trunc_page)
-        raw_json, _ = split_page(trunc_page)
-        node_driver = r"""
-const fs = require('fs');
-const payload = JSON.parse(fs.readFileSync(0, 'utf8'));
-function mkEl(tag) {
-  return {
-    tagName: String(tag).toUpperCase(), className: '', textContent: '', title: '', href: '', id: '', type: '', hidden: false,
-    dataset: {}, attributes: {}, children: [], offsetWidth: 0, offsetHeight: 0,
-    style: { setProperty(k, v) { this[k] = v; } },
-    classList: { toggle() {}, add() {}, remove() {} },
-    appendChild(ch) { if (ch) this.children.push(ch); return ch; },
-    setAttribute(k, v) { this.attributes[k] = String(v); },
-    addEventListener() {},
-    getBoundingClientRect() { return { top: 0, left: 0, width: 0, height: 0 }; }
-  };
-}
-const els = { app: mkEl('div'), ov: mkEl('section'), cards: mkEl('section'), 'board-data': Object.assign(mkEl('script'), { textContent: payload.json }) };
-global.location = { hash: '' };
-global.window = { requestAnimationFrame() {}, addEventListener() {}, matchMedia() { return { matches: false }; }, scrollTo() {} };
-global.getComputedStyle = () => ({ fontSize: '16px' });
-global.document = {
-  documentElement: mkEl('html'), body: mkEl('body'), title: '',
-  getElementById(id) { return els[id] || null; },
-  createElement(t) { return mkEl(t); },
-  createElementNS(ns, t) { return mkEl(t); },
-  createTextNode(t) { return { tagName: '#text', textContent: String(t), children: [] }; }
-};
-new Function(payload.js)();
-function collect(el, pred, out = []) {
-  if (pred(el)) out.push(el);
-  for (const ch of el.children || []) collect(ch, pred, out);
-  return out;
-}
-const ovPbis = collect(els.ov, e => /\bpbi\b/.test(e.className)).map(b => ({
-  id: (b.children.find(c => c.tagName === 'B') || {}).textContent,
-  short: (b.children.find(c => c.className === 's') || {}).textContent,
-  title: b.title
-}));
-const spNodes = collect(els.ov, e => /\bnode sprint\b/.test(e.className)).map(a => ({
-  goals: a.children.filter(c => c.className === 'g').map(c => c.textContent)
-}));
-const routeItems = collect(els.cards, e => e.className === 'pn').map(p => ({
-  id: (p.children.find(c => c.tagName === 'B') || {}).textContent,
-  short: (p.children.find(c => c.className === 't') || {}).textContent,
-  title: p.title
-}));
-process.stdout.write(JSON.stringify({ ovPbis, spNodes, routeItems }));
-"""
-        cases += 4
-        if not js_m or raw_json is None:
-            failures.append("PBI-110: could not extract inline template script")
+        # Include a stale Sprint target to verify template `x._t` defensive fallback to unattached
+        dom_data["ideos"].append({
+            "id": "ideo-stale-target",
+            "question": "指向不存在冲刺时前端兜底是否不丢卡？",
+            "for": "../sprint-99-closed/SprintBacklog.md",
+            "target": "sprint-99-closed",
+            "now": "Empathize",
+            "source": "branch ideo-stale @ 1234567",
+        })
+        zh_hash = "#ideo-%E7%9C%8B%E6%9D%BF%E8%B0%83%E7%A0%94"
+        dom_res, raw_json = run_node_dom(tpl, dom_data, next_hash=zh_hash)
+        cases += 8
+        if "<script>" in raw_json or (chr(92) + "u003cscript>") not in raw_json:
+            failures.append("make_page did not escape < as backslash-u003c in raw JSON")
+        ov_map = {x["id"]: x["short"] for x in dom_res["ovPbis"]}
+        rt_map = {x["id"]: x["short"] for x in dom_res["routeItems"]}
+        want_ov = {
+            "PBI-1": "调研：Stakeholder 自动登记与 --strict 校验",
+            "PBI-2": "DSH: thin-shell adapter & config",
+            "PBI-3": "方法论分享",
+            "PBI-4": "Methodology sharing",
+        }
+        if ov_map != want_ov:
+            failures.append("PBI-110 overview shortOf mismatch: got %r, want %r" % (ov_map, want_ov))
+        if rt_map != {"PBI-1": want_ov["PBI-1"], "PBI-2": want_ov["PBI-2"]}:
+            failures.append("PBI-110 sprint route shortOf mismatch: got %r" % rt_map)
+        sp_goals = dom_res["spNodes"][0]["goals"] if dom_res["spNodes"] else []
+        if not sp_goals or sp_goals[0] != "底线可见、规约可控":
+            failures.append("PBI-110 goalShort colon truncation regressed: got %r" % sp_goals)
+        if dom_res["prodIdeosCount"] != 1 or dom_res["sprintIdeosCount"] != 1 or len(dom_res["ideoPills"]) != 3:
+            failures.append("dual-attachment + x._t fallback pill counts mismatch: %r" % dom_res)
+        zh_pill = next((p for p in dom_res["ideoPills"] if p["name"] == "看板调研"), None)
+        if not zh_pill or zh_pill["href"] != zh_hash:
+            failures.append("Chinese IDEO pill hash encoding failed: %r" % zh_pill)
+        if dom_res["view"] != "card":
+            failures.append("hashchange routing to Chinese IDEO card failed: view=%r" % dom_res["view"])
+        visible_cards = [c for c in dom_res["cards"] if not c["hidden"]]
+        if len(visible_cards) != 1 or "看板调研" not in visible_cards[0]["typ"]:
+            failures.append("Chinese IDEO card did not become uniquely visible: %r" % visible_cards)
         else:
-            nr = subprocess.run(["node", "-e", node_driver],
-                                input=json.dumps({"json": raw_json, "js": js_m.group(1)}),
-                                capture_output=True, text=True, encoding="utf-8")
-            if nr.returncode != 0:
-                failures.append("PBI-110 node harness failed: %s" % nr.stderr.strip())
-            else:
-                dom_res = json.loads(nr.stdout)
-                ov_map = {x["id"]: x["short"] for x in dom_res["ovPbis"]}
-                rt_map = {x["id"]: x["short"] for x in dom_res["routeItems"]}
-                want_ov = {
-                    "PBI-1": "调研：Stakeholder 自动登记与 --strict 校验",
-                    "PBI-2": "DSH: thin-shell adapter & config",
-                    "PBI-3": "方法论分享",
-                    "PBI-4": "Methodology sharing",
-                }
-                if ov_map != want_ov:
-                    failures.append("PBI-110 overview shortOf mismatch: got %r, want %r" % (ov_map, want_ov))
-                if rt_map != {"PBI-1": want_ov["PBI-1"], "PBI-2": want_ov["PBI-2"]}:
-                    failures.append("PBI-110 sprint route shortOf mismatch: got %r" % rt_map)
-                sp_goals = dom_res["spNodes"][0]["goals"] if dom_res["spNodes"] else []
-                if not sp_goals or sp_goals[0] != "底线可见、规约可控":
-                    failures.append("PBI-110 goalShort colon truncation regressed: got %r" % sp_goals)
+            vc = visible_cards[0]
+            want_rel = "ideo-%E7%9C%8B%E6%9D%BF%E8%B0%83%E7%A0%94/IdeoBacklog.md"
+            if ("<script>alert(1)</script>" not in vc["text"]
+                    or "无独立承诺" not in vc["text"]
+                    or not any(l["href"] == "#product" for l in vc["links"])
+                    or not any(l["href"] == want_rel for l in vc["links"])):
+                failures.append("Chinese IDEO card 4-item content / safe relative link mismatch: %r" % vc)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     print(json.dumps({"selftest": "ok" if not failures else "FAILED", "cases": cases, "failures": failures}, ensure_ascii=False, indent=1))
@@ -801,6 +1182,8 @@ process.stdout.write(JSON.stringify({ ovPbis, spNodes, routeItems }));
 
 
 def main():
+    if len(sys.argv) == 2 and sys.argv[1] == "--selftest":
+        return selftest()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     c = sub.add_parser("check")
@@ -844,8 +1227,10 @@ def main():
             try:
                 raw, _ = split_page(norm_nl(page.read_text(encoding="utf-8")))
                 D = json.loads(raw)
+                ideos_list = D.get("ideos") if isinstance(D.get("ideos"), list) else []
                 drawn = {"pbi": len(D["items"]), "nodes": len(D["sprints"]),
-                         "cards": 1 + len(D["sprints"])}
+                         "ideo_pills": len(ideos_list),
+                         "cards": 1 + len(D["sprints"]) + len(ideos_list)}
                 for key, want in drawn.items():
                     if counts[key] != want:
                         out["errors"].append("the page drew %r %s, the data has %r" % (counts[key], key, want))

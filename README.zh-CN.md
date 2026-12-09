@@ -137,7 +137,7 @@ claude plugin update ideo-scrum@ideo-scrum
 | `scrum/ProductBacklog.md` | 产品日志：产品、Product Goal、条目 |
 | `scrum/sprint-NN-<名字>/SprintBacklog.md` | 一个冲刺，从 Why 到 Test，连同它的笔记 |
 | `scrum/ideo-<名字>/IdeoBacklog.md` | 一轮多方法的 IDEO 五模式研究 |
-| `scrum/ScrumBoard.html` | 看板：一页看清产品和开着的冲刺，由日志写成，自己不存状态 |
+| `scrum/ScrumBoard.html` | 看板：一页看清产品、开着的冲刺及关联的进行中 IDEO 日志，由日志写成，自己不存状态 |
 | `scrum/documents/` | 归档的冲刺与 IDEO 日志（含 `documents/ideo/` 下的测试证据），以及整个项目共用的文件 |
 
 插件把这些文件叫日志：产品日志就是 Product Backlog，冲刺日志就是 Sprint Backlog。真实的例子就是本仓库自己的 `scrum/` 文件夹，中文写的：先看 [`ProductBacklog.md`](scrum/ProductBacklog.md) 和一份归档的冲刺日志 [`sprint-19-board-hook.md`](scrum/documents/sprint/sprint-19-board-hook.md)。
@@ -146,7 +146,7 @@ claude plugin update ideo-scrum@ideo-scrum
 
 项目里日志一多，有两样小东西帮你找回方位。
 
-**看板。** 请 Supporter（秘书）或 Scrum Master 要一份看板：它照你的日志写出 `scrum/ScrumBoard.html`，用浏览器打开。一张流向图画出产品、没做完的条目，以及每条流进哪个冲刺。点冲刺卡看目标、路线和已经做完的工作块（独立 IDEO 日志不在看板展示）。它是为瞥一眼做的：宽屏、竖屏、手机上都读得顺，配色跟着系统的浅色或深色。便宜的模型就能写，照 [`board-log.md`](plugins/ideo-scrum/board/board-log.md)（英文）的约定；随时可以删掉再要一份。
+**看板。** 请 Supporter（秘书）或 Scrum Master 要一份看板：它照你的日志写出 `scrum/ScrumBoard.html`，用浏览器打开。一张流向图画出产品、没做完的条目、每条流进哪个冲刺，以及按 `For:` 挂点附着的进行中 IDEO 探索日志。点冲刺卡看目标、路线和已经做完的工作块，点 IDEO 胶囊看探索问题、当前进展与服务的日志。它是为瞥一眼做的：宽屏、竖屏、手机上都读得顺，配色跟着系统的浅色或深色。便宜的模型就能写，照 [`board-log.md`](plugins/ideo-scrum/board/board-log.md)（英文）的约定；随时可以删掉再要一份。
 
 ![本仓库的看板，由它自己的日志画出，浅色](docs/images/board-overview-light.png)
 
@@ -169,7 +169,7 @@ claude plugin update ideo-scrum@ideo-scrum
 
 ## 授权与署名
 
-本仓库的原创部分（插件的结构、技能的组织方式、`scrum/` 里的工作记录）以 [MIT 许可](LICENSE)发布。插件里带的方法来自三个来源，各有各的条款，MIT 不覆盖它们：
+本仓库的原创部分（插件的结构、技能的组织方式、`ideo-kernel/methods/` 下三份原创冲刺前段方法，以及 `scrum/` 里的工作记录）以 [MIT 许可](LICENSE)发布。插件里带的第三方方法与摘录来自三个来源，各有各的条款，MIT 不覆盖它们：
 
 | 来源 | 许可 |
 | --- | --- |

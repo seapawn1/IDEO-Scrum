@@ -1,6 +1,6 @@
 # IDEO Backlog — <suffix>
 
-> Opened <date> | Question: <the question this log answers> | For: <relative path to the log it serves: the product log or a Sprint's `SprintBacklog.md`> | Product Owner: <name> | Who runs it: <who>
+> Opened <date> | Question: <the question this log answers> | For: <../ProductBacklog.md or ../sprint-NN-<suffix>/SprintBacklog.md> | Product Owner: <name> | Who runs it: <who>
 > Now: <the mode it is in, and the next step>
 > Waiting for PO: <number and short question; separate several with a semicolon; None when there are none>
 > This is the IDEO five-modes log, with no Product Owner stage gates between modes. By default it shares the Sprint branch it serves (or the current/main branch when serving the product log), and archives to `scrum/documents/ideo/` at the next Sprint Review (Memory `open-ideo-log`, `ideo-log-ends`).

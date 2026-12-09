@@ -10,7 +10,7 @@ description: "Use only when summoned to open, run, resume or close this plugin's
 
 A Sprint turns selected items into an Increment. This kernel holds what running one takes: the five Scrum events in `events/`, and the pointers to the Sprint rules in the Memory (`../memory/SKILL.md`). The product log, the roles, and the rest of Scrum stay in the scrum-kernel skill (`../scrum-kernel/SKILL.md`); read it first if it is not loaded yet.
 
-*(Author's methodology design for solo + AI teams, 2026-11-12 — not part of the Scrum Guide or SGEP.)*
+*(Author's methodology design for solo + AI teams, 2026-11-12; revised 2026-12-09 — not part of the Scrum Guide or SGEP.)*
 
 ## The Memory
 
@@ -25,8 +25,8 @@ How a solo + AI team runs a Sprint — the five stages, the sprint log, who deci
 
 | Draft | Also read before drafting | Use in the draft |
 | --- | --- | --- |
-| Sprint Goal (Why) | The full `../scrum-kernel/references/scrum-artifact-sprint-backlog.md` (the excerpt below covers only its Sprint Backlog section), the full comments in `../../template/sprint-backlog-template.md` §§1.1–1.2, and the project's Product Goal in §1.2 of the product log | One objective about the value of this Sprint, toward the Product Goal. Keep item selection and the plan out of the Why. |
-| Item refinement (What) | The full `../scrum-kernel/references/scrum-artifact-product-backlog.md`, `../memory/details/product-log.md`, `../ideo-kernel/IDEO-modes/define.md`, and `../ideo-kernel/methods/how-might-we-questions.md`, plus the full §2.2 comment in `../../template/sprint-backlog-template.md` | Take the POV word for word from the item or goal, frame HMWs that leave more than one solution open, distinguish what the Product Owner decides, what the Developer can propose, and what needs research, and propose checkable acceptance criteria. |
+| Sprint Goal & risk questions (Why) | The full `../scrum-kernel/references/scrum-artifact-sprint-backlog.md` (the excerpt below covers only its Sprint Backlog section), `../ideo-kernel/methods/end-state-goal.md`, `../ideo-kernel/methods/risk-questions.md`, the full comments in `../../template/sprint-backlog-template.md` §§1.1–1.2, and the project's Product Goal in §1.2 of the product log | Frame one end-state objective about the value of this Sprint toward the Product Goal in §1.1 (keeping item selection and the plan out of the commitment table), and turn key failure assumptions into testable risk questions in §1.2. |
+| Sprint Map & refinement (What) | The full `../scrum-kernel/references/scrum-artifact-product-backlog.md`, `../memory/details/product-log.md`, `../ideo-kernel/methods/sprint-map.md`, and `../ideo-kernel/methods/how-might-we-questions.md`, plus the full §§2.1–2.2 comments in `../../template/sprint-backlog-template.md` | Sketch the target 5–15 step Sprint Map (`flowchart TD`) with a 2-column `# \| Map step` index in §2.1; in §2.2 open choices with lightweight HMWs (no mandatory POV copy, grouping, or voting), separate what the Product Owner decides, what the Developer proposes, and what needs IDEO discovery, propose checkable acceptance criteria, and link `../ProductBacklog.md#13-definition-of-done` with this Sprint's verification focus. |
 
 Read any other method in full before using it. Material already present in the conversation counts only for the text it covers; a link, a Skill call without the text, or an unfinished read is not enough. If required text is missing, say what is missing and stop before drafting. When the Product Owner says a draft misapplies the method, reread the applicable source and instructions before redrafting. Drafting does not give the go-ahead for the next stage; follow the Memory's stage-gate rules (`stage-gates`). If session context marks `ideo-scrum rules-layer: off`, skip invoking `ideo-scrum:memory` and reading `../memory/*` (they do not count as missing text); the official `events/` and `../scrum-kernel/references/` sources, IDEO mode/method files, and `../../template/sprint-backlog-template.md` remain required.
 
@@ -36,13 +36,13 @@ The IDEO five modes (`../ideo-kernel/SKILL.md`) are the shared toolbox behind ev
 
 | Sprint stage | On-demand IDEO mode | When to pull it in |
 | --- | --- | --- |
-| **Why** | Empathize (`../ideo-kernel/IDEO-modes/empathize.md`) | The goal or user need behind the Sprint is unclear |
-| **What** | Define (`../ideo-kernel/IDEO-modes/define.md`) | Refining items into POV, HMW questions, and crisp scope |
+| **Why** | Empathize / Define (`../ideo-kernel/IDEO-modes/empathize.md`, `../ideo-kernel/methods/end-state-goal.md`, `../ideo-kernel/methods/risk-questions.md`) | The user need is unclear, or framing an end-state Sprint Goal and surfacing failure assumptions |
+| **What** | Define (`../ideo-kernel/methods/sprint-map.md`, `../ideo-kernel/methods/how-might-we-questions.md`) | Mapping the target Sprint flow and opening refinement choices with lightweight HMW questions |
 | **How** | Ideate (`../ideo-kernel/IDEO-modes/ideate.md`) | Choosing between routes, architecture tradeoffs, or solution proposals before writing the plan |
 | **Increment** | Prototype (`../ideo-kernel/IDEO-modes/prototype.md`) | Low-fidelity, disposable checks of risky assumptions (never put prototypes into an Increment; Memory `prototype-not-increment`) |
 | **Test** | Test (`../ideo-kernel/IDEO-modes/test.md`) | Validating experience and gathering user or role-card reactions (Memory `keep-test-evidence`) |
 
-*(Author's working guide for solo + AI teams, 2026-11-24 — not part of the Scrum Guide or SGEP.)*
+*(Author's working guide for solo + AI teams, 2026-11-24; revised 2026-12-09 — not part of the Scrum Guide or SGEP.)*
 
 ## The Scrum Events in the Expansion Pack
 
