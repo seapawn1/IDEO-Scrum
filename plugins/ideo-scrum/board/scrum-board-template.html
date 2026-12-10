@@ -81,12 +81,12 @@
   .mchain i { font-style:normal; padding:.05rem .3rem; border-radius:4px; background:var(--chip); color:var(--text); }
   .mchain i.full { background:var(--chip-done); }
   .sprint-ideos { position:absolute; left:.65rem; right:0; display:flex; flex-direction:column; gap:.28rem; padding-left:.55rem; border-left:1.5px dashed var(--ideo-edge); z-index:2; }
-  .ideo-pill { display:inline-flex; align-items:baseline; gap:.38rem; max-width:100%; min-width:0; padding:.22rem .55rem; border:1px dashed var(--ideo-edge); border-radius:999px; background:var(--ideo-bg); font-size:.7rem; line-height:1.35; color:var(--dim); }
+  .ideo-pill { display:inline-flex; flex-wrap:wrap; align-items:baseline; gap:.15rem .38rem; max-width:100%; min-width:0; padding:.22rem .55rem; border:1px dashed var(--ideo-edge); border-radius:999px; background:var(--ideo-bg); font-size:.7rem; line-height:1.35; color:var(--dim); }
   .sprint-ideos .ideo-pill { display:flex; border-radius:8px; }
   .ideo-pill.cur { border-style:solid; border-color:var(--ideo); box-shadow:0 0 0 3px var(--ring-soft); color:var(--text); }
-  .ideo-pill b { flex:none; font:600 .7rem var(--mono); color:var(--ideo); }
+  .ideo-pill b { flex:0 1 auto; min-width:0; max-width:100%; overflow-wrap:anywhere; font:600 .7rem var(--mono); color:var(--ideo); }
   .ideo-pill .itag { flex:none; font-size:.64rem; padding:0 .32rem; border-radius:6px; background:var(--chip); color:var(--dim); }
-  .ideo-pill .inow { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .ideo-pill .inow { flex:1 1 8rem; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .ghost { margin:.6rem 0; padding:1.2rem .9rem; border:1.5px dashed var(--node); border-radius:10px; text-align:center; font-size:.78rem; color:var(--dim); }
   svg.wires { position:absolute; left:0; top:0; width:100%; height:100%; pointer-events:none; z-index:1; overflow:visible; }
   .wires path { fill:none; stroke-width:2; }
@@ -145,10 +145,10 @@
   .r.g-later { opacity:var(--later); }
   .ideo-att { margin-top:1rem; padding-top:.65rem; border-top:1px dashed var(--rule); }
   .ideo-att-hd { font-size:.68rem; letter-spacing:.06em; color:var(--dim); margin-bottom:.35rem; }
-  .ideo-row { display:flex; align-items:baseline; gap:.5rem; padding:.25rem .5rem; margin:.22rem 0; border:1px dashed var(--ideo-edge); border-radius:8px; background:var(--ideo-bg); font-size:.76rem; line-height:1.45; }
-  .ideo-row b { flex:none; font:600 .72rem var(--mono); color:var(--ideo); }
+  .ideo-row { display:flex; flex-wrap:wrap; align-items:baseline; gap:.15rem .5rem; padding:.25rem .5rem; margin:.22rem 0; border:1px dashed var(--ideo-edge); border-radius:8px; background:var(--ideo-bg); font-size:.76rem; line-height:1.45; }
+  .ideo-row b { flex:0 1 auto; min-width:0; max-width:100%; overflow-wrap:anywhere; font:600 .72rem var(--mono); color:var(--ideo); }
   .ideo-row .itag { flex:none; font-size:.64rem; padding:0 .32rem; border-radius:6px; background:var(--chip); color:var(--dim); }
-  .ideo-row .iq { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--text); }
+  .ideo-row .iq { flex:1 1 8rem; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--text); }
   .ideo-note { font-size:.7rem; color:var(--dim); margin:.1rem 0 .45rem; }
   .ideo-q { padding:.45rem .75rem; border-left:2px dashed var(--ideo-edge); background:var(--ideo-bg); border-radius:0 8px 8px 0; font-size:.92rem; line-height:1.6; }
   .ideo-box { padding:.45rem .65rem; background:var(--panel); border:1px solid var(--edge2); border-radius:8px; font-size:.82rem; line-height:1.55; }
@@ -211,6 +211,9 @@
     return parent;
   }
   function arr(x) { return Array.isArray(x) ? x : []; }
+  function dict() { return Object.create(null); }
+  function own(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+  function escRe(s) { return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
 
   var STR = {
     zh: {
@@ -273,9 +276,9 @@
   var ideos = arr(D.ideos).filter(function (x) { return x && x.id; });
   var GROUPS = ['sprint', 'next', 'later'];
   items.forEach(function (it) { it._g = GROUPS.indexOf(it.group) >= 0 ? it.group : 'next'; });
-  var sprintById = {};
+  var sprintById = dict();
   sprints.forEach(function (s) { sprintById[s.id] = s; });
-  ideos.forEach(function (x) { x._t = (x.target === 'product' || sprintById[x.target]) ? x.target : 'unattached'; });
+  ideos.forEach(function (x) { x._t = (x.target === 'product' || own(sprintById, x.target)) ? x.target : 'unattached'; });
   document.title = (P.name ? P.name + ' · ' : '') + S.board;
 
   /* ---- facts the page works out itself ---- */
@@ -301,15 +304,17 @@
     for (var i = 0; i < sprints.length; i++) { if (sprints[i].id === id) { return sprintName(sprints[i]); } }
     return String(id);
   }
-  /* A work item names a product item when its text holds the item's id as written, or the id's number on its own. */
+  /* A work item names a product item when its text holds the item's id on a token boundary, or the id's number on its own outside tagged ids. */
   function names(block, item) {
-    var t = String(block.title || '');
-    if (t.indexOf(item.id) >= 0) { return true; }
-    var n = numOf(item.id).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    return new RegExp('(^|[^0-9])' + n + '([^0-9]|$)').test(t);
+    var t = String(block.title || ''), id = String(item.id || '');
+    if (id && new RegExp('(^|[^A-Za-z0-9_-])' + escRe(id) + '([^A-Za-z0-9_-]|$)').test(t)) { return true; }
+    var m = /(\d+)\s*$/.exec(id);
+    if (!m) { return false; }
+    var stripped = t.replace(/[A-Za-z][A-Za-z0-9_]*(?:-[A-Za-z0-9]+)+/g, ' ');
+    return new RegExp('(^|[^A-Za-z0-9_-])' + m[1] + '([^A-Za-z0-9_-]|$)').test(stripped);
   }
   function counts(s) {
-    var blocks = arr(s.blocks), out = { total: blocks.length, done: 0, per: {} };
+    var blocks = arr(s.blocks), out = { total: blocks.length, done: 0, per: dict() };
     blocks.forEach(function (b) { if (b.done) { out.done++; } });
     arr(s.items).forEach(function (id) {
       var it = findItem(id) || { id: id }, t = 0, d = 0;
@@ -323,14 +328,14 @@
   sprints.forEach(function (s) { arr(s.items).forEach(function (id) { links.push({ item: id, node: s.id, cls: 's' }); }); });
 
   /* Items that sit in a Sprint are listed in that Sprint's own order; the rest keep the product log's. */
-  var rank = {};
-  sprints.forEach(function (s, si) { arr(s.items).forEach(function (id, i) { if (!(id in rank)) { rank[id] = si * 1000 + i; } }); });
+  var rank = dict();
+  sprints.forEach(function (s, si) { arr(s.items).forEach(function (id, i) { if (!own(rank, id)) { rank[id] = si * 1000 + i; } }); });
   items.forEach(function (it, i) { it._o = i; });
   function inGroup(g) {
     var list = items.filter(function (it) { return it._g === g; });
     if (g === 'sprint') {
       list.sort(function (a, b) {
-        var ra = a.id in rank ? rank[a.id] : 1e9, rb = b.id in rank ? rank[b.id] : 1e9;
+        var ra = own(rank, a.id) ? rank[a.id] : 1e9, rb = own(rank, b.id) ? rank[b.id] : 1e9;
         return (ra - rb) || (a._o - b._o);
       });
     }
@@ -338,7 +343,7 @@
   }
 
   /* ---- overview ---- */
-  var itemEl = {}, nodeEl = {}, ideoPillEl = {}, sprintIdeosEl = {};
+  var itemEl = dict(), nodeEl = dict(), ideoPillEl = dict(), sprintIdeosEl = dict();
   var circle = h('a', 'prod-circle', S.circle);
   circle.href = '#product';
   var trunk = h('div', 'trunk'), itemsCol = h('div', 'items-col'), nodesCol = h('div', 'nodes-col');
@@ -456,12 +461,12 @@
     fr = flow.getBoundingClientRect();
     wires.setAttribute('viewBox', '0 0 ' + fr.width + ' ' + fr.height);
     wires.textContent = '';
-    var seen = {};
+    var seen = dict();
     links.forEach(function (l) {
-      var ie = itemEl[l.item], ne = nodeEl[l.node];
+      var ie = own(itemEl, l.item) ? itemEl[l.item] : null, ne = own(nodeEl, l.node) ? nodeEl[l.node] : null;
       if (!ie || !ne) { return; }
       var a = ie.getBoundingClientRect(), b = ne.getBoundingClientRect();
-      var k = seen[l.node] = (seen[l.node] || 0) + 1;
+      var k = seen[l.node] = (own(seen, l.node) ? seen[l.node] : 0) + 1;
       var x1 = a.right - fr.left, y1 = a.top + a.height / 2 - fr.top;
       var x2 = b.left - fr.left, y2 = b.top + b.height / 2 - fr.top + (k - 1) * 3 - 3;
       var dx = Math.max(14, (x2 - x1) / 2);
@@ -475,17 +480,17 @@
     if (!keep) { lit = (lit === id) ? '' : id; }
     ov.classList.toggle('dim', !!lit);
     Object.keys(itemEl).forEach(function (k) { itemEl[k].classList.toggle('on', k === lit); });
-    var linked = {};
+    var linked = dict();
     links.forEach(function (l) { if (l.item === lit) { linked[l.node] = true; } });
-    Object.keys(nodeEl).forEach(function (k) { nodeEl[k].classList.toggle('off', !!lit && !linked[k]); });
-    Object.keys(sprintIdeosEl).forEach(function (k) { sprintIdeosEl[k].classList.toggle('off', !!lit && !linked[k]); });
+    Object.keys(nodeEl).forEach(function (k) { nodeEl[k].classList.toggle('off', !!lit && !own(linked, k)); });
+    Object.keys(sprintIdeosEl).forEach(function (k) { sprintIdeosEl[k].classList.toggle('off', !!lit && !own(linked, k)); });
     Array.prototype.forEach.call(wires.querySelectorAll('path'), function (p) {
       p.classList.toggle('lit', !!lit && p.getAttribute('data-item') === lit);
     });
   }
 
   /* ---- cards ---- */
-  var cardEls = {};
+  var cardEls = dict();
   function card(id) { var c = h('div', 'card'); cardEls[id] = c; cardHost.appendChild(c); return c; }
   function bar(label, color) {
     var back = h('a', 'back', S.back), typ = h('span', 'typ', label);
@@ -536,7 +541,7 @@
     list.forEach(function (x) {
       var a = h('a', 'ideo-row');
       a.href = hashHref(x.id);
-      a.title = [x.question, x.now].filter(Boolean).join(' · ');
+      a.title = [ideoShortName(x), x.question, x.now].filter(Boolean).join(' · ');
       add(a, h('b', '', ideoShortName(x)),
         x._t === 'unattached' ? h('span', 'itag', S.ideoUnattached) : null,
         h('span', 'iq', x.question || x.now || '—'));
@@ -611,7 +616,7 @@
       hl = h('a', 'host-link prod');
       hl.href = '#product';
       add(hl, h('b', '', S.circle + (P.name ? ' · ' + P.name : '')), h('span', 'mono', x['for'] || '../ProductBacklog.md'));
-    } else if (sprintById[x._t]) {
+    } else if (own(sprintById, x._t)) {
       hl = h('a', 'host-link');
       hl.href = hashHref(x._t);
       add(hl, h('b', '', sprintName(sprintById[x._t])), x['for'] ? h('span', 'mono', x['for']) : null);
@@ -636,7 +641,7 @@
   function route() {
     var id = '';
     try { id = decodeURIComponent(location.hash.replace(/^#/, '')); } catch (e) { id = ''; }
-    if (!cardEls[id]) { id = ''; }
+    if (!own(cardEls, id)) { id = ''; }
     app.dataset.view = id ? 'card' : 'ov';
     show(id || defaultId);
     window.requestAnimationFrame(layout);

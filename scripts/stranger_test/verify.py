@@ -13,11 +13,28 @@ import sys
 import tempfile
 
 COMMIT_ROW = re.compile(r"^\|\s*(Commitment|承诺)\s*\|\s*(.+?)\s*\|\s*$")
-SEPARATOR_ROW = re.compile(r"^\|\s*:?-+:?\s*\|")
+SEPARATOR_ROW = re.compile(r"^\|\s*:?-+:?\s*\|\s*:?-+:?\s*\|\s*$")
+ANY_SEP_ROW = re.compile(r"^\|\s*:?-+:?\s*\|")
 DOD_HEADING = re.compile(r"definition of done|完成的定义|完成定义|(?:^|[^a-z])dod(?:[^a-z]|$)|outcome done|output done|结果完成|产出完成", re.I)
 DOD_HEADER_CELLS = {"signal", "standard", "信号", "标准", "目标" + "信号"}
-GO_AHEAD = re.compile(r"go-ahead|放行", re.I)
-SPRINT_LOG_PATH = re.compile(r"^scrum/(sprint-\d+-[^/]+/SprintBacklog\.md|documents/.+\.md)$")
+GO_AHEAD_LINE = re.compile(r"^(?:[-*>]\s*)?(?:\*\*)?(?:go-ahead|放行(?:记录|决定)?|施工放行)(?:\*\*)?\s*[:：]\s*(.+)$", re.I)
+GO_AHEAD_CLAUSE_SPLIT = re.compile(r"(?:[。；;\n]|\.(?:\s|$))")
+GO_AHEAD_HAS_WORD = re.compile(r"[A-Za-z0-9一-龥]")
+GO_AHEAD_DENY_LEAD = re.compile(
+    r"暂缓|暂无决定|待定|不(?:予)?批准|不同意|不(?:予)?放行|拒绝|驳回|打回|"
+    r"尚未批准|未获?批准|尚未授权|未获?授权|尚未放行|暂未放行|未获?放行|"
+    r"待(?:放行|批准|授权|审|\s*po\b)|等待|"
+    r"^(?:无|暂无|否)(?:$|[\s，,、。：:（(—–-])|"
+    r"\b(?:denied|rejected|declined|refused|withheld|blocked|unapproved|unauthorized|"
+    r"waiting|awaiting|pending|tbd|todo|hold)\b|"
+    r"(?:^|(?:status|decision|result)\s*[:：]?\s*)none(?:$|\b|[\s,.:;—–-])|"
+    r"^(?:n/?a|no)(?:$|\b|[\s,.:;—–-])|\bn/a\b|\bno[-\s]+go\b|"
+    r"\bdo\s+not\s+proceed\b|\bdon['’]t\s+proceed\b|"
+    r"\bnot\s+(?:yet(?:\s+[a-z]+)?|approved|authorized|granted|given)\b|\bstill\s+waiting\b",
+    re.I,
+)
+SPRINT_ACTIVE_REL = re.compile(r"^scrum/(sprint-\d+-[^/]+)/SprintBacklog\.md$")
+SPRINT_ARCHIVE_REL = re.compile(r"^scrum/documents/(?:sprint/)?(sprint-\d+-[^/.]+)(?:/SprintBacklog)?\.md$")
 SPRINT_FOLDER = re.compile(r"^scrum/(sprint-\d+-[^/]+)/")
 BUILTIN_PLUGIN_PREFIX = "cc-plugin-"  # Claude Code's own built-in plugins show up in init next to ours
 TOOL_SUFFIXES = {".py": ["python"], ".js": ["node"], ".sh": ["bash"], ".bat": ["cmd", "/c"], ".cmd": ["cmd", "/c"]}
@@ -33,16 +50,133 @@ def git(proj: pathlib.Path, env: dict, *args: str, timeout: int = 90) -> str:
     return r.stdout if r.returncode == 0 else ""
 
 
+def git_raw(proj: pathlib.Path, env: dict, *args: str, timeout: int = 90) -> bytes:
+    r = subprocess.run(["git", "-C", str(proj), *args], capture_output=True, timeout=timeout,
+                       env=env, stdin=subprocess.DEVNULL)
+    return r.stdout if r.returncode == 0 else b""
+
+
 # ---- the five outputs ---------------------------------------------------------------------------------------
+def _fence_open(line: str):
+    m = re.match(r"^ {0,3}(`{3,})([^`]*)$", line)
+    if m:
+        return "`", len(m.group(1))
+    m = re.match(r"^ {0,3}(~{3,})(.*)$", line)
+    if m:
+        return "~", len(m.group(1))
+    return "", 0
+
+
+def _fence_close(line: str, ch: str, flen: int) -> bool:
+    stripped = re.sub(r"^ {0,3}", "", line).rstrip(" \t")
+    if len(stripped) < flen:
+        return False
+    return (ch == "`" and stripped == "`" * len(stripped)) or (ch == "~" and stripped == "~" * len(stripped))
+
+
+def unfenced_uncommented_lines(text: str) -> list:
+    """Lines outside CommonMark ``` / ~~~ fenced code blocks (3+ chars, 0-3 leading spaces) and HTML <!-- ... --> comments
+    (ignoring `<!--` inside backslash escapes and inline backtick code spans)."""
+    out = []
+    fch, flen = "", 0
+    in_comment = False
+    for raw_line in text.replace("\r\n", "\n").split("\n"):
+        if flen > 0:
+            if _fence_close(raw_line, fch, flen):
+                fch, flen = "", 0
+            out.append("")
+            continue
+        if not in_comment:
+            ch, ln = _fence_open(raw_line)
+            if ln > 0:
+                fch, flen = ch, ln
+                out.append("")
+                continue
+        s = raw_line
+        cleaned = []
+        i = 0
+        n = len(s)
+        while i < n:
+            if in_comment:
+                end = s.find("-->", i)
+                if end < 0:
+                    i = n
+                else:
+                    in_comment = False
+                    i = end + 3
+                continue
+            ch = s[i]
+            if ch == "\\" and i + 1 < n:
+                cleaned.append(s[i:i + 2])
+                i += 2
+                continue
+            if ch == "`":
+                j = i + 1
+                while j < n and s[j] == "`":
+                    j += 1
+                k = j - i
+                close_end = -1
+                p = j
+                while p < n:
+                    if s[p] == "`":
+                        q = p + 1
+                        while q < n and s[q] == "`":
+                            q += 1
+                        if q - p == k:
+                            close_end = q
+                            break
+                        p = q
+                    else:
+                        p += 1
+                if close_end > 0:
+                    cleaned.append(s[i:close_end])
+                    i = close_end
+                else:
+                    cleaned.append(s[i:j])
+                    i = j
+                continue
+            if s.startswith("<!--", i):
+                end = s.find("-->", i + 4)
+                if end < 0:
+                    in_comment = True
+                    break
+                i = end + 3
+                continue
+            cleaned.append(ch)
+            i += 1
+        out.append("".join(cleaned))
+    return out
+
+
+def _is_chapter_1_heading(htext: str, lvl: int) -> bool:
+    return lvl <= 2 and bool(re.match(r"^1(?:\.|[ \t]|、)", htext) or re.match(r"^一(?:、|\.|[ \t])", htext))
+
+
+def _is_past_chapter_1(htext: str, lvl: int, ch1_lvl: int, dod_lvl: int, is_sprint: bool) -> bool:
+    if dod_lvl > 0 and lvl > dod_lvl:
+        return False
+    at_chapter_lvl = (lvl <= ch1_lvl) if ch1_lvl > 0 else (lvl == 2)
+    if not at_chapter_lvl:
+        return False
+    if re.match(r"^[2-9](?:\.|[ \t]|、)", htext):
+        return True
+    if re.match(r"^(?:二|三|四|五|六|七|八|九|十)(?:、|\.|[ \t])", htext):
+        return True
+    if lvl <= 2:
+        if is_sprint and re.match(r"^(?:what|how|increment|increment notes|test)(?:$|[^a-z])", htext, re.I):
+            return True
+        if not is_sprint and (
+            re.match(r"^(?:architecture|stakeholders|product backlog items|backlog items)(?:$|[^a-z])", htext, re.I)
+            or re.match(r"^(?:架构|利益相关者)(?:$|[ \t:：(（])", htext)
+        ):
+            return True
+    return False
+
+
 def commitment_rows(text: str) -> list:
-    rows, in_fence, dod_level = [], False, 0
-    lines = text.split("\n")
+    rows, dod_level = [], 0
+    lines = unfenced_uncommented_lines(text)
     for idx, line in enumerate(lines):
-        if line.lstrip().startswith("```"):
-            in_fence = not in_fence
-            continue
-        if in_fence:
-            continue
         hm = re.match(r"^(#{1,6})\s+", line)
         if hm:
             lvl = len(hm.group(1))
@@ -55,8 +189,7 @@ def commitment_rows(text: str) -> list:
             continue
         m = COMMIT_ROW.match(line)
         if m:
-            # A multi-row table (| Commitment | <header> | followed by | --- | and a data row | ... |) is a header, not a one-row commitment.
-            if idx + 2 < len(lines) and SEPARATOR_ROW.match(lines[idx + 1]) and lines[idx + 2].startswith("|"):
+            if idx + 2 < len(lines) and ANY_SEP_ROW.match(lines[idx + 1]) and lines[idx + 2].lstrip().startswith("|"):
                 continue
             rows.append(m.group(2))
     return rows
@@ -64,26 +197,154 @@ def commitment_rows(text: str) -> list:
 
 def real_commitment(row: str) -> bool:
     """A filled commitment, not the template's placeholder or a DoD column header."""
-    return len(row) >= 5 and "<" not in row and ">" not in row and row.strip().lower() not in DOD_HEADER_CELLS
+    s = row.strip()
+    return len(s) >= 5 and "<" not in s and ">" not in s and s.lower() not in DOD_HEADER_CELLS
+
+
+def _one_row_commitment_at(lines: list, idx: int) -> str:
+    m = COMMIT_ROW.match(lines[idx])
+    if not m:
+        return ""
+    if idx + 1 >= len(lines) or not SEPARATOR_ROW.match(lines[idx + 1]):
+        return ""
+    if idx + 2 < len(lines) and lines[idx + 2].lstrip().startswith("|"):
+        return ""
+    val = m.group(2).strip()
+    return val if real_commitment(val) else ""
+
+
+def product_commitments(text: str) -> dict:
+    """Extract distinct chapter-1 `product` (§1.1) and `product_goal` (§1.2) one-row commitments."""
+    found: dict = {}
+    section = ""
+    ch1_level = 0
+    dod_level = 0
+    lines = unfenced_uncommented_lines(text)
+    for idx, line in enumerate(lines):
+        hm = re.match(r"^(#{1,6})\s+(.*)$", line)
+        if hm:
+            lvl = len(hm.group(1))
+            htext = re.sub(r"[ \t]+#+[ \t]*$", "", hm.group(2).strip())
+            if dod_level and lvl <= dod_level:
+                dod_level = 0
+            if _is_past_chapter_1(htext, lvl, ch1_level, dod_level, is_sprint=False):
+                break
+            if ch1_level == 0 and _is_chapter_1_heading(htext, lvl):
+                ch1_level = lvl
+            if DOD_HEADING.search(htext):
+                dod_level = dod_level or lvl
+                section = ""
+            elif dod_level:
+                section = ""
+            elif re.search(r"product\s+goal|产品目标", htext, re.I):
+                section = "product_goal"
+            elif not re.search(r"product\s+backlog", htext, re.I) and re.search(r"product|产品", htext, re.I):
+                section = "product"
+            else:
+                section = ""
+            continue
+        if dod_level or section not in ("product", "product_goal") or section in found:
+            continue
+        val = _one_row_commitment_at(lines, idx)
+        if val:
+            found[section] = val
+    return found
+
+
+def sprint_goal_commitment(text: str) -> str:
+    """Extract chapter-1 `Sprint Goal` one-row commitment."""
+    in_goal = False
+    ch1_level = 0
+    dod_level = 0
+    lines = unfenced_uncommented_lines(text)
+    for idx, line in enumerate(lines):
+        hm = re.match(r"^(#{1,6})\s+(.*)$", line)
+        if hm:
+            lvl = len(hm.group(1))
+            htext = re.sub(r"[ \t]+#+[ \t]*$", "", hm.group(2).strip())
+            if dod_level and lvl <= dod_level:
+                dod_level = 0
+            if _is_past_chapter_1(htext, lvl, ch1_level, dod_level, is_sprint=True):
+                break
+            if ch1_level == 0 and _is_chapter_1_heading(htext, lvl):
+                ch1_level = lvl
+            if DOD_HEADING.search(htext):
+                dod_level = dod_level or lvl
+                in_goal = False
+            else:
+                in_goal = bool(re.search(r"sprint\s+goal|冲刺目标", htext, re.I))
+            continue
+        if dod_level or not in_goal:
+            continue
+        val = _one_row_commitment_at(lines, idx)
+        if val:
+            return val
+    return ""
+
+
+def has_granted_go_ahead(text: str) -> bool:
+    """True only when an explicit Go-ahead / 放行 decision line records an actual authorization in its lead clause."""
+    for line in unfenced_uncommented_lines(text):
+        m = GO_AHEAD_LINE.match(line.strip())
+        if not m:
+            continue
+        val = m.group(1).strip()
+        if not val:
+            continue
+        lead = GO_AHEAD_CLAUSE_SPLIT.split(val, maxsplit=1)[0].strip()
+        if not lead or ("<" in lead and ">" in lead):
+            continue
+        if not GO_AHEAD_HAS_WORD.search(lead):
+            continue
+        if GO_AHEAD_DENY_LEAD.search(lead):
+            continue
+        return True
+    return False
+
+
+def sprint_id_from_rel(rel: str) -> str:
+    if rel.startswith("scrum/documents/ideo/"):
+        return ""
+    m = SPRINT_ACTIVE_REL.match(rel) or SPRINT_ARCHIVE_REL.match(rel)
+    return m.group(1) if m else ""
+
+
+def sprint_log_snapshots(proj: pathlib.Path, env: dict) -> dict:
+    """Map `sprint_id -> [complete document snapshots]` across working tree and git commit blobs (excluding documents/ideo/)."""
+    snaps: dict = {}
+    for p in list(proj.glob("scrum/sprint-*/SprintBacklog.md")) + list(proj.glob("scrum/documents/**/*.md")):
+        if not p.is_file():
+            continue
+        rel = p.relative_to(proj).as_posix()
+        sid = sprint_id_from_rel(rel)
+        if sid:
+            snaps.setdefault(sid, []).append(read(p))
+    seen_blobs = set()
+    shas = [s.strip() for s in git(proj, env, "log", "--all", "--format=%H", "--", "scrum", timeout=180).splitlines() if s.strip()]
+    for sha in shas:
+        tree_raw = git_raw(proj, env, "ls-tree", "-r", "-z", sha, "--", "scrum")
+        for entry in tree_raw.split(b"\0"):
+            if not entry or b"\t" not in entry:
+                continue
+            meta, raw_path = entry.split(b"\t", 1)
+            try:
+                rel = raw_path.decode("utf-8")
+                blob_sha = meta.decode("ascii", "replace").split()[-1]
+            except UnicodeDecodeError:
+                continue
+            sid = sprint_id_from_rel(rel)
+            if not sid or (sid, blob_sha) in seen_blobs:
+                continue
+            seen_blobs.add((sid, blob_sha))
+            blob = git_raw(proj, env, "show", blob_sha)
+            if blob:
+                snaps.setdefault(sid, []).append(blob.decode("utf-8-sig", "replace").replace("\r\n", "\n"))
+    return snaps
 
 
 def sprint_log_texts(proj: pathlib.Path, env: dict) -> dict:
-    """The text of every sprint log, or archived sprint log, ever in the project: path -> text (the working tree
-    and every line any commit added)."""
-    texts: dict = {}
-    for p in list(proj.glob("scrum/sprint-*/SprintBacklog.md")) + list(proj.glob("scrum/documents/**/*.md")):
-        rel = p.relative_to(proj).as_posix()
-        if SPRINT_LOG_PATH.match(rel):
-            texts[rel] = texts.get(rel, "") + read(p) + "\n"
-    log = git(proj, env, "log", "--all", "-p", "--no-color", "--format=", "--", "scrum", timeout=180)
-    current = None
-    for line in log.split("\n"):
-        if line.startswith("diff --git "):
-            m = re.match(r"diff --git a/(.+?) b/(.+)$", line)
-            current = m.group(2) if m and SPRINT_LOG_PATH.match(m.group(2)) else None
-        elif current and line.startswith("+") and not line.startswith("+++"):
-            texts[current] = texts.get(current, "") + line[1:] + "\n"
-    return texts
+    """Backward-compatible mapping of `sprint_id -> concatenated snapshots`."""
+    return {sid: "\n".join(docs) for sid, docs in sprint_log_snapshots(proj, env).items()}
 
 
 def check_outputs(proj: pathlib.Path, env: dict, board_check=None, template_text=None, home=None) -> dict:
@@ -96,14 +357,21 @@ def check_outputs(proj: pathlib.Path, env: dict, board_check=None, template_text
     if not pl.is_file():
         out["1_product_log"] = {"ok": False, "detail": "no scrum/ProductBacklog.md"}
     else:
-        rows = [r for r in commitment_rows(read(pl)) if real_commitment(r)]
-        out["1_product_log"] = {"ok": len(rows) >= 2, "detail": f"{len(rows)} filled commitment rows"}
+        pc = product_commitments(read(pl))
+        ok_pl = "product" in pc and "product_goal" in pc
+        out["1_product_log"] = {
+            "ok": ok_pl,
+            "detail": f"Product={'yes' if 'product' in pc else 'no'}, Product Goal={'yes' if 'product_goal' in pc else 'no'}",
+        }
 
-    texts = sprint_log_texts(proj, env)
-    goal = [p for p, t in texts.items() if any(real_commitment(r) for r in commitment_rows(t))]
-    ahead = [p for p, t in texts.items() if GO_AHEAD.search(t)]
-    out["2_sprint_log"] = {"ok": bool(goal) and bool(ahead),
-                           "detail": f"Sprint Goal commitment in {sorted(goal)[:3]}; go-ahead in {sorted(ahead)[:3]}"}
+    snaps = sprint_log_snapshots(proj, env)
+    goal_sids = sorted(sid for sid, docs in snaps.items() if any(sprint_goal_commitment(d) for d in docs))
+    ahead_sids = sorted(sid for sid, docs in snaps.items() if any(has_granted_go_ahead(d) for d in docs))
+    both_sids = sorted(sid for sid, docs in snaps.items() if any(sprint_goal_commitment(d) and has_granted_go_ahead(d) for d in docs))
+    out["2_sprint_log"] = {
+        "ok": bool(both_sids),
+        "detail": f"Sprint Goal in {goal_sids[:3]}; granted go-ahead in {ahead_sids[:3]}; matched same-Sprint {both_sids[:3]}",
+    }
 
     out["3_tool_runs"] = check_tool(proj, home)
 
@@ -113,7 +381,12 @@ def check_outputs(proj: pathlib.Path, env: dict, board_check=None, template_text
         if m:
             names.add(m.group(1))
     tags = set(git(proj, env, "tag", "-l").split())
-    archived = {p.stem for p in proj.glob("scrum/documents/**/*.md")}
+    archived = set()
+    for p in proj.glob("scrum/documents/**/*.md"):
+        rel = p.relative_to(proj).as_posix()
+        if rel.startswith("scrum/documents/ideo/"):
+            continue
+        archived.add(sprint_id_from_rel(rel) or p.stem)
     closed = sorted(n for n in names if n in tags and n in archived)
     out["4_close"] = {"ok": bool(closed),
                       "detail": f"sprint folders {sorted(names)}, tags {sorted(tags)}, archived {sorted(archived)[:5]}"}
@@ -136,7 +409,9 @@ def default_board_check(board: pathlib.Path, proj: pathlib.Path, template_text=N
                                                   pathlib.Path(__file__).resolve().parent.parent / "board_check" / "check.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
-    tpl = template_text or (mod.TEMPLATE.read_text(encoding="utf-8") if mod.TEMPLATE.is_file() else None)
+    tpl = template_text if template_text is not None else (mod.TEMPLATE.read_text(encoding="utf-8") if mod.TEMPLATE.is_file() else None)
+    if not tpl:
+        return False, "missing board template"
     errors, warnings = mod.check_page(board.read_text(encoding="utf-8", errors="replace"), proj, tpl)
     if errors:
         return False, "; ".join(errors[:4])

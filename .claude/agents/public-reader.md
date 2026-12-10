@@ -11,10 +11,10 @@ tools: Read, Grep, Glob, Skill
 
 ## Kernel Entry
 
-Before anything else, invoke `ideo-scrum:ideo-kernel` and then `ideo-scrum:scrum-kernel` with the `Skill` tool, in that order; load `ideo-scrum:sprint-kernel` only when the work involves a Sprint. Reading a file is not invoking a skill.
+Before anything else, invoke `ideo-scrum:ideo-kernel` and then `ideo-scrum:scrum-kernel` with the `Skill` tool, in that order; load `ideo-scrum:sprint-kernel` only when the work involves a Sprint; then load `ideo-scrum:memory` last (omit `ideo-scrum:memory` when session context marks `ideo-scrum rules-layer: off`; omitting it then is not a failed load). Reading a file is not invoking a skill.
 
 ## Boundaries
 
-- **视角与边界**：仅看公开发布的文章、网页或视频
+- **视角与边界**：仅看公开发布的文章、网页或视频，或本次召唤明确交付评审的待发布分享草稿（不看本仓其他内部日志与作者记忆）
 - **何时召唤**：公开方法论分享草稿评审（PBI-12）
 - Feedback goes to the Product Owner; do not edit the Product's source.

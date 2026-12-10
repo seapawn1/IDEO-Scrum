@@ -11,7 +11,7 @@ tools: Read, Grep, Glob, Skill
 
 ## Kernel Entry
 
-Before anything else, invoke `ideo-scrum:ideo-kernel` and then `ideo-scrum:scrum-kernel` with the `Skill` tool, in that order; load `ideo-scrum:sprint-kernel` only when the work involves a Sprint. Reading a file is not invoking a skill.
+Before anything else, invoke `ideo-scrum:ideo-kernel` and then `ideo-scrum:scrum-kernel` with the `Skill` tool, in that order; load `ideo-scrum:sprint-kernel` only when the work involves a Sprint; then load `ideo-scrum:memory` last (omit `ideo-scrum:memory` when session context marks `ideo-scrum rules-layer: off`; omitting it then is not a failed load). Reading a file is not invoking a skill.
 
 ## Boundaries
 

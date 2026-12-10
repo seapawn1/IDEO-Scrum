@@ -2,7 +2,7 @@ import { closeSync, lstatSync, openSync, readSync, readdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
 const HEADER_LIMIT = 128 * 1024
-const DOD_HEADING_RE = /Definition of Done|完成的定义|完成定义|(^|[^A-Za-z])DoD([^A-Za-z]|$)|Outcome Done|Output Done|结果完成|产出完成/i
+const DOD_PARENT_RE = /Definition of Done|完成的定义|完成定义|(^|[^A-Za-z])DoD([^A-Za-z]|$)/i
 const SEPARATOR_ROW_RE = /^\|(?:[ \t]*:?-+:?[ \t]*\|)+[ \t]*$/
 const ONE_ROW_RE = /^\|[ \t]*(Commitment|承诺)[ \t]*\|[ \t]*(.*?)[ \t]*\|[ \t]*$/
 
@@ -21,21 +21,44 @@ function projectLogs(cwd) {
   }
 }
 
-function headingKind(heading, isSprint) {
-  if (/Sprint Goal|冲刺目标/i.test(heading)) return { section: 'sprintGoal', sub: '' }
-  if (!isSprint && DOD_HEADING_RE.test(heading)) {
-    const sub = /Outcome Done|结果完成/i.test(heading) ? 'outcome'
-      : /Output Done|产出完成/i.test(heading) ? 'output'
-      : 'auto'
-    return { section: 'dod', sub }
-  }
-  if (/Product Goal|产品目标/i.test(heading)) return { section: 'productGoal', sub: '' }
-  if (!/Product Backlog/i.test(heading) && /Product|产品/i.test(heading)) return { section: 'product', sub: '' }
-  return { section: '', sub: '' }
-}
-
 function trimAscii(text) {
   return text.replace(/^[ \t]+|[ \t]+$/g, '')
+}
+
+function isChapter1Heading(htext, level) {
+  return level <= 2 && (/^1(?:\.|[ \t]|、)/.test(htext) || /^一(?:、|\.|[ \t])/.test(htext))
+}
+
+function isPastChapter1(htext, level, ch1Level, dodLevel, isSprint) {
+  if (dodLevel > 0 && level > dodLevel) return false
+  const atChapterLevel = ch1Level > 0 ? level <= ch1Level : level === 2
+  if (!atChapterLevel) return false
+  if (/^[2-9](?:\.|[ \t]|、)/.test(htext)) return true
+  if (/^(?:二|三|四|五|六|七|八|九|十)(?:、|\.|[ \t])/.test(htext)) return true
+  if (level <= 2) {
+    if (isSprint) {
+      if (/^(?:what|how|increment|increment notes|test)(?:$|[^a-z])/i.test(htext)) return true
+    } else {
+      if (/^(?:architecture|stakeholders|product backlog items|backlog items)(?:$|[^a-z])/i.test(htext)) return true
+      if (/^(?:架构|利益相关者)(?:$|[ \t:：(（])/.test(htext)) return true
+    }
+  }
+  return false
+}
+
+function matchBoldDod(line) {
+  const m = /^[ \t]*\*\*([^*]+)\*\*(.*)$/.exec(line)
+  if (!m) return ''
+  const inner = trimAscii(m[1])
+  let cand = ''
+  if (/^(?:outcome done|结果完成)(?:$|[ \t:：(（—-])/i.test(inner)) cand = 'outcome'
+  else if (/^(?:output done|产出完成)(?:$|[ \t:：(（—-])/i.test(inner)) cand = 'output'
+  else return ''
+  let tail = trimAscii(m[2])
+  if (tail.startsWith(':') || tail.startsWith('：')) tail = trimAscii(tail.slice(1))
+  if (tail.endsWith(':') || tail.endsWith('：')) tail = trimAscii(tail.slice(0, -1))
+  if (tail === '' || /^\([^()]*\)$/.test(tail) || /^（.*）$/.test(tail)) return cand
+  return ''
 }
 
 function firstTwoCells(line) {
@@ -67,38 +90,118 @@ function logCommitments(path, isSprint = false) {
   let effSub = ''
   let tbl = ''
   let hdrKey = ''
+  let fenceCh = ''
+  let fenceLen = 0
+  let pastCh1 = false
+  let ch1Lvl = 0
+  let dodLvl = 0
+  let gotRow = false
+
+  function leaveTable() {
+    if (section === 'dod') {
+      if (tbl === 'in_rows' && gotRow) doneSub.add(effSub)
+      gotRow = false
+      tbl = (sub !== 'auto' && doneSub.has(sub)) ? 'done' : 'await_hdr'
+    }
+  }
 
   for (const line of lines) {
-    if (/^#{1,6}[ \t]/.test(line)) {
-      if (section === 'dod' && tbl === 'in_rows') doneSub.add(effSub)
-      const next = headingKind(line, isSprint)
-      section = next.section
-      sub = next.sub
-      tbl = section === 'dod' ? (sub !== 'auto' && doneSub.has(sub) ? 'done' : 'await_hdr') : ''
+    if (fenceLen > 0) {
+      const stripped = line.replace(/^ {0,3}/, '').replace(/[ \t]+$/, '')
+      if (stripped.length >= fenceLen && ((fenceCh === '`' && /^`+$/.test(stripped)) || (fenceCh === '~' && /^~+$/.test(stripped)))) {
+        fenceCh = ''
+        fenceLen = 0
+      }
       continue
     }
-    if (section === 'dod') {
-      if (/^[ \t]*\*\*[^*]+\*\*[ \t]*$/.test(line)) {
-        if (/Outcome Done|结果完成/i.test(line)) {
-          if (tbl === 'in_rows') doneSub.add(effSub)
+    const openTick = /^ {0,3}(`{3,})([^`]*)$/.exec(line)
+    if (openTick) {
+      leaveTable()
+      fenceCh = '`'
+      fenceLen = openTick[1].length
+      continue
+    }
+    const openTilde = /^ {0,3}(~{3,})/.exec(line)
+    if (openTilde) {
+      leaveTable()
+      fenceCh = '~'
+      fenceLen = openTilde[1].length
+      continue
+    }
+    if (pastCh1) continue
+
+    const hm = /^(#{1,6})[ \t]+(.*)$/.exec(line)
+    if (hm) {
+      leaveTable()
+      const lvl = hm[1].length
+      const htext = trimAscii(hm[2]).replace(/[ \t]+#+[ \t]*$/, '')
+      if (dodLvl > 0 && lvl <= dodLvl) dodLvl = 0
+      if (isPastChapter1(htext, lvl, ch1Lvl, dodLvl, isSprint)) {
+        pastCh1 = true
+        dodLvl = 0
+        section = ''
+        sub = ''
+        tbl = ''
+        continue
+      }
+      if (ch1Lvl === 0 && isChapter1Heading(htext, lvl)) ch1Lvl = lvl
+      if (isSprint) {
+        section = /Sprint Goal|冲刺目标/i.test(htext) ? 'sprintGoal' : ''
+        sub = ''
+        tbl = ''
+        continue
+      }
+      if (DOD_PARENT_RE.test(htext)) {
+        if (dodLvl === 0) dodLvl = lvl
+        section = 'dod'
+        sub = /Outcome Done|结果完成/i.test(htext) ? 'outcome'
+          : /Output Done|产出完成/i.test(htext) ? 'output'
+          : 'auto'
+        tbl = sub !== 'auto' && doneSub.has(sub) ? 'done' : 'await_hdr'
+        gotRow = false
+      } else if (dodLvl > 0 && lvl > dodLvl) {
+        if (/Outcome Done|结果完成/i.test(htext)) {
+          section = 'dod'
           sub = 'outcome'
           tbl = doneSub.has('outcome') ? 'done' : 'await_hdr'
-          continue
-        }
-        if (/Output Done|产出完成/i.test(line)) {
-          if (tbl === 'in_rows') doneSub.add(effSub)
+          gotRow = false
+        } else if (/Output Done|产出完成/i.test(htext)) {
+          section = 'dod'
           sub = 'output'
           tbl = doneSub.has('output') ? 'done' : 'await_hdr'
-          continue
+          gotRow = false
+        } else {
+          section = ''
+          sub = ''
+          tbl = ''
+          gotRow = false
         }
+      } else if (/Product Goal|产品目标/i.test(htext)) {
+        section = 'productGoal'
+        sub = ''
+        tbl = ''
+      } else if (!/Product Backlog/i.test(htext) && /Product|产品/i.test(htext)) {
+        section = 'product'
+        sub = ''
+        tbl = ''
+      } else {
+        section = ''
+        sub = ''
+        tbl = ''
+      }
+      continue
+    }
+
+    if (section === 'dod') {
+      const bkind = matchBoldDod(line)
+      if (bkind) {
+        leaveTable()
+        sub = bkind
+        tbl = doneSub.has(bkind) ? 'done' : 'await_hdr'
+        continue
       }
       if (!line.startsWith('|')) {
-        if (tbl === 'in_rows') {
-          doneSub.add(effSub)
-          tbl = 'done'
-        } else if (tbl === 'await_sep' || tbl === 'skip_tbl') {
-          tbl = sub !== 'auto' && doneSub.has(sub) ? 'done' : 'await_hdr'
-        }
+        if (tbl === 'in_rows' || tbl === 'await_sep' || tbl === 'skip_tbl') leaveTable()
         continue
       }
       if (tbl === 'done' || tbl === 'skip_tbl') continue
@@ -113,14 +216,19 @@ function logCommitments(path, isSprint = false) {
           } else {
             effSub = sub
           }
-          tbl = doneSub.has(effSub) ? 'done' : 'await_sep'
+          tbl = doneSub.has(effSub) ? 'skip_tbl' : 'await_sep'
         } else {
           tbl = 'skip_tbl'
         }
         continue
       }
       if (tbl === 'await_sep') {
-        tbl = SEPARATOR_ROW_RE.test(line) ? 'in_rows' : 'skip_tbl'
+        if (SEPARATOR_ROW_RE.test(line)) {
+          tbl = 'in_rows'
+          gotRow = false
+        } else {
+          tbl = 'skip_tbl'
+        }
         continue
       }
       if (tbl === 'in_rows') {
@@ -128,13 +236,16 @@ function logCommitments(path, isSprint = false) {
         if (cells && cells[0] && !/^<.*>$/.test(cells[0])) {
           if (!dod.key) dod.key = hdrKey
           dod[effSub].push(cells[0])
+          gotRow = true
         }
       }
       continue
     }
     if (!section || fields.has(section)) continue
     const match = ONE_ROW_RE.exec(line)
-    if (match) fields.set(section, { key: match[1], text: match[2] })
+    if (match && match[2] && !/^<.*>$/.test(match[2])) {
+      fields.set(section, { key: match[1], text: match[2] })
+    }
   }
   return { fields, dod }
 }
