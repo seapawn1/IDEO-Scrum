@@ -1,7 +1,7 @@
 # Sprint Backlog — Sprint 35 (core-skills-rewrite)
 
 > Started: 2026-12-10 | Branch: sprint-35-core-skills-rewrite | PO: SeaPawn | SM: # [master]-[main]-[manage sprint] | Dev: Sprint 35 Developer
-> Now: Increment 完成，移交 Test / 收官（PO 于 2026-12-10 22:12+08:00 全部放权；WI-1–WI-4 与全套门禁自检已全绿落盘，移交 SM 独立执行 §5 Test、Review/Retro、0.8.2 合入 main、推送与本机插件更新）
+> Now: 已收官并归档（2026-12-10 22:39+08:00；合并提交 `c24deb0`，含 N1/N2 补丁 `8f50140`，关闭 `PBI-115`，Retro 记忆 `core-kernels-unidirectional-decoupling.md` 已落盘）
 > Waiting for PO: None
 
 ## 1. Why
@@ -61,7 +61,7 @@ flowchart TD
   4. **4 个角色命令最小过渡清理**：`SprintBacklog.md` 归属暂写「SM 护持 Why/What 与阶段门记录，Dev 维护 How/Increment 执行日志」（修 `developer.md:32` `"accountable for the Sprint"` 对齐 SG2020）；`scrum-master.md:60` 与 `departures.md` 保持一致并区分「流程／DoD 完备性核对」vs「技术审查／外部价值评审」；`stakeholder.md:34,39` 聚焦外部价值／`Outcome Done`／外部可见 AC 并明示 `:39` 指工程测试；SM 与 Dev 补 `Define` 及子代理按需加载 `sprint-kernel`；`developer.md:41` 去纯软件窄化与单列 Retro；`supporter.md:2,22,32` 将硬编码 `plugin files` 改为 `the Product's source`，明确 `:22` 为转录 PO/SM 已定精化。
   5. **模板与顶层 `description`**：默认同步补 `product:19`（`FB-008`）、`sprint:39,43` 与 `ideo:9,17` 的极简 1 行注释（结对时可裁剪）；顶层 `description` 仅改 `supporter.md:2` 及角色边界必改词，3 个内核 `description` 与 `dsh/chunks.js` `DSH_COMPACT_DESCRIPTIONS` 默认冻结（`How`/`Increment` 若需改须同步过 `check_dsh.mjs`）。
 - **只读 `0 B` 禁区**：全部 38 篇 d.school Bootleg `Cleaned Transcription`（CC BY-NC-SA 4.0）、5 篇 `IDEO-modes/*.md`、SG2020／SGEP 原文摘录（含 `sprint-kernel/SKILL.md:69-87` 内联 `Sprint Backlog` 摘录）、`skills/memory/` 主体（接口无断链则 `0 B`）、`scrum/documents/**`、`CHANGELOG.md`、`AGENTS.md`、`CLAUDE.md`、`.claude/agents/*.md`、版本号（`0.8.1`）。
-- **DoD 与 Test 校验线**：完整适用 `../ProductBacklog.md#13-definition-of-done`；因 PO 亲自下场共创实现，**收官由非施工者（SM 主审 + 必要时独立只读子代理）执行正式 `Sprint Test`**。必跑门禁：`claude plugin validate --strict plugins/ideo-scrum`、`plugin-dev:plugin-validator`（`model: haiku`，0 阻塞）、`node --test scripts/check_dsh.mjs`（含 CC `1024` / DSH `500` & `< 8192` cp / SGEP 摘录逐字节一致）、`npm pack --dry-run --json --ignore-scripts`、`python -X utf8 -I scripts/check_docs.py` 及 `--selftest`、全部 7 篇原创 MIT 方法 `≤ 50` LF 行、只读 `0 B` diff 与脱敏扫描，外加 3–5 个口语场景静态对照抽检新版 `Trigger` / `Use Before`（默认不跑无头 CLI）。
+- **DoD 与 Test 校验线**：完整适用 [ProductBacklog.md](../../ProductBacklog.md)（`§1.3` Definition of Done）；因 PO 亲自下场共创实现，**收官由非施工者（SM 主审 + 必要时独立只读子代理）执行正式 `Sprint Test`**。必跑门禁：`claude plugin validate --strict plugins/ideo-scrum`、`plugin-dev:plugin-validator`（`model: haiku`，0 阻塞）、`node --test scripts/check_dsh.mjs`（含 CC `1024` / DSH `500` & `< 8192` cp / SGEP 摘录逐字节一致）、`npm pack --dry-run --json --ignore-scripts`、`python -X utf8 -I scripts/check_docs.py` 及 `--selftest`、全部 7 篇原创 MIT 方法 `≤ 50` LF 行、只读 `0 B` diff 与脱敏扫描，外加 3–5 个口语场景静态对照抽检新版 `Trigger` / `Use Before`（默认不跑无头 CLI）。
 
 `What` 阶段记录（`2026-12-10 19:15+08:00`）：PO SeaPawn 委派 SM 定稿薄版 `§2.2 Refinement` 并声明亲自加入 Developer 结对做 `How` 与 `Increment`（原话：「你定稿吧。按照你的理解来做吧，来说明吧。我真的懒得去审这几个角色了。因为我作为 PO，其实我到正式做的时候，我是要加入 Developer 的，包括说 How。因为我这次要亲自下场。」）；当时 `§1.1` Sprint Goal 快照：「科班且边界清晰的核心技能与命令：以各方法论原作者的原典要求为准绳，重点重写 3 个核心内核 Skill（深做 ideo-kernel 及方法触发描述），并过渡理顺 4 个角色命令边界与 3 份模板配合，让核心引导忠实科班、优雅且能被准确唤起。」**阶段门状态**：`§2.2` 薄版精化已落盘，待 PO 显式确认结束 `What` 并放行进入 `## 3. How`（未在 Developer 侧擅自代写 `How`）。
 
@@ -202,4 +202,41 @@ Go-ahead: 2026-12-10 19:33+08:00，SM 审阅 §3 How 通过（0 阻塞），PO S
 
 ## 5. Test
 
-<!-- 正式独立核验、Output Done 与 AC 证据、Outcome 信号、§1.2 风险回标与收官决定。 -->
+- **正式独立审阅与验证基线**：Developer（`sprint-35-developer-core`，子会话 `WI-3a` `1dd7e51` 与 `WI-3b` `cb07375` 均已并入且工作树干净）提交 `762e3895268e4a576690df98f521c0e391f875a7`（较 `bd1c4549e9357e09733cfab86e9d85cba0cfde71` 变动 `72` 文件 `+663/-421`）。SM（非施工者）于 `2026-12-10 22:26–22:35+08:00` 在 `762e389` 上独立复跑全套门禁并派发两路只读子代理复核：
+
+| 门禁 | 独立核验结果（基线 `762e389`） |
+| --- | --- |
+| `claude plugin validate --strict plugins/ideo-scrum` | `✔ Validation passed`（0 findings，版本 `0.8.1`，暴露 2 hooks / 4 skills / 4 commands） |
+| `plugin-dev:plugin-validator` | 显式派发 `model: haiku`（自报 `Gemini 4 Hydrogen (Medium)`）：**PASS（0 阻塞 / 0 警告 / 2 Info）**（`commands/supporter.md:17` 语境引用 `details/board.md`；`scrum-board-template.html:201` SVG 命名空间与 SGEP 文献引文 `http://`） |
+| `Explore` 独立只读内容与口径复核 | 继承默认（自报 `Gemini 4 Neon`）：**PASS（0 阻塞 / 5 非阻塞）**；确认 3 核心内核忠实 SG2020／SGEP 2026.1／d.school 2010–2018、`sprint-kernel` 内联 `Sprint Backlog` 2501 字与 3 行 CC BY-SA 4.0 署名头一致、`skills/memory/` 无损承接必读细则／4 模板路径／`Map → HMW → PBI` 思维链、模板 hook 表头（`Guardrail / 护栏`、`Risk / 风险`、`| HMW | PBI |`）完整、4 命令边界清晰且未锁死 SuperAgent 终态 |
+| `node --test scripts/check_dsh.mjs` | **`13/13` PASS**（`25,851ms`；DSH 短描述 `476 / 476 / 475` cp，分片 `ideo-kernel=3`、`scrum-kernel=2`、`sprint-kernel=2`、`memory=3`，均 `< 8192` cp） |
+| `npm pack --dry-run --json --ignore-scripts` | `@seapawn/ideo-scrum@0.8.1`，**`99` 文件**（`211,240 B` / unpacked `594,893 B`）；`plugins/ideo-scrum/skills/ideo-kernel/modes/` 5/5 入包，旧大写模式目录 `0` |
+| `scripts/check_docs.py` & `--selftest` | **`184` 链，`0` errors**；`--selftest` **`19/19` ok** |
+| `scripts/board_check/check.py selftest` | **`111/111` ok** |
+| `scripts/stranger_test/driver.py selftest` | `selftest: "ok"`（未跑无头 CLI，依 DoD 默认仅在 PO 点名时运行） |
+| `sh -n plugins/ideo-scrum/hooks/commitments.sh` | `SH_OK` |
+| 只读 `0 B` 与篇幅卫生 | 5 篇 `modes/*.md` `R100` **`0 B`**；38/38 篇 Bootleg 头部与 `Cleaned Transcription` **`0 B`**（仅预期的 5 篇 `> Modes:` 顺序对齐：`describe-your-concept.md`、`empathetic-data.md`、`i-like-i-wish-what-if.md`、`journey-map.md`、`prototype-for-empathy.md`）；7 篇原创 MIT 行数 `42 / 44 / 46 / 48 / 48 / 49 / 49`（全 `≤ 50` LF，0 CRLF）；顶层 `description` 命令 `599–985 / 1024`（`supporter.md` 985）、技能 `353–935 / 1024`（`scrum-kernel` 935、`sprint-kernel` 909、`ideo-kernel` 894、`memory` 353）；72 文件 0 CRLF / 0 BOM / 0 零宽字符 |
+| 单向解耦、方法表与旧词 | 三核心内核及 `dsh/chunks.js` 均 `memory` / `rules-layer` **`0` 命中**；`ideo-kernel/SKILL.md` 4 个 H2（单一 `## Use Protocol`）、45 行 5 列方法表（新增 `Sprint Stage`）、`Trigger === Use Before` **`0/45`**；活跃文件旧大写模式目录名 `0` 命中（仅 `ProductBacklog.md:175` Sprint 34 历史行与归档／本期日志）；退役词新增 `0` |
+| 脱敏与远端预检 | `bd1c454..762e389` 与 `origin/main..main` 无真实凭据、令牌或私有路径（仅 Sprint 34/35 自检记录提及脱敏关键词字面量）；`git ls-remote origin` 确认远端 `main` @ `1e1b7152`、`v0.8.1` @ `b474e857`，`v0.8.2` / `0.8.2` / `sprint-34-occam-cleanup` / `sprint-35-core-skills-rewrite` 均未占用 |
+
+- **审阅后补丁（`8f50140ab110de333a723a60958bba715963e7e7`）与结论沿用说明**：
+  - **N1（已修）**：`plugins/ideo-scrum/skills/ideo-kernel/methods/point-of-view.md:12` 为两处新引入的裸文件名补齐 `methods/` 前缀（`methods/story-share-and-capture.md`、`methods/surprise-to-insights-leap.md`），修复后 4 技能非原典/非日志裸 `.md` 引用降至 `0`。
+  - **N2（已修）**：`plugins/ideo-scrum/skills/memory/details/sprint.md:21` 将 `../ideo-kernel/modes/ideate.md` 移入 `when multiple routes or tradeoffs exist` 条件括号内，消除与同文 `:28`、`sprint-kernel/SKILL.md:63` 及 `commands/developer.md:28` 按需口径的轻微歧义。
+  - **沿用理由**：`8f50140` 仅改 2 行 Markdown 非 frontmatter、非原典、非脚本正文（均已规范为 LF），不触及清单、hook、描述或第三方摘录，故沿用 `762e389` 上 `plugin-dev:plugin-validator` 与 `Explore` 的 PASS 结论，并在随后 `0.8.2` 版本提交前于 `main` 复跑 `claude plugin validate --strict`、`node --test scripts/check_dsh.mjs` 与 `python -X utf8 -I scripts/check_docs.py`。
+- **延后至 `PBI-109` 的非阻塞观察（4 项，N3–N6）**：
+  - **N3**：`plugins/ideo-scrum/skills/ideo-kernel/SKILL.md:8-9` 署名头省略了 `ATTRIBUTION.md` 位于仓库／DSH 包根目录的说明与 Bootleg URL（单文件 CC 头均完整，无授权缺口）。
+  - **N4**：4 个 `commands/*.md:5-7` 将 `in which case Memory citations below are waived` 挂在 `:7` 子代理句末而非 `:5` 主会话句上。
+  - **N5**：未改动的 `plugins/ideo-scrum/skills/memory/details/roles.md:15-18,35` 暂落后新版 4 命令（SM 漏 `Define`、未分 `Why/What` vs `How/Increment`、仍含两处 `review or edit plugin files`），归 `PBI-109` 统一替换。
+  - **N6**：`scripts/check_dsh.mjs:236` `relRefRe` 已切为 `modes`，后续可按需保留旧目录名交替匹配以防回流。
+- **Output Done（4/4 满足）**：源文忠实与授权合规 ✓；自足、无死链与旧值 ✓（N1 已补）；双端共正文且校验通过 ✓；日志看板同步、零泄密 ✓。
+- **Outcome Done（4/4 尚未观察）**：均为跨会话／跨项目实战或新用户首冲刺长期观察信号，待 `0.8.2` 升级本机插件后持续观察。
+- **§1.2 风险回标（4/4 是）**：
+  - `偏离方法论原作者本意`：**是**（三核心内核按 SG2020／SGEP 2026.1／d.school 2010–2018 校准，solo+AI 约定收束至 `ideo-kernel` 唯一 `## Use Protocol` 与 `skills/memory/`，投票偏离显式说明）。
+  - `方法触发仍泛、实战叫不准`：**是**（45 篇 `Trigger === Use Before` 由 `44/45` 降至 `0/45`，新增 `Sprint Stage` 列，5 个口语场景静态对照通过，顶层与 DSH 短描述／分片均守预算）。
+  - `角色命令边界模糊或过度提前定稿`：**是**（理顺 6 处边界并去掉宿主特殊化，未锁死待 SuperAgent 研究的编排终态）。
+  - `越界改动 memory/、模板或原文`：**是**（全部第三方原文摘录 `0 B`；3 模板仅做最小断链与冗余清理、保留全部 hook 表头；`skills/memory/` 精华回融、五模式改名 `modes/` 及三内核去 `Memory` 短描述均为 PO 结对期间亲自拍板并在 `§4.1` 逐项备案的范围微调，未大改 `memory/` 主体）。
+- **Sprint Review 与收官决定（`2026-12-10 22:39+08:00`）**：
+  - 先已于 Developer 会话 `2026-12-10 22:12:44+08:00` 记录 PO 全权放权原话（`§4.2`），并经 PO 于 **`2026-12-10 22:37+08:00` 在 SM 主会话直接确认**：「同意你的建议，你直接做就行，到最后推送改版本就可以了。」
+  - 在 `main` 先单独提交前置 `PBI-109` 项 `③`（`c1f224a`），`--no-ff` 合入 `refs/heads/sprint-35-core-skills-rewrite`（`c24deb0`，含 N1/N2 补丁 `8f50140`），关闭 `PBI-115`、归档本日志至 `scrum/documents/sprint/sprint-35-core-skills-rewrite.md`、归档 3 个已完成子会话并清理工作树与分支、重刷本地看板，随后按「内容与改号分开提交」依次补 `CHANGELOG.md` 与升级 **`0.8.2`**、打 `sprint-35-core-skills-rewrite` 与 `v0.8.2` tag、脱敏终扫后推送 `origin` 并升级本机 Claude Code 插件与 DSH `desktop` profile。
+- **Sprint Retrospective 记忆（已落盘）**：
+  - 个人记忆目录 `core-kernels-unidirectional-decoupling.md`（已在 `MEMORY.md` 索引）：三核心内核与 `dsh/chunks.js` 短描述单向被依赖、零 `Memory` / `rules-layer` 反向引用，起草必读细则、模板路径与 `Map → HMW → PBI` 思维链留在 `skills/memory/`。
