@@ -1,8 +1,8 @@
 # Sprint Backlog — Sprint 35 (core-skills-rewrite)
 
 > Started: 2026-12-10 | Branch: sprint-35-core-skills-rewrite | PO: SeaPawn | SM: # [master]-[main]-[manage sprint] | Dev: Sprint 35 Developer
-> Now: Increment（第 1 站 `ideo-kernel` 10 条定案已封账，fork 施工子会话后台落盘 `skills/ideo-kernel/**`；主会话进入第 2 站 `sprint-kernel` 过稿）
-> Waiting for PO: 在 Developer 主会话逐点批注第 2 站 `sprint-kernel/SKILL.md`
+> Now: Increment（第 1、2 站已封账并追加「三内核零 Memory 单向解耦」；WI-3a 子会话补做去 Memory 引用，主会话进入第 3 站 `scrum-kernel` 过稿）
+> Waiting for PO: 在 Developer 主会话逐点批注第 3 站 `scrum-kernel/SKILL.md`（过完后与第 2 站一并 fork 施工）
 
 ## 1. Why
 
@@ -99,7 +99,8 @@ Go-ahead: 2026-12-10 19:33+08:00，SM 审阅 §3 How 通过（0 阻塞），PO S
 ### 4.1 10 站逐篇过稿批注账本（按独立模块 fork 施工会话保护主上下文）
 
 > - **过稿顺序微调**（PO `2026-12-10 21:07+08:00` 指定）：第 2 站先过 `sprint-kernel/SKILL.md`，第 3 站再过 `scrum-kernel/SKILL.md`（与第 1 站新增 `Sprint Stage` 列直接衔接）。
-> - **上下文保护与并行施工微调**（PO `2026-12-10 21:11+08:00` 拍板）：每定妥目录边界完全独立的重模块（首块为 `plugins/ideo-scrum/skills/ideo-kernel/**`），即从主结对会话 `fork` 施工子会话在同工作树限定目录内先行落盘（严禁触碰目录外文件与 `SprintBacklog.md`、严禁操作 git index / commit 防锁冲突）；主会话保持轻量上下文继续往下过完第 2–10 站，最后统一收拢跨目录联动路径与全套门禁。
+> - **上下文保护与并行施工微调**（PO `2026-12-10 21:11–21:38+08:00` 拍板）：第 1 站由独立 fork 子会话 `local_6977d472-0f1c-4c53-acec-40b8a647ede9`（分支 `refs/heads/claude/brave-matsumoto-a96429`）落盘；第 2 站 `sprint-kernel` 待第 3 站 `scrum-kernel` 过完后合并 fork 一个子会话施工，保护主会话上下文。
+> - **跨三核追加总原则——单向依赖解耦（PO `2026-12-10 21:32–21:38+08:00` 拍板）**：`Memory`（及未来 `PBI-109` Wiki）可以单向引用 3 个核心内核，**3 个核心内核（`ideo-kernel`、`sprint-kernel`、`scrum-kernel`）从顶层 `description`（含 `dsh/chunks.js` `DSH_COMPACT_DESCRIPTIONS`）到正文及方法备注，一律彻底移除 `## The Memory`、`../memory/*`、`(Memory ...)` 与 `ideo-scrum rules-layer: off` 补丁句**；内核自身必需的方法论工作习惯直接以纯方法论语言留在本内核内，确保 `rules-layer: off` 或未来替换 `Memory` 时三内核 100% 零断链自洽。
 
 #### 第 1 站：`plugins/ideo-scrum/skills/ideo-kernel/`（`2026-12-10 20:50–21:07+08:00` 结对拟定）
 
@@ -118,6 +119,18 @@ Go-ahead: 2026-12-10 19:33+08:00，SM 审阅 §3 How 通过（0 阻塞），PO S
    - 表头定为 5 列：`| Method | Modes | Sprint Stage | Document | Trigger |`（综合施工时同步更新 `scripts/check_dsh.mjs:1155,1176,1181` 的 4 列表头断言）。
    - 7 篇原创 MIT 方法与高频联动 Bootleg 方法标注对应 Sprint 阶段（如 `Why`、`What`、`How`、`How, Increment`、`Test`），纯通用田野／激发方法标 `—` 不硬凑。
 10. **45 篇方法双层触发升级 + 细节对齐**：表 `Trigger` 写精炼「对话症状词 + 同族区分」，打破 `44/45` 逐字复制；各 `methods/*.md`（不动 38 篇 `Cleaned Transcription` `0 B`）展开 `Use Before`（前置输入）、`Use Notes`（solo+AI 实操）与 `Do Not Use When`（反例与改用分流）；对齐 5 篇表与文件头 `Modes` 主次顺序；`methods/independent-solution-sketches.md:34` `Handover` 补 1 句与 PO 撞品味并守 `≤ 50` LF 行。
+11. **追加（`21:32–21:38+08:00` 单向依赖解耦）**：移除 `ideo-kernel/SKILL.md` 及 `methods/*.md` 中所有 `## The Memory`、`../memory/*`、`(Memory ...)` 与 `rules-layer: off` 字样，将自身实战纪律改为无 `Memory` 引用的纯方法论工作准则（已通知子会话 `local_6977d472-0f1c-4c53-acec-40b8a647ede9` 在其子分支补做）。
+
+#### 第 2 站：`plugins/ideo-scrum/skills/sprint-kernel/SKILL.md`（`2026-12-10 21:32–21:38+08:00` 结对定案）
+
+1. **顶层 `description`（`:3`）与 `dsh/chunks.js` 同步去 `Memory`**：摘掉 `read the Memory's Sprint rules` 字眼（同步更新 `dsh/chunks.js` `DSH_COMPACT_DESCRIPTIONS['sprint-kernel']`），保持 `check_dsh.mjs:224-233` 正则与同步断言全绿。
+2. **文件头与开场段（`:8-11`）+ 删两处时间戳句（`:13`、`:45`）**：保留 `:8-9` 精简两短行署名；`:11` 删掉指向 `Memory` 的半句，仅保留 `events/`、`../../template/sprint-backlog-template.md` 与 `../scrum-kernel/SKILL.md`；`:13` 与 `:45` 两处 `*(Author's ...)*` 全删。
+3. **整节删除 `## The Memory` 及旧重复表格（`:15-31`）**：彻底移除 `## The Memory`、`../memory/*` 路径表、`Why/What` 重复起草表及 `rules-layer: off` 补丁句；非 Memory 的核心工件引用（`../../template/sprint-backlog-template.md`、`../scrum-kernel/references/scrum-artifact-{product,sprint}-backlog.md`）精炼并入事件与阶段指引。
+4. **第一核心 `## The Scrum Events in the Expansion Pack`（原 `:47-66` 提至最前）**：在节首**加粗强约束**——进入或推进任一冲刺大阶段／事件前，**必须先完整读取 `events/` 下对应的事件原典文件**（只看本页摘要表不算已读）；并点明持续精化见 `../scrum-kernel/references/scrum-artifact-product-backlog.md`。
+5. **中间保留 `## Sprint Backlog` 原典摘录及三行署名头（原 `:69-88`）**：保留 `:69-71` 三行 `> Source / > License / > Local reference` 合规署名块与 `:73-88` SGEP 逐字原文 `0 B` 不动。
+6. **末尾收尾 `## Using IDEO Modes Across a Sprint`（原 `:33-44` 移至全篇最后）**：
+   - `:35` 导语不再单独加粗拔高 `How corresponds to Ideate`，改为平实举例并去掉 `Memory` 引用，路径统一改为小写 `../ideo-kernel/modes/...`。
+   - `:37-43` 五阶段表保持精干不盲目扩张，**`What` 行补入 `../ideo-kernel/modes/define.md`** 实现五模式完整对称（`Why`: `modes/empathize.md` + `end-state-goal.md` + `risk-questions.md`；`What`: `modes/define.md` + `sprint-map.md` + `how-might-we-questions.md`；`How`: `modes/ideate.md` + `cross-domain-reference-scan.md` + `independent-solution-sketches.md`；`Increment`: `modes/prototype.md`，明示粗糙可丢弃原型不进正式 Increment；`Test`: `modes/test.md`，明示学习型原型测试区别于 Output Done / Sprint Review 正式验收）；集成时同步更新 `scripts/check_dsh.mjs:266` 摘录末尾切片边界，稳守 DSH **2 片**。
 
 ## 5. Test
 
