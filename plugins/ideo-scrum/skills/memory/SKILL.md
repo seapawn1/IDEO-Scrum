@@ -20,14 +20,14 @@ description: "Use only when summoned: an ideo-scrum role command tells you to lo
 - **answers-back** The Supporter returns the PO's answers word for word; scope, item and go-ahead decisions go to the Scrum Master to record.
 - **po-word-relayed** A relayed PO opinion counts as theirs: record `PO (via Supporter): <words>` with date and place. Read details/roles.md first.
 - **relay-limits** Permissions, settings, CLAUDE.md/AGENTS.md, pushes, releases: only an authorized Supporter may relay. Read details/roles.md first.
-- **goal-fixed** Each log's commitment (a Goal, the Definition of Done) stays fixed; the plan under it may change. Read details/goal-fixed.md first.
+- **goal-fixed** Each log's commitment (a Goal, the Definition of Done) stays fixed; read required sources in full before drafting any Goal even in chat. Read details/goal-fixed.md first.
 - **po-owns-commitments** Only the PO changes a commitment or cancels a Sprint whose goal can no longer be met.
 - **commitment-table** Keep each Goal and Product statement in a one-row table, and 1.3 DoD anchors in a Guardrail column. Read details/goal-fixed.md first.
 
 ## The product log
 
 - **one-product-log** Start every project, new or old, from one product log.
-- **write-product-log** Write the product log from the template; for an old project, from README, issues, plans, leaving history to version control.
+- **write-product-log** Write `scrum/ProductBacklog.md` from `../../template/product-backlog-template.md`; for an old project, from README, issues, plans, leaving history to version control.
 - **blank-page** If the product or Product Goal cannot be written yet, Empathize has not gone far enough: use the IDEO five modes (Empathize/Define) to fill the log. Read details/product-log.md first.
 - **facts-then-questions** [sm] *Supplement.* Look up facts yourself; ask the PO in one numbered message, each with a recommended answer.
 - **product-log-header** Product statement (1.1) and Product Goal (1.2): one-row commitment tables; no Now or Waiting for PO line (other logs only).
@@ -49,10 +49,10 @@ description: "Use only when summoned: an ideo-scrum role command tells you to lo
 
 ## Running a Sprint
 
-- **sprint-folder** One branch and folder per Sprint, scrum/sprint-NN-<suffix>/; the tag has the same name. Read details/sprint.md first.
+- **sprint-folder** One branch and folder per Sprint, `scrum/sprint-NN-<suffix>/` (`SprintBacklog.md` from `../../template/sprint-backlog-template.md`); the tag has the same name. Read details/sprint.md first.
 - **no-end-date** A Sprint closes when its goal is met or the PO stops it; the PO watches for one that drags on (departs from the Guide).
 - **small-sprint** Even half an hour of work gets a Sprint, each step a line or two; stage gates, review and close still apply.
-- **sprint-goal** [po,sm] The PO sets the Sprint Goal in 1.1 (one unifying end-state value goal, usually with the Scrum Master) and reviews 1.2 Risk | Question pairs.
+- **sprint-goal** [po,sm] The PO sets the Sprint Goal in 1.1 (one unifying end-state value goal, usually with the Scrum Master) and reviews 1.2 Risk | Question pairs after reading the required Why sources. Read details/sprint.md first.
 - **share-goal-and-checks** [po,sm] Share the Sprint Goal, 1.2 risk questions, and 2.2 verification focus (linking product log 1.3 DoD) with the Scrum Master and Developer.
 - **select-items** [po,sm] Sketch the target 5–15 step Sprint Map in 2.1 with a 2-column HMW | PBI table; each item serves the Sprint Goal — add missing ones to the product log first, never pad.
 - **refinement** [sm,po] The Scrum Master leads Scrum refinement with the PO in 2.2 to settle scope and acceptance criteria; the PO says when it is over. Read details/refinement.md first.
@@ -83,15 +83,15 @@ description: "Use only when summoned: an ideo-scrum role command tells you to lo
 
 ## The five modes and the IDEO log
 
-- **open-ideo-log** Use the IDEO five modes across the Sprint: 1-2 methods in one session go in the log served; more opens an IDEO log (`IdeoBacklog.md`). Read details/ideo-ending.md first.
-- **diverge-first** Diverge before converging: at least two methods, including at least one ideo-kernel Ideate method; quantity first, judgment later. Read details/ideo-ending.md first.
+- **open-ideo-log** Use the IDEO five modes across the Sprint (capture phenomena first in Empathize, ask the PO on blind spots): 1-2 methods go in the log served; more opens `IdeoBacklog.md` (`../../template/ideo-backlog-template.md`). Read details/ideo-ending.md first.
+- **diverge-first** Diverge before converging: at least two methods (including an ideo-kernel Ideate method); isolate wide options in fresh subagents, collide concrete proposals with the PO's taste, never vote. Read details/ideo-ending.md first.
 - **prototype-not-increment** Prototypes are rough, quick and built to learn — never put a prototype into an Increment. Read details/ideo-ending.md first.
 - **keep-test-evidence** Keep who tested, what showed up, and the answers in `IdeoBacklog.md` or the log served, whether or not conclusions are built. Read details/ideo-ending.md first.
 - **ideo-log-ends** Conclusions flow back to the log that asked and the PO decides; archive the IDEO log to `scrum/documents/ideo/` at the next Review. Read details/ideo-ending.md first.
 
 ## The Scrum board
 
-- **one-board** Keep one board page for the whole project that shows at a glance where it stands and what each line of work is doing.
+- **one-board** Keep one board page (`scrum/ScrumBoard.html` from `../../board/scrum-board-template.html`) showing at a glance where the project stands and what each line of work is doing.
 - **board-owns-nothing** The board only reads the logs: no state, no log changed from it; whether to commit it is the project's call.
 - **board-writer** A cheap model or the Supporter writes scrum/ScrumBoard.html when the PO wants to look or a log changed.
 - **board-rules** What the board reads, the data it holds, how to copy and check it; the brief for its writer. Read details/board.md first.

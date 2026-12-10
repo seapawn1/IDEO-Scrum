@@ -1,6 +1,6 @@
 # Refinement of the selected items
 
-How the items of a Sprint are refined, in the What stage. Read this file when you refine the items in a sprint log's section 2.2, before drafting a refinement even in chat. The list line that points here is `refinement`; the lines `select-items`, `refine-in-sprint`, `acceptance-written-once`, `dod-in-product-log`, `share-goal-and-checks`, `tests-criteria-first` and `where-refined-content` cover what goes before and around it.
+How the items of a Sprint are refined, in the What stage. Read this file — together with `../scrum-kernel/references/scrum-artifact-product-backlog.md`, `../sprint-kernel/events/scrum-event-sprint-planning.md`, `details/product-log.md`, `../ideo-kernel/modes/define.md`, `../ideo-kernel/methods/sprint-map.md`, `../ideo-kernel/methods/how-might-we-questions.md`, and the `§§2.1–2.2` comments in `../../template/sprint-backlog-template.md` (`details/sprint.md`) — when you refine the items in a sprint log's section 2.2, before drafting a refinement even in chat. The list line that points here is `refinement`; the lines `select-items`, `refine-in-sprint`, `acceptance-written-once`, `dod-in-product-log`, `share-goal-and-checks`, `tests-criteria-first` and `where-refined-content` cover what goes before and around it.
 
 ## Who and what is written
 
