@@ -9,7 +9,7 @@
 
 ## Use Before
 
-Use when insights should become constraints for later ideation.
+When user needs and insights are clear (or early concept reactions reveal what resonates) and you want durable design directives before diverging on concrete implementations.
 
 ## Cleaned Transcription
 
@@ -23,8 +23,10 @@ You can translate your insights and observations into design guidelines by stati
 
 ## Use Notes
 
-Turn insights into direction-setting principles without prescribing one implementation.
+- Translate passive observations (*"users need to feel in control of destructive edits"*) into active, solution-independent imperatives (*"make every bulk change previewable and reversible"*).
+- Keep directives independent of medium or tech stack so they guide multiple distinct solution sketches.
+- Use the directives with the Product Owner as explicit guardrails during Sprint `What` refinement or `How` option review.
 
 ## Do Not Use When
 
-Do not write design guidelines as a feature checklist.
+- Do not write implementation checklists, API schemas, or standing repo hygiene rules as design guidelines (product-wide quality baselines live in `ProductBacklog.md` `§1.3` DoD); to spark open ideation questions first, use `methods/how-might-we-questions.md`.

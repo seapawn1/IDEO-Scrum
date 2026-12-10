@@ -9,7 +9,7 @@
 
 ## Use Before
 
-Use when testing an experience rather than a static artifact.
+After a rough prototype idea is chosen and right before running a field or role-card user test (`methods/testing-with-users.md`), when context matters to suspend disbelief.
 
 ## Cleaned Transcription
 
@@ -23,8 +23,10 @@ Gather a team to test with you in the field. Then, figure out: Where should a us
 
 ## Use Notes
 
-Separate scene, props, and roles so the interaction can be staged quickly.
+- Define three minimal elements before inviting a tester: **Scene** (the realistic trigger context/workspace), **Props** (bare-minimum artifacts/fixtures needed to feel real), and **Roles** (host, background wizard/actor, silent note-taker).
+- For AI or CLI user tests, stage realistic sample repositories or messy input fixtures ("props") rather than sterile toy strings.
+- Keep props minimal so setup never overshadows the variable being tested.
 
 ## Do Not Use When
 
-Do not overbuild the scene until it obscures the variable under test.
+- Do not spend days over-crafting realistic props that mask core usability flaws; if you have not yet isolated what single question the test answers, run `methods/identify-a-variable.md` first.

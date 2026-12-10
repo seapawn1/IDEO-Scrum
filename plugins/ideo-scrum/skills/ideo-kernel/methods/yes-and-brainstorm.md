@@ -9,7 +9,7 @@
 
 ## Use Before
 
-Use when ideas are killed too early or need collaborative build-up.
+When you have a bold "It would be game-changing to ___" direction and want structured, inclusive build-up on novel seeds rather than a free-for-all shouting match.
 
 ## Cleaned Transcription
 
@@ -23,8 +23,10 @@ Write down a game-changing idea on a whiteboard. (“It would be game changing t
 
 ## Use Notes
 
-Accept and add before evaluating.
+- Have each participant (or distinct perspective pass) write one novel seed independently first, then run sequential *"Yes, and…"* rounds building directly on one seed at a time.
+- Capture tangential sparks spun off during a chain without derailing the active build-up round.
+- Use this whenever *"Yes, but…"* skepticism is killing fragile early concepts before their testable kernel appears.
 
 ## Do Not Use When
 
-Do not use yes-and when the work clearly needs convergence.
+- Do not force *"Yes, and…"* expansion when you already have solid options and actually need critical trade-off comparison (`methods/prototype-to-decide.md` or `methods/independent-solution-sketches.md`).

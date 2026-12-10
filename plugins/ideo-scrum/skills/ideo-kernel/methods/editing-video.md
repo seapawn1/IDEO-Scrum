@@ -9,7 +9,7 @@
 
 ## Use Before
 
-Use when video material must be turned into a shareable learning artifact.
+After capturing raw field observation or user-test video clips, when key behavioral evidence needs to be shared concisely with teammates, stakeholders, or the Product Owner.
 
 ## Cleaned Transcription
 
@@ -23,8 +23,10 @@ To edit quickly and create compelling videos, follow these guidelines: During th
 
 ## Use Notes
 
-Edit for evidence and narrative clarity, not promotion.
+- Block out a clear beginning, middle, and end rough cut first; choose clarity over cleverness and cut decorative filler ("kill the darlings").
+- Keep clean audio of user reactions and preserve moments of confusion or misuse that carry the real learning.
+- Match export format and length to where the evidence reel will actually be watched and archived.
 
 ## Do Not Use When
 
-Do not cut away material that matters for learning because it weakens your point.
+- Do not edit out disconfirming struggles to turn a learning reel into a promotional pitch; if written narrative alone conveys the user arc without video, use `methods/storytelling.md`.

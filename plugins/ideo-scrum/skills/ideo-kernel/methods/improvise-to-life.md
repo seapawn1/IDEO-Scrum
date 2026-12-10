@@ -9,7 +9,7 @@
 
 ## Use Before
 
-Use when a service or interaction can be made tangible through enactment.
+When designing a multi-step service, conversational agent flow, or human-system handoff and the team is stuck debating what to build first.
 
 ## Cleaned Transcription
 
@@ -23,8 +23,10 @@ Act it out, to figure it out. Quickly assign roles to the team to bring your con
 
 ## Use Notes
 
-Use bodies, dialogue, scenes, and timing to make the experience observable.
+- Assign live roles immediately — one **user**, one playing the **"technology" / agent**, plus **observers** — and act through a concrete scenario before writing code.
+- Pause mid-scene to swap in an observer as the "technology" performing the response differently, observing how the user’s reaction shifts in real time.
+- In solo + AI work, you and the Product Owner can role-play a raw terminal/chat exchange live to feel pacing and friction in two minutes.
 
 ## Do Not Use When
 
-Do not use role-play as a substitute for user testing.
+- Do not treat internal role-play among builders as proof that real users understand the flow — stage an external test next with `methods/scenes-props-roles.md` and `methods/testing-with-users.md`.

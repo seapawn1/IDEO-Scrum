@@ -9,7 +9,7 @@
 
 ## Use Before
 
-Use when the work needs lived stories, choices, and behavior rather than opinions about a solution.
+When talking directly with a user, stakeholder, or the Product Owner (recounting real lived usage) before problem framing or Sprint `Why` is settled.
 
 ## Cleaned Transcription
 
@@ -23,8 +23,10 @@ Ask why. Even when you think you know the answer. Never say “usually” when a
 
 ## Use Notes
 
-Ask for specific incidents, last times, inconsistencies, and nonverbal cues.
+- Ban the word *"usually"* — ask about a specific recent occurrence, leave room for silence, and watch for mismatches between what people say and what they actually do.
+- Capture concrete phenomena, workarounds, and verbatim quotes first; resist jumping into solution pitches or technical tool inventories mid-interview.
+- When domain context or user motivation hits a blind spot, ask the Product Owner naturally in plain conversation rather than inventing synthetic personas.
 
 ## Do Not Use When
 
-Do not use it to pitch, persuade, or validate a preferred solution.
+- Do not use an empathy interview to pitch, defend, or validate a preferred solution — once a rough prototype exists, switch to `methods/testing-with-users.md`.

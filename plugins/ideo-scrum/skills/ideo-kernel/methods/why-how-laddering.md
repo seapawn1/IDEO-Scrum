@@ -9,7 +9,7 @@
 
 ## Use Before
 
-Use to move between concrete needs and deeper purpose.
+When you have 1–3 raw user needs from empathy work that feel either too high-level to act on or too narrowly tied to a single tactical request.
 
 ## Cleaned Transcription
 
@@ -23,8 +23,10 @@ Step 1 Identify a few meaningful user needs and write them at the bottom of a pi
 
 ## Use Notes
 
-Ask Why to move upward and How to move downward while keeping HMWs solution-neutral.
+- Climb **up** by asking *"Why?"* repeatedly until you hit universal human/workflow purpose, then climb **down** asking *"How?"* to find concrete ways of addressing it.
+- Pick the middle rung that is both deeply meaningful and directly actionable to anchor your Point of View or Sprint framing.
+- Check with the Product Owner when two rungs imply very different scope appetites.
 
 ## Do Not Use When
 
-Do not let How become a hidden feature requirement.
+- Do not let downward *"How?"* steps quietly lock in a feature requirement before ideation — once the right need rung is chosen, open solution angles with `methods/how-might-we-questions.md`.

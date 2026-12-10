@@ -9,7 +9,7 @@
 
 ## Use Before
 
-Use when observations are too abstract or when the user gives conclusions without scene-level detail.
+When you have a raw field photo, screen recording, session transcript, or observation note in hand and need to unpack it before forming insights.
 
 ## Cleaned Transcription
 
@@ -23,8 +23,10 @@ What?, How?, and Why? Start with concrete observations. What is the user doing i
 
 ## Use Notes
 
-Separate visible facts, mechanisms, and inferred meaning; keep Why as a hypothesis.
+- Fill three strict columns: **What** (objective visible actions/artifacts only), **How** (effort, pace, friction, emotional tone), and **Why** (explicitly labeled guesses about motivation).
+- Works equally well on human user recordings and AI agent transcripts where tool calls or retries reveal hidden friction.
+- Carry the "Why" hypotheses back into live follow-up questions rather than treating them as proven facts.
 
 ## Do Not Use When
 
-Do not treat inferred motivations as confirmed evidence.
+- Do not write inferred motives inside the **What** column, and do not confuse this scene-observation scaffold with `methods/why-how-laddering.md` (which shifts abstraction levels on an already identified user need).

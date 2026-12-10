@@ -9,7 +9,7 @@
 
 ## Use Before
 
-Use after a direction is chosen and before building a prototype to lay out a 10–15 step end-to-end static interaction sequence and expose missing transitions.
+Once the Product Owner picks a winning concept or sketch (`methods/independent-solution-sketches.md`) and before writing disposable prototype code or multi-step UX/CLI flows.
 
 ## Method
 
@@ -20,7 +20,7 @@ A chosen sketch (`methods/independent-solution-sketches.md`) usually shows only 
 1. **Anchor a realistic opening trigger (Frame 1)**: step back to where a user naturally encounters the flow in daily work (a terminal notice, `--help` output, README, or routine dashboard), never inside the new modal or sub-command itself.
 2. **Lay out 10–15 connected static frames to the outcome**: for each frame specify **what the user sees** (real prompts, labels, or CLI lines — no placeholders), **user action**, and **next-state transition**.
 3. **Expose gaps without inventing scope creep**: reuse existing sketch material; fill a missing seam *only* if required to test the risky assumption, mark non-essential branches as **static dead ends** (visible for realism, intentionally unimplemented), and never invent new side features on the spot.
-4. **Cap scope for a ~15-minute walkthrough**: once the Product Owner confirms any scope cuts or bets exposed by the sequence, build the disposable prototype directly from it (`../memory/SKILL.md` `prototype-not-increment`).
+4. **Cap scope for a ~15-minute walkthrough**: once the Product Owner confirms any scope cuts or bets exposed by the sequence, build the rough, disposable prototype directly from it (never putting a prototype into a formal Increment).
 
 ### Neutral Example — 10-Frame CLI Backup Recovery ("Swap-and-Undo")
 
@@ -39,7 +39,7 @@ A chosen sketch (`methods/independent-solution-sketches.md`) usually shows only 
 
 ## Use Notes
 
-- A 4-column Markdown table or numbered ASCII boxes diff cleanly in logs. Keep it as a blueprint for a rough, disposable learning prototype (`../memory/details/ideo-ending.md` `prototype-not-increment`), never a frozen production spec.
+- A 4-column Markdown table or numbered ASCII boxes diff cleanly in logs. Keep it as a blueprint for a rough, disposable learning prototype built to learn rather than enter an Increment, never a frozen production spec.
 
 ## Do Not Use When
 

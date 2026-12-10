@@ -9,7 +9,7 @@
 
 ## Use Before
 
-Use at the start of an open-ended or high-stakes exploration to size the stakes, urgency, and stuckness and anchor discovery on the user-facing surface first.
+At the opening of an unfamiliar, multi-layer initiative or Sprint `Why` discovery before committing time to backend schemas, indexers, or deep plumbing.
 
 ## Method
 

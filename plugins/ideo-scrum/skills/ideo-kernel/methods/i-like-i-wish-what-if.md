@@ -3,13 +3,13 @@
 
 # I Like, I Wish, What If
 
-> Modes: Test, Ideate
+> Modes: Ideate, Test
 > Read rule: Read this full method document before using the method. Do not invoke it by name alone.
 > Text status: `Cleaned Transcription` preserves the source wording while removing extraction noise and PDF soft line breaks. `Use Before`, `Use Notes`, and `Do Not Use When` are project-specific notes, not source text.
 
 ## Use Before
 
-Use to gather constructive feedback while keeping possibility open.
+When reviewing an early concept, design framework, prototype walkthrough, or team workflow with colleagues, users, or a fresh Stakeholder subagent.
 
 ## Cleaned Transcription
 
@@ -23,8 +23,10 @@ IL/IW/WI is almost too simple to write down, but it’s too useful not to mentio
 
 ## Use Notes
 
-Separate positives, wishes, and future possibilities.
+- Capture rapid-fire headlines strictly in three buckets: **"I like…"** (strengths worth keeping), **"I wish…"** (friction or gaps without defensive debate), and **"What if…"** (generative possibilities).
+- Listen and log dozens of headlines without defending or answering each remark on the spot; discuss only the highest-leverage threads afterward.
+- Works cleanly for quick formative feedback before a formal review.
 
 ## Do Not Use When
 
-Do not use it as a polite compliment form.
+- Do not turn every *"I wish"* into a mandatory backlog promise on the spot; when running a full behavioral user test that also needs explicit open questions (`?`), use `methods/feedback-capture-matrix.md`.

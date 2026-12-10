@@ -3,13 +3,13 @@
 
 # Journey Map
 
-> Modes: Define, Empathize
+> Modes: Empathize, Define
 > Read rule: Read this full method document before using the method. Do not invoke it by name alone.
 > Text status: `Cleaned Transcription` preserves the source wording while removing extraction noise and PDF soft line breaks. `Use Before`, `Use Notes`, and `Do Not Use When` are project-specific notes, not source text.
 
 ## Use Before
 
-Use when the experience unfolds across time, roles, handoffs, or emotional shifts.
+When you have observation notes, transcripts, or a user walkthrough covering an existing multi-step routine across time, tools, or handoffs.
 
 ## Cleaned Transcription
 
@@ -23,8 +23,10 @@ Choose a process to examine. For example, your user’s morning breakfast routin
 
 ## Use Notes
 
-Map actions, feelings, pain points, transitions, and evidence across the sequence.
+- Capture every granular step (including seemingly minor setup or cleanup moments) alongside what the human or AI actor sees, does, and feels.
+- Flag workarounds, context switches, emotional drops, and anomalies — pairing a mundane step with domain context often sparks the sharpest insight.
+- When a step in the user’s real routine is unclear, ask the Product Owner directly rather than guessing smooth transitions.
 
 ## Do Not Use When
 
-Do not reduce the journey to a process diagram without human meaning.
+- Do not flatten the map into a sterile system flowchart stripped of user friction — to scope target PBI flow for Sprint `§2.1`, use `methods/sprint-map.md`; to lay out a chosen solution’s screen-by-screen frames, use `methods/interaction-storyboard.md`.

@@ -9,7 +9,7 @@
 
 ## Use Before
 
-Use after an HMW is clear and many varied ideas are needed.
+Once one or more scoped How Might We questions (`methods/how-might-we-questions.md`) are ready and you need wide, unjudged raw option fluency before narrowing on any architecture or plan.
 
 ## Cleaned Transcription
 
@@ -23,8 +23,10 @@ Your team’s sole goal is to generate as many ideas as possible, without judgme
 
 ## Use Notes
 
-Prioritize quantity, variety, and deferred judgment before convergence.
+- Separate generation strictly from evaluation: go for high volume and structural variety (15–30 minutes or 20–40 distinct raw angles), capturing wild seeds alongside practical ones.
+- In solo + AI work, prevent median-answer convergence by prompting isolated fresh subagents from distinct angles or precedents (`methods/cross-domain-reference-scan.md`) before bringing raw clusters together.
+- Keep raw brainstorm lists as working material; carry shortlisted seeds into `methods/brainstorm-selection.md` or `methods/independent-solution-sketches.md`.
 
 ## Do Not Use When
 
-Do not start by searching for the single best answer.
+- Do not critique feasibility line-by-line while generating, and do not stop at raw one-line bullets when Sprint `How` needs concrete architecture tradeoffs (`methods/independent-solution-sketches.md`).

@@ -9,7 +9,7 @@
 
 ## Use Before
 
-Use when setting a Product Goal or Sprint Goal as an observable future outcome rather than a task list.
+Before writing or revising `ProductBacklog.md` `§1.2` Product Goal or `SprintBacklog.md` `§1.1` Sprint Goal, once user need and direction are understood.
 
 ## Method
 
@@ -39,10 +39,10 @@ Suppose you maintain a local CLI tool, **Bookmark Checker**, that scans Markdown
 ## Use Notes
 
 - Match the Product Owner's established phrasing style when drafting candidates (for example: a short bold-free title before a colon, followed by concrete outcome clauses).
-- Keep each goal in its single one-row commitment table (`§1.2` of `ProductBacklog.md` or `§1.1` of `SprintBacklog.md`); only the Product Owner sets or changes a commitment (`goal-fixed`, `commitment-table`).
+- Keep each goal in its single one-row commitment table (`§1.2` of `ProductBacklog.md` or `§1.1` of `SprintBacklog.md`); only the Product Owner sets or changes a fixed goal commitment.
 - Pair with `methods/risk-questions.md` right after drafting the goal so hidden failure premises are surfaced before selecting or building items.
 
 ## Do Not Use When
 
 - Do not reopen or rewrite an already locked Product Goal or Sprint Goal merely to reflect routine plan adjustments under it.
-- For a trivial half-hour Sprint (`small-sprint`), state the single outcome sentence directly without extra ceremony.
+- For a trivial half-hour Sprint, state the single outcome sentence directly without extra ceremony.
