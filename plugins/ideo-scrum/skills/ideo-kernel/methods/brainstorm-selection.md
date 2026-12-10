@@ -9,7 +9,7 @@
 
 ## Use Before
 
-Use after a pool of ideas exists and prototype candidates must be chosen.
+Immediately after a generative brainstorm (`methods/brainstorming.md`, `methods/yes-and-brainstorm.md`) when dozens of raw ideas sit on the table and you must pick candidates to flesh out or prototype.
 
 ## Cleaned Transcription
 
@@ -23,8 +23,10 @@ Don’t narrow down ideas too fast. An implausible idea may spark a useful or me
 
 ## Use Notes
 
-Select by learning value, risk, and testability, not by familiarity alone.
+- Preserve range across categories (*rational choice*, *most likely to delight*, *darling*, *long shot*) or across prototype mediums rather than collapsing onto one bland, safe compromise.
+- When an implausible idea excites the room, extract *what* attracted you to it and carry that testable kernel forward.
+- In solo + AI work, skip dot-voting tallies among AI agents — cluster diverse candidates by category and let the Product Owner collide with concrete options and pick 2–3 forward.
 
 ## Do Not Use When
 
-Do not treat selection as final product decision.
+- Do not mistake early shortlist selection for a final commitment to ship; once 1–3 candidates are chosen, clarify them with `methods/describe-your-concept.md` or `methods/independent-solution-sketches.md`.

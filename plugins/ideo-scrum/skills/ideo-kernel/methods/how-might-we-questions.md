@@ -9,7 +9,7 @@
 
 ## Use Before
 
-Use when a POV is ready to open an ideation space.
+Once a grounded Point of View or Sprint challenge is framed and you are transitioning from `Define` into `Ideate` (or pairing selected Sprint PBIs with problem angles in `§2.1`).
 
 ## Cleaned Transcription
 
@@ -23,8 +23,10 @@ Start with your design challenge and Point of View statement (see card #11). The
 
 ## Use Notes
 
-Make HMWs broad enough for multiple paths and narrow enough to stay grounded.
+- Generate 3–5 varied angles from one POV (alleviate tension, explore the opposite, question an assumption, draw an analogy) and calibrate scope between "dripless cone" (too narrow) and "redesign dessert" (too broad).
+- Keep every HMW strictly neutral regarding specific technologies, subagents, schemas, or UI widgets so genuine alternatives can compete.
+- In Sprint `§2.1 Map`, pair concise HMWs with selected `PBI-xxx` IDs in the `| HMW | PBI |` table (`methods/sprint-map.md`).
 
 ## Do Not Use When
 
-Do not hide a specific technology, agent, system, or automation inside the HMW.
+- Do not write HMWs in a vacuum when user pain is still unexamined (`methods/interview-for-empathy.md`), and never smuggle your preferred implementation inside `"How might we add <tool X>…"`.

@@ -9,7 +9,7 @@
 
 ## Use Before
 
-Use when multiple artifacts, prototypes, or evidence points need review.
+When several candidate concepts, backlog initiatives, or prototypes exist side by side and you need to judge where the team’s creative energy is actually going.
 
 ## Cleaned Transcription
 
@@ -23,8 +23,10 @@ Create a simple 2x2 matrix. Plot “depth of insight” on the x-axis, from shal
 
 ## Use Notes
 
-Look for repeated evidence, changed assumptions, and next-stage routing.
+- Plot items on **Depth of Insight** (shallow/already known -> deep/reframes the problem) vs. **Disruptiveness of Concept** (incremental build -> breakthrough).
+- Focus follow-up ideation on deep-insight items (*"which concepts address problems we never considered?"*) — it is far easier to push a deep insight toward breakthrough than to rescue a shallow one.
+- Bring the plotted grid to the Product Owner to prune low-insight incremental distractions.
 
 ## Do Not Use When
 
-Do not make it a showcase without learning decisions.
+- Do not turn the review into a self-congratulatory showcase without pruning or routing decisions; when exploring custom domain dimensions rather than insight-vs-disruption, use `methods/two-by-two-matrix.md`.

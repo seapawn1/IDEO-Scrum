@@ -9,7 +9,7 @@
 
 ## Use Before
 
-Use after fieldwork to preserve stories before synthesis.
+Immediately after one or more empathy interviews, observations, or session-log reviews, while raw episodes and quotes are still fresh and unsynthesized.
 
 ## Cleaned Transcription
 
@@ -23,8 +23,10 @@ Unpack observations and share stories that stick out from your team’s empathy 
 
 ## Use Notes
 
-Share raw observations, quotes, behaviors, and surprises before naming patterns.
+- Unpack concrete stories first — capture one verbatim quote, surprise, workaround, or behavioral episode per headline card before naming abstract themes.
+- Keep phenomena separate from premature technical diagnoses so later clustering can reveal unexpected cross-user patterns.
+- Group and re-group headlines on a shared table or log block to surface tensions leading into `Define`.
 
 ## Do Not Use When
 
-Do not jump directly to a POV or solution.
+- Do not jump straight from raw fieldwork to solution brainstorming or a locked POV without unpacking; when a single anomaly resists interpretation, follow up with `methods/surprise-to-insights-leap.md`.

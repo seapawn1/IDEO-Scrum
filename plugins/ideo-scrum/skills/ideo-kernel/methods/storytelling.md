@@ -9,7 +9,7 @@
 
 ## Use Before
 
-Use when others need to understand a user, problem, or prototype experience.
+When you have validated user evidence, a framed insight, or prototype test findings that stakeholders or future sessions must grasp on a human level.
 
 ## Cleaned Transcription
 
@@ -23,8 +23,10 @@ Follow the structure of a story spine to flesh out the narrative arc of your use
 
 ## Use Notes
 
-Use story to communicate context, people, conflict, and learning.
+- Scaffold the arc with Kenn Adams’s story spine (*Once upon a time… Every day… Until one day… Because of that… Until finally…*) and strip the prompt stems once the narrative flows.
+- Keep the **user** as the hero and dramatic center — your concept enters only to relieve tension, never as the protagonist.
+- Ground vivid details in real observed episodes rather than composite marketing clichés.
 
 ## Do Not Use When
 
-Do not use narrative polish to cover weak evidence.
+- Do not use narrative polish to disguise thin or missing user evidence; when laying out concrete UI/CLI screens and state transitions before prototyping, use `methods/interaction-storyboard.md`.

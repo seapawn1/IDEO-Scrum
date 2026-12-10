@@ -3,23 +3,35 @@
 > Source: quotations from The Scrum Guide 2020 (Ken Schwaber & Jeff Sutherland), marked where they appear.
 > License: the quotations are CC BY-SA 4.0 (© 2020 Ken Schwaber and Jeff Sutherland).
 
-The detail behind the Sprint lines that point here: opening, the How, the go-ahead, checkpoints, and the Test. Read it when you plan, build or test a Sprint. The list lines that point here are `sprint-folder`, `how-is-a-plan`, `go-ahead`, `checkpoints`, `outline-first`, `full-text-review`, `reviewer-required` and `record-the-tests`.
+The detail behind the Sprint lines that point here: opening, pre-drafting source reads across Why / What / How, the How, the go-ahead, checkpoints, and the Test. Read it when you plan, build or test a Sprint. The list lines that point here are `sprint-folder`, `sprint-goal`, `how-is-a-plan`, `go-ahead`, `checkpoints`, `outline-first`, `full-text-review`, `reviewer-required` and `record-the-tests`.
 
 ## Opening a Sprint (`sprint-folder`)
 
-- Give each Sprint one branch, with a separate working copy if wanted, and one folder, `scrum/sprint-NN-<suffix>/`: a two-digit number — the previous Sprint's plus one, starting at 01 — and a suffix saying what the Sprint is about.
+- Give each Sprint one branch, with a separate working copy if wanted, and one folder, `scrum/sprint-NN-<suffix>/` (creating `SprintBacklog.md` from `../../template/sprint-backlog-template.md`): a two-digit number — the previous Sprint's plus one, starting at 01 — and a suffix saying what the Sprint is about.
 - The folder's name is also the branch's name, and the tag's at close.
+
+## Mandatory source reads before drafting Why, What, or How (`sprint-goal`, `refinement`, `how-is-a-plan`)
+
+Before drafting a Sprint Goal, a Sprint Map or refinement, or a solution plan — even in chat — read the whole Memory list (`SKILL.md`), this file, `details/goal-fixed.md`, `details/gates.md`, `details/refinement.md`, and `../sprint-kernel/events/scrum-event-sprint-planning.md` in full, plus the stage's sources:
+
+| Draft | Also read in full before drafting | Use in the draft |
+| --- | --- | --- |
+| **Sprint Goal & risk questions (Why)** | `../scrum-kernel/references/scrum-artifact-sprint-backlog.md`, `../ideo-kernel/methods/end-state-goal.md`, `../ideo-kernel/methods/risk-questions.md`, `../../template/sprint-backlog-template.md` `§§1.1–1.2` comments, and the project's Product Goal in `§1.2` of `ProductBacklog.md` | Frame one unifying end-state objective toward the Product Goal in `§1.1` (keeping item selection and plan out of the commitment table), and pair fragile premises with checkable questions (`Risk \| Question`) in `§1.2`. |
+| **Sprint Map & refinement (What)** | `../scrum-kernel/references/scrum-artifact-product-backlog.md`, `details/product-log.md`, `../ideo-kernel/modes/define.md`, `../ideo-kernel/methods/sprint-map.md`, `../ideo-kernel/methods/how-might-we-questions.md`, and `../../template/sprint-backlog-template.md` `§§2.1–2.2` comments | In `§2.1`, follow the 3-step chain: 1) sketch the 5–15 step target `flowchart TD`, 2) derive HMW angles from the flow, 3) map each to PBIs in `HMW \| PBI` (when an angle maps to `—`, evaluate whether to register a new PBI in `ProductBacklog.md` first) and tag `(PBI-xxx)` on affected nodes; in `§2.2` separate PO value/scope calls, Developer technical proposals, and IDEO discovery questions, write checkable acceptance criteria, and link `../ProductBacklog.md` (`§1.3` Definition of Done) with verification focus and Test pass lines. |
+| **Solution plan (How)** | `../../template/sprint-backlog-template.md` `§3` comment (and `../ideo-kernel/modes/ideate.md`, `../ideo-kernel/methods/cross-domain-reference-scan.md`, `../ideo-kernel/methods/independent-solution-sketches.md` when multiple routes or tradeoffs exist) | Diverge before converging when choices exist (isolating wide option generation in fresh subagents and colliding concrete proposals with the PO's taste), write the actionable plan and `<= 1` session work-item table, and wait for the PO's `go-ahead`. |
+
+Read any other method or event source (`../sprint-kernel/events/`) in full before using it. A link, a Skill call without text, or an unfinished read does not count; if required text is missing, state what is missing and stop before drafting. When the Product Owner says a draft misapplies a method, reread the source and instructions before redrafting. Drafting does not grant stage permission (`stage-gates`).
 
 ## How: a real solution plan (`how-is-a-plan`)
 
 - The Developer writes chapter 3 as a full solution plan for making the selected items — architecture, interfaces, tradeoffs, and steps to whatever depth the work needs — while covering key choices with their reasons and known risks or open points, and keeping the `# | Work item | Output | Done when` table (each work item done within one session, with its output and how to tell it is done, prefixed `✓ <date>` when finished).
-- **How corresponds to IDEO Ideate:** when the work has multiple viable routes, design or architecture tradeoffs, or solution proposals to choose from, read `../ideo-kernel/IDEO-modes/ideate.md` first and diverge before converging (`diverge-first`; for precedent mechanisms or distinct proposals, see `../ideo-kernel/methods/cross-domain-reference-scan.md` and `../ideo-kernel/methods/independent-solution-sketches.md`); straightforward small changes need no ceremony.
+- When the work has multiple viable routes, design or architecture tradeoffs, or solution proposals to choose from, pull in IDEO Ideate: read `../ideo-kernel/modes/ideate.md` first and diverge before converging (`diverge-first`; for precedent mechanisms or isolated distinct proposals, see `../ideo-kernel/methods/cross-domain-reference-scan.md` and `../ideo-kernel/methods/independent-solution-sketches.md`); straightforward small changes need no ceremony.
 - **On-demand IDEO modes across the five Sprint stages:**
-  - **Why** → Empathize / Define (`../ideo-kernel/IDEO-modes/empathize.md`, `../ideo-kernel/methods/end-state-goal.md`, `../ideo-kernel/methods/risk-questions.md`): when the user need is unclear, or when framing an end-state Sprint Goal and surfacing failure assumptions;
-  - **What** → Define (`../ideo-kernel/methods/sprint-map.md`, `../ideo-kernel/methods/how-might-we-questions.md`): when mapping the target Sprint flow and pairing lightweight HMW questions with selected PBIs in section 2.1;
-  - **How** → Ideate (`../ideo-kernel/IDEO-modes/ideate.md`): when exploring routes or architecture tradeoffs before committing to a plan;
-  - **Increment** → Prototype (`../ideo-kernel/IDEO-modes/prototype.md`): when low-fidelity disposable checks are needed (never put prototypes into an Increment; `prototype-not-increment`);
-  - **Test** → Test (`../ideo-kernel/IDEO-modes/test.md`): when validating experience with users or role cards (`keep-test-evidence`).
+  - **Why** → Empathize / Define (`../ideo-kernel/modes/empathize.md`, `../ideo-kernel/methods/end-state-goal.md`, `../ideo-kernel/methods/risk-questions.md`): when the user need is unclear, or when framing an end-state Sprint Goal and surfacing failure assumptions;
+  - **What** → Define (`../ideo-kernel/modes/define.md`, `../ideo-kernel/methods/sprint-map.md`, `../ideo-kernel/methods/how-might-we-questions.md`): when synthesizing the frame, mapping the target Sprint flow, and pairing lightweight HMW questions with selected PBIs in section 2.1;
+  - **How** → Ideate (`../ideo-kernel/modes/ideate.md`): when exploring routes or architecture tradeoffs before committing to a plan;
+  - **Increment** → Prototype (`../ideo-kernel/modes/prototype.md`): when low-fidelity disposable checks are needed (never put prototypes into an Increment; `prototype-not-increment`);
+  - **Test** → Test (`../ideo-kernel/modes/test.md`): when validating experience with users, AI actors, or role cards (`keep-test-evidence`), distinct from formal Output Done and Sprint Review verification.
 - The Scrum Guide's measure, "decomposing Product Backlog items into smaller work items of one day or less", becomes one session here.
 - The Scrum Master and the Product Owner review the plan, and building waits for the Product Owner's go-ahead (`go-ahead`). This departs from the Scrum Guide; the reason is in `details/departures.md`.
 
@@ -38,7 +50,7 @@ The detail behind the Sprint lines that point here: opening, the How, the go-ahe
 
 ## Tests: criteria first (`tests-criteria-first`, `check-script-misses`)
 
-- In section 2.2 Refinement, include a single-line link back to `../ProductBacklog.md#13-definition-of-done` with this Sprint's verification focus (`dod-in-product-log`, `share-goal-and-checks`), and set the method and pass lines: what needs fresh evidence, what earlier evidence is expected to still hold, and which outcome signals must be shown in this Test.
+- In section 2.2 Refinement, include a single-line link back to `../ProductBacklog.md` (`§1.3` Definition of Done) with this Sprint's verification focus (`dod-in-product-log`, `share-goal-and-checks`), and set the method and pass lines: what needs fresh evidence, what earlier evidence is expected to still hold, and which outcome signals must be shown in this Test.
 - Commit the method and pass lines before running the Test; do not change them after seeing results.
 - Check a script’s wrong calls — its false alarms and its misses — one by one and write down why.
 

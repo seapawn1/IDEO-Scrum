@@ -233,7 +233,7 @@ test('register the four role bodies and three kernels with resolvable resource b
   }
 
   // Every chunk of every model-invocable skill resolves all concrete relative .md/.html links in <=2 parent hops
-  const relRefRe = /(?:`|\]\()((?:\.\.\/)*(?:methods|references|IDEO-modes|events|details|assets|template|board|memory|wiki|[a-z]+-kernel)\/[A-Za-z0-9._/-]+\.(?:md|html))(?:`|#|\))/g
+  const relRefRe = /(?:`|\]\()((?:\.\.\/)*(?:methods|references|modes|events|details|assets|template|board|memory|wiki|[a-z]+-kernel)\/[A-Za-z0-9._/-]+\.(?:md|html))(?:`|#|\))/g
   let verifiedLinkCount = 0
   for (const baseName of [...kernels, 'memory']) {
     for (const part of collectParts(skills, baseName)) {
@@ -262,8 +262,10 @@ test('keep the loaded Sprint Backlog excerpt identical to its SGEP reference', (
   const inline = body.indexOf(heading)
   assert.ok(start !== -1 && inline !== -1, 'The reference and the skill must both contain the Sprint Backlog section')
   assert.ok(reference.includes('\n### Commitment: Sprint Goal\n', start))
-  // The excerpt is the last section in both files. Ignore only different line endings.
-  assert.equal(body.slice(inline), reference.slice(start))
+  // The inline excerpt extends to the next horizontal rule (or EOF). Ignore only different line endings.
+  const nextRule = body.indexOf('\n---\n', inline)
+  const inlineExcerpt = nextRule === -1 ? body.slice(inline) : `${body.slice(inline, nextRule).trimEnd()}\n`
+  assert.equal(inlineExcerpt, reference.slice(start))
   const attribution = reference.match(/^> Source: .+\n> License: .+$/m)?.[0]
   const headerStart = body.lastIndexOf('\n---', inline)
   const excerptHeader = body.slice(headerStart === -1 ? 0 : headerStart, inline)
@@ -1152,7 +1154,7 @@ test('PBI-112: chunker handles >=17.5KB 45+ method tables, SGEP attribution co-l
   const liveIdeoPath = join(plugin, 'skills', 'ideo-kernel', 'SKILL.md')
   const liveIdeo = canonical(liveIdeoPath)
   const extraRows = Array.from({ length: 24 }, (_, idx) => (
-    `| Synthetic Method ${idx + 1} | Ideate, Prototype | \`methods/synthetic-${idx + 1}.md\` | Use when stress-testing large single-section GFM tables across chunk boundaries without dropping rows or orphaning headers (${idx + 1}). |`
+    `| Synthetic Method ${idx + 1} | Ideate, Prototype | How | \`methods/synthetic-${idx + 1}.md\` | Use when stress-testing large single-section GFM tables across chunk boundaries without dropping rows or orphaning headers (${idx + 1}). |`
   )).join('\n')
   const grownBody = liveIdeo.content.replace(
     /(\| Feedback Capture Matrix \|[^\r\n]+)/,
@@ -1173,12 +1175,12 @@ test('PBI-112: chunker handles >=17.5KB 45+ method tables, SGEP attribution co-l
     assert.ok(cpLen(rendered) < DSH_PRUNER_THRESHOLD_CP)
     assert.equal(simulatePruner(rendered), null)
     // No 0-row orphan table header at the tail of any chunk
-    assert.doesNotMatch(part.content, /\| --- \| --- \| --- \| --- \|\s*(\n\n---\n> \[Continued|$)/)
+    assert.doesNotMatch(part.content, /\| --- \| --- \| --- \| --- \| --- \|\s*(\n\n---\n> \[Continued|$)/)
   }
   const contTableParts = grownParts.filter(p => p.content.includes('## Method Catalog (continued)'))
   assert.ok(contTableParts.length >= 1, 'oversized ## Method Catalog must split cleanly with repeated heading and table header')
   for (const p of contTableParts) {
-    assert.match(p.content, /## Method Catalog \(continued\)\n\n\| Method \| Modes \| Document \| Trigger \|\n\| --- \| --- \| --- \| --- \|\n\| /)
+    assert.match(p.content, /## Method Catalog \(continued\)\n\n\| Method \| Modes \| Sprint Stage \| Document \| Trigger \|\n\| --- \| --- \| --- \| --- \| --- \|\n\| /)
   }
   assert.equal(
     reassembleChunks(grownParts),

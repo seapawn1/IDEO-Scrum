@@ -9,7 +9,7 @@
 
 ## Use Before
 
-Use when video can preserve behavior, setting, emotion, or interaction evidence.
+Before entering a live field observation or prototype test where physical workspace, pacing, tone of voice, or screen-plus-hand interaction carries evidence that text notes will miss.
 
 ## Cleaned Transcription
 
@@ -23,8 +23,10 @@ Video is a powerful medium for communicating ideas, insights and stories. The fr
 
 ## Use Notes
 
-Film for observation and later sharing while respecting consent and privacy.
+- Obtain clear consent first, know the single learning intention of the clip, keep a tight frame on the subject/interaction, and prioritize clean close audio.
+- Overshoot with longer continuous takes around moments of friction so genuine hesitation and recovery remain intact for later synthesis.
+- Treat raw clips as private research working material outside repository commits when sensitive details appear.
 
 ## Do Not Use When
 
-Do not stage the evidence to make it look better.
+- Do not stage, rehearse, or coach the user to look smooth on camera — staged demos destroy empathy evidence; once raw footage is captured and needs distilling, move to `methods/editing-video.md`.

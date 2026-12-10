@@ -9,7 +9,7 @@
 
 ## Use Before
 
-Use when material contains surprise, contradiction, or unexpected behavior.
+After unpacking raw fieldwork (`methods/story-share-and-capture.md`) when you have 2–5 puzzling behaviors, workarounds, or contradictions whose deeper meaning is not yet obvious.
 
 ## Cleaned Transcription
 
@@ -23,8 +23,10 @@ Place a few surprising observations from your empathy work on the left hand side
 
 ## Use Notes
 
-Trace surprise toward pattern and meaning that can support insight.
+- List each surprising observation verbatim on the left, then generate multiple competing interpretations using *"I wonder if this means that the user ___"* without locking on the first guess.
+- Let one interpretation spark counter-interpretations, then test which hypothesis connects across multiple users or logs.
+- Carry the strongest shift in perspective directly into `methods/point-of-view.md`.
 
 ## Do Not Use When
 
-Do not overstate a single anomaly because it is interesting.
+- Do not treat a single colorful outlier as a confirmed law without cross-checking evidence; if your raw notes still lack concrete scene detail, unpack them with `methods/what-how-why.md` first.

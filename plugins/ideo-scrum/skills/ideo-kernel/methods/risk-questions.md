@@ -9,7 +9,7 @@
 
 ## Use Before
 
-Use after drafting a goal to turn unspoken failure assumptions into testable yes/no questions.
+Immediately after drafting a Product Goal or Sprint `§1.1` Sprint Goal — and before selecting `What` items — to surface fragile premises in `§1.2`.
 
 ## Method
 
@@ -36,9 +36,9 @@ Continuing the local **Bookmark Checker** CLI example:
 ## Use Notes
 
 - In a Sprint log, record `| Risk | Question |` (`| 风险 | 验证问题 |` in Chinese logs) in `### 1.2 Risk & Fear Questions`; in blank-page Product Goal or `IdeoBacklog.md` discovery, use 1–3 lightweight rows inline where uncertainty is high.
-- Questions required by the Sprint Goal, acceptance criteria, or a `### 2.2 Refinement` pass line block a Sprint Test pass if unmet or unproven; otherwise mark long-horizon questions without evidence `not yet observed` and contrary evidence `no` (`record-the-tests`).
+- Questions required by the Sprint Goal, acceptance criteria, or a `### 2.2 Refinement` pass line block a Sprint Test pass if unmet or unproven; otherwise mark long-horizon questions without evidence `not yet observed` and contrary evidence `no` in `## 5. Test`.
 
 ## Do Not Use When
 
 - Do not pad the table with generic software hygiene checks already covered by `ProductBacklog.md` `§1.3` Output Done.
-- For a tiny mechanical fix with no genuine premise uncertainty (`small-sprint`), omit the table and write one short risk line (`None beyond baseline Output Done`).
+- For a tiny mechanical fix with no genuine premise uncertainty, omit the table and write one short risk line (`None beyond baseline Output Done`).

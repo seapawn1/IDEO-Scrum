@@ -9,7 +9,7 @@
 
 ## Use Before
 
-Use when average cases hide strong needs, constraints, or workarounds.
+When deciding whom to observe or interview for a challenge space, or when feedback from average mainstream users yields polite, unremarkable answers.
 
 ## Cleaned Transcription
 
@@ -23,8 +23,10 @@ Determine who’s extreme. First identify the aspects of your design challenge y
 
 ## Use Notes
 
-Study edge cases to reveal latent needs and design tensions.
+- Pick one key facet of the challenge (volume, speed, environment, expertise) and examine both ends of the spectrum — e.g., heavy power workflows vs. first-time newcomers, or long-context AI runs vs. one-shot prompts.
+- Study the homegrown scripts, sticky notes, or hacks extreme actors invent; their amplified pain often exposes friction every mainstream user quietly endures.
+- Filter findings back through synthesis to see which underlying needs resonate across your primary audience.
 
 ## Do Not Use When
 
-Do not generalize extreme-user behavior to all users without synthesis.
+- Do not build the entire product exclusively around an outlier edge constraint without checking mainstream resonance via `methods/point-of-view.md` or `methods/two-by-two-matrix.md`.

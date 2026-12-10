@@ -3,13 +3,13 @@
 
 # Describe Your Concept
 
-> Modes: Prototype, Ideate
+> Modes: Ideate, Prototype
 > Read rule: Read this full method document before using the method. Do not invoke it by name alone.
 > Text status: `Cleaned Transcription` preserves the source wording while removing extraction noise and PDF soft line breaks. `Use Before`, `Use Notes`, and `Do Not Use When` are project-specific notes, not source text.
 
 ## Use Before
 
-Use when a concept must become clear enough to build, compare, or test.
+Right after selecting a promising raw brainstorm seed (`methods/brainstorm-selection.md`) when the headline is exciting but too fuzzy to prototype or evaluate.
 
 ## Cleaned Transcription
 
@@ -23,8 +23,10 @@ Select an idea from your brainstorm and flesh out the concept while it’s fresh
 
 ## Use Notes
 
-Describe user, context, value, and experience boundary while keeping it changeable.
+- Pin down five crisp answers while context is fresh: **Name**, **Who it is for**, **What it accomplishes**, **How it works**, and the **single core function** driving user impact.
+- Run the Bootleg sanity check immediately: if the concept drifted away from a real user need or lost its game-changing edge, drop it and pull another brainstorm seed.
+- Share the 1-paragraph concept summary with the Product Owner for a quick gut/taste check before investing in full sketches or mockups.
 
 ## Do Not Use When
 
-Do not turn the description into final product messaging.
+- Do not polish the summary into marketing copy or a frozen spec; when comparing multiple competing architectures with real UI/CLI walkthroughs, step up to `methods/independent-solution-sketches.md`.

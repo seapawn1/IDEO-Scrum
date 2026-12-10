@@ -9,7 +9,7 @@
 
 ## Use Before
 
-Use when participant modification or assembly can reveal needs and preferences.
+During discovery or early concept shaping when showing your own finished mockup would anchor participants and hide how they naturally structure the task.
 
 ## Cleaned Transcription
 
@@ -23,8 +23,10 @@ Strike a balance between how much you provide and how much you ask users to crea
 
 ## Use Notes
 
-Let users show preference through action, not only comments.
+- Provide **just enough scaffolding** (an empty template frame, blank boxes, movable cards, or unarranged CLI blocks) so users are not paralyzed by a blank sheet yet remain free to invent.
+- Watch *how* they arrange, rename, and omit pieces and ask why — the goal is uncovering their mental model and latent priorities, not outsourcing engineering to them.
+- Compare patterns across 2–3 user-created artifacts before designing your own solution.
 
 ## Do Not Use When
 
-Do not outsource design responsibility to the user.
+- Do not ship a user’s raw sketch verbatim without synthesizing underlying needs, and do not use open co-creation when you need behavioral reactions to a specific candidate (`methods/testing-with-users.md`).

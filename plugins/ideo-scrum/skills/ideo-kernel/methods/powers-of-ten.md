@@ -9,7 +9,7 @@
 
 ## Use Before
 
-Use when the problem frame may be too narrow or too broad.
+When you already have a candidate insight in `Define` or a problem prompt in `Ideate`, and want to stress-test its boundaries across radical shifts in scale.
 
 ## Cleaned Transcription
 
@@ -23,8 +23,10 @@ Consider increasing and decreasing magnitudes of context to reveal connections a
 
 ## Use Notes
 
-Move between micro, mid-level, and system scales to find a useful frame.
+- In **Define**, scale context up and down across magnitudes (10 seconds vs. 10 months, 25 cents vs. $1M, 1 file vs. 100,000 files) to see where an insight holds or breaks.
+- In **Ideate**, impose extreme magnitude constraints (*"What if it had to fit in 3 lines?"* / *"What if zero setup time were allowed?"*) to jolt thinking past incremental defaults.
+- Note the exact threshold where user or AI behavior flips — that boundary often reveals the sharpest design framing.
 
 ## Do Not Use When
 
-Do not use scale changes to escape the evidence at hand.
+- Do not drift into sci-fi hypotheticals detached from your real evidence; for imposing practical build/time limits on a prototype, use `methods/impose-constraints.md`.
