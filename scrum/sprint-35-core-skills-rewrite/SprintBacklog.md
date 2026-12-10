@@ -1,8 +1,8 @@
 # Sprint Backlog — Sprint 35 (core-skills-rewrite)
 
 > Started: 2026-12-10 | Branch: sprint-35-core-skills-rewrite | PO: SeaPawn | SM: # [master]-[main]-[manage sprint] | Dev: Sprint 35 Developer
-> Now: How（PO 于 2026-12-10 19:19+08:00 放行结束 What、进入 §3 How；由 PO 按 `po-as-developer` 直接与 Developer 结对起草分批切片与方案，未授权施工）
-> Waiting for PO: 前往 Sprint 35 Developer 会话结对定 §3 How 分批方案，定妥后给出施工 Go-ahead
+> Now: Increment（SM 审阅 §3 How 通过，PO 于 2026-12-10 19:33+08:00 给出 Go-ahead；开始 WI-1 第 1 站 `ideo-kernel/SKILL.md` 结对过稿记账）
+> Waiting for PO: 前往 Sprint 35 Developer 会话从第 1 站 `ideo-kernel/SKILL.md` 开始 10 站逐篇过稿
 
 ## 1. Why
 
@@ -69,12 +69,30 @@ flowchart TD
 
 ## 3. How
 
-<!-- 完成 §2.2 Refinement 并经 PO 放行后，由 Developer 撰写方案与工作项表。 -->
+### 3.1 结对方案与路线取舍（逐篇过稿记点 → 全局综合一次性落盘）
+
+- **路线取舍（`IDEO Ideate` 两路对比，PO `2026-12-10 19:28+08:00` 拍板路线 B）**：
+  - *路线 A（边过边改源码）*：每聊完一篇立刻落盘该文件；缺点是后续篇目撞出的新想法、术语或边界微调容易牵动前面已改文件反复返工。
+  - *路线 B（逐篇线性过稿记账 → 最后综合一次性修改，**选定**）*：按 **3 个核心技能 → 4 个角色命令 → 3 份日志模板** 共 10 站挨个往下过；**PO 不直接操作文件，只逐篇指出修改点与品味想法**；Developer 当场复述确认并记入 `## 4. Increment` 批注账本（过稿期间不动任何插件／模板源码）；10 站全部过完后，Developer 先把跨篇批注综合拉通（消解术语、职责与引用冲突），再一次性完成全部文件修改与门禁校验。
+- **10 站线性过稿顺序**：
+  1. **3 个核心技能（主战场）**：① `skills/ideo-kernel/SKILL.md`（含正文「先科班、后约定」分层 + 45 行方法 `Trigger` 表与 `methods/*.md` 双层触发标尺，按需点看单篇方法）→ ② `skills/scrum-kernel/SKILL.md` → ③ `skills/sprint-kernel/SKILL.md`。
+  2. **4 个角色命令（过渡理顺，不锁 SuperAgent 终态）**：④ `commands/scrum-master.md` → ⑤ `commands/developer.md` → ⑥ `commands/stakeholder.md` → ⑦ `commands/supporter.md`。
+  3. **3 份日志模板（最小配合）**：⑧ `template/product-backlog-template.md` → ⑨ `template/sprint-backlog-template.md` → ⑩ `template/ideo-backlog-template.md`。
+- **架构与机器硬护栏（综合修改阶段必守）**：
+  - **原典与约定分层**：对照 `scrum-guide-2020.md`、`scrum-guide-expansion-pack-2026.1.md` 与 d.school 2010/2018 原典划清科班教学与 solo+AI 约定（有意偏离指回 `../memory/details/departures.md`）；保留 `ideo-scrum rules-layer: off` 豁免分支与跨技能相对路径（`../<skill>/...`，父跳 `≤ 2`，四技能具体相对链接总数 `≥ 95`）。
+  - **容量与契约**：CC 顶层 `description ≤ 1024`；DSH 目录描述 `≤ 500`（若改 3 内核描述须同步 `dsh/chunks.js` `DSH_COMPACT_DESCRIPTIONS` 与 `scripts/check_dsh.mjs`）；DSH 分片默认稳守 `ideo-kernel` 3 片、`scrum-kernel` 2 片、`sprint-kernel` 2 片且 260 字符深路径 `rendered < 8192` cp；7 篇原创 MIT 方法均 `≤ 50` LF 行；`sprint-kernel/SKILL.md` 末尾 `## Sprint Backlog` 内联摘录与 `scrum-artifact-sprint-backlog.md` 逐字节一致。
+  - **只读 `0 B` 禁区**：38 篇 Bootleg `Cleaned Transcription`、5 篇 `IDEO-modes/*.md`、SG2020／SGEP 原文摘录、`skills/memory/` 主体、`scrum/documents/**`、`CHANGELOG.md`、`AGENTS.md`、`CLAUDE.md`、`.claude/agents/*.md`、版本号 `0.8.1`。
+
+### 3.2 工作项表
 
 | # | Work item | Output | Done when |
 | --- | --- | --- | --- |
+| WI-1 | **过稿记账（上）：3 个核心技能**——按 `ideo-kernel`（含 45 方法触发标尺）→ `scrum-kernel` → `sprint-kernel` 挨个过稿，采集 PO 全部修改点与品味批注 | `SprintBacklog.md` §4 核心技能批注账本 | 3 份核心技能及 45 篇方法触发重写的全部口味、取舍点逐条记清并经 PO 当场确认，插件源码仍保持 `0 B` 未动 |
+| WI-2 | **过稿记账（下）：4 个角色命令 + 3 份日志模板**——按 `scrum-master` → `developer` → `stakeholder` → `supporter` → 3 份模板挨个过稿，收齐 10 站批注并拉通跨篇一致性 | `SprintBacklog.md` §4 完整 10 站批注总表与综合改动清单 | 4 命令过渡边界与 3 模板配合点全部记清，跨篇无术语／权责矛盾，形成一次性综合修改定稿清单 |
+| WI-3 | **综合施工（主战场）**——按综合清单一次性重写 3 个核心 `SKILL.md` 及 `ideo-kernel/methods/*.md`（`Use Before` / `Use Notes` / `Do Not Use When` 与 5 篇 `Modes` 顺序，含 `independent-solution-sketches.md` 1 句撞品味） | `skills/{ideo,scrum,sprint}-kernel/SKILL.md`、`skills/ideo-kernel/methods/*.md` | 科班与约定分层到位、`FB-008/010/013` 与盲区直问自然融入、7 篇原创 MIT `≤ 50` LF 行、原文摘录 `0 B`、DSH 分片预算达标 |
+| WI-4 | **综合施工（联动）与全套门禁自检**——一次性修改 4 个 `commands/*.md` 与按需联动的 `template/*.md`，执行全套静态／验证门禁并交 PO 过目微调 | `commands/*.md`、`template/*.md`、`SprintBacklog.md` §4 自检记录与分支提交 | `--strict`、`plugin-validator`（Haiku，0 阻塞）、`check_dsh.mjs`、`npm pack --dry-run`、`check_docs.py`（含 `--selftest`）、只读 `0 B` diff 与脱敏扫描全绿，移交 SM 执行正式 `§5 Test` |
 
-Go-ahead: 等待三方完成 §2.2 Refinement 与 §3 How 后由 PO 放行施工。
+Go-ahead: 2026-12-10 19:33+08:00，SM 审阅 §3 How 通过（0 阻塞），PO SeaPawn 直接确认原话「Go ahead!」——放行进入 `## 4. Increment`（`po-as-developer` 结对执行 `WI-1–WI-4`；Git 权限：仅限当前分支 `sprint-35-core-skills-rewrite` 本地 `commit`，先提交 `§3 How`，施工期按站／按批提交；**不含 `merge`、`tag`、`release`、`push`**，亦不改 `main` 主检出、`skills/memory/` 主体、版本号 `0.8.1` 或任何 `0 B` 只读文件）。定标当时 `§1.1` Sprint Goal 快照：「科班且边界清晰的核心技能与命令：以各方法论原作者的原典要求为准绳，重点重写 3 个核心内核 Skill（深做 ideo-kernel 及方法触发描述），并过渡理顺 4 个角色命令边界与 3 份模板配合，让核心引导忠实科班、优雅且能被准确唤起。」
 
 ## 4. Increment
 
