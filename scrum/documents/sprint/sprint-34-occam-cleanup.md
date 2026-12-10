@@ -1,7 +1,7 @@
 # Sprint Backlog — Sprint 34 (occam-cleanup)
 
 > Started: 2026-12-10 | Branch: sprint-34-occam-cleanup | PO: SeaPawn | SM: # [master]-[main]-[manage sprint] | Dev: Sprint 34 Developer
-> Now: Increment（PO 2026-12-10 18:20+08:00 放行施工；W1–W8 与第 4 章施工自检全部完成，等待 SM 独立复核、正式 Test/Review 归档并合入 main）
+> Now: 已收官归档（2026-12-10 18:55+08:00；合入 main @ `e1ed9e2`，版本暂保 `0.8.1`；待 PO 确认打 tag、归档子会话与删工作树）
 > Waiting for PO: None
 
 ## 1. Why
@@ -67,7 +67,7 @@ flowchart TD
     - `AC-123-3`：`sprint-backlog-template.md` 切为 `§1.2` 2 列 `| Risk | Question |`（中文 `| 风险 | 验证问题 |`）、`§2.1 Map` Mermaid `flowchart TD`（节点挂 `PBI-xxx`）+ 2 列 `| HMW | PBI |`（中英同头）、`§2.2 Refinement` 自由按 Scrum 书写（不设表）、`§3 How` 删除 `**Key choices**` 与 `**Risks and open points**` 固定小标题、`## 4. Increment notes` 改为 `## 4. Increment`。
     - `AC-123-4`：同步 `risk-questions.md` 与 `sprint-map.md`（均保持 `≤ 50` LF 行、Bookmark Checker 中立示例与通用 `UTC`）、`sprint-kernel/SKILL.md:28-29`（SGEP 内联原文摘录 `0 B` 改动）、`skills/memory/`（`SKILL.md` 与相关 `details/*.md`）、`commands/developer.md:33`、`README*.md`、`docs/quick-start*.md`、`docs/glossary.md` + `scripts/check_docs.py:38`、`scripts/stranger_test/{verify.py,driver.py}`，并在施工阶段把本仓 `scrum/ProductBacklog.md` 与本文件 `scrum/sprint-34-occam-cleanup/SprintBacklog.md` 原子迁至新模板结构。
 
-- **完整完成的定义（DoD）与本期核验重点**：完整适用 `../ProductBacklog.md#13-definition-of-done`（不豁免任何适用标准）。本期重点核验：① 活文件旧路径／旧列名／旧标题清零（`Q1`）；② `commitments.sh` 与 `dsh/commitments.js` 逐字节同构及 `LC_ALL=C awk` 字符类纯 ASCII 卫生（`Q2`）；③ `board_check` `§2.1` `PBI` 列解析、多号去重与本仓双活日志迁移后的离线看板 `--render`（`Q3`）；④ 顶层 `description` ≤ 1024、DSH 分片 `< 8192` cp、两篇原创 MIT 方法 `≤ 50` LF 行及第三方摘录零改动（`Q4`）。
+- **完整完成的定义（DoD）与本期核验重点**：完整适用 `../../ProductBacklog.md#13-definition-of-done`（不豁免任何适用标准）。本期重点核验：① 活文件旧路径／旧列名／旧标题清零（`Q1`）；② `commitments.sh` 与 `dsh/commitments.js` 逐字节同构及 `LC_ALL=C awk` 字符类纯 ASCII 卫生（`Q2`）；③ `board_check` `§2.1` `PBI` 列解析、多号去重与本仓双活日志迁移后的离线看板 `--render`（`Q3`）；④ 顶层 `description` ≤ 1024、DSH 分片 `< 8192` cp、两篇原创 MIT 方法 `≤ 50` LF 行及第三方摘录零改动（`Q4`）。
 - **Test 校验方法与通过线（施工前冻结）**：
   1. **Shell / Hook 卫生与语法**：`sh -n plugins/ideo-scrum/hooks/commitments.sh` `RC=0`；脚本核验纯 LF（0 `CR`）、无 UTF-8 BOM、零 `find` 命令调用、`LC_ALL=C awk` 的 `[...]` 字符类内 0 非 ASCII 字节与 0 `\200–\377` 八进制字节。
   2. **Claude 插件清单与结构校验**：`claude plugin validate --strict plugins/ideo-scrum` `RC=0`；因改动 `plugin.json`、`hooks/` 并删除 `agents/` 与 `claude-skills/`，必派 `plugin-dev:plugin-validator`（显式 `model: haiku`）达到 **0 阻塞错误**。
@@ -326,7 +326,7 @@ flowchart TD
 
   ### 2.2 Refinement
 
-  <!-- Free-form Scrum refinement: settled scope, checkable acceptance criteria, link to `../ProductBacklog.md#13-definition-of-done` with verification focus, Test pass lines, and the Product Owner's What decision (`refinement`, `tests-criteria-first`). -->
+  <!-- Free-form Scrum refinement: settled scope, checkable acceptance criteria, link to `../../ProductBacklog.md#13-definition-of-done` with verification focus, Test pass lines, and the Product Owner's What decision (`refinement`, `tests-criteria-first`). -->
 
   ## 3. How
 
@@ -350,7 +350,7 @@ flowchart TD
   ```markdown
   # IDEO Backlog — <suffix>
 
-  > Opened: <date> | Question: <question> | For: <../ProductBacklog.md or ../sprint-NN-<suffix>/SprintBacklog.md> | Owner: <who>
+  > Opened: <date> | Question: <question> | For: <../../ProductBacklog.md or ../sprint-NN-<suffix>/SprintBacklog.md> | Owner: <who>
   > Now: <current mode and next step>
   > Waiting for PO: <pending questions separated by semicolons, or None>
 
@@ -456,4 +456,30 @@ Go-ahead: 2026-12-10 18:20+08:00 PO SeaPawn 正式放行施工，授权原话：
 
 ## 5. Test
 
-<!-- Developer checks, independent review, Output Done & AC evidence, Outcome signals, §1.2 risk answers (`yes` / `no` / `not yet observed`), and the Product Owner's close or return decision (`record-the-tests`). -->
+- **正式独立审阅与验证基线**：Developer（`sprint-34-developer-occa`，模型自报 `Gemini 4 Carbon (High)`）提交 `0e3bfd0d86c126e2a9ebdb6b7b10eac36867b385`（`66dc7a7..0e3bfd0`，`49` 文件 `+1118/-659`，`A: 2 / D: 6 / M: 41`）；SM 于 `2026-12-10` 逐项核对改动白名单、`commitments.sh` / `dsh/commitments.js` / `check.py` / `scrum-board-template.html` / `details/board.md` / 三份模板及内核／Memory HMW 归位 `diff`，并独立复跑全部门禁：
+
+| 门禁 | 独立核验结果（基线 `0e3bfd0`） |
+| --- | --- |
+| Shell / Hook 语法与卫生 | `sh -n` OK；`854` LF 行（`0 CR`、无 BOM、无零宽字符）、`find` `0` 命中、`LC_ALL=C awk` `[...]` 非 ASCII / `\200–\377` `0` 命中 |
+| `claude plugin validate --strict` | `✔ Validation passed`（`version: 0.8.1`，无 `skills` 字段，暴露 2 hooks + 4 skills + 4 commands）；`agents/` 与 `claude-skills/` 已删，`board/` 仅余 `scrum-board-template.html` |
+| `plugin-dev:plugin-validator` | 派发 `model: haiku`（模型自报 `Gemini 4 Hydrogen (Medium)`）：**0 Blocking，0 Warnings**（`ideo-kernel` `894`、`memory` `353`、`scrum-kernel` `943`、`sprint-kernel` `940` 字，均 `≤ 1024`） |
+| `node --test scripts/check_dsh.mjs` | **`13/13` pass**（含 SGEP 内联摘录逐字节一致、`< 8192` cp 分片与模板／看板引用可达） |
+| 双端 hook 实盘与负例同构 | 活动工作树实盘 `SH_EQUALS_NODE_EXACT: True`（`648` 字符，`Guardrail / 护栏` DoD 与 `本期风险（sprint-34-occam-cleanup）` 逐字节一致）；隔离负例（清 `CLAUDE_PROJECT_DIR`）`NEG_PARITY_EXACT: True`（旧 `Commitment / 承诺` DoD 静默拒绝、`——` 跳过、不泄漏 `Question` 列） |
+| `npm pack --dry-run --json --ignore-scripts` | `@seapawn/ideo-scrum@0.8.1`，`99` entries，`566,405 B`；`bad: []`，`board/scrum-board-template.html` 与 `skills/memory/details/board.md` 均入包 |
+| `scripts/check_docs.py` & `--selftest` | **`184` 链，`0` errors**；`--selftest` **`19/19` ok** |
+| `scripts/board_check/check.py selftest` | **`111/111` ok**（`sprint_selected_items()` 按 `§2.1` `PBI` 列多号切分去重、跳过 `—`/`——`、`NEW` 报非阻塞 warning；保留 `git for-each-ref` + `ls-tree -z`） |
+| `scripts/stranger_test/driver.py selftest` | `selftest: "ok"`（未跑无头 CLI，依 DoD 仅在 PO 点名时运行） |
+| 行数、只读红线、旧词与脱敏 | `risk-questions.md` `44` 行、`sprint-map.md` `49` 行（均 `≤ 50` LF）；`details/board.md` `50` 行 / `5,189 B`（较原 `14.7 KB` 约减 `65%`）；三份模板 `62 / 56 / 25` LF 行；38 篇 Bootleg、5 篇未改 MIT、5 篇 `IDEO-modes/`、SG2020/SGEP 摘录、`scrum/documents/**`、`CHANGELOG.md`、`AGENTS.md`、`CLAUDE.md`、`.claude/agents/*.md`、`dsh/{index,chunks}.js`、`PBI-109` 与版本 `0.8.1` 全 `0 B`；19 项退休／禁用字面量活文件 `0` 命中；新增 diff 密钥／`?token=` 扫描 `0` 命中 |
+
+- **Output Done（4/4 满足）**：源文忠实与授权合规 ✓；自足、无死链与旧值 ✓；双端共正文且校验通过 ✓；日志看板同步、零泄密 ✓。*(注：因停在 `merge main` 尚未经 PO 确认删 `refs/heads/sprint-34-occam-cleanup` 分支与工作树，本地跨分支看板需在清分支后刷新为 0 活动冲刺态。)*
+- **Outcome Done（4/4 尚未观察）**：均为跨会话／跨项目实战或新用户首冲刺长期观察信号；已装本机 Claude Code / DSH 仍为 `0.8.1`，待发版升级后在日常与隔离实机中持续观察。
+- **§1.2 风险回标（4/4 是）**：
+  - `活文件旧路径与旧列名清零`：**是**（19 项退休／旧词活文件 `0` 命中，`board/` 仅余 `scrum-board-template.html`）。
+  - `双端 hook 破坏性切换与风险注入同构`：**是**（`check_dsh.mjs` `13/13` + SM 实盘与隔离负例 `True`）。
+  - `§2.1 PBI 列多号与占位解析稳健`：**是**（`board_check selftest` `111/111` + Dev `W8` 临时看板 `--render ok: true`）。
+  - `模板与规约瘦身后自足及分片达标`：**是**（`details/board.md` `50` 行、`risk-questions.md` `44` 行、`sprint-map.md` `49` 行、顶层描述 `≤ 1024`、DSH 分片 `< 8192` cp、SGEP 摘录逐字节一致）。
+- **Sprint Review 与收官决定（`2026-12-10 18:55+08:00`）**：依 PO `2026-12-10 18:20+08:00` 授权原话「进行把，直接做到merge main这一步」，已于 `main` 完成 `--no-ff` 合入（`e1ed9e2`，保留前置 `PBI-109` 补充提交 `ffe1f59`），关闭 `PBI-120`、`PBI-121`、`PBI-122`、`PBI-123` 并归档本日志。**按授权边界停在 `merge main` 之后**：暂未改版本号（仍 `0.8.1`）、未打 `sprint-34-occam-cleanup` tag、未推送远端、未归档 Developer 子会话／删工作树与分支、未写入 Retro 记忆（候选项交 PO 挑选），亦暂未向旧项目 `rock mass.harness` 发送 DoD 首列迁移至 `Guardrail / 护栏` 的跨仓反馈（建议待发版升级本机插件后发送）。
+- **Retro 记忆候选（待 PO 挑选后分条落盘）**：
+  1. 派发明确执行清单的 Developer 规划／施工 brief 时显式禁止自发拉起多视角 Workflow，避免 4 项清理消耗上千条子会话消息。
+  2. 模式 X 优于模式 Y（SM 亲手定稿薄版 `Why / What`、`Refinement` 前召齐角色——已应 PO 要求记入 `refinement-summon-all-roles.md` 与 `PBI-109`）。
+  3. 破坏性更改插件 hook 表头列名（如 `Commitment → Guardrail`）时，先在 `main` 暂留旧列头直到分支与新 hook 原子合入，下游旧项目迁移反馈延后至本机升级新版插件时再发。
