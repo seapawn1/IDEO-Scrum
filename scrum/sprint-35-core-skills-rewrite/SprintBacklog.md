@@ -1,8 +1,8 @@
 # Sprint Backlog — Sprint 35 (core-skills-rewrite)
 
 > Started: 2026-12-10 | Branch: sprint-35-core-skills-rewrite | PO: SeaPawn | SM: # [master]-[main]-[manage sprint] | Dev: Sprint 35 Developer
-> Now: Increment（SM 审阅 §3 How 通过，PO 于 2026-12-10 19:33+08:00 给出 Go-ahead；开始 WI-1 第 1 站 `ideo-kernel/SKILL.md` 结对过稿记账）
-> Waiting for PO: 前往 Sprint 35 Developer 会话从第 1 站 `ideo-kernel/SKILL.md` 开始 10 站逐篇过稿
+> Now: Increment（第 1 站 `ideo-kernel` 10 条定案已封账，fork 施工子会话后台落盘 `skills/ideo-kernel/**`；主会话进入第 2 站 `sprint-kernel` 过稿）
+> Waiting for PO: 在 Developer 主会话逐点批注第 2 站 `sprint-kernel/SKILL.md`
 
 ## 1. Why
 
@@ -96,7 +96,28 @@ Go-ahead: 2026-12-10 19:33+08:00，SM 审阅 §3 How 通过（0 阻塞），PO S
 
 ## 4. Increment
 
-<!-- 施工期变更、决定、交接上下文与自检记录。 -->
+### 4.1 10 站逐篇过稿批注账本（按独立模块 fork 施工会话保护主上下文）
+
+> - **过稿顺序微调**（PO `2026-12-10 21:07+08:00` 指定）：第 2 站先过 `sprint-kernel/SKILL.md`，第 3 站再过 `scrum-kernel/SKILL.md`（与第 1 站新增 `Sprint Stage` 列直接衔接）。
+> - **上下文保护与并行施工微调**（PO `2026-12-10 21:11+08:00` 拍板）：每定妥目录边界完全独立的重模块（首块为 `plugins/ideo-scrum/skills/ideo-kernel/**`），即从主结对会话 `fork` 施工子会话在同工作树限定目录内先行落盘（严禁触碰目录外文件与 `SprintBacklog.md`、严禁操作 git index / commit 防锁冲突）；主会话保持轻量上下文继续往下过完第 2–10 站，最后统一收拢跨目录联动路径与全套门禁。
+
+#### 第 1 站：`plugins/ideo-scrum/skills/ideo-kernel/`（`2026-12-10 20:50–21:07+08:00` 结对拟定）
+
+1. **YAML Frontmatter（`:1-4`）**：保留 `name` + `description`（894 字）不动；不新增额外 YAML 开关（`disable-model-invocation`、`context: fork` 等留归 `PBI-116` SuperAgent）。
+2. **文件头 `> Source:` / `> License:`（`:8-9`）**：遵守两行头规矩，从 800+ 字大幅压缩为两短行（约 1/4 长度），细账统一指回子文件头与根目录 `ATTRIBUTION.md`。
+3. **删无意义时间戳行（`:15`）**：删除 `*(Author's methodology design for solo + AI teams...)*`（后续第 2、3 站同款时间戳括号句一并清理）。
+4. **目录重命名 `IDEO-modes/` → `modes/`**：将 `plugins/ideo-scrum/skills/ideo-kernel/IDEO-modes/` `git mv` 为小写 `modes/`（与 `methods/` 对称；5 篇 d.school 原典文件内容严格 `0 B` 不变）；综合施工同一提交内同步全仓 14 处活跃引用与脚本断言（`ATTRIBUTION.md`、`docs/glossary.md`、`memory/details/{sprint,product-log,ideo-ending}.md` 路径字面量、`scripts/check_dsh.mjs`、`scripts/check_docs.py` 等；`scrum/documents/` 历史归档按规矩不回改）。
+5. **插件纪律抽离科班正文、收拢至 `## The Memory`（`:17-19` + 原 `:25-30`）**：`skills/memory/SKILL.md` 已含 `diverge-first` / `prototype-not-increment` / `keep-test-evidence`，不改 `memory/SKILL.md`；将原 `:25-30` 从科班五模式节抽走，连同 `FB-010`（Empathize 先记现场现象/故事/原话，不抢跑盘工具或方案）、遇盲区自然主动向 PO 发问、`FB-013`（Ideate 多路线隔离子代理广度发散 + 主会话拿具象方案与 PO 撞隐性品味，由 PO 直拍、明标偏离 d.school 圆点投票）及 `risk-questions.md` 提示一并精炼收拢进上方 `## The Memory`（保留 `rules-layer: off` 豁免句，清除全篇重复 3–4 次的车轱辘话）。
+6. **`## Use Protocol` 前移（原 `:108-115` → 提至 `## The Memory` 下方、科班五模式与大表之前）**：在 DSH 第 1 分片即交代清楚调用规矩——① 如何结合 `Modes`、`Sprint Stage`（说明方法既可独立探索、也服务 Sprint 五阶段，`—` 代表不限特定阶段的通用方法）与 `Trigger` 选方法；② 用前必读 `methods/<file>.md` 全文、禁只报方法名；③ 路径直白的小改动免套方法仪式（轻量退出）；④ 1 句划清原典正文与项目约定段。
+7. **科班五模式节保真 +「价值归人、交互含人+AI」+ 波浪节奏（`:21-43`）**：
+   - `:23` 保留 IDEO / Stanford d.school **human-centered** 科班定义（终极价值与品味锚定在人），紧接 1 句现代演进：在人机协同与 Agent 产品中，直接交互的使用者（users / actors）既可以是人也可以是 AI 会话，共情观察与原型测试同样覆盖人或 AI 使用者。
+   - `:34-40` 五模式表引用改为 `modes/*.md`，删 `:39` 混入的 `never a formal Increment`，右列 `Read when` 自然覆盖 `people or AI users/actors`。
+   - `:42` 修正发散/收敛硬二分，按 d.school 原典写清 **flare / focus 波浪交替**、4 个关键模式衔接（`Unpack`、`POV → HMW`、`带 2–3 个候选进原型`、`Prototype-Test 联动设计`）及 Test 双目标（既调方案，也反哺共情／修正 POV）。
+8. **删表前两处冗余（`:50-54` 五行纯名录 + `:56` 版权与 7 篇名单复读）**：腾出 ~1,700 cp 预算给方法表，确保加列与扩写 `Trigger` 后仍稳守 DSH **3 片**。
+9. **`## Method Catalog` 新增第 3 列 `Sprint Stage`**：
+   - 表头定为 5 列：`| Method | Modes | Sprint Stage | Document | Trigger |`（综合施工时同步更新 `scripts/check_dsh.mjs:1155,1176,1181` 的 4 列表头断言）。
+   - 7 篇原创 MIT 方法与高频联动 Bootleg 方法标注对应 Sprint 阶段（如 `Why`、`What`、`How`、`How, Increment`、`Test`），纯通用田野／激发方法标 `—` 不硬凑。
+10. **45 篇方法双层触发升级 + 细节对齐**：表 `Trigger` 写精炼「对话症状词 + 同族区分」，打破 `44/45` 逐字复制；各 `methods/*.md`（不动 38 篇 `Cleaned Transcription` `0 B`）展开 `Use Before`（前置输入）、`Use Notes`（solo+AI 实操）与 `Do Not Use When`（反例与改用分流）；对齐 5 篇表与文件头 `Modes` 主次顺序；`methods/independent-solution-sketches.md:34` `Handover` 补 1 句与 PO 撞品味并守 `≤ 50` LF 行。
 
 ## 5. Test
 
