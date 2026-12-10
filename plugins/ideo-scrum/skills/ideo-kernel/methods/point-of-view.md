@@ -9,7 +9,7 @@
 
 ## Use Before
 
-Use only when user, need, and insight are grounded in empathy material.
+After unpacking and interpreting empathy observations (`story-share-and-capture.md`, `surprise-to-insights-leap.md`), before launching HMWs or solution brainstorming.
 
 ## Cleaned Transcription
 
@@ -23,8 +23,10 @@ After you’ve interpreted your user empathy interviews, try different ways of s
 
 ## Use Notes
 
-Create a specific, actionable problem frame that can generate multiple ideas.
+- Combine three grounded elements — a vividly specific **user** (not a broad demographic), a salient **need**, and a perspective-shifting **insight/surprise** — into a game-changing problem statement.
+- Verify that a stranger can follow the logic immediately and that the statement opens multiple solution directions rather than smuggling in one implementation.
+- If your material is too thin to state a genuine surprise, ask the Product Owner about real episodes or return to `methods/interview-for-empathy.md`.
 
 ## Do Not Use When
 
-Do not write a POV when the material is thin or solution-shaped.
+- Do not fabricate a formulaic POV out of thin guesswork or disguise a feature spec as a "need"; when defining a measurable post-delivery commitment row for a log, use `methods/end-state-goal.md`.

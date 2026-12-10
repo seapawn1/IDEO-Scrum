@@ -9,7 +9,7 @@
 
 ## Use Before
 
-Use when ideas are too broad or a prototype needs focus.
+During `Ideate` when open prompts produce vague clichés, or entering `Prototype` when building threatens to balloon in scope, time, or fidelity.
 
 ## Cleaned Transcription
 
@@ -23,8 +23,10 @@ It’s important to be conscious of when and what constraints you impose. Imposi
 
 ## Use Notes
 
-Add constraints that force choices and expose core assumptions.
+- Add deliberate **ideation constraints** (*"What if zero configuration files were allowed?"*, *"What if it had to work offline in one command?"*) to spark non-obvious angles.
+- Add strict **material and time boxes** during prototyping (e.g., plain text/static HTML only, two variants in 30 minutes) so nobody gets emotionally attached to one mockup.
+- Keep constraints tied to surfacing core assumptions rather than arbitrary handicaps.
 
 ## Do Not Use When
 
-Do not add constraints unrelated to the learning goal.
+- Do not confuse creative time/material boxes with permanent product requirements; when you specifically want to zoom across 10x/100x scale shifts, use `methods/powers-of-ten.md`.

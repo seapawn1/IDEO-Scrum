@@ -9,7 +9,7 @@
 
 ## Use Before
 
-Use when a prototype or test tries to validate too many things at once.
+Before building any prototype when a concept has multiple moving parts and mocking up the entire end-to-end solution would waste effort or muddy user reactions.
 
 ## Cleaned Transcription
 
@@ -23,8 +23,10 @@ Prototype with a purpose. Based on user needs and insights, identify one variabl
 
 ## Use Notes
 
-Name the key variable so observations map back to a hypothesis.
+- Name the **single uncertain variable** tied to your riskiest assumption (e.g., prompt verbosity, confirmation friction, summary density, physical weight) and hold everything else minimal or constant.
+- Create 2–3 quick low-res variations along that one variable — the prototype need not look like or run like the final system.
+- Map observed user behavior directly back to the variable tested (`keep-test-evidence`).
 
 ## Do Not Use When
 
-Do not let uncontrolled variables make results uninterpretable.
+- Do not change five UI, copy, and workflow variables between variants at once — if reactions differ, you will not know why; to expose missing seams across a full chosen flow, use `methods/interaction-storyboard.md`.

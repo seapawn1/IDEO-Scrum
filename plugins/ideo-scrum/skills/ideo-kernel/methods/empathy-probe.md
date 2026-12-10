@@ -9,7 +9,7 @@
 
 ## Use Before
 
-Use when participants can capture lived evidence over time without you present.
+At the start of an empathy conversation when strangers feel guarded, topics are emotionally subtle, or you are unsure which thread of an experience deserves deep probing.
 
 ## Cleaned Transcription
 
@@ -23,8 +23,10 @@ Create a probe. A probe is a prompt that users engage with while you interview t
 
 ## Use Notes
 
-Design lightweight prompts or artifacts that help users record real-life material.
+- Prepare a simple sorting or selection prompt (such as 1 question card + 7 diverse answer cards) and ask the participant to think aloud while arranging them.
+- Confirm the exact real-life episode they have in mind before they sort, then follow up on pauses, sudden swaps, and side remarks (*"I noticed when you read that card…"*).
+- Steer every emotional reaction toward a specific past occurrence rather than abstract generalizations.
 
 ## Do Not Use When
 
-Do not make the probe too burdensome to complete.
+- Do not turn the probe into a long homework chore or a closed multiple-choice poll — if you are testing a concrete solution concept rather than exploring feelings, use `methods/testing-with-users.md`.

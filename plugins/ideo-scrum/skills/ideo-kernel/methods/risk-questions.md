@@ -9,7 +9,7 @@
 
 ## Use Before
 
-Use after drafting a goal to turn unspoken failure assumptions into testable yes/no questions.
+Immediately after drafting a Product Goal or Sprint `§1.1` Sprint Goal — and before selecting `What` items — to surface fragile premises in `§1.2`.
 
 ## Method
 

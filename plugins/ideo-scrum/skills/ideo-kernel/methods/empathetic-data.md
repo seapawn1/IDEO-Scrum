@@ -3,13 +3,13 @@
 
 # Empathetic Data
 
-> Modes: Test, Empathize
+> Modes: Empathize, Test
 > Read rule: Read this full method document before using the method. Do not invoke it by name alone.
 > Text status: `Cleaned Transcription` preserves the source wording while removing extraction noise and PDF soft line breaks. `Use Before`, `Use Notes`, and `Do Not Use When` are project-specific notes, not source text.
 
 ## Use Before
 
-Use when research or test material needs evidence separated from interpretation.
+When a usable prototype exists and you need grounded behavioral counts alongside human quotes from a real-context trial to inform a skeptical stakeholder or Product Owner call.
 
 ## Cleaned Transcription
 
@@ -23,8 +23,10 @@ Take your prototype (it doesn’t need to be perfect, just usable) and place it 
 
 ## Use Notes
 
-Return to behavior, language, emotion, and setting before drawing conclusions.
+- Place the new prototype in a low-pressure, realistic setting — ideally side by side with the current workflow — so human or AI actors behave naturally.
+- Pair quantitative usage counts (completions, retries, drop-offs, switches) with verbatim quotes and observed reactions so numbers never lose their human why.
+- Invite the Product Owner to inspect the raw session evidence directly (`keep-test-evidence`).
 
 ## Do Not Use When
 
-Do not flatten people into decontextualized labels or numbers.
+- Do not strip numbers away from lived context or run vanity metrics on a rigged demo; if you only need open qualitative critique headlines, use `methods/feedback-capture-matrix.md` or `methods/i-like-i-wish-what-if.md`.

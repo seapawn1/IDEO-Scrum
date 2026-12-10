@@ -9,7 +9,7 @@
 
 ## Use Before
 
-Use when the direct domain is stuck and analogous human experiences may reveal patterns.
+When discovery or ideation inside your own product category feels boxed in by industry habits and you can isolate 1–2 core experiential tensions (e.g., high-stakes handoffs, extreme time pressure).
 
 ## Cleaned Transcription
 
@@ -23,8 +23,10 @@ Identify and explore specific aspects of your design challenge in new ways! Gath
 
 ## Use Notes
 
-Look for similar experience structures, not superficial product similarity.
+- List the structural attributes of the human tension first, then pick distant settings where that tension is amplified (e.g., emergency dispatch, airport gates, kitchen line prep).
+- Observe or study how people behave, coordinate, and recover in that analogous setting, capturing concrete quotes and environmental cues.
+- Bring back underlying behavioral insights rather than surface terminology.
 
 ## Do Not Use When
 
-Do not copy the analogous solution directly.
+- Do not copy an analogous domain’s literal workflow blindly; when you want to dissect existing software/product artifacts for reusable engineering or UX mechanisms in `Ideate`, use `methods/cross-domain-reference-scan.md` instead.

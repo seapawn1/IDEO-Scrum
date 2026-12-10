@@ -9,7 +9,7 @@
 
 ## Use Before
 
-Use before divergent work when energy is low or judgment is premature.
+Right before a live human group meeting, workshop, or group brainstorm when participants arrive distracted, tired, or overly guarded.
 
 ## Cleaned Transcription
 
@@ -23,8 +23,10 @@ Category, category, out! Line folks up, name a category (breakfast cereals, vege
 
 ## Use Notes
 
-Use short activities to loosen participation and prepare for generative work.
+- Keep the activity physical, vocal, and brief (3–5 minutes) to lower self-editing and shift attention from critique mode into play and responsiveness.
+- Transition immediately from the warm-up peak into the opening HMW prompt (`methods/brainstorming.md`).
+- In solo + AI sessions without a live human room, skip physical warm-up games directly.
 
 ## Do Not Use When
 
-Do not use stoke as empty ritual disconnected from the work.
+- Do not run warm-up games as performative filler in solo + AI chat sessions or when a group is already energized and waiting to work.

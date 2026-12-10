@@ -9,7 +9,7 @@
 
 ## Use Before
 
-Use to compare observations, users, insights, or concepts along two meaningful dimensions.
+During `Define` synthesis when you hold a set of unpacked observations, user profiles, motivations, or market offerings and need to uncover hidden structural relationships.
 
 ## Cleaned Transcription
 
@@ -23,8 +23,10 @@ Draw a 2x2 matrix (x-axis and y-axis), pick a spectrum for each axis (opposites 
 
 ## Use Notes
 
-Choose axes that reveal real distinction, clusters, and outliers.
+- Test 2–3 pairs of opposing spectrum axes until one pair produces telling clusters, broken assumptions, or an intriguing empty quadrant.
+- Treat the conversation and anomalies exposed while plotting items as the real output — an empty quadrant can signal either an unmet opportunity or a trap.
+- Share the strongest axis pair with the Product Owner to check which quadrant aligns with product direction.
 
 ## Do Not Use When
 
-Do not invent arbitrary axes just to make a diagram.
+- Do not draw decorative axes with obvious one-corner winners; to audit your own concepts specifically by *Depth of Insight vs. Disruptiveness*, use `methods/review-your-portfolio.md`.

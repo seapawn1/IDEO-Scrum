@@ -9,7 +9,7 @@
 
 ## Use Before
 
-Use after a test to structure feedback, questions, positives, and new ideas.
+During or immediately after a live user prototype test (`methods/testing-with-users.md`) or stakeholder walkthrough while concrete observations and quotes are still happening.
 
 ## Cleaned Transcription
 
@@ -23,8 +23,10 @@ Section off a blank page or whiteboard into quadrants. Draw a plus sign in the u
 
 ## Use Notes
 
-Capture more than confirming evidence; keep learning visible.
+- Log raw notes live across the four quadrants: **`+` Likes / Notable strengths**, **`Δ` Constructive criticism / friction**, **`?` Open questions raised**, and **`💡` New ideas sparked**.
+- Make sure the upper two quadrants (`+` and `Δ`) carry concrete observed behavior and quotes rather than vague praise.
+- Synthesize the filled matrix into `IdeoBacklog.md` chapter 5 (or the served Sprint/product log) so the Product Owner can decide what adapts next (`keep-test-evidence`).
 
 ## Do Not Use When
 
-Do not treat the matrix as a scorecard.
+- Do not treat quadrant counts as a pass/fail scorecard or filter out uncomfortable `Δ` and `?` entries; for a lighter three-headline peer critique without a full matrix, use `methods/i-like-i-wish-what-if.md`.

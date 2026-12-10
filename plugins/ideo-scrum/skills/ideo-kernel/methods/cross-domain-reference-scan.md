@@ -44,5 +44,5 @@ Brainstorming from a blank page often yields generic median-probability clichés
 
 ## Do Not Use When
 
-- **Never use as a substitute for real user interviews or empathy**: when user pain and motivation are still unknown, return to `IDEO-modes/empathize.md` and `methods/interview-for-empathy.md` first.
+- **Never use as a substitute for real user interviews or empathy**: when user pain and motivation are still unknown, return to `modes/empathize.md` and `methods/interview-for-empathy.md` first.
 - Do not force a scan for trivial one-path fixes, pixel-clone one competitor, or stitch multiple competitors into an overloaded wish list.

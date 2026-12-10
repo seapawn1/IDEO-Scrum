@@ -9,7 +9,7 @@
 
 ## Use Before
 
-Use in Sprint What to sketch the target actor-to-outcome flow (5–15 steps) and anchor selected items.
+When opening Sprint `### 2.1 Map` after `§1.1` Sprint Goal is set and candidate PBIs exist in `ProductBacklog.md` `§3.1`.
 
 ## Method
 

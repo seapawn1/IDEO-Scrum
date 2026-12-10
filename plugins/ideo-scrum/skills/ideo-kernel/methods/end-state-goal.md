@@ -9,7 +9,7 @@
 
 ## Use Before
 
-Use when setting a Product Goal or Sprint Goal as an observable future outcome rather than a task list.
+Before writing or revising `ProductBacklog.md` `§1.2` Product Goal or `SprintBacklog.md` `§1.1` Sprint Goal, once user need and direction are understood.
 
 ## Method
 

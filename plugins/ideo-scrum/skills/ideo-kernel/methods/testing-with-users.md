@@ -9,7 +9,7 @@
 
 ## Use Before
 
-Use when a low-resolution prototype is ready for behavior-based user learning.
+Once a low-resolution prototype and test scenario (`methods/identify-a-variable.md`, `methods/scenes-props-roles.md`) are ready for real human users or a fresh role-card AI user session.
 
 ## Cleaned Transcription
 
@@ -23,8 +23,10 @@ Let your user experience the prototype. Show don’t tell. Put your prototype in
 
 ## Use Notes
 
-Test the solution and continue learning about the user.
+- **Show, don’t tell**: give only bare starting context, resist explaining or "correcting" missteps, and ask the tester to think aloud while using (and misusing!) the artifact.
+- Answer questions with questions (*"What do you expect that flag/button to do?"*) and probe *"Why?"* — learn about **both** the solution and the user (testing can reframe your POV).
+- Record who tested, observed behavior, verbatim quotes, and answers to risk questions (`keep-test-evidence`).
 
 ## Do Not Use When
 
-Do not frame the session as acceptance or proof.
+- Do not turn a formative prototype test into a sales pitch, leading poll (*"Do you like it?"*), or formal Sprint `Output Done` acceptance proof; capture structured takeaways right after with `methods/feedback-capture-matrix.md`.

@@ -9,7 +9,7 @@
 
 ## Use Before
 
-Use before interviews, observation, or source review when prior expertise may bias interpretation.
+Before starting user interviews, watching human or AI session runs, or reviewing raw support/error logs — especially on a codebase or workflow you built yourself.
 
 ## Cleaned Transcription
 
@@ -23,8 +23,10 @@ Don’t judge. Observe and engage users without the influence of value judgments
 
 ## Use Notes
 
-Suspend judgment and notice surprises, contradictions, artifacts, and behavior before naming needs.
+- List 2–3 things you "already know" about why users struggle and bracket them aside before observing.
+- Record raw phenomena, hesitations, workarounds, and verbatim words first without jumping to tool audits or fix proposals.
+- When an unfamiliar domain behavior puzzles you, ask the Product Owner directly as a partner rather than filling gaps with assumptions.
 
 ## Do Not Use When
 
-Do not use this to avoid convergence after evidence has already been synthesized.
+- Do not use open-ended curiosity as an excuse to stall framing once solid patterns already exist — move to `methods/point-of-view.md`. For drafting an actual question list, use `methods/interview-preparation.md`.

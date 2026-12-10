@@ -9,7 +9,7 @@
 
 ## Use Before
 
-Use when alternatives need concrete comparison.
+When 2–5 competing design directions or UX/CLI shapes remain plausible (`methods/independent-solution-sketches.md`, `methods/brainstorm-selection.md`) and verbal debate cannot settle which works better.
 
 ## Cleaned Transcription
 
@@ -23,8 +23,10 @@ If the team is stuck between multiple opinions, build out multiple prototypes (f
 
 ## Use Notes
 
-Build enough to compare assumptions, not surface polish.
+- Build 2–5 ultra-low-resolution parallel prototypes isolating the contested design element so differences are felt concretely rather than argued abstractly.
+- Put the alternatives side by side in front of real human/AI users or the Product Owner — concrete comparison surfaces latent preferences and tacit taste fast.
+- Keep every comparison mockup strictly disposable (`prototype-not-increment`) and record the evidence behind the winning choice.
 
 ## Do Not Use When
 
-Do not build only one option and claim comparison happened.
+- Do not build one polished favorite plus two strawman decoys to rig the decision; when testing only one concept’s risky dimension across intensities, use `methods/identify-a-variable.md`.

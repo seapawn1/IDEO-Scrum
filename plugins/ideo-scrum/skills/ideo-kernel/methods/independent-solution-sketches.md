@@ -9,7 +9,7 @@
 
 ## Use Before
 
-Use when moving from raw ideas or reference mechanisms to concrete, self-contained solution proposals — developing multiple variants step by step, or dispatching isolated fresh subagents with separate inputs so options do not converge.
+After framing the goal, HMWs, or precedent cards (`methods/cross-domain-reference-scan.md`) when Sprint `How` or `Ideate` needs concrete, self-contained competing proposals.
 
 ## Method
 
@@ -31,7 +31,7 @@ When two or more genuinely distinct approaches are wanted, enforce strict contex
 4. **Do not copy the current implementation**: explicitly tell each subagent not to replicate or merely tweak the repository's existing implementation.
 5. **Log host-injected shared instructions**: if the host still injects shared project instructions (`CLAUDE.md`, `AGENTS.md`, or commitment reminders) into subagents, note that boundary in the log.
 
-**Handover**: summarize objective tradeoffs side by side and hand the cards straight to the **Product Owner** to decide — or to pick 2–3 candidates for `methods/prototype-to-decide.md` (and lay out a chosen flow with `methods/interaction-storyboard.md`). Never hold a vote.
+**Handover**: bring the concrete proposal cards back to the main session to collide with the **Product Owner** on tradeoffs and tacit taste so the PO decides directly — or picks 2–3 candidates for `methods/prototype-to-decide.md` (and lays out a chosen flow with `methods/interaction-storyboard.md`). Never hold a vote.
 
 ### Neutral Example — CLI Backup Recovery
 

@@ -9,7 +9,7 @@
 
 ## Use Before
 
-Use before a scheduled or intercept interview.
+Before a scheduled user conversation, an intercept chat, or a post-prototype follow-up session when you know who you are meeting and what challenge area you are exploring.
 
 ## Cleaned Transcription
 
@@ -23,8 +23,10 @@ Brainstorm questions. Write down as many potential questions as your team can ge
 
 ## Use Notes
 
-Prepare themes and open prompts while leaving room to follow the participant.
+- Brainstorm more questions than you can ask, group them into natural conversational themes, and cut redundant or leading prompts.
+- Anchor prompts on concrete past episodes (*"Tell me about the last time you…"*), feelings, and *"Why?"* rather than hypothetical feature wishlists.
+- In solo + AI work, ask the Product Owner first about known domain taboos or context blind spots so the guide stays grounded.
 
 ## Do Not Use When
 
-Do not turn the interview into a rigid survey.
+- Do not treat the prepared list as a rigid survey script during the live conversation — follow unexpected stories with `methods/interview-for-empathy.md`, or use `methods/empathy-probe.md` if cold verbal questions feel too stiff.

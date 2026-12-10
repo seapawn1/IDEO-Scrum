@@ -9,7 +9,7 @@
 
 ## Use Before
 
-Use when a group needs structure, pace, and guardrails for ideation.
+When preparing to lead a multi-person live brainstorm session and you need prompt backups, pacing levers, and workspace setup ready beforehand.
 
 ## Cleaned Transcription
 
@@ -23,8 +23,10 @@ Energy. As facilitator, it’s your task to keep ideas flowing. Be sure to write
 
 ## Use Notes
 
-Set the prompt, rules, cadence, and facilitation role clearly.
+- Prepare 2–3 prompt variations and constraint twists ahead of time so you can inject fresh energy the moment idea flow stalls.
+- Use explicit process targets (e.g., 50 ideas in 20 minutes) and visible vertical capture so participants build on one another instead of debating.
+- Keep your facilitator hat separate from decision-making — protect wild contributions from early nitpicking.
 
 ## Do Not Use When
 
-Do not let the facilitator become the judge of ideas.
+- Do not act as the silent judge filtering which participant ideas deserve to be written down; when quieter participants still get talked over, switch to `methods/yes-and-brainstorm.md`.

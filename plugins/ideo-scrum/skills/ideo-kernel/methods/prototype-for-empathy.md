@@ -3,13 +3,13 @@
 
 # Prototype for Empathy
 
-> Modes: Prototype, Empathize
+> Modes: Empathize, Prototype
 > Read rule: Read this full method document before using the method. Do not invoke it by name alone.
 > Text status: `Cleaned Transcription` preserves the source wording while removing extraction noise and PDF soft line breaks. `Use Before`, `Use Notes`, and `Do Not Use When` are project-specific notes, not source text.
 
 ## Use Before
 
-Use when making something can reveal user behavior, emotion, or context.
+During early discovery when direct observation and verbal interviews hit a wall and you need an interactive artifact or activity to surface hidden attitudes or habits.
 
 ## Cleaned Transcription
 
@@ -23,8 +23,10 @@ Prototype for empathy to dig deeper into user needs or probe an insight you’re
 
 ## Use Notes
 
-Build to learn from reaction rather than to prove a solution.
+- Build a quick sketch prompt, forced-choice card game, or physical/workflow simulation aimed strictly at uncovering how people think and feel — not at testing a product feature.
+- Try self-immersion too (simulating the user’s exact constraints yourself) to feel where attention or effort breaks down.
+- Treat the artifact as completely disposable (`prototype-not-increment`) and record the elicited stories and choices.
 
 ## Do Not Use When
 
-Do not polish an empathy prototype as if it were production.
+- Do not polish an empathy probe like a candidate solution or judge whether users "liked" it — to compare competing solution designs, use `methods/prototype-to-decide.md`.

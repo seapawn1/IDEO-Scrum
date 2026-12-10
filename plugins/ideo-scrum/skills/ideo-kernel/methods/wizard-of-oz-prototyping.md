@@ -9,7 +9,7 @@
 
 ## Use Before
 
-Use when the visible experience can be simulated before the backend exists.
+When you have a clear front-stage interaction concept whose back-end engine, multi-agent orchestration, or data pipeline would be slow or costly to build before validating user value.
 
 ## Cleaned Transcription
 
@@ -23,8 +23,10 @@ Determine what you want to test. Then figure out how to fake that functionality 
 
 ## Use Notes
 
-Fake the hidden system carefully to learn from the user-facing experience.
+- Stitch together existing tools, static fixtures, or live human/session intervention behind the curtain so the user experiences authentic responses without knowing the machinery is unbuilt.
+- Test whether users actually trust, understand, and act on the output before writing production infrastructure (`prototype-not-increment`).
+- Disclose the simulation appropriately after the learning session and never leave faked plumbing disguised as a shipped Increment.
 
 ## Do Not Use When
 
-Do not deceive users in ways that create ethical or trust problems.
+- Do not fake behavior in ways that breach user trust, privacy, or safety; once front-stage value holds up, validate real technical feasibility explicitly in Sprint `How` / `Increment`.

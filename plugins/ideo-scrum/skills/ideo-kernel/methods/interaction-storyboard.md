@@ -9,7 +9,7 @@
 
 ## Use Before
 
-Use after a direction is chosen and before building a prototype to lay out a 10–15 step end-to-end static interaction sequence and expose missing transitions.
+Once the Product Owner picks a winning concept or sketch (`methods/independent-solution-sketches.md`) and before writing disposable prototype code or multi-step UX/CLI flows.
 
 ## Method
 
