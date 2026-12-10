@@ -1,8 +1,8 @@
 # Sprint Backlog — Sprint 33 (codex-review-fixes)
 
 > Started: 2026-12-10 | Closes when the Sprint Goal is met or the Product Owner stops the Sprint | Branch: claude/sprint-33-codex-review-fixes-f4a0ba (tag at close: sprint-33-codex-review-fixes) | Product Owner: SeaPawn | Scrum Master: 主控 SM 会话 | Developer: sprint-33-dev（独立 worktree，模式 2）
-> Now: Test — W1–W3 施工（提交 20f8f94）与 T1（不含 plugin-validator）–T6 开发者自检已完成并记入第 4 章，停在正式 Sprint Test 门禁前移交主控 SM
-> Waiting for PO: 待主控 SM 完成正式 Sprint Test（plugin-validator + T7 单遍只读 Codex 复扫 + SM 独立复核）后决定收官合入
+> Now: 已收官（2026-12-10，在 PO 11:26+08:00 全权授权下完成正式 Test、Review 与 Retro，合入 `main` 并打 tag `sprint-33-codex-review-fixes`，版本暂保 `0.8.0`、未推送）
+> Waiting for PO: None（版本改号与 `git push` 留待 PO 另行拍板）
 > Full Definition of Done: `../ProductBacklog.md#13-definition-of-done` (applies in full; record this Sprint's verification focus in §2.2; Memory `dod-in-product-log`). How to write this log: the Memory's *Running a Sprint* section (the memory skill's `SKILL.md`).
 > Keep every heading, even the ones filled later; add none. Work remarks go in chapter 4, Increment notes; an optional explanation of the commitment may follow its table (Memory `templates-record-outputs`, `goal-fixed`, `commitment-table`).
 
@@ -278,6 +278,87 @@ Go-ahead: 2026-12-10 10:16+08:00 — PO SeaPawn（原话：`"Go ahead!"`，对�
      - **`T6`（字节换行、拆分词旧句柄与脱敏卫生扫描）**：`sh -n plugins/ideo-scrum/hooks/commitments.sh` 退出码 `0`；白名单全部 17 个文件均为纯 LF（`0` `\r`）、`0` 字面 `U+FEFF`／零宽字符（修复了编辑期 `dsh/commitments.js:76` 混入的字面 BOM 为 ASCII `\uFEFF` 转义）；`commitments.sh` `0` `find` 调用；`risk-questions.md` 为 **44 行**（`≤ 50` LF 行）；全仓活路径拆分字符串扫描已废弃英文子代理草图句柄与旧 DoD 表头均为 **0 命中**；全 diff 凭据、令牌与私网地址扫描 **0 命中**。
   3. **移交主控 SM 正式 `Sprint Test` 与 `main` 收官待办清单**：① 在正式 `Sprint Test` 阶段派发 `plugin-dev:plugin-validator`（`model: haiku`）、按空闲内存 `≥ 2.2 GiB` 以 `--no-daemon` 跑 `T7` 单遍只读 `codex exec` 复扫 `187fad0..HEAD` diff（跑完核无新增 `codex.exe` 残留）并将正式结论与 `Q1–Q4` 回标写入 `## 5. Test`；② 收官合入 `main` 时按白名单附注同步 `scrum/ProductBacklog.md:42`（`M13`）、`:55`（`L10`）与 `:135`（关闭 `PBI-118`）。
 
+- **PO 编排确认与全权收口授权记录（`2026-12-10` UTC+8，主控 SM 补录）**：
+  - `2026-12-10 10:20+08:00` — PO 指示测试汇报节点（原话：`「我建议是做到 test 之后，review 之前向我报告。」`），授权 `sprint-33-dev` 本地提交后由主控 SM 自动串行推进正式 `Sprint Test`（含 `plugin-validator` 与单遍只读 `codex exec` 复扫修复 diff）。`10:23+08:00` 确认 Codex 复扫采用**纯独立 Code Reviewer** 定位（不套用 Stakeholder 角色卡）。
+  - `2026-12-10 11:26+08:00` — **PO 授予 Sprint 33 全权收口授权**（原话：`「等待返回结果。之后直接进行就是我现在直接授权给你，到最后的 review 和 Ietro。你都来决定最后全部收口。我现在直接授权。」`）。**仍严格保留给 PO 的 5 条红线**：① 不改 `Product` / `Product Goal`、不削弱 `DoD`；② 版本号保持 **`0.8.0`**、不 `git push` / 发版；③ 不擅自取消冲刺；④ 不推翻 PO 既定规矩及禁碰文件红线（不碰 `dsh/chunks.js`、`dsh/index.js`、`AGENTS.md`、`CLAUDE.md`、`CHANGELOG.md`、真实 `~/.dsh/`）；⑤ 不替 PO 做未授权品味／方向裁决；保留完整独立核验与判定理由记录。
+- **Test 期内白名单 `+1` 变更与定点微修记录（`2026-12-10` UTC+8，提交 `c5889c3`）**：
+  - 独立 Codex 复扫 `T7`（`187fad0..20f8f94`）发现 `RL6`：`scripts/stranger_test/driver.py:1081` 既有正向自测夹具无 `### 1.1 Sprint Goal` 标题，与收紧后的 `verify.py` 失配。经 SM 依据 `goal-fixed` 与 `sprint.md:68` 批准在 Test 期内将白名单增补 **+1 文件**（仅改 `driver.py:1081` 补标题，不放宽 `verify.py`；总计 17 个业务／测试文件 + 本冲刺日志 1 个）。
+  - `sprint-33-dev` 于分支单笔提交 **`c5889c3`**（`c5889c3963132281772fd6445ce0297c1ae20cad`，精确 9 文件，`359 insertions(+), 97 deletions(-)`，`SprintBacklog.md` 与全部禁碰文件 0 改动），一次性闭环 `T7` 全部 **13 项**发现（`RM1–RM5`、`RL1–RL6`、`RS1–RS2`）。
+
 ## 5. Test
 
-（留空，待施工完成并获正式 `Sprint Test` 门禁授权后记录测试证据、独立审阅与 `Q1–Q4` 回标结果。）
+### 5.1 证据提交映射、模型回读与复扫沿用说明
+
+| 审阅 / 校验活动 | 目标提交 / 范围 | 实际工具与模型回读 | 结果与仓外档案 |
+| --- | --- | --- | --- |
+| 前置全量只读盲扫（`PBI-118` (A)） | `0fd1c43..187fad0`（66 文件，排除归档日志） | `codex --no-daemon -a never exec -s read-only --ephemeral`；日志头实报 **`gpt-6.2-sol` / `max`**（`08:48:04 → 09:09:55 +08:00`，RC=0） | `1 B / 14 M / 12 L / 4 S`；`S:\IDEO-Scrum-Archives\pbi-118-codex-review\report.md` |
+| 首轮 SM 轻测复核 + 插件验证器 | `20f8f94` / `0ee3a5f` | `claude plugin validate --strict` + `check_dsh.mjs` + `board_check` + `check_docs` + `npm pack`；`plugin-dev:plugin-validator` 派发 `model: haiku`（*子代理自报 `Gemini 4 Hydrogen (Medium)`*） | 轻测全绿；`plugin-validator` **PASS（0 阻塞、2 条既有未改动 `advisor.md` 警告、4 Info）** |
+| `T7` 独立只读 Codex 定点复扫（纯 Code Reviewer） | `187fad0..20f8f94`（16 文件修复 diff） | `codex --no-daemon -a never exec -s read-only --ephemeral`；日志头实报 **`gpt-6-astra` / `max`**（`11:05:32 → 11:27:24 +08:00`，RC=0，扫前空闲 `3.72 GiB` / 扫后 `3.29 GiB`，无新增 `codex.exe` 残留） | **`0 B / 5 M（RM1–RM5）/ 6 L（RL1–RL6）/ 2 S（RS1–RS2）`**；`S:\IDEO-Scrum-Archives\pbi-118-codex-review\s33-recheck-report.md`（SM 逐条回源码核真全部成立） |
+| 终轮 SM 轻测复核 + 逐行 diff 审阅 + 插件验证器复派 | **`c5889c3`**（在 `0ee3a5f` 上单笔微修 9 文件，`+359 / -97`） | SM 逐行审阅 `0ee3a5f..c5889c3` 全部逻辑 diff 并串行亲跑全套轻测；`plugin-dev:plugin-validator` 派发 `model: haiku`（*子代理自报 `Gemini 4 Hydrogen (Medium)`*） | 全套轻测与 `T3` 渲染／`RL6` 夹具全绿；`plugin-validator` **PASS（0 阻塞、0 警告、5 Info）** |
+
+- **`c5889c3` 相对 `T7` 被审提交 `20f8f94` 的精确变更与沿用理由**：
+  - `c5889c3` 仅改动 9 个文件（`+359 / -97`）以闭环 `T7` 全部 13 项：`dsh/commitments.js`（13 行变更，`RM1` `ch1Level` / `dodLevel`）、`plugins/ideo-scrum/hooks/commitments.sh`（137 行变更，`RM1` 层级边界、`RM2` 非创建 `check_state_dir()`、`RL1` 移除 C locale `[ \t:(-]` 中字面 `—`、`RL2` 拆分 `norm_dir()` 平台变量与路径形状 `case`、`RL3` `prune_ext()` 过滤软链后再计数排序删除、`RL4` `write_state_file()` 全失败路径清理 `.tmp.$$.*`、`RS2` `parse_hook_json()` 重复顶层键统一「最后值生效」）、`scripts/check_dsh.mjs`（147 行变更，补 `RM1/RM2/RL1/RL2/RL3/RS2` 回归断言）、`scripts/board_check/check.py`（42 行变更，`RM5` `for-each-ref --format=%(refname)%09%(objectname)%00` 避开同名 branch/tag 短名歧义及自测、`RL5` DOM 桩补充边界断言）、`plugins/ideo-scrum/board/scrum-board-template.html`（6 行变更，`RL5` `names()` 完整 ID 与裸号 token 边界收紧为 `[^A-Za-z0-9_-]`）、`scripts/stranger_test/verify.py`（105 行变更，`RM1` 层级边界、`RM3` `has_granted_go_ahead()` 首决策分句判定与否定词边界、`RM4` HTML 注释剥离跳过反斜杠转义与等长反引号行内代码）、`scripts/stranger_test/driver.py:1081`（2 行变更，`RL6` 正向夹具补 `### 1.1 Sprint Goal` 标题）、`README.md:159` 与 `README.zh-CN.md:159`（各 2 行变更，`RS1` 将 CC settings `env` 表述限定为「宿主加载更新后的设置后，hook 在下一轮读取新值」）。
+  - **为何沿用 `T7` 而不重跑第 3 遍 Codex**：按本仓低内存单遍策略与既定 Sprint 33 编排（最多 1 轮定点微修复验），`c5889c3` 改动严格收敛于上述 13 项且零外溢，SM 已逐行复核全部逻辑 diff 并重跑全套自动化测试及 `plugin-dev:plugin-validator`（0 阻塞 0 警告），因此沿用 `T7` 复扫结论并留痕。
+
+### 5.2 冻结测试 `T1–T7` 终验结果（均由主控 SM 亲跑或独立派发核验）
+
+| 编号 | 核验提交 | 实跑结果 | 判定 |
+| --- | --- | --- | --- |
+| `T1` | `20f8f94` → `c5889c3` | 禁碰文件（`dsh/chunks.js`、`dsh/index.js`、`AGENTS.md`、`CLAUDE.md`、`CHANGELOG.md`、`plugin.json`、`scrum/ProductBacklog.md`、5 篇 `IDEO-modes/*.md`、38 篇 Bootleg 原文方法、SGEP 内联摘录）diff **0 字节**；4 内核 YAML `description` 维持 **`894 / 943 / 940 / 353`** 未改；`claude plugin validate --strict plugins/ideo-scrum` 返回 **`Validation passed`**（0 报告）；`plugin-dev:plugin-validator`（派发 `haiku`，自报 `Gemini 4 Hydrogen (Medium)`）在 `0ee3a5f` 为 PASS（0 阻塞 / 2 既有 `advisor.md` 警告 / 4 Info），在 `c5889c3` 聚焦复验为 **PASS（0 阻塞 / 0 警告 / 5 Info）** | **通过** |
+| `T2` | `c5889c3` | `node --test scripts/check_dsh.mjs` **13/13 通过（0 fail，19.7s）**，含真 Git Bash `sh` 双端同构对照、`B1/M1/M2/M3/M4` 与 `RM1/RM2/RL1/RL2/RL3/RS2` 回归及 `PBI-112` 分片预算校验（开发自检实测 `ideo-kernel` 首片 `5807` cp，260 字符深路径 `5962` cp，全 `< 8192` cp） | **通过** |
+| `T3` | `0ee3a5f` → `c5889c3` | `python -X utf8 -I scripts/board_check/check.py selftest` **109/109 通过**（`failures: []`，含 `M7–M12`、`L6–L8`、`RM5` 同名 branch/tag 与 `RL5` 边界断言）；`c5889c3` 合法参考看板 `--render`（已移除 `--allow-file-access-from-files`）返回 `ok: true`、`{"pbi": 7, "nodes": 1, "ideo_pills": 0, "fail": false, "cards": 2}`；`0ee3a5f` 篡改外壳负例 `--render` 返回 `RC=1`、`ok: false`、`render: null`（`c5889c3` 未改 `--render` 门禁逻辑，沿用有效） | **通过** |
+| `T4` | `c5889c3` | SM 离线 Python 验证 `verify.py` 与 `driver.py:1081`：`RM3` 8 条拒绝／待定／标点负例全 `False`、3 条含历史句与 `2026-11-14, PO.` 正例全 `True`；`RM4` 行内代码 `` `<!--` `` 保留双承诺；`RM1` `# Architecture Tool` 不截断；`RL6` `driver.py:1082` 夹具补 `### 1.1 Sprint Goal` 后提取目标与 `has_granted_go_ahead` 均 `True` | **通过** |
+| `T5` | `c5889c3` | `python -X utf8 -I scripts/check_docs.py` 检查 9 份文档 **188 条链接、`errors: []`**；`--selftest` **19/19 通过**；`npm pack --dry-run --json --ignore-scripts` 返回 `@seapawn/ideo-scrum@0.8.0`、**99 文件**、`unpackedSize: 578,121 B` | **通过** |
+| `T6` | `c5889c3` | `sh -n plugins/ideo-scrum/hooks/commitments.sh` **RC=0**；变更 git blob 与磁盘 `commitments.sh` 均纯 LF（`0` CR）、`0` 字面 `U+FEFF`／零宽字符、`0` `find` 调用、`risk-questions.md` **44 行**（`3,970 B`）；拆分词扫描已删原英文隔离子代理草图纪律句柄 **0 命中**；0 凭据／令牌残留 | **通过** |
+| `T7` | `20f8f94` + `c5889c3` | Codex 独立复扫 `187fad0..20f8f94`（`gpt-6-astra` / `max`）报 `0 B / 5 M / 6 L / 2 S`；全部 13 项于 `c5889c3` 闭环并经 SM 逐行复核与 `T1–T6` 复测通过（沿用理由见 `§5.1`） | **通过** |
+
+### 5.3 验收条件 `AC-118-1..10` 核对
+
+- **`AC-118-1`（`B1` + `M1`，含 `RM1`/`RL1`）**：**满足** — `T2`（13/13）+ `c5889c3` 双端 `ch1Level`/`dodLevel` 与纯 ASCII `[ \t:(-]` + 显式 UTF-8 字节序列分支。
+- **`AC-118-2`（`M2` + `M3` 轻防 + `M4`，含 `nit-2`/`nit-3`/`RM2`/`RL2`/`RL3`/`RL4`/`RS2`）**：**满足** — `T2`（13/13）+ `plugin-validator` 逐行核验 `norm_dir()`、`check_state_dir()`、`write_state_file()` 全失败清理、`prune_ext()` 过滤软链与 `parse_hook_json()` 重复顶层键统一清零。
+- **`AC-118-3`（`M5`）**：**满足** — `commitments.sh` `off` 提示补齐子代理透传 `"ideo-scrum rules-layer: off"`；`scrum-kernel/SKILL.md` 与 `sprint-kernel/SKILL.md` 豁免句已移至 `## The Memory` 首段，`T7` 确认已闭环。
+- **`AC-118-4`（`M7` + `M8`）**：**满足** — `T3`（109/109）+ `T7` 确认已闭环。
+- **`AC-118-5`（`M9` + `M10`，含 `nit-4`/`RM5`）**：**满足** — `T3`（109/109）+ `c5889c3` `for-each-ref` 完整 `%(refname)`/`%(objectname)` 消除同名 branch/tag 歧义并补回归用例。
+- **`AC-118-6`（`M11` + `M12`）**：**满足** — `T3`（109/109 + 合法/篡改 `--render`）+ `T7` 确认 210 组类型变异无未捕获异常。
+- **`AC-118-7`（`L6` + `L7` + `L8`，含 `nit-5`/`RL5`）**：**满足** — `T3`（109/109，含 `#toString`、`target: "constructor"`、`PBI-1x`/`PBI-1-2`/`OTHER-PBI-1`/`x1y`/`1-2` 与中文紧邻正例）+ `plugin-validator` 确认纯 ES5、0 `innerHTML`；*注：`L7` 真实窄屏像素级视觉仍依赖 CSS 审查与既有卡片布局，无额外多胶囊截图重拍*。
+- **`AC-118-8`（`M13` + `L9` + `L10`）**：**满足** — `risk-questions.md:39`（44 行 LF）、`ideo-kernel/SKILL.md:8-9` 双源署名、`project-stakeholder/SKILL.md` 与 3 份 `.claude/agents/*.md` 已由 SM diff 与 `T7` 确认已闭环（`ProductBacklog.md:42`、`:55` 随 SM `main` 收官提交同步）。
+- **`AC-118-9`（`L11`，含 `118-B⑤` / `RS1`）**：**满足** — 双语 `README*.md:140,149,159` + `commitments.sh` `Tell the user once.` + `RS1` 宿主热加载措辞收紧，`T5` 188 链 0 错。
+- **`AC-118-10`（`M14` + 禁区零改动，含 `RM1`/`RM3`/`RM4`/`RL6`）**：**满足** — `T4` + `T1` 禁区 0 字节 diff。
+
+### 5.4 产品 DoD 分列判定（[../ProductBacklog.md#13-definition-of-done](../ProductBacklog.md#13-definition-of-done)）
+
+- **Output Done（4/4 满足）**：
+  1. *源文忠实、署名与非商授权合规*：**满足** — `ideo-kernel/SKILL.md:8-9` 准确区分 2010 `CC BY-NC-SA 3.0 Unported`、2018 `4.0` 与 7 篇原创 `MIT`；38 篇 Bootleg 原文、5 篇 `IDEO-modes/*.md` 与 SGEP 内联摘录 0 改动（`T1`、`T2`、`T7`）。
+  2. *内容自足、≤2 跳可达、无死链旧值*：**满足** — 移除不可达裸 `ATTRIBUTION.md`，`check_docs.py` 188 链 0 错，`plugin-validator` 跨引用全可达，拆分词扫描旧句柄 0 命中（`T1`、`T5`、`T6`）。
+  3. *CC/DSH 共正文且轻测校验通过*：**满足** — 未分裂正文；`--strict`、`plugin-validator`（首轮与 `c5889c3` 复验均 PASS）、`check_dsh.mjs` 13/13 全绿（`T1`、`T2`）。
+  4. *日志看板版本同步、原型隔离、零泄密*：**满足** — 版本暂保 `0.8.0`，无一次性原型混入，全部日志用 UTC+8，零凭据／私网地址残留；`ProductBacklog.md:42,55,135` 与 `ScrumBoard.html` 随 `main` 收官同步刷新（`T1`、`T3`、`T5`、`T6`）。
+- **Outcome Done（4/4 单独记录，不阻塞本期 `Sprint Test`，亦不宣称全产品 Outcome Done 证成）**：
+  1. *角色自走守规约、少靠口述*：**尚未观察**（需跨项目长期日常验证；无反面证据）。
+  2. *压缩重开与换端可凭日志续接*：**尚未观察**（双端契约测试已覆盖，跨项目长期日常待观察；无反面证据）。
+  3. *IDEO 先发散撞品味、助 PO 拍板*：**尚未观察**（本期未开展 IDEO 探索；无反面证据）。
+  4. *新用户凭公开文档可走通首冲刺*：**尚未观察**（未点名跑无头陌生人体验测试；无反面证据）。
+
+### 5.5 `§1.2` 风险假设／恐惧问题回标
+
+| # | 回标 | 简要实证 |
+| --- | --- | --- |
+| `Q1` | **是** | `T2` `check_dsh.mjs` 13/13 实跑真 Git Bash `sh` 与 `dsh/commitments.js` 逐字对照通过，覆盖 DoD 四变体、围栏、`ch1Level`/`dodLevel` 边界（`RM1`）与 `**Outcome Done→notes**`（`RL1`）。 |
+| `Q2` | **是** | `T2` 与 `c5889c3` 实证 `"prompt"` 前置含假键、重复顶层键清零（`RS2`）、`.rules` 淘汰单次恢复、`nit-3` 无 `session_id` 防刷屏、内层 `.git` 止步、POSIX `norm_dir` 不误折 `\`（`RL2`）及软链状态目录／文件读写与淘汰防护（`RM2`/`RL3`/`RL4`）。 |
+| `Q3` | **是** | `T3` `board_check selftest` 109/109 覆盖中文分支路径 + 同名 branch/tag（`RM5`）、URL/双反引号头部、空 `> Now:`、`~~~` 围栏、精确表头、根外软链与 junction 拒止（`nit-4`）、`NaN`/类型/分组/唯一 ID 校验、`#toString` 路由与 `PBI-1`/`PBI-10`/`PBI-1x`/`1-2`/中文紧邻计数（`RL5`）；合法看板 `--render` 通过且篡改页拒启浏览器。 |
+| `Q4` | **是** | `M5`/`M13`/`L9`/`L10`/`L11`（含 `RS1`）跨文件 diff 与 `T5`（188 链 0 错）对齐一致；`dsh/chunks.js` 与 `dsh/index.js` 0 字节改动下 `T2` 13/13 与分片预算全绿。 |
+
+### 5.6 暂缓与既有观察（未改动，留待后续或 PO 另行决定）
+
+- **11 项规划期已批准暂缓**：`M6`、`L1`、`L2`、`L3`、`L4`、`L5`、`L12`、`S1`、`S2`、`S3`、`S4`。
+- **未排期文档观察**：`AGENTS.md:33`（仍写 `ideo-kernel 1023`，现 `894`）与 `:48`（未补列 7 份 MIT 方法，须 PO 点头）、`CHANGELOG.md` 候选 `Unreleased` 说明、`README*.md:151-153` 零 IDEO 看板配图。
+- **插件验证器既有 Info／Warning（无阻塞）**：首轮未改动文件 `plugins/ideo-scrum/agents/advisor.md` 的 `model: fable` 与省略 `color`/`<example>` 提示（沿用既有设计）；`c5889c3` 复验备注 `commitments.sh:200` `test -O` 属广泛支持的 shell 扩展（bash/dash/ash/mksh 均支持）。
+
+### 5.7 Sprint Review、Retrospective 与关闭决定
+
+- **Review 结论**：在 PO `2026-12-10 11:26+08:00` 全权授权下完成独立审查。原规划 20 项缺陷（含 `PBI-118` (A) 全量盲扫与 (B) ①–⑤）、SM 5 条 nit 以及 `T7` 异源 Codex 复扫新增的 13 项（`RM1–RM5`、`RL1–RL6`、`RS1–RS2`）全部闭环；禁碰文件 0 改动、`T1–T7` 与 `AC-118-1..10` 全部通过、Output Done 4/4 满足、`Q1–Q4` 全回标「是」，Sprint Goal 达成。
+- **Retrospective 关键沉淀**（挑 2 条未重复的耐久教训入记忆库）：
+  1. `LC_ALL=C awk` 括号字符类 `[...]` 按单字节解析，绝不能混入 UTF-8 多字节字面字符（如 `—`，其首字节 `0xE2` 会误命中 `→` 等同首字节符号），必须改写为括号外显式八进制字节序列分支（`\342\200\224`）。
+  2. `git for-each-ref` 枚举本地分支始终直接输出完整 `%(refname)%09%(objectname)%00`，按 `\0`/`\t` 切分并剥去固定前缀 `refs/heads/` 作展示，绝不把 `%(refname:short)` 拼回 `refs/heads/`（branch 与 tag 同名时短名会消歧为 `heads/<name>` 导致 `refs/heads/heads/<name>` 静默漏分支）。
+  3. 实测验证：单遍只读 `codex --no-daemon -a never exec -s read-only --ephemeral` 跑完即退零 broker 残留；两轮异源模型（`gpt-6.2-sol` 盲扫净 diff + `gpt-6-astra` 定点复扫修复 diff）形成有效互补，同时验证了日志头模型读回的重要性（两轮实际模型不同，均已如实留痕）。
+- **关闭决定**：`2026-12-10`（UTC+8）— 依据 PO SeaPawn `2026-12-10 11:26+08:00` 全权收口授权（及 `09:21+08:00` 授权同步 `scrum/ProductBacklog.md:42`/`:55`），**通过 Sprint Test 与 Sprint Review，关闭 Sprint 33（`sprint-33-codex-review-fixes`）并关闭 `PBI-118`**。执行 `--no-ff` 合入 `main`、归档本日志至 `scrum/documents/sprint/sprint-33-codex-review-fixes.md`、同步 `ProductBacklog.md:42,55` 并将 `PBI-118` 移入 `§3.2`、打 tag **`sprint-33-codex-review-fixes`**、归档 `sprint-33-dev` 并清理工作树与分支、刷新 `scrum/ScrumBoard.html`。**版本号保持 `0.8.0`，不推送远端**。当时 `§1.1` Sprint Goal 原文快照：`发版前底盘可靠、口径一致：跨 Claude Code 与 DSH 使用时，承诺与完成定义锚点在常见表格变体、代码块示例与规则切换下都不再静默漏抓或越界串仓，只读看板与检查器对中文分支路径、链接边界和畸形数据都能如实反映与拦错，规约、署名、双语说明和项目角色卡彼此对得上，照着就能放心准备改号发布。`
+
