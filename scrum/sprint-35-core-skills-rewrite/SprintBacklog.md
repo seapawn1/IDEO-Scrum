@@ -1,8 +1,8 @@
 # Sprint Backlog — Sprint 35 (core-skills-rewrite)
 
 > Started: 2026-12-10 | Branch: sprint-35-core-skills-rewrite | PO: SeaPawn | SM: # [master]-[main]-[manage sprint] | Dev: Sprint 35 Developer
-> Now: Increment（第 1、2 站已封账并追加「三内核零 Memory 单向解耦」；WI-3a 子会话补做去 Memory 引用，主会话进入第 3 站 `scrum-kernel` 过稿）
-> Waiting for PO: 在 Developer 主会话逐点批注第 3 站 `scrum-kernel/SKILL.md`（过完后与第 2 站一并 fork 施工）
+> Now: Increment（前 3 站核心技能全封账：WI-3a 合并单一 `Use Protocol`，WI-3b 后台施工 `sprint/scrum-kernel` 与 `memory` 回融；主会话进第 4 站 `commands/scrum-master.md`）
+> Waiting for PO: 在 Developer 主会话逐点批注第 4 站 `commands/scrum-master.md`
 
 ## 1. Why
 
@@ -100,7 +100,7 @@ Go-ahead: 2026-12-10 19:33+08:00，SM 审阅 §3 How 通过（0 阻塞），PO S
 
 > - **过稿顺序微调**（PO `2026-12-10 21:07+08:00` 指定）：第 2 站先过 `sprint-kernel/SKILL.md`，第 3 站再过 `scrum-kernel/SKILL.md`（与第 1 站新增 `Sprint Stage` 列直接衔接）。
 > - **上下文保护与并行施工微调**（PO `2026-12-10 21:11–21:38+08:00` 拍板）：第 1 站由独立 fork 子会话 `local_6977d472-0f1c-4c53-acec-40b8a647ede9`（分支 `refs/heads/claude/brave-matsumoto-a96429`）落盘；第 2 站 `sprint-kernel` 待第 3 站 `scrum-kernel` 过完后合并 fork 一个子会话施工，保护主会话上下文。
-> - **跨三核追加总原则——单向依赖解耦（PO `2026-12-10 21:32–21:38+08:00` 拍板）**：`Memory`（及未来 `PBI-109` Wiki）可以单向引用 3 个核心内核，**3 个核心内核（`ideo-kernel`、`sprint-kernel`、`scrum-kernel`）从顶层 `description`（含 `dsh/chunks.js` `DSH_COMPACT_DESCRIPTIONS`）到正文及方法备注，一律彻底移除 `## The Memory`、`../memory/*`、`(Memory ...)` 与 `ideo-scrum rules-layer: off` 补丁句**；内核自身必需的方法论工作习惯直接以纯方法论语言留在本内核内，确保 `rules-layer: off` 或未来替换 `Memory` 时三内核 100% 零断链自洽。
+> - **跨三核追加总原则——单向依赖解耦与 `memory/` 精华回融（PO `2026-12-10 21:32–21:46+08:00` 拍板，范围微调备案）**：`Memory` 可以单向引用 3 个核心内核，**3 个核心内核（`ideo-kernel`、`sprint-kernel`、`scrum-kernel`）从顶层 `description`（含 `dsh/chunks.js` `DSH_COMPACT_DESCRIPTIONS`）到正文及方法备注，一律彻底移除 `## The Memory`、`../memory/*`、`(Memory ...)` 与 `ideo-scrum rules-layer: off` 补丁句**。同时按两者触发性质做对称权衡：① 开放触发的 `ideo-kernel` 将自身方法论习惯与调用规矩**合并进唯一一个 `## Use Protocol` 章节**（不并存 `Working Disciplines` 与 `Use Protocol` 两个相近章节）；② 召唤触发的 `scrum-kernel` 与 `sprint-kernel` 不另设工作纪律节（仅保留原典必读要求），将三内核原 `## The Memory` 独有精华（起草 Product Goal / Sprint Why / What / How 前必读原典与模板注释表、缺全文停手与误用重读规矩、模板路径映射、`FB-010`/`FB-013`/盲区问 PO 与 `modes/` 路径同步）最小化回融至 `skills/memory/`（不做 `PBI-109` Wiki 重构）。
 
 #### 第 1 站：`plugins/ideo-scrum/skills/ideo-kernel/`（`2026-12-10 20:50–21:07+08:00` 结对拟定）
 
@@ -119,7 +119,7 @@ Go-ahead: 2026-12-10 19:33+08:00，SM 审阅 §3 How 通过（0 阻塞），PO S
    - 表头定为 5 列：`| Method | Modes | Sprint Stage | Document | Trigger |`（综合施工时同步更新 `scripts/check_dsh.mjs:1155,1176,1181` 的 4 列表头断言）。
    - 7 篇原创 MIT 方法与高频联动 Bootleg 方法标注对应 Sprint 阶段（如 `Why`、`What`、`How`、`How, Increment`、`Test`），纯通用田野／激发方法标 `—` 不硬凑。
 10. **45 篇方法双层触发升级 + 细节对齐**：表 `Trigger` 写精炼「对话症状词 + 同族区分」，打破 `44/45` 逐字复制；各 `methods/*.md`（不动 38 篇 `Cleaned Transcription` `0 B`）展开 `Use Before`（前置输入）、`Use Notes`（solo+AI 实操）与 `Do Not Use When`（反例与改用分流）；对齐 5 篇表与文件头 `Modes` 主次顺序；`methods/independent-solution-sketches.md:34` `Handover` 补 1 句与 PO 撞品味并守 `≤ 50` LF 行。
-11. **追加（`21:32–21:38+08:00` 单向依赖解耦）**：移除 `ideo-kernel/SKILL.md` 及 `methods/*.md` 中所有 `## The Memory`、`../memory/*`、`(Memory ...)` 与 `rules-layer: off` 字样，将自身实战纪律改为无 `Memory` 引用的纯方法论工作准则（已通知子会话 `local_6977d472-0f1c-4c53-acec-40b8a647ede9` 在其子分支补做）。
+11. **追加（`21:32–21:46+08:00` 单向依赖解耦 + 单一 `## Use Protocol` 合并）**：移除 `ideo-kernel/SKILL.md` 及 `methods/*.md` 中所有 `Memory` / `../memory/*` / `rules-layer: off` 字样，并将 `Working Disciplines` 与 `Use Protocol` **合并为唯一一个紧凑的 `## Use Protocol` 章节**（消除两节并列割裂感；全篇仅保留 `The Shared Toolbox` → `Use Protocol` → `IDEO Design Thinking & the Five Modes` → `Method Catalog` 四节）。
 
 #### 第 2 站：`plugins/ideo-scrum/skills/sprint-kernel/SKILL.md`（`2026-12-10 21:32–21:38+08:00` 结对定案）
 
@@ -131,6 +131,20 @@ Go-ahead: 2026-12-10 19:33+08:00，SM 审阅 §3 How 通过（0 阻塞），PO S
 6. **末尾收尾 `## Using IDEO Modes Across a Sprint`（原 `:33-44` 移至全篇最后）**：
    - `:35` 导语不再单独加粗拔高 `How corresponds to Ideate`，改为平实举例并去掉 `Memory` 引用，路径统一改为小写 `../ideo-kernel/modes/...`。
    - `:37-43` 五阶段表保持精干不盲目扩张，**`What` 行补入 `../ideo-kernel/modes/define.md`** 实现五模式完整对称（`Why`: `modes/empathize.md` + `end-state-goal.md` + `risk-questions.md`；`What`: `modes/define.md` + `sprint-map.md` + `how-might-we-questions.md`；`How`: `modes/ideate.md` + `cross-domain-reference-scan.md` + `independent-solution-sketches.md`；`Increment`: `modes/prototype.md`，明示粗糙可丢弃原型不进正式 Increment；`Test`: `modes/test.md`，明示学习型原型测试区别于 Output Done / Sprint Review 正式验收）；集成时同步更新 `scripts/check_dsh.mjs:266` 摘录末尾切片边界，稳守 DSH **2 片**。
+
+#### 第 3 站：`plugins/ideo-scrum/skills/scrum-kernel/SKILL.md` + 三核 `Memory` 精华回融（`2026-12-10 21:43–21:46+08:00` 结对定案）
+
+1. **顶层 `description`（`:3`）与 `dsh/chunks.js` 同步去 `Memory`**：摘掉 `and the Memory`（同步更新 `dsh/chunks.js` `DSH_COMPACT_DESCRIPTIONS['scrum-kernel']`），保持 `check_dsh.mjs:220-233` 全绿。
+2. **文件头 `:8` 补 `v2026.1` + 删 `:23` 时间戳句**：删除 `*(Author's methodology design...)*`。
+3. **整节移除 `## The Memory`（`:25-37`），不另设工作纪律节，独有精华融回 `skills/memory/`**：
+   - `scrum-kernel/SKILL.md` 内彻底清零 `## The Memory`、`../memory/*` 与 `rules-layer: off` 补丁句；将纯 Scrum 模板指引 `../../template/product-backlog-template.md` 与 `../../board/scrum-board-template.html` 收入底部 `Reference Catalog`。
+   - **回融至 `skills/memory/`（不丢信息、不重构结构）**：将 `scrum-kernel:29-36` 与 `sprint-kernel:19-31` 独有的「起草 Product Goal / Sprint Why / What / How 前必读原典、方法与模板注释清单 + 缺全文停手 + 被 PO 指误用时重读原文再改」及具体模板相对路径，精准融回 `memory/SKILL.md`（1–2 行指针，稳守 3 片）与 `memory/details/{goal-fixed,product-log,sprint,refinement,ideo-ending}.md`（同时在 `memory/details/{product-log,sprint,ideo-ending}.md` 将 `IDEO-modes/` 同步改为小写 `modes/`，并在 `ideo-ending.md` 同步 `FB-010`、盲区问 PO、`FB-013`）。
+4. **`## Elements of Scrum` 科班校准（`:38-81`）**：
+   - `Scrum Values`（`:50`）点出支撑经验主义三支柱与信任；
+   - `Roles / Accountabilities`（`:52-63`）按 SG2020 + SGEP 拆清两层：**Scrum Team 内部三职责**（PO 补「单一个人、可委派工作但问责不转移」、SM、Product Developers）vs **团队外部与环境主体**（Stakeholder、Supporter 支持型 Stakeholder、AI 受监督协作伙伴与开发能力扩展但**不替代人类终极问责 `human accountability`**，替代原 `:63` `Memory` 引用）；
+   - `Scrum Events & Activities`（`:65-74`）将持续活动 `Refinement`（SGEP 可作可选事件）从 4 个正式事件下分层列出，并指回 `../sprint-kernel/SKILL.md`。
+5. **`## The Scrum Artifacts` 加粗必读 + `FB-008`（`:84-107`）**：节首加粗强调定义或审视任一工件／承诺前**必须完整读取 `references/` 下对应原典文件**；在 Product Backlog / Product Goal 处嵌入 `FB-008` SG2020 原典锚点句 `"describes a future state of the product"`（防功能拼盘）并关联 `../ideo-kernel/methods/end-state-goal.md`。
+6. **`## Working with the IDEO Kernel` 移至全篇末尾（原 `:19-22`）**：去掉两处 `(Memory ...)` 标注，保留空白页跑 Empathize/Define 填产品日志与多方法探索开 `IdeoBacklog.md`（`../../template/ideo-backlog-template.md`），稳守 DSH **2 片**。
 
 ## 5. Test
 
