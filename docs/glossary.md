@@ -52,10 +52,10 @@ The plugin's own terms, in the plugin's own words, in English and Chinese. Most 
 
 | Term | 中文 | Meaning | 含义 | See |
 | --- | --- | --- | --- | --- |
-| Empathize | 共情 | The mode of understanding people: observe and listen to learn what they need. | 理解人的模式：观察、倾听，弄清他们要什么。 | [empathize](../plugins/ideo-scrum/skills/ideo-kernel/IDEO-modes/empathize.md) |
-| Define | 定义 | The mode of framing the right problem from what you learned. | 把学到的东西收成一个对的问题的模式。 | [define](../plugins/ideo-scrum/skills/ideo-kernel/IDEO-modes/define.md) |
-| Ideate | 构思 | The mode of opening up many possible answers before choosing one. | 先打开很多可能的答案，再选的模式。 | [ideate](../plugins/ideo-scrum/skills/ideo-kernel/IDEO-modes/ideate.md) |
-| Prototype | 原型 | The mode of making an idea tangible, cheaply and roughly, to learn from it. | 把想法做成摸得着的东西，便宜、粗糙，为的是从中学到东西。 | [prototype](../plugins/ideo-scrum/skills/ideo-kernel/IDEO-modes/prototype.md) |
-| Test | 测试 | The mode of putting a prototype in front of people to see what they do. Not the same as the Sprint's last stage, which is also called Test. | 把原型放到人面前，看他们怎么做的模式。和冲刺的最后一个阶段不是一回事，那个阶段也叫 Test。 | [test](../plugins/ideo-scrum/skills/ideo-kernel/IDEO-modes/test.md) |
+| Empathize | 共情 | The mode of understanding people: observe and listen to learn what they need. | 理解人的模式：观察、倾听，弄清他们要什么。 | [empathize](../plugins/ideo-scrum/skills/ideo-kernel/modes/empathize.md) |
+| Define | 定义 | The mode of framing the right problem from what you learned. | 把学到的东西收成一个对的问题的模式。 | [define](../plugins/ideo-scrum/skills/ideo-kernel/modes/define.md) |
+| Ideate | 构思 | The mode of opening up many possible answers before choosing one. | 先打开很多可能的答案，再选的模式。 | [ideate](../plugins/ideo-scrum/skills/ideo-kernel/modes/ideate.md) |
+| Prototype | 原型 | The mode of making an idea tangible, cheaply and roughly, to learn from it. | 把想法做成摸得着的东西，便宜、粗糙，为的是从中学到东西。 | [prototype](../plugins/ideo-scrum/skills/ideo-kernel/modes/prototype.md) |
+| Test | 测试 | The mode of putting a prototype in front of people to see what they do. Not the same as the Sprint's last stage, which is also called Test. | 把原型放到人面前，看他们怎么做的模式。和冲刺的最后一个阶段不是一回事，那个阶段也叫 Test。 | [test](../plugins/ideo-scrum/skills/ideo-kernel/modes/test.md) |
 | Point of View | 观点陈述 | One sentence that frames a user, a need and an insight, grounded in what you learned from people. | 一句话，框出一个用户、一个需要和一个洞察，依据是你从人那里学到的东西。 | [point-of-view](../plugins/ideo-scrum/skills/ideo-kernel/methods/point-of-view.md) |
 | How Might We | 我们如何能 | A question that turns a problem into an invitation for ideas: "How might we ...?" | 把问题变成邀请的一种问法：「我们如何能……？」 | [how-might-we-questions](../plugins/ideo-scrum/skills/ideo-kernel/methods/how-might-we-questions.md) |

@@ -41,7 +41,7 @@
 
 ## 3. Stanford d.school — Design Process Mini-Guide (2010) 与 Design Thinking Bootleg (2018)
 
-五模式（`IDEO-modes/`）由 d.school 的两份材料合并而成：2010 年的 *Design Process Mini-Guide* 是底本，2018 年的 *Design Thinking Bootleg* 补料。两份的许可版本不同，分列如下；方法库（`methods/`，共 45 篇）中 38 篇来自 2018 年的 Bootleg（CC BY-NC-SA 4.0），其余 7 篇（`end-state-goal.md`、`risk-questions.md`、`sprint-map.md`、`scope-the-challenge.md`、`cross-domain-reference-scan.md`、`independent-solution-sketches.md`、`interaction-storyboard.md`）为插件作者原创，以 MIT 发布（不属 d.school 材料，亦不含商业书籍摘录）。
+五模式（`modes/`）由 d.school 的两份材料合并而成：2010 年的 *Design Process Mini-Guide* 是底本，2018 年的 *Design Thinking Bootleg* 补料。两份的许可版本不同，分列如下；方法库（`methods/`，共 45 篇）中 38 篇来自 2018 年的 Bootleg（CC BY-NC-SA 4.0），其余 7 篇（`end-state-goal.md`、`risk-questions.md`、`sprint-map.md`、`scope-the-challenge.md`、`cross-domain-reference-scan.md`、`independent-solution-sketches.md`、`interaction-storyboard.md`）为插件作者原创，以 MIT 发布（不属 d.school 材料，亦不含商业书籍摘录）。
 
 ### 3.1 Design Process Mini-Guide（2010，五模式的底本）
 
@@ -51,7 +51,7 @@
 | 许可 | **CC BY-NC-SA 3.0 Unported** — https://creativecommons.org/licenses/by-nc-sa/3.0/legalcode |
 | 许可依据 | d.school「Design Resources」维基首页的声明：「The resources in this wiki by Hasso Plattner Institute of Design at Stanford are licensed under a Creative Commons Attribution-NonCommercial-ShareAlike 3.0 Unported License.」声明在维基首页（覆盖该维基里的资源），不在该页或 PDF 内；原站已下线，以下面的存档为证；未另向 d.school 取得书面确认。 |
 | 原始出处 | 维基页 https://dschool.stanford.edu/groups/designresources/wiki/36873/Design_Process_MiniGuide.html（已下线）。存档：[维基首页（2016-03-15）](https://web.archive.org/web/20160315073719/https://dschool.stanford.edu/groups/designresources/)、[PDF `ModeGuideBOOTCAMP2010L.pdf`（2016-01-18）](https://web.archive.org/web/20160118010517/https://dschool.stanford.edu/sandbox/groups/designresources/wiki/36873/attachments/74b3d/ModeGuideBOOTCAMP2010L.pdf) |
-| 本仓库位置 | `plugins/ideo-scrum/skills/ideo-kernel/IDEO-modes/`（五个文件的底本） |
+| 本仓库位置 | `plugins/ideo-scrum/skills/ideo-kernel/modes/`（五个文件的底本） |
 | 修改说明 | 五模式内容重组为 WHAT / WHY / HOW 三层结构并补充模式间衔接。 |
 
 ### 3.2 Design Thinking Bootleg（2018，五模式的补料与方法库）
@@ -61,7 +61,7 @@
 | 出品 | Hasso Plattner Institute of Design at Stanford University (d.school) |
 | 许可 | **CC BY-NC-SA 4.0** — https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode |
 | 原始出处 | https://dschool.stanford.edu/tools/design-thinking-bootleg（许可标注在这个页面上；它指向的 PDF 本身没写许可，第 90 页标 Bootleg 2018） |
-| 本仓库位置 | `plugins/ideo-scrum/skills/ideo-kernel/IDEO-modes/`（五模式的补料，见下表）<br>`plugins/ideo-scrum/skills/ideo-kernel/methods/`（其中 38 篇 Bootleg 方法，文件头均标 Stanford d.school / CC BY-NC-SA 4.0；同目录另 7 篇作者原创 MIT 方法除外） |
+| 本仓库位置 | `plugins/ideo-scrum/skills/ideo-kernel/modes/`（五模式的补料，见下表）<br>`plugins/ideo-scrum/skills/ideo-kernel/methods/`（其中 38 篇 Bootleg 方法，文件头均标 Stanford d.school / CC BY-NC-SA 4.0；同目录另 7 篇作者原创 MIT 方法除外） |
 | 修改说明 | 方法库条目补充 Use Before / Use Notes / Do Not Use When 字段。 |
 
 五模式里 2018 补料的对应（对 2018 PDF 逐词比对）：

@@ -16,11 +16,11 @@
 | Commitment | <Product Goal> |
 | --- | --- |
 
-<!-- One current medium-term value objective; optional vision or notes below stay outside the commitment. -->
+<!-- One current medium-term objective describing a future state of the product (not a task list); optional vision or notes below stay outside the commitment. -->
 
 ### 1.3 Definition of Done
 
-<!-- Standing product-wide guardrails (`Guardrail | Signal` and `Guardrail | Standard`; `护栏 | 信号` and `护栏 | 标准` in Chinese). Hooks inject only the short `Guardrail` (`护栏`) column. -->
+<!-- Standing product-wide guardrails (`Guardrail | Signal` and `Guardrail | Standard`; `护栏 | 信号` and `护栏 | 标准` in Chinese). -->
 
 **Outcome Done**
 
@@ -36,20 +36,20 @@
 
 ### 2.1 Stakeholders
 
-<!-- One row per stakeholder role card (`stakeholder-table`). -->
+<!-- One row per stakeholder role card. -->
 
 | Who | What they want | When to summon |
 | --- | --- | --- |
 
 ### 2.2 Architecture
 
-<!-- One top-down 5–15 step Mermaid `flowchart TD` from actors to outcome (`architecture-map`); add subsections only where needed. -->
+<!-- One top-down 5–15 step Mermaid `flowchart TD` from actors (including AI) to outcome; add subsections only where needed. -->
 
 ## 3. Product Backlog Items
 
 ### 3.1 Current items
 
-<!-- Unique `PBI-xxx` IDs (enumeration, not priority); seven columns (`item-columns`, `status-lives-here`). -->
+<!-- Unique `PBI-xxx` IDs (enumeration, not priority); seven columns, with item status kept only in this log. -->
 
 | # | Title | User story | Place | Status | Size | Refinement |
 | --- | --- | --- | --- | --- | --- | --- |

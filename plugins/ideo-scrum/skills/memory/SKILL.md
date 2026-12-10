@@ -54,7 +54,7 @@ description: "Use only when summoned: an ideo-scrum role command tells you to lo
 - **small-sprint** Even half an hour of work gets a Sprint, each step a line or two; stage gates, review and close still apply.
 - **sprint-goal** [po,sm] The PO sets the Sprint Goal in 1.1 (one unifying end-state value goal, usually with the Scrum Master) and reviews 1.2 Risk | Question pairs after reading the required Why sources. Read details/sprint.md first.
 - **share-goal-and-checks** [po,sm] Share the Sprint Goal, 1.2 risk questions, and 2.2 verification focus (linking product log 1.3 DoD) with the Scrum Master and Developer.
-- **select-items** [po,sm] Sketch the target 5–15 step Sprint Map in 2.1 with a 2-column HMW | PBI table; each item serves the Sprint Goal — add missing ones to the product log first, never pad.
+- **select-items** [po,sm] In 2.1, first sketch the target 5–15 step Sprint Map, then derive HMW angles, then map each to PBIs (`—` prompts evaluating whether to register a new PBI in the product log first, never pad) and tag `(PBI-xxx)` on affected nodes.
 - **refinement** [sm,po] The Scrum Master leads Scrum refinement with the PO in 2.2 to settle scope and acceptance criteria; the PO says when it is over. Read details/refinement.md first.
 - **how-is-a-plan** [dev] Write chapter 3 as a full solution plan (use IDEO Ideate for multi-route tradeoffs), keeping the work items table (each <=1 session). Read details/sprint.md first.
 - **go-ahead** Build only on the PO's go-ahead, with its date and reach (commit … push); approving a plan is not one. Read details/sprint.md first.

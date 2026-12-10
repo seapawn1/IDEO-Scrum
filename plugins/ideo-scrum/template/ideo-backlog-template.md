@@ -6,7 +6,7 @@
 
 ## 1. Empathize
 
-<!-- Findings from people and direct observation, each with its source, sharpening the question (`open-ideo-log`). -->
+<!-- Raw observations, stories, and quotes with their source — capture phenomena before scoping tools or solutions, and ask the Product Owner on blind spots. -->
 
 ## 2. Define
 
@@ -14,12 +14,12 @@
 
 ## 3. Ideate
 
-<!-- Diverge before converging (`diverge-first`); record distinct options explored and the direction chosen. -->
+<!-- Diverge before converging (isolate parallel drafting when options risk converging, and collide concrete shapes with the Product Owner); record options explored and the direction chosen. -->
 
 ## 4. Prototype
 
-<!-- Disposable low-fidelity artifacts built to test specific assumptions; never put prototypes into an Increment (`prototype-not-increment`). -->
+<!-- Disposable low-fidelity artifacts built to test specific assumptions; never put prototypes into an Increment. -->
 
 ## 5. Test
 
-<!-- Who tried it, what happened, answers to the questions, and where conclusions flow back (`keep-test-evidence`, `ideo-log-ends`). -->
+<!-- Who tried it (human or AI actor), what happened, answers to the questions, and where conclusions flow back. -->

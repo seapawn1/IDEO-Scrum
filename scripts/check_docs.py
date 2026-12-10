@@ -300,8 +300,8 @@ def selftest() -> int:
          "missing term 'Ideate'"),
         ("a glossary cell dropped", "docs/glossary.md", "| Empathize | 共情 |", "| Empathize |",
          "five filled cells"),
-        ("a glossary link broken", "docs/glossary.md", "ideo-kernel/IDEO-modes/empathize.md",
-         "ideo-kernel/IDEO-modes/empathiz.md", "dead link"),
+        ("a glossary link broken", "docs/glossary.md", "ideo-kernel/modes/empathize.md",
+         "ideo-kernel/modes/empathiz.md", "dead link"),
     ]
     failures = []
     base = Path(tempfile.mkdtemp(prefix="check-docs-"))

@@ -1,8 +1,8 @@
 # Sprint Backlog — Sprint 35 (core-skills-rewrite)
 
 > Started: 2026-12-10 | Branch: sprint-35-core-skills-rewrite | PO: SeaPawn | SM: # [master]-[main]-[manage sprint] | Dev: Sprint 35 Developer
-> Now: Increment（前 3 站核心技能全封账：WI-3a 合并单一 `Use Protocol`，WI-3b 后台施工 `sprint/scrum-kernel` 与 `memory` 回融；主会话进第 4 站 `commands/scrum-master.md`）
-> Waiting for PO: 在 Developer 主会话逐点批注第 4 站 `commands/scrum-master.md`
+> Now: Increment 完成，移交 Test / 收官（PO 于 2026-12-10 22:12+08:00 全部放权；WI-1–WI-4 与全套门禁自检已全绿落盘，移交 SM 独立执行 §5 Test、Review/Retro、0.8.2 合入 main、推送与本机插件更新）
+> Waiting for PO: None
 
 ## 1. Why
 
@@ -87,10 +87,10 @@ flowchart TD
 
 | # | Work item | Output | Done when |
 | --- | --- | --- | --- |
-| WI-1 | **过稿记账（上）：3 个核心技能**——按 `ideo-kernel`（含 45 方法触发标尺）→ `scrum-kernel` → `sprint-kernel` 挨个过稿，采集 PO 全部修改点与品味批注 | `SprintBacklog.md` §4 核心技能批注账本 | 3 份核心技能及 45 篇方法触发重写的全部口味、取舍点逐条记清并经 PO 当场确认，插件源码仍保持 `0 B` 未动 |
-| WI-2 | **过稿记账（下）：4 个角色命令 + 3 份日志模板**——按 `scrum-master` → `developer` → `stakeholder` → `supporter` → 3 份模板挨个过稿，收齐 10 站批注并拉通跨篇一致性 | `SprintBacklog.md` §4 完整 10 站批注总表与综合改动清单 | 4 命令过渡边界与 3 模板配合点全部记清，跨篇无术语／权责矛盾，形成一次性综合修改定稿清单 |
-| WI-3 | **综合施工（主战场）**——按综合清单一次性重写 3 个核心 `SKILL.md` 及 `ideo-kernel/methods/*.md`（`Use Before` / `Use Notes` / `Do Not Use When` 与 5 篇 `Modes` 顺序，含 `independent-solution-sketches.md` 1 句撞品味） | `skills/{ideo,scrum,sprint}-kernel/SKILL.md`、`skills/ideo-kernel/methods/*.md` | 科班与约定分层到位、`FB-008/010/013` 与盲区直问自然融入、7 篇原创 MIT `≤ 50` LF 行、原文摘录 `0 B`、DSH 分片预算达标 |
-| WI-4 | **综合施工（联动）与全套门禁自检**——一次性修改 4 个 `commands/*.md` 与按需联动的 `template/*.md`，执行全套静态／验证门禁并交 PO 过目微调 | `commands/*.md`、`template/*.md`、`SprintBacklog.md` §4 自检记录与分支提交 | `--strict`、`plugin-validator`（Haiku，0 阻塞）、`check_dsh.mjs`、`npm pack --dry-run`、`check_docs.py`（含 `--selftest`）、只读 `0 B` diff 与脱敏扫描全绿，移交 SM 执行正式 `§5 Test` |
+| WI-1 | **过稿记账（上）：3 个核心技能**——按 `ideo-kernel`（含 45 方法触发标尺）→ `scrum-kernel` → `sprint-kernel` 挨个过稿，采集 PO 全部修改点与品味批注 | `SprintBacklog.md` §4 核心技能批注账本 | ✓ 2026-12-10 3 份核心技能及 45 篇方法触发重写的全部口味、取舍点逐条记清并经 PO 当场确认，插件源码仍保持 `0 B` 未动 |
+| WI-2 | **过稿记账（下）：4 个角色命令 + 3 份日志模板**——按 `scrum-master` → `developer` → `stakeholder` → `supporter` → 3 份模板挨个过稿，收齐 10 站批注并拉通跨篇一致性 | `SprintBacklog.md` §4 完整 10 站批注总表与综合改动清单 | ✓ 2026-12-10 4 命令过渡边界与 3 模板配合点全部记清，跨篇无术语／权责矛盾，形成一次性综合修改定稿清单 |
+| WI-3 | **综合施工（主战场）**——按综合清单一次性重写 3 个核心 `SKILL.md` 及 `ideo-kernel/methods/*.md`（`Use Before` / `Use Notes` / `Do Not Use When` 与 5 篇 `Modes` 顺序，含 `independent-solution-sketches.md` 1 句撞品味） | `skills/{ideo,scrum,sprint}-kernel/SKILL.md`、`skills/ideo-kernel/methods/*.md` | ✓ 2026-12-10 科班与约定分层到位、`FB-008/010/013` 与盲区直问自然融入、7 篇原创 MIT `≤ 50` LF 行、原文摘录 `0 B`、DSH 分片预算达标 |
+| WI-4 | **综合施工（联动）与全套门禁自检**——一次性修改 4 个 `commands/*.md` 与按需联动的 `template/*.md`，执行全套静态／验证门禁并交 PO 过目微调 | `commands/*.md`、`template/*.md`、`SprintBacklog.md` §4 自检记录与分支提交 | ✓ 2026-12-10 `--strict`、`plugin-validator`（Haiku，0 阻塞）、`check_dsh.mjs`、`npm pack --dry-run`、`check_docs.py`（含 `--selftest`）、只读 `0 B` diff 与脱敏扫描全绿，移交 SM 执行正式 `§5 Test` |
 
 Go-ahead: 2026-12-10 19:33+08:00，SM 审阅 §3 How 通过（0 阻塞），PO SeaPawn 直接确认原话「Go ahead!」——放行进入 `## 4. Increment`（`po-as-developer` 结对执行 `WI-1–WI-4`；Git 权限：仅限当前分支 `sprint-35-core-skills-rewrite` 本地 `commit`，先提交 `§3 How`，施工期按站／按批提交；**不含 `merge`、`tag`、`release`、`push`**，亦不改 `main` 主检出、`skills/memory/` 主体、版本号 `0.8.1` 或任何 `0 B` 只读文件）。定标当时 `§1.1` Sprint Goal 快照：「科班且边界清晰的核心技能与命令：以各方法论原作者的原典要求为准绳，重点重写 3 个核心内核 Skill（深做 ideo-kernel 及方法触发描述），并过渡理顺 4 个角色命令边界与 3 份模板配合，让核心引导忠实科班、优雅且能被准确唤起。」
 
@@ -145,6 +145,60 @@ Go-ahead: 2026-12-10 19:33+08:00，SM 审阅 §3 How 通过（0 阻塞），PO S
    - `Scrum Events & Activities`（`:65-74`）将持续活动 `Refinement`（SGEP 可作可选事件）从 4 个正式事件下分层列出，并指回 `../sprint-kernel/SKILL.md`。
 5. **`## The Scrum Artifacts` 加粗必读 + `FB-008`（`:84-107`）**：节首加粗强调定义或审视任一工件／承诺前**必须完整读取 `references/` 下对应原典文件**；在 Product Backlog / Product Goal 处嵌入 `FB-008` SG2020 原典锚点句 `"describes a future state of the product"`（防功能拼盘）并关联 `../ideo-kernel/methods/end-state-goal.md`。
 6. **`## Working with the IDEO Kernel` 移至全篇末尾（原 `:19-22`）**：去掉两处 `(Memory ...)` 标注，保留空白页跑 Empathize/Define 填产品日志与多方法探索开 `IdeoBacklog.md`（`../../template/ideo-backlog-template.md`），稳守 DSH **2 片**。
+
+#### 第 8–10 站：`plugins/ideo-scrum/template/{product,sprint,ideo}-backlog-template.md`（`2026-12-10 22:01+08:00` PO 一次过完）
+
+1. **三份模板统一去断链与去 `Memory` 规则名孤儿标签**：清理三份模板 HTML 注释中残留的 `(increment-notes)`（第 4 章改名后遗留）、`(stage-gates)`、`(how-is-a-plan)` 等 `Memory` 规则 slug 及在用户项目目录内无法解析的插件内部相对路径（如 `IDEO-modes/ideate.md`、`methods/*.md`），让用户项目里的模板注释 100% 自足无断链。
+2. **`sprint-backlog-template.md` 6 处精修**：
+   - `:18`（`§1.2`）：大砍冗余——删掉 hooks 注入解释与烦琐的 `verbatim §1.1 snapshot`，仅留极简一句风险配可验问题说明。
+   - `:27`（`§2.1 Map`）：模板注释放松并按自然思维链点明 `先画 5–15 步目标流 flowchart TD → 提炼 HMW 切口 → 对应挂上 PBI（若无对应项 — 则先评估是否补登记新 PBI）`（去掉看板内部 `omitted from board items` 细节；详细思维链融回 `memory` 的 `select-items` / `sprint.md`）。
+   - `:39`（`§2.2 Refinement`）：修复怪异且在中文日志下必断链的 `../ProductBacklog.md#13-definition-of-done`，改为中英通用的 `../ProductBacklog.md (§1.3 Definition of Done)`。
+   - `:43`（`§3 How`）：清除 `IDEO-modes/ideate.md` 断链与注释里的 `✓ <date> when done` 细节（看板识别 `✓` 的规则留 `memory` `mark-done` 承载，不塞进空白模板）。
+   - `:48`（`Go-ahead:`）：删掉复杂的 `git reach, and verbatim §1.1 goal snapshot`，极简为 `Go-ahead: <Pending, or date and Product Owner's decision>`。
+   - `:52`（`§4 Increment`）：清掉过期的 `(`increment-notes`)` 标签，保留简洁交接记录提示。
+3. **`product-backlog-template.md` 与 `ideo-backlog-template.md`**：整体保持现行极简结构不动，仅在 `product:19` 补半句 `future state of the product`（`FB-008`）、在 `ideo:9,17` 极简呼应先记现象与多方向探索，并一并清掉注释里的孤儿 `(memory-slug)`。
+
+#### 第 4–7 站：`plugins/ideo-scrum/commands/{scrum-master,developer,stakeholder,supporter}.md`（`2026-12-10 22:10+08:00` 结对定案）
+
+1. **四命令开头加载段统一去宿主特殊化并精简（`:5-11`）**：按 PO `22:10+08:00` 批注，移除 `Claude Code only` 与 `DeepSeek Harness (DSH)` 的分列特殊化表述，统一精炼为跨宿主自洽的两短段（按序确保所需技能已加载、跳过当前会话已加载/预载项、`rules-layer: off` 时豁免 `memory`；派发子代理时显式告知预载顺序并在涉及 Sprint 工作时一并带 `sprint-kernel`）。
+2. **6 处角色职责边界与自足性过渡清理（不提前锁死 `PBI-116` SuperAgent 终态）**：
+   - `scrum-master.md`：合并 `# Identity` 重复的书面交接条款；明确冲刺日志过渡分工（SM 护持 `Why`、`What` 与阶段门记录，Dev 维护 `How` 与 `Increment` 执行记录）；五模式协作补齐 **`Define`**（`Empathize, Define, and Test`）；将 `default reviewer` 收准为默认核对「流程合规、透明性与 DoD / 验收标准完备性」（区别于 Dev 技术实现与 Stakeholder 外部价值评审）。
+   - `developer.md`：修正 `"accountable for the Sprint"` 为符合 SG2020 的「对 **Sprint Backlog** 与可用 Increment 负责，维护冲刺日志 `How` 与 `Increment` 执行记录」；五模式协作补齐 `Define`；路径同步为 `../skills/ideo-kernel/modes/ideate.md` 并呼应 `FB-013` 隔离子代理发散与 PO 撞品味；`Honor the rhythm` 去纯软件窄化与单列 Retro。
+   - `stakeholder.md`：`Reviewing when named` 聚焦外部视角下的 `Outcome Done` 信号、外部可见 AC 与 satisfaction gap（不越界替代 Dev 内部 `Output Done` 自检）；`Take no build work` 明示禁跑的是工程／自动化验证测试，不与 AI 作为用户亲自试用冲突。
+   - `supporter.md`：`description`（`985/1024`）与正文 `:32` 将本仓硬编码词 `plugin files` 泛化为 `the Product's source`；`:22` 明确为记录 PO 或 SM 已敲定的状态与精化更新。
+
+### 4.2 PO 全部放权记录（`2026-12-10 22:12+08:00`）
+
+- **PO 原话逐字记录**（`2026-12-10 22:12:44+08:00`，于 Sprint 35 Developer 会话直接下达）：
+  > 「现在你就可以正式施工了，你就不需要 fork 对话了，你直接在你这里施工就行了。呃。全部搞完后反正就是你现在我就全部授权给你了，我现在就不参与了，因为我已经全部说完了，然后你干，干完最后。自最后自己这边做完。呃，或者说你最后和 master 配合做完 review 和 retro 之后。然后全部都 merge 到 main 上面。嗯，命名一个版本吧，0.8.2。然后推送到远端。然后。更新我们这台机器上面的相关。插件等等。可以吧。」
+- **放权范围与仍回 PO 的事项（按 `AGENTS.md` 规矩明列）**：
+  - **本次原话显式授权执行**：完成本冲刺剩余施工与集成 → 移交非施工者 SM（`# [master]-[main]-[manage sprint]`）执行正式 `§5 Test`、配合完成 `Sprint Review` 与 `Sprint Retrospective` → 合入 `main` → 按「内容改动与改号分开提交」升级版本号至 **`0.8.2`** 并打同名冲刺 tag 与版本 tag → **推送至远端 `origin`** → **更新本机 Claude Code 与 DSH（`desktop` profile）相关插件并核验生效版本**。
+  - **仍回 PO 的硬红线**：改 `Product Goal`、取消冲刺、推翻 PO 已说过的话、替 PO 拍未定的品味；且若正式 `§5 Test` 出现未决阻塞、远端版本/tag 冲突或脱敏异常，必须立即停机回禀 PO，绝不强行推送发布。
+
+### 4.3 综合施工落盘与开发者门禁自检（正式 `§5 Test` 留空交 SM 独立执行）
+
+- **施工与分支合入轨迹**：
+  1. 合入 `WI-3a` 子分支 `refs/heads/claude/brave-matsumoto-a96429`（`1dd7e51` → merge `e01fa96`）：完成 `ideo-kernel/SKILL.md` 四节重构（`The Shared Toolbox` → `Use Protocol` → `IDEO Design Thinking & the Five Modes` → 5 列 `Method Catalog` 含第 3 列 `Sprint Stage`）、五模式目录迁为小写 `modes/`（5 文件 `R100` `0 B`）、45 篇 `methods/*.md` 双层触发重写与 5 篇 `Modes` 顺序对齐、零 `Memory` 引用。
+  2. 合入 `WI-3b` 子分支 `refs/heads/claude/compassionate-stonebraker-756e26`（`cb07375` → merge `e1765ba`）：完成 `sprint-kernel/SKILL.md`（五事件必读置顶 → `Sprint Backlog` 原典 → `Using IDEO Modes Across a Sprint` 收尾，补 `What` 行 `modes/define.md`）与 `scrum-kernel/SKILL.md`（拆清 Scrum Team 三责 vs 外部主体/AI、4+1 事件分层、工件原典必读 + `FB-008` 产品未来状态锚点、`Working with the IDEO Kernel` 收尾）、`dsh/chunks.js` 短描述去 `Memory`，并将原 `## The Memory` 独有必读细则与模板路径无损回融至 `skills/memory/`。
+  3. 主会话直接完成 `WI-4`：更新 4 个 `commands/*.md`、3 份 `template/*.md`、`memory` 的 `Map → HMW → PBI` 思维链与 `§1.3` 无断链引用，并清零全仓活跃文件（`ATTRIBUTION.md`、`docs/glossary.md`、`scripts/check_dsh.mjs`、`scripts/check_docs.py`）旧大写前缀目录引用。
+- **开发者全套门禁自检结果（全部通过）**：
+  - `claude plugin validate --strict plugins/ideo-scrum`：**`✔ Validation passed`**（`✔ These checks found nothing to report`）。
+  - `plugin-dev:plugin-validator`（显式派发 `model: haiku`，自报 `Gemini 4 Hydrogen (Medium)`）：**0 blocking errors, 0 warnings（PASS）**（覆盖 `plugin.json`、4 命令、4 技能与 75 个子文件、hooks、3 模板、看板与安全卫生）。
+  - `node --test scripts/check_dsh.mjs`：**13/13 PASS**（含 5 列 `Method Catalog` 续表头断言、`Sprint Backlog` 内联摘录逐字节一致、`rules=off`、双端承诺与护栏注入）。
+  - `npm pack --dry-run --json --ignore-scripts`：**99 文件**（`211,240 B` / `594,893 B` unpacked，版本 `0.8.1`，旧目录文件 `0`、新 `skills/ideo-kernel/modes/` 文件 `5`）。
+  - `python -X utf8 -I scripts/check_docs.py`：**184 链 0 错**；`--selftest`：**19/19 ok**。
+  - `python -X utf8 -I scripts/board_check/check.py selftest`：**111/111 ok**；`python -X utf8 -I scripts/stranger_test/driver.py selftest`：**ok**；`sh -n plugins/ideo-scrum/hooks/commitments.sh`：**OK**。
+  - **容量与单向解耦不变量**：4 命令 `description` 为 `599–985 / 1024`；4 技能 `description` 为 `353–935 / 1024`，`DSH_COMPACT_DESCRIPTIONS` 为 `475–476 / 500`；DSH 分片 `ideo-kernel=3`（260 字 `&` 深路径 `7634/7867/5744` cp）、`scrum-kernel=2`（`7121/7052` cp）、`sprint-kernel=2`（`6788/5759` cp）、`memory=3`（`5929/7339/2114` cp），均 `< 8192` cp；3 个核心内核 `memory | rules-layer` **0 命中**。
+  - **只读 `0 B`、行数与脱敏核验**：对照基线 `bd1c454`，5 篇 `modes/*.md` `0 B`（`R100`）、38/38 篇 Bootleg 头部与 `Cleaned Transcription` `0 B`、16 份只读源文与配置（SG2020、SGEP、4 `references/`、5 `events/`、`CHANGELOG.md`、`AGENTS.md`、`CLAUDE.md`、`plugin.json`/`package.json` `0.8.1`）`0 B`；7 篇原创 MIT 行数分别为 `42, 48, 44, 49, 48, 49, 46`（均 `≤ 50` LF 行）；活跃非 `scrum/` 文件旧大写前缀目录名 **0 命中**；diff 脱敏扫描（`?token=`、密钥、私有地址）**0 命中**；`git fetch` 核实 `origin/main` 现为 `0.8.1`，`0.8.2` / `v0.8.2` / `sprint-35-core-skills-rewrite` 在远端均未占用。
+- **5 个口语场景静态触发对照抽检（`Trigger` 一层识症状分同族 + `Use Before / Do Not Use When` 二层守边界）**：
+
+| # | 真实口语场景 | 一层命中方法（`Sprint Stage`） | 同族区分与二层分流验证 |
+| --- | --- | --- | --- |
+| 1 | 「用户光在那儿提想要什么按钮、说自己『平时一般』怎么用，没讲真事」 | `Interview for Empathy`（`Why`） | 表 `Trigger` 直击 `feature requests or generic "usually" claims — elicit "last time" lived stories`，并显式与已有原型时的 `Testing with Users` 划开 |
+| 2 | 「我截了几张现场图和聊天记录，大家一上来就下结论说用户懒」 | `What? How? Why?`（`—`） | 表 `Trigger` 命中 `jump straight to abstract conclusions — peel a concrete scene`，`Do Not Use When` 明确与抽象阶梯法 `why-how-laddering.md` 分流 |
+| 3 | 「痛点看清了，但这块铁板一块，直接想方案老往现成工具上套」 | `How Might We Questions`（`What, How`） | 表 `Trigger` 命中 `monolithic or solution-locked — slice into 3–5 open HMW launchpads`，`Do Not Use When` 拦截把具体工具暗塞进 HMW |
+| 4 | 「How 有三条架构路线都有道理，怕在一个上下文里聊着聊着全揉成四不像」 | `Independent Solution Sketches`（`How`） | 表 `Trigger` 命中 `dispatch isolated fresh subagents with separate inputs to collide taste with the PO`，区别于初期冲数量的 `Brainstorming` |
+| 5 | 「想测个多智能体自动整理的交互体验，但真写后台管线得干好几天」 | `Wizard of Oz Prototyping`（`Increment, Test`） | 表 `Trigger` 命中 `backend, model, or automation logic is expensive and user value is still unproven — manually simulate behind the curtain` |
 
 ## 5. Test
 
