@@ -9,7 +9,7 @@
 
 ## Use Before
 
-After unpacking and interpreting empathy observations (`story-share-and-capture.md`, `surprise-to-insights-leap.md`), before launching HMWs or solution brainstorming.
+After unpacking and interpreting empathy observations (`methods/story-share-and-capture.md`, `methods/surprise-to-insights-leap.md`), before launching HMWs or solution brainstorming.
 
 ## Cleaned Transcription
 
