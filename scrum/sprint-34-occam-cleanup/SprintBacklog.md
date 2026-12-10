@@ -51,7 +51,7 @@ flowchart TD
 
 ### 2.2 Refinement
 
-- **轻量化取舍（HMW：如何在一次性剃除冗余组件、长表头与重复规约的同时，让双端注入、看板解析与校验脚本一次切齐且零悬空引用？）**
+- **轻量化取舍与各 PBI 验收标准**
   - **`PBI-121`（移除 Claude 专属 `agents/advisor.md` 与 `claude-skills/`，PO 已定）**：
     - `AC-121-1`：删除 `plugins/ideo-scrum/claude-skills/project-stakeholder/SKILL.md`（不迁移）、`plugins/ideo-scrum/claude-skills/second-opinion/SKILL.md` 与 `plugins/ideo-scrum/agents/advisor.md`（后两者原文已固定于 `tag v0.8.1` `1e1b715` 并交 Supporter 另行迁往 `seapawn-plugins`），同步删除 `docs/project-agents.md` 与 `docs/project-agents.zh-CN.md`；**保留**本仓自用 `.claude/agents/{veteran-user,first-time-user,public-reader}.md`（`0 B` 改动）。
     - `AC-121-2`：移除 `plugins/ideo-scrum/.claude-plugin/plugin.json` 的 `"skills": ["./claude-skills/"]` 字段；清理 `README.md`、`README.zh-CN.md`、`docs/quick-start.md`、`docs/quick-start.zh-CN.md`、`ATTRIBUTION.md:5`、`scripts/check_docs.py:30`、`scripts/check_dsh.mjs:1126` 合成夹具名与 `scrum/ProductBacklog.md §2.2` L118 中的活引用。
@@ -60,9 +60,9 @@ flowchart TD
     - `AC-120-2`：当且仅当存在单份活动冲刺日志（`n_sprints == 1`）时，双端从 `SprintBacklog.md` 第 1 章 `§1.2`（标题匹配 `Risk` / `Fear` / `风险` / `恐惧`）的首张合法 `| Risk | ... |` / `| 风险 | ... |` 表抽取首列短文本（跳过空值、`<...>` 占位与任意长度纯横线 `-`/`—`/`–`/`——` 占位行，`small-sprint` 无表或全占位时静默跳过，不泄漏第 2 列 `Question` / `验证问题`；`n_sprints > 1` 时与 `Sprint Goal` 一致抑制单冲刺输出），以独立标签 `Sprint Risks (<sprint-id>): ...` / `本期风险（<sprint-id>）：...` 输出在 `Sprint Goal` 之后（若仅冲刺目标或仅风险已填，亦按五层语种兜底独立输出），复用 `.fp` 指纹去重与代码围栏／第 1 章边界守卫（补入 `Context` / `背景` / `上下文` 越界词）。
     - `AC-120-3`：`plugins/ideo-scrum/hooks/commitments.sh`（POSIX `sh` + 单趟 `LC_ALL=C awk`，`[...]` 字符类内严禁出现任何 UTF-8 字面字节或非 ASCII 八进制字节，零 `find` 命令）与 `dsh/commitments.js` 输出逐字节同构；`scripts/check_dsh.mjs` 更新既有 DoD 夹具并新增旧列名拒绝、`Sprint Risks`／`本期风险`、双破折号 `——` 跳过、仅 `护栏`／仅 `风险` 语种识别等回归用例；同步中英文 `README*.md`、`docs/maintaining*.md`、`docs/glossary.md`、`skills/memory/`。
   - **`PBI-122`（保留 `board/` HTML 模板、`board-log.md` 精简迁入 `skills/memory/details/board.md` 并切 `§2.1` `PBI` 列解析，PO 已定）**：
-    - `AC-122-1`：`plugins/ideo-scrum/board/` 目录仅保留 `scrum-board-template.html`（`package.json` `files` 保持覆盖）；删除 `plugins/ideo-scrum/board/board-log.md`，新建精简版 `plugins/ideo-scrum/skills/memory/details/board.md`（完整保留发现优先级与 `git for-each-ref` + `ls-tree -z` 跨分支规则、JSON 字段表、`★` 逐字照抄、`<` 转义与复制替换步骤，并明写 `§2.1` `PBI` 列多号切分与 `—`/`NEW` 省略规则，保证写入端与 `check.py` 100% 对齐）。
+    - `AC-122-1`：`plugins/ideo-scrum/board/` 目录仅保留 `scrum-board-template.html`（`package.json` `files` 保持覆盖）；删除 `plugins/ideo-scrum/board/board-log.md`，新建精简版 `plugins/ideo-scrum/skills/memory/details/board.md`（完整保留发现优先级与 `git for-each-ref` + `ls-tree -z` 跨分支规则、JSON 字段表、`★` 逐字照抄、`\u003c` 转义与复制替换步骤，并明写 `§2.1` `PBI` 列多号切分与 `—`/`NEW` 省略规则，保证写入端与 `check.py` 100% 对齐）。
     - `AC-122-2`：更新 `memory/SKILL.md:97`、`scrum-kernel/SKILL.md:35`、`commands/supporter.md:21`、`scrum-board-template.html:3,7,195,265`、`scripts/board_check/check.py:31,633,678`、`scripts/check_dsh.mjs:296,315`、`scripts/stranger_test/driver.py:1092`、`README*.md:149`、`docs/maintaining*.md:59`、`docs/glossary.md:20`、`.gitignore:11` 与 `ProductBacklog.md:116`，活文件 `board-log` 清零。
-    - `AC-122-3`：`details/board.md` 与 `scripts/board_check/check.py` 改为在 `SprintBacklog.md §2.1` 中按表头定位 `PBI` 列提取选中条目并保序去重：忽略代码围栏与非目标表、防护缺列短行、跳过空值/`<...>`/纯横线（`-`/`—`/`–`/`——`）、支持同格多号（逗号／顿号／斜杠／分号／`<br/>` 分隔），遇未登记临时占位 `NEW`（`NEW-<n>`）不入 `items` 并在 `check.py` 输出非阻塞 warning；`check.py:41-46` `HEADER_META_KEY_RE` 顺手补齐 `Who runs it`；同步 `scripts/board_check/fixtures/**` 与 `selftest`。
+    - `AC-122-3`：`details/board.md` 与 `scripts/board_check/check.py` 改为在 `SprintBacklog.md §2.1` 中按表头定位 `PBI` 列提取选中条目并保序去重：忽略代码围栏与非目标表、防护缺列短行、跳过空值/`<...>`/纯横线（`-`/`—`/`–`/`——`）、支持同格多号（逗号／顿号／斜杠／分号／`<br/>` 分隔），遇未登记临时占位 `NEW`（`NEW-<n>`）不入 `items` 并在 `check.py` 输出非阻塞 warning；同步 `scripts/board_check/fixtures/**` 与 `selftest`。
   - **`PBI-123`（瘦身三份日志模板并收口全仓活引用，PO 已定）**：
     - `AC-123-1`：`sprint-backlog-template.md` 与 `ideo-backlog-template.md` 顶部引言压为 3 行纯状态（首行元数据、`Now`、`Waiting for PO`），`product-backlog-template.md` 顶部压为 1 行纯元数据（无 `Now`/`Waiting for PO`）；三份模板所有 `<!-- ... -->` 注释统一压至 1–2 行极简提示，删除重复规约与反 POV／分组／投票等防御性废话。
     - `AC-123-2`：`product-backlog-template.md` 切为 `§1.3` `Guardrail | Signal` / `Guardrail | Standard`（中文 `护栏 | 信号` / `护栏 | 标准`）、`## 2. Context`（含 `### 2.1 Stakeholders` + `### 2.2 Architecture`）、`§3.1` 第 7 列 `Refinement`（中文 `精化`）。
@@ -116,20 +116,20 @@ flowchart TD
 | `dsh/commitments.js` | 309 | `L40-L44, L86-L106, L148-L153, L195-L305` | `PBI-120`, `PBI-123` | 与 `commitments.sh` 逐字节同构：`isPastChapter1` 简化 `increment` 并补 `context`/`背景`/`上下文`；DoD 仅认 `护栏`/`Guardrail`；`logCommitments(path, true)` 新增 `risks` 数组抽取 `§1.2` `Risk`/`风险` 首列（跳过 `/^(?:-|—|–)+$/`）；将单冲刺读取上移至空值门禁与 `key`/`zh`/`sep` 初始化之前，使五层语种兜底、输出标签与 DoD 尾注 100% 同构 |
 | `plugins/ideo-scrum/board/scrum-board-template.html` | 664 | `L3, L7, L195, L265` | `PBI-122` | 4 处 `board-log.md` 引用统一改为 `skills/memory/details/board.md`（`L3` 同步删去 `, beside this file`；`L195` 占位 JSON 行与 `scripts/board_check/check.py:31` 逐字一致）；CSS 样式与 DOM 渲染逻辑 `0 B` 改动 |
 | `plugins/ideo-scrum/template/product-backlog-template.md` | 63 | `L1-L63` | `PBI-120`, `PBI-123` | 表头压为 1 行纯元数据（删 `L4`）；注释压为 1–2 行；`§1.3` 改 `Guardrail \| Signal` 与 `Guardrail \| Standard`；`## 2. Architecture` → `## 2. Context`，`### 2.2 Map` → `### 2.2 Architecture`；`§3.1` 第 7 列 `Notes` → `Refinement` |
-| `plugins/ideo-scrum/template/sprint-backlog-template.md` | 62 | `L1-L62` | `PBI-122`, `PBI-123` | 表头压为 3 行纯状态（删 `L6-L7`，去 `Now` 行尾规约赘述）；全部注释压为 1–2 行并去反 POV／分票废话；`§1.2` 改 2 列 `\| Risk \| Question \|`；`§2.1` 改 Mermaid 挂 `PBI-xxx` + 2 列 `\| HMW \| PBI \|`（注释明写 `—` 跳过、多号逗号分隔、`NEW` 暂占位不进看板 `items`）；`§2.2` 自由书写；`§3` 删 `**Key choices**` 与 `**Risks and open points**`；`## 4. Increment notes` → `## 4. Increment` |
-| `plugins/ideo-scrum/template/ideo-backlog-template.md` | 29 | `L1-L29` | `PBI-123` | 表头压为 3 行纯状态（`Opened: <date> \| Question: ...`、`Now:`、`Waiting for PO:`，删 `L6-L9`）；5 章注释各压为 1 行 |
+| `plugins/ideo-scrum/template/sprint-backlog-template.md` | 62 | `L1-L62` | `PBI-122`, `PBI-123` | 表头压为 3 行纯状态（首行收敛为 `Started \| Branch \| PO \| SM \| Dev`，删 `L6-L7`，去 `Now` 行尾规约赘述）；全部注释压为 1–2 行并去反 POV／分票废话；`§1.2` 改 2 列 `\| Risk \| Question \|`；`§2.1` 改 Mermaid 挂 `PBI-xxx` + 2 列 `\| HMW \| PBI \|`（注释明写 `—` 跳过、多号逗号分隔、`NEW` 暂占位不进看板 `items`）；`§2.2` 自由按 Scrum 书写；`§3` 删 `**Key choices**` 与 `**Risks and open points**`；`## 4. Increment notes` → `## 4. Increment` |
+| `plugins/ideo-scrum/template/ideo-backlog-template.md` | 29 | `L1-L29` | `PBI-123` | 表头压为 3 行纯状态（首行收敛为 `Opened: <date> \| Question: <question> \| For: ... \| Owner: <who>`、`Now:`、`Waiting for PO:`，删 `L6-L9`）；5 章注释各压为 1 行 |
 | `plugins/ideo-scrum/skills/ideo-kernel/methods/risk-questions.md` | 44 | `L18-L44` | `PBI-120`, `PBI-123` | 同步 `§1.2` 2 列 `\| Risk \| Question \|` 写法（Bookmark Checker 示例改为 2 列表，补一句首列短语供 hook 注入）；严守 `≤ 50` LF 行与通用 `UTC` |
 | `plugins/ideo-scrum/skills/ideo-kernel/methods/sprint-map.md` | 56 → `≤ 50` | `L18-L56` | `PBI-122`, `PBI-123` | 将现行 56 行压至 `≤ 50` LF 行：同步 `§2.1` Mermaid 节点挂 `(PBI-xxx)` + 紧随 2 列 `\| HMW \| PBI \|` 表（中英同头、`—` 跳过、同格多号、`NEW` 未登记占位在看板抽取时省略、看板按 `PBI` 列保序去重），保持 Bookmark Checker 中立示例 |
 | `plugins/ideo-scrum/skills/scrum-kernel/SKILL.md` | 115 | `L27, L35-L36` | `PBI-122` | `L35` `../../board/board-log.md` → `../memory/details/board.md`；校准 `L27` `rules-layer: off` 时豁免 `../memory/*` 而保留 `../../board/scrum-board-template.html`（YAML `description` `0 B` 改动） |
-| `plugins/ideo-scrum/skills/sprint-kernel/SKILL.md` | 87 | `L28-L29` | `PBI-123` | `L28` 同步 `§1.2` 2 列 `Risk \| Question`；`L29` 同步 `§2.1` `HMW \| PBI` 表并删去 `(no mandatory POV copy, grouping, or voting)` 赘语；**`L67-L87` 内联 SGEP 摘录与 YAML `description` `0 B` 改动** |
-| `plugins/ideo-scrum/skills/memory/SKILL.md` | 110 | `L8, L25, L37, L40, L46, L48, L55, L57, L58, L62, L97` | `PBI-120`, `PBI-122`, `PBI-123` | `L8, L62` `Increment notes` 章节名改 `chapter 4 (Increment)`（保留规则句柄 `increment-notes`）；`L25` `1.3 DoD anchors in a Guardrail column`；`L37` `2.2 Architecture`；`L40, L46, L48` `Notes` → `Refinement`；`L55` `1.2 Risk \| Question`；`L57` `2.1` `HMW \| PBI` 表；`L58` 去括号废话；`L97` `Read ../../board/board-log.md first.` → `Read details/board.md first.`（YAML `description` `0 B` 改动） |
+| `plugins/ideo-scrum/skills/sprint-kernel/SKILL.md` | 87 | `L28-L29, L40` | `PBI-123` | `L28` 同步 `§1.2` 2 列 `Risk \| Question`；`L29` 与 `L40` 将 HMW 归位到 `§2.1 Map` 的 `\| HMW \| PBI \|` 表（引出／对应选中 PBI），`§2.2 Refinement` 改为纯粹按 Scrum 精化并删去 `(no mandatory POV copy, grouping, or voting)` 赘语；**`L67-L87` 内联 SGEP 摘录与 YAML `description` `0 B` 改动** |
+| `plugins/ideo-scrum/skills/memory/SKILL.md` | 110 | `L8, L25, L37, L40, L46, L48, L55, L57, L58, L62, L97` | `PBI-120`, `PBI-122`, `PBI-123` | `L8, L62` `Increment notes` 章节名改 `chapter 4 (Increment)`（保留规则句柄 `increment-notes`）；`L25` `1.3 DoD anchors in a Guardrail column`；`L37` `2.2 Architecture`；`L40, L46, L48` `Notes` → `Refinement`；`L55` `1.2 Risk \| Question`；`L57`（`select-items`）写 `2.1` Sprint Map + `\| HMW \| PBI \|` 表；`L58`（`refinement`）去掉 `using lightweight HMWs (no mandatory POV or voting)`，回归纯 Scrum 精化；`L97` `Read ../../board/board-log.md first.` → `Read details/board.md first.`（YAML `description` `0 B` 改动） |
 | `plugins/ideo-scrum/skills/memory/details/goal-fixed.md` | 32 | `L14, L19, L28` | `PBI-120`, `PBI-123` | `L14` `chapter 4 (Increment)`；`L19, L28` `§1.3` 列名改 `Guardrail`（`护栏`）并补一句 commitments hook 同时提示单开冲刺 `§1.2` `Risk`（`风险`）列（非承诺） |
 | `plugins/ideo-scrum/skills/memory/details/product-log.md` | 29 | `L9, L20, L23` | `PBI-123` | `L9, L23` 第 7 列 `Notes` → `Refinement`；`L20` `section 2.2 Architecture` |
-| `plugins/ideo-scrum/skills/memory/details/sprint.md` | 68 | `L15, L41` | `PBI-123` | `L15` 去掉把 `Key choices` / `Risks and open points` 当固定小标题的表述（保留方案涵盖取舍与风险）；`L41` 对齐新精化写法 |
-| `plugins/ideo-scrum/skills/memory/details/refinement.md` | 15 | `L11-L12` | `PBI-123` | `L11` 对齐 `§2.1` `HMW \| PBI` 表；`L12` 简化精化 HMW 表述 |
+| `plugins/ideo-scrum/skills/memory/details/sprint.md` | 68 | `L15, L19, L41` | `PBI-123` | `L15` 去掉把 `Key choices` / `Risks and open points` 当固定小标题的表述（保留方案涵盖取舍与风险）；`L19` 将 HMW 措辞归位到 `§2.1` 地图与 `\| HMW \| PBI \|` 对照表、不强绑进 `§2.2` 精化；`L41` 对齐新精化写法 |
+| `plugins/ideo-scrum/skills/memory/details/refinement.md` | 15 | `L11-L12` | `PBI-123` | `L11` 承接 `§2.1` 地图与 `\| HMW \| PBI \|` 表；`L12` 将 HMW 从 `§2.2` 精化步骤移除，改为按 Scrum 展开未决取舍与歧义（删去强制 HMW 及去分组／投票防御语） |
 | `plugins/ideo-scrum/skills/memory/details/ideo-ending.md` | 29 | `L8` | `PBI-123` | `a Sprint's chapter 4 (Increment), section 2.2 refinement, or the product log's Refinement column` |
 | `plugins/ideo-scrum/skills/memory/details/names.md` | 33 | `L29, L32` | `PBI-123` | 两处 `Increment notes` 章节名更新为 `chapter 4 (Increment)` |
-| `plugins/ideo-scrum/skills/memory/details/flow-maps.md` | 90 | `L17, L22` | `PBI-123` | `L17` `product, context, items`；`L22` `Increment: build and record notes` |
+| `plugins/ideo-scrum/skills/memory/details/flow-maps.md` | 90 | `L17, L22, L33` | `PBI-123` | `L17` `product, context, items`；`L22` `Increment: build and record notes`；`L33` `Sprint Map / HMW in 2.1` |
 | `plugins/ideo-scrum/commands/supporter.md` | 41 | `L21-L22` | `PBI-122`, `PBI-123` | `L21` `board/board-log.md` → `details/board.md`；`L22` `status and refinement`（YAML `description` `0 B` 改动） |
 | `plugins/ideo-scrum/commands/developer.md` | 43 | `L33` | `PBI-123` | `L33` 对齐 `sprint.md:15`（去固定小标题暗示，YAML `description` `0 B` 改动） |
 | `README.md` | 198 | `L149, L155, L165, L192, L194` | `PBI-120`–`123` | `L149` `board-log.md` → `skills/memory/details/board.md`；`L155` `Commitment (承诺)` → `Guardrail (护栏)` 并补单开冲刺 `§1.2` `Risk (风险)` 提示；删 `L165` `project-agents.md` 项；`L192` `board template in board/`；`L194` 删 `project-agent guide,` |
@@ -143,7 +143,7 @@ flowchart TD
 | `.gitignore` | 28 | `L11` | `PBI-122` | 注释 `插件的 board/board-log.md` → `插件的 skills/memory/details/board.md` |
 | `scripts/check_docs.py` | 346 | `L30, L38` | `PBI-121`, `PBI-123` | `L30` 从 `PAIRS` 移除 `("docs/project-agents.md", "docs/project-agents.zh-CN.md")`；`L38` `GLOSSARY_TERMS` 中 `"Increment notes"` → `"Increment"` |
 | `scripts/check_dsh.mjs` | 1185 | `L296, L315, L506-L594, L680-L805, L950-L1009, L1126` | `PBI-120`–`123` | `L296` `moved.board` 改 `['scrum-board-template.html']`，`L315` 禁旧表补 `board-log\.md`；夹具 DoD 表头切为 `Guardrail`/`护栏`、`## 2. Context`、`L780` `'## 4. Increment'`，并补旧 `Commitment/承诺` DoD 表头拒绝负例（拆分字面量构造防 grep 命中）、`Sprint §1.2` `Risk`/`风险` 双端同构正反例（含多冲刺抑制、空/占位/`—`/`——` 跳过、仅 `护栏`/仅 `风险` 中文识别）；`L1126` 38 字符合成名改 `'synthetic-clamped-budget-kernel-module'` |
-| `scripts/board_check/check.py` | 1885 | `L31, L41-L46, L592-L596, L633, L678, L873-L875, L1474, L1582-L1624` | `PBI-122`, `PBI-123` | `L31` `PLACEHOLDER` 同步 `skills/memory/details/board.md`，`L41-L46` `HEADER_META_KEY_RE` 补 `Who runs it`，`L633, L678` 更新注释／提示；新增 `sprint_selected_items(body, ident)` 按 `§2.1` `PBI` 列解析去重并在 `check_data()` 统一输出 `sprint_warnings`；保留 `_git_branches` 的 `git for-each-ref --sort=refname --format=%(refname)%09%(objectname)%00 refs/heads` 与 `git ls-tree -z <40sha>` 不变；更新 `M8`（含 `L1593, L1602` `\| HMW \| PBI \|` 与 `L1612` `## 4. Increment`）及新增 `§2.1` 多号／`—`／`NEW`／短行 `selftest` |
+| `scripts/board_check/check.py` | 1885 | `L31, L592-L596, L633, L678, L873-L875, L1474, L1582-L1624` | `PBI-122`, `PBI-123` | `L31` `PLACEHOLDER` 同步 `skills/memory/details/board.md`，`L633, L678` 更新注释／提示；新增 `sprint_selected_items(body, ident)` 按 `§2.1` `PBI` 列解析去重并在 `check_data()` 统一输出 `sprint_warnings`；保留 `_git_branches` 的 `git for-each-ref --sort=refname --format=%(refname)%09%(objectname)%00 refs/heads` 与 `git ls-tree -z <40sha>` 不变；更新 `M8`（含 `L1593, L1602` `\| HMW \| PBI \|` 与 `L1612` `## 4. Increment`）及新增 `§2.1` 多号／`—`／`NEW`／短行 `selftest` |
 | `scripts/board_check/fixtures/acme/scrum/ProductBacklog.md` | 46 | `L15, L19, L34` | `PBI-120`, `PBI-123` | `L15` `\| 护栏 \| 标准 \|`；`L19` `# 二、Context`（保留 `## 2.2 架构`）；`L34` 第 7 列 `精化` |
 | `scripts/board_check/fixtures/acme/scrum/sprint-01-alpha/SprintBacklog.md` | 58 | `L3-L7, L15-L20, L30-L33, L46-L53` | `PBI-122`, `PBI-123` | 3 行表头；`§1.2` `\| 风险 \| 验证问题 \|`；`§2.1` `\| HMW \| PBI \|`；删 `**Key choices**`；`## 4. Increment` |
 | `scripts/board_check/fixtures/acme/scrum/sprint-02-beta/SprintBacklog.md` | 53 | `L3-L7, L15-L20, L30-L36, L47` | `PBI-122`, `PBI-123` | 英文夹具同步 3 行表头、`§1.2` `\| Risk \| Question \|`、`§2.1` `\| HMW \| PBI \|`、`L36` `See Definition of Done:`、`## 4. Increment` |
@@ -204,8 +204,8 @@ flowchart TD
 - **节标题大纲**：
   1. `# The Scrum board` — 说明本页对应 `one-board`、`board-owns-nothing`、`board-writer`、`board-rules`：从日志只读生成 `scrum/ScrumBoard.html`（模板 `../../board/scrum-board-template.html`），Scrum Sprint 为唯一交付主轨，活动 IDEO 日志按头部 `For:` 作为从属挂件展示。
   2. `## Log discovery and what to read` — 活动路径发现规则（`scrum/ProductBacklog.md`、`scrum/sprint-*/SprintBacklog.md`、单层 `scrum/ideo-*/IdeoBacklog.md`，忽略 `scrum/documents/` 与旧 `scrum/design-*/`；工作区优先，否则用完整 `refs/heads/` + 40 位 SHA 与 `git ls-tree -z` 枚举本地分支最新提交、展示为 `branch <name> @ <7sha>`、同时间戳按分支名字典序决胜）与各日志读取契约（单行 `Commitment`/`承诺` 表；冲刺头部 `> Now:`；冲刺 `§2.1` 首张含 `PBI` 列的合法表按 `,，、/／;；` 或空白/`<br/>` 拆分 `PBI` 格、剥反引号、**跳过空值/`<...>`/纯横线 `-`/`—`/`–`/`——` 及未登记 `NEW`/`NEW-<n>` 占位**并保序去重；冲刺 `§3` 按 `Work item/工作项` + `Done when/完成条件` 定位工作项表并识 `✓`；产品 `§2.2` Mermaid 图与 `§3.1`/`§3.2`；IDEO 首个 `## ` 前 `>` 头部顶层 `|` 切分取 `Question:`/`For:`/`Now:`）。
-  3. `## Board JSON schema (board-data)` — 6 行紧凑字段表（`lang`、`generated`、`product`、`items`、`sprints`、`ideos`），显式标明 `★` 逐字机械复制字段、`product.map` 5–8 站主干摘要裁剪与 `note`/`here` 规则、`sprint`/`later`/`next` 分组、工作项名称匹配 PBI 编号计数、以及全部 `<` 转写为 `<`。
-  4. `## Writing and checking` — 5 步操作清单（命令复制 `../../board/scrum-board-template.html` → `scrum/ScrumBoard.html`、仅替换 `<script type="application/json" id="board-data">` 内单行占位符且不动模板其余任何字节、转义 `<`、核对 `★` 逐字一致／`target` 三态挂点／浏览器非报错渲染）。
+  3. `## Board JSON schema (board-data)` — 6 行紧凑字段表（`lang`、`generated`、`product`、`items`、`sprints`、`ideos`），显式标明 `★` 逐字机械复制字段、`product.map` 5–8 站主干摘要裁剪与 `note`/`here` 规则、`sprint`/`later`/`next` 分组、工作项名称匹配 PBI 编号计数、以及全部 `<` 转写为 `\u003c`。
+  4. `## Writing and checking` — 5 步操作清单（命令复制 `../../board/scrum-board-template.html` → `scrum/ScrumBoard.html`、仅替换 `<script type="application/json" id="board-data">` 内单行占位符且不动模板其余任何字节、转义 `\u003c`、核对 `★` 逐字一致／`target` 三态挂点／浏览器非报错渲染）。
 
 #### 3. `scripts/board_check/check.py` 的 `§2.1` `| HMW | PBI |` 解析规则（`PBI-122` & `PBI-123`）
 
@@ -292,7 +292,7 @@ flowchart TD
   ```markdown
   # Sprint Backlog — Sprint <NN> (<short name>)
 
-  > Started: <date> | Closes when the Sprint Goal is met or the Product Owner stops the Sprint | Branch: <branch> | Product Owner: <name> | Scrum Master: <who> | Developer: <who>
+  > Started: <date> | Branch: <branch> | PO: <name> | SM: <who> | Dev: <who>
   > Now: <current stage and last Product Owner decision>
   > Waiting for PO: <pending questions separated by semicolons, or None>
 
@@ -352,7 +352,7 @@ flowchart TD
   ```markdown
   # IDEO Backlog — <suffix>
 
-  > Opened: <date> | Question: <the question this log answers> | For: <../ProductBacklog.md or ../sprint-NN-<suffix>/SprintBacklog.md> | Product Owner: <name> | Who runs it: <who>
+  > Opened: <date> | Question: <question> | For: <../ProductBacklog.md or ../sprint-NN-<suffix>/SprintBacklog.md> | Owner: <who>
   > Now: <current mode and next step>
   > Waiting for PO: <pending questions separated by semicolons, or None>
 
@@ -394,8 +394,8 @@ flowchart TD
 | W3 | `PBI-122` 蒸馏新建 `skills/memory/details/board.md`、删除 `board/board-log.md` 并同步 `scrum-board-template.html` | `plugins/ideo-scrum/skills/memory/details/board.md`、`board/scrum-board-template.html`（删 `board/board-log.md`） | `board/` 仅余 `scrum-board-template.html`；`details/board.md` 控制在 `48–58` LF 行、相对路径锚定 `skills/memory/` 且明写 `PBI` 列多号／`—`／`NEW` 契约；HTML 模板仅改 4 处路径文案（`L3` 去 `beside this file`） |
 | W4 | `PBI-122` + `PBI-123` 收口插件内部规约与角色／内核引用 | `skills/memory/SKILL.md`、`skills/memory/details/{goal-fixed,product-log,sprint,refinement,ideo-ending,names,flow-maps}.md`、`skills/{scrum-kernel,sprint-kernel}/SKILL.md`、`commands/{supporter,developer}.md` | 内部活引用全部对齐 `details/board.md`、`Guardrail`、`Context`/`Architecture`、`Refinement`、`Risk \| Question`、`HMW \| PBI`、`## 4. Increment`；顶层 `description` 与 `sprint-kernel` SGEP 摘录 `0 B` 改动 |
 | W5 | `PBI-120` 改造双端 commitments 注入（`commitments.sh` + `hooks.json` + `dsh/commitments.js`）并扩充 `check_dsh.mjs` | `plugins/ideo-scrum/hooks/{commitments.sh,hooks.json}`、`dsh/commitments.js`、`scripts/check_dsh.mjs` | DoD 仅认 `Guardrail/护栏`（拒旧名），单冲刺抽取 `§1.2` `Risk/风险` 首列输出 `Sprint Risks`/`本期风险`，五层语种兜底一致，`sh -n` 过、纯 LF/无 BOM/零 `find` 命令、`awk` `[...]` 0 非 ASCII 字节，`dsh/index.js` 与 `dsh/chunks.js` `0 B` 改动 |
-| W6 | `PBI-122` + `PBI-123` 升级 `board_check/check.py`、`fixtures/`、`stranger_test/` 及双语公开文档 | `scripts/board_check/check.py`、`scripts/board_check/fixtures/**`、`scripts/stranger_test/{verify,driver}.py`、`README*.md`、`docs/{quick-start*,maintaining*,glossary}.md`、`scripts/check_docs.py:38`、`.gitignore:11` | `check.py` 按 `§2.1` `PBI` 列多号去重解析（防护短行、跳过 `—`/`——`、`NEW` warning、补 `Who runs it` 头部键、保持 `git for-each-ref %(refname)%09%(objectname)%00` + `ls-tree -z` 不变），`board_check selftest`、`check_docs.py`（含 `--selftest`）与 `driver.py selftest` 全绿 |
-| W7 | `PBI-120`–`123` 原子迁移本仓双活日志（`scrum/ProductBacklog.md` + 本 `SprintBacklog.md`） | `scrum/ProductBacklog.md`、`scrum/sprint-34-occam-cleanup/SprintBacklog.md` | 两份活日志表头、列名、章节名及 `PBI-120–123` 规模列（`L135-L138`）一次切齐新模板，且本仓双端 hook 输出与临时看板 `--render` 实测一致 |
+| W6 | `PBI-122` + `PBI-123` 升级 `board_check/check.py`、`fixtures/`、`stranger_test/` 及双语公开文档 | `scripts/board_check/check.py`、`scripts/board_check/fixtures/**`、`scripts/stranger_test/{verify,driver}.py`、`README*.md`、`docs/{quick-start*,maintaining*,glossary}.md`、`scripts/check_docs.py:38`、`.gitignore:11` | `check.py` 按 `§2.1` `PBI` 列多号去重解析（防护短行、跳过 `—`/`——`、`NEW` warning、保持 `git for-each-ref %(refname)%09%(objectname)%00` + `ls-tree -z` 不变），`board_check selftest`、`check_docs.py`（含 `--selftest`）与 `driver.py selftest` 全绿 |
+| W7 | `PBI-120`–`123` 原子迁移本仓双活日志（`scrum/ProductBacklog.md` + 本 `SprintBacklog.md`） | `scrum/ProductBacklog.md`、`scrum/sprint-34-occam-cleanup/SprintBacklog.md` | 两份活日志表头、列名、章节名一次切齐新模板（本文件同步删除 `§3` 的 `**Key choices**` 与 `**Risks and open points**` 固定小标题；`scrum/ProductBacklog.md` 的 `L135-L138` 规模列按 PO 放行确认值写入：`M/S/S/M` 或 PO 调整值），且本仓双端 hook 输出与临时看板 `--render` 实测一致 |
 | W8 | 全量轻测、只读红线核验、旧值 grep 清零、脱敏扫描与施工记录收口 | `## 4. Increment` 施工自检汇总与分支提交 | `§2.2` 冻结的 7 类校验方法在施工自检中全部跑通（`## 5. Test` 留空待 PO 放行正式 `Sprint Test`），只读文件 `0 B` 改动、活文件旧词 grep（含 `ProductBacklog.md` `L1-L134`）为 0、零 `find`、零提供方地址／凭据／`?token=` 残留 |
 
 ### 3.4 Sprint Test 审阅分层
@@ -419,12 +419,12 @@ flowchart TD
   3. `scripts/check_dsh.mjs:296` 的打包可达性测试硬编码了 `board: ['board-log.md', 'scrum-board-template.html']`，且 `:1126` 合成长技能名硬编码了 `'project-stakeholder-registration-agent'`；
   4. `scripts/check_docs.py:38` 的 `GLOSSARY_TERMS` 硬编码了 `"Increment notes"`；
   5. `ATTRIBUTION.md:5` 原创部分列有 `、agent 定义`；
-  6. `scripts/board_check/check.py:41-46` 的 `HEADER_META_KEY_RE` 原缺 `Who runs it`（当 `For:` 后紧跟 `| Who runs it:` 时会影响 `|` 切分）；
-  7. `commitments.sh`、`dsh/commitments.js` 与 `stranger_test/verify.py` 的无编号第 2 章越界守卫需补入 `Context/背景/上下文`，且中文输入法 `Shift+-` 产出的双破折号 `——` 需与单 `—` 一并跳过。
-- **待 SM / PO 审阅顺手确认的 3 个微项（均附推荐值，不阻塞审阅）**：
+  6. `commitments.sh`、`dsh/commitments.js` 与 `stranger_test/verify.py` 的无编号第 2 章越界守卫需补入 `Context/背景/上下文`，且中文输入法 `Shift+-` 产出的双破折号 `——` 需与单 `—` 一并跳过。
+- **待 SM / PO 审阅顺手确认的 4 个微项（均附推荐值，不阻塞审阅）**：
   1. **`details/board.md` 与 `check.py` 遇 `§2.1` `PBI` 列填 `NEW` 时的口径**：**推荐「写入端与校验端均跳过不入 `sprints[].items` + `check.py` 输出非阻塞 `warning`」**（既避免 `What` 早期草拟未登记新项时看板报错崩溃或写入端/校验端不一致，又能在收口前提醒登记 `PBI-xxx`；备选为静默跳过不报 warning）。
   2. **DoD 注入尾注文案**：**推荐同步嵌入「护栏 / guardrail」**——中文 `（DoD 护栏的信号与标准细则见 scrum/ProductBacklog.md §1.3）`、英文 `(See scrum/ProductBacklog.md §1.3 for full DoD guardrail signals and standards.)`（与顶行「承诺（原文）」做出语义区分）。
   3. **`docs/glossary.md:17` 与 `check_docs.py:38` 词条名**：**推荐由 `"Increment notes"`（`增量笔记`）同步更名为 `"Increment"`（`增量（第 4 章）`）**，使活文档中旧章名 `Increment notes` 彻底清零。
+  4. **`product-backlog-template.md` 顶部表头删 `L4` 指路句压为 1 行**（与 Sprint / IDEO 3 行纯状态头对称，但超出 PO 原话逐字点名范围）：**推荐默认「压为 1 行纯元数据」**（备选「保留原 `L4` 指路句为 2 行」）。
 
 Go-ahead: 等待 PO 审阅 How 后放行施工（2026-12-10 17:29+08:00 仅授权完成 Why / What / How 规划；未授权编辑源码、合并、打标或推送）。
 
