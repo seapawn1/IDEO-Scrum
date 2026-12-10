@@ -1079,7 +1079,7 @@ def selftest() -> int:
             "### 3.2 Done\n\n| Number | Title | Result | Source |\n| --- | --- | --- | --- |\n", encoding="utf-8")
         (proj / "quote.py").write_text("print('Carpe diem')\n", encoding="utf-8")
         (proj / "scrum/sprint-01-daily/SprintBacklog.md").write_text(
-            "| Commitment | Print one quote, from a list. |\n| --- | --- |\n\nGo-ahead: 2026-11-14, PO.\n",
+            "### 1.1 Sprint Goal\n\n| Commitment | Print one quote, from a list. |\n| --- | --- |\n\nGo-ahead: 2026-11-14, PO.\n",
             encoding="utf-8")
         g("add", "-A")
         g("commit", "-q", "-m", "open the sprint")

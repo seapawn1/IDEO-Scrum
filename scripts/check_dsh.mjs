@@ -875,10 +875,11 @@ test('Sprint 33 (PBI-118 B1/M1/M2/M3/M4): DoD variants, code fences, chapter sco
     assert.equal(readFileSync(join(realBase, 'ideo-scrum-commitments', 'mac-tmp-sess.rules'), 'utf8'), 'off')
   }
 
-  // Symlinked state_dir pointing to outside victim directory: hook must refuse to write inside victim and never spam restore
+  // Symlinked state_dir pointing to outside victim directory: hook must refuse BOTH reading pre-planted .rules/.fp and writing
   const victimDir = join(m3Root, 'victim-dir')
   const sentinelFile = join(m3Root, 'sentinel.txt')
   mkdirSync(victimDir, { recursive: true })
+  writeFileSync(join(victimDir, 'poison-sess.rules'), 'off')
   writeFileSync(sentinelFile, 'DO_NOT_TRUNCATE')
   const poisonedBase = join(m3Root, 'poisoned-base')
   mkdirSync(poisonedBase, { recursive: true })
@@ -888,22 +889,38 @@ test('Sprint 33 (PBI-118 B1/M1/M2/M3/M4): DoD variants, code fences, chapter sco
     dirLinkOk = true
   } catch { /* ignore if OS blocks link creation */ }
   if (dirLinkOk) {
+    // RM2: with IDEO_SCRUM_RULES=off and pre-planted poison-sess.rules='off', reading through the linked state_dir
+    // would have seen old_rules === 'off' and suppressed the banner; check_state_dir blocks the read so the banner still prints.
+    assert.match(runRawHook(dir, trickyPromptJson('UserPromptSubmit', 'poison-sess'), {
+      CLAUDE_PLUGIN_DATA: poisonedBase,
+      IDEO_SCRUM_COMMITMENTS: 'off',
+      IDEO_SCRUM_RULES: 'off',
+    }), /^ideo-scrum rules-layer: off/)
     assert.equal(runRawHook(dir, trickyPromptJson('UserPromptSubmit', 'poison-sess'), {
       CLAUDE_PLUGIN_DATA: poisonedBase,
       IDEO_SCRUM_COMMITMENTS: 'off',
       IDEO_SCRUM_RULES: '',
     }), '')
-    assert.deepEqual(readdirSync(victimDir), [])
+    assert.deepEqual(readdirSync(victimDir), ['poison-sess.rules'])
+    assert.equal(readFileSync(join(victimDir, 'poison-sess.rules'), 'utf8'), 'off')
   }
-  // File-level symlink inside real state_dir (tested when file symlinks are permitted)
+  // File/entry-level symlink inside real state_dir + RL3 prune_ext symlink immunity (neither counted toward 200 cap nor deleted)
   const fileGuardBase = join(m3Root, 'file-guard-base')
-  mkdirSync(join(fileGuardBase, 'ideo-scrum-commitments'), { recursive: true })
+  const fileGuardDir = join(fileGuardBase, 'ideo-scrum-commitments')
+  mkdirSync(fileGuardDir, { recursive: true })
+  let entryLinkOk = false
   let fileLinkOk = false
   try {
-    symlinkSync(sentinelFile, join(fileGuardBase, 'ideo-scrum-commitments', 'victim.rules'))
-    symlinkSync(sentinelFile, join(fileGuardBase, 'ideo-scrum-commitments', 'victim.fp'))
+    symlinkSync(sentinelFile, join(fileGuardDir, 'victim.rules'))
+    symlinkSync(sentinelFile, join(fileGuardDir, 'victim.fp'))
     fileLinkOk = true
-  } catch { /* Windows without Developer Mode may disallow unprivileged file symlinks */ }
+    entryLinkOk = true
+  } catch {
+    try {
+      symlinkSync(victimDir, join(fileGuardDir, 'victim.rules'), process.platform === 'win32' ? 'junction' : 'dir')
+      entryLinkOk = true
+    } catch { /* ignore if OS blocks all links */ }
+  }
   if (fileLinkOk) {
     runRawHook(dir, trickyPromptJson('SessionStart', 'victim', { source: 'startup' }), {
       CLAUDE_PLUGIN_DATA: fileGuardBase,
@@ -911,6 +928,122 @@ test('Sprint 33 (PBI-118 B1/M1/M2/M3/M4): DoD variants, code fences, chapter sco
     })
     assert.equal(readFileSync(sentinelFile, 'utf8'), 'DO_NOT_TRUNCATE')
   }
+  if (entryLinkOk) {
+    const rl3BaseSec = Math.floor(Date.now() / 1000) - 300
+    for (let i = 0; i < 201; i++) {
+      const rf = join(fileGuardDir, `reg-${i}.rules`)
+      writeFileSync(rf, 'off')
+      fs.utimesSync(rf, rl3BaseSec + i, rl3BaseSec + i)
+    }
+    runRawHook(dir, trickyPromptJson('SessionStart', 'reg-new', { source: 'startup' }), {
+      CLAUDE_PLUGIN_DATA: fileGuardBase,
+      IDEO_SCRUM_COMMITMENTS: 'off',
+      IDEO_SCRUM_RULES: 'off',
+    })
+    const afterPrune = readdirSync(fileGuardDir).filter(f => f.endsWith('.rules'))
+    assert.ok(afterPrune.includes('victim.rules'), 'RL3: prune_ext must not delete symlink/junction entry')
+    assert.equal(afterPrune.filter(f => f !== 'victim.rules').length, 200, 'RL3: symlink/junction entries must not consume 200-file quota')
+    assert.equal(readFileSync(sentinelFile, 'utf8'), 'DO_NOT_TRUNCATE')
+  }
+
+  // 5. Codex Recheck RM1, RL1, RL2, RS2 regressions:
+  // RM1 + RL1: `# Architecture Tool` H1 title, `#### 1. Outcome Done` / `#### 2. Output Done` numbered subheadings,
+  // and `**Outcome Done→notes**` (U+2192 first UTF-8 byte 0xE2) followed by a `Standard` table.
+  put('scrum/ProductBacklog.md', [
+    '# Architecture Tool',
+    '',
+    '## 1. Product',
+    '### 1.1 Product',
+    '| Commitment | Architecture Tool: maps module boundaries cleanly. |',
+    '| --- | --- |',
+    '### 1.2 Product Goal',
+    '| Commitment | Zero cyclic dependencies across packages. |',
+    '| --- | --- |',
+    '### 1.3 Definition of Done',
+    '#### 1. Outcome Done',
+    '| Commitment | Signal |',
+    '| --- | --- |',
+    '| Clean graph | New modules add 0 cycles |',
+    '#### 2. Output Done',
+    '| Commitment | Standard |',
+    '| --- | --- |',
+    '| Strict lint | Boundary check exits 0 |',
+    '## 2. Architecture',
+    '| Commitment | Chapter 2 must not leak |',
+    '| --- | --- |',
+  ].join('\n'))
+  put('scrum/sprint-33-demo/SprintBacklog.md', [
+    '# Test Runner Upgrade',
+    '## 1. Why',
+    '### 1.1 Sprint Goal',
+    '| Commitment | Deterministic boundary checks. |',
+    '| --- | --- |',
+    '## 2. What',
+  ].join('\n'))
+  const rm1Js = readCommitments(dir)
+  const rm1Sh = runRawHook(dir, trickyPromptJson('SessionStart', 'rm1-sess', { source: 'startup' }))
+  assert.equal(rm1Sh, rm1Js)
+  assert.match(rm1Js, /Product: Architecture Tool: maps module boundaries cleanly\./)
+  assert.match(rm1Js, /Product Goal: Zero cyclic dependencies across packages\./)
+  assert.match(rm1Js, /Outcome Done: Clean graph/)
+  assert.match(rm1Js, /Output Done: Strict lint/)
+  assert.match(rm1Js, /Sprint Goal \(sprint-33-demo\): Deterministic boundary checks\./)
+  assert.doesNotMatch(rm1Js, /Chapter 2/)
+
+  put('scrum/ProductBacklog.md', [
+    '## 1. Product',
+    '### 1.1 Product',
+    '| Commitment | Arrow byte test. |',
+    '| --- | --- |',
+    '### 1.3 Definition of Done',
+    '**Outcome Done\u2192notes**',
+    '| Commitment | Standard |',
+    '| --- | --- |',
+    '| Arrow-safe output | Classified by Standard column, not E2 byte |',
+  ].join('\n'))
+  const rl1Js = readCommitments(dir)
+  const rl1Sh = runRawHook(dir, trickyPromptJson('SessionStart', 'rl1-sess', { source: 'startup' }))
+  assert.equal(rl1Sh, rl1Js)
+  assert.match(rl1Js, /Output Done: Arrow-safe output/)
+  assert.doesNotMatch(rl1Js, /Outcome Done:/)
+
+  // RL2: norm_dir preserves literal backslashes on POSIX paths containing `:` when OS and MSYSTEM are unset
+  const normProbePath = join(m3Root, 'norm-probe.sh')
+  writeFileSync(normProbePath, readFileSync(hookScript, 'utf8').replace(/\nmain 2>\/dev\/null\nexit 0\s*$/, '\n'))
+  const rl2Probe = spawnSync('sh', [
+    '-c',
+    '. "$1"; OS= MSYSTEM= norm_dir "$2"; printf "posix=%s\\n" "$__path"; OS= MSYSTEM= norm_dir "$3"; printf "drive=%s\\n" "$__path"; OS= MSYSTEM= norm_dir "$4"; printf "unc=%s\\n" "$__path"',
+    'sh',
+    normProbePath,
+    '/tmp/a:b\\c/',
+    'C:\\repo\\sub\\',
+    '\\\\srv\\share\\dir\\',
+  ], { encoding: 'utf8' })
+  assert.equal(rl2Probe.status, 0, rl2Probe.stderr)
+  assert.equal(rl2Probe.stdout.replace(/\r\n/g, '\n'), [
+    'posix=/tmp/a:b\\c',
+    'drive=C:/repo/sub',
+    'unc=//srv/share/dir',
+    '',
+  ].join('\n'))
+
+  // RS2: duplicate top-level metadata keys follow last-value-wins (null / non-string / invalid clears earlier string)
+  const rs2First = join(stateBase, 'ideo-scrum-commitments', 'dup-first.rules')
+  assert.equal(existsSync(rs2First), false)
+  const rs2Out = runRawHook(
+    dir,
+    '{"hook_event_name":"UserPromptSubmit","session_id":"dup-first","session_id":null}',
+    { IDEO_SCRUM_COMMITMENTS: 'off', IDEO_SCRUM_RULES: 'off' },
+  )
+  assert.match(rs2Out, /^ideo-scrum rules-layer: off/)
+  assert.equal(existsSync(rs2First), false, 'RS2: trailing "session_id":null must clear earlier "dup-first"')
+  assert.equal(
+    runRawHook(dir, '{"hook_event_name":"SessionStart","hook_event_name":123,"session_id":"dup-ev"}', {
+      IDEO_SCRUM_RULES: 'off',
+    }),
+    '',
+    'RS2: trailing non-string hook_event_name must clear earlier SessionStart',
+  )
 })
 
 test('PBI-112: chunker handles >=17.5KB 45+ method tables, SGEP attribution co-location, code fences, astral surrogates, and budget guards', () => {

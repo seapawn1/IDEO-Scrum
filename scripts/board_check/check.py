@@ -133,17 +133,25 @@ def is_safe_folder_id(ident, prefix):
 
 
 def _git_branches(root):
-    raw = git_raw(root, "for-each-ref", "--sort=refname", "--format=%(refname:short)", "refs/heads")
+    raw = git_raw(root, "for-each-ref", "--sort=refname", "--format=%(refname)%09%(objectname)%00", "refs/heads")
     if not raw:
         return []
     out = []
-    for line in raw.splitlines():
-        if not line:
+    for rec in raw.split(b"\0"):
+        rec = rec.lstrip(b"\r\n")
+        if not rec or b"\t" not in rec:
             continue
+        raw_ref, raw_sha = rec.split(b"\t", 1)
         try:
-            out.append(line.decode("utf-8"))
+            full_ref = raw_ref.decode("utf-8")
+            sha = raw_sha.decode("ascii").strip()
         except UnicodeDecodeError:
             continue
+        if not full_ref.startswith("refs/heads/") or not re.fullmatch(r"[0-9a-f]{40}", sha):
+            continue
+        branch = full_ref[len("refs/heads/"):]
+        if branch:
+            out.append((branch, sha))
     return out
 
 
@@ -189,10 +197,7 @@ def discover(root, security_errors=None):
                 found[(kind, entry)] = {"path": rel, "source": "working copy", "commit": ""}
     if (root / ".git").exists():
         best = {}
-        for branch in _git_branches(root):
-            sha = (git(root, "rev-parse", "--verify", "refs/heads/" + branch) or "").strip()
-            if not re.fullmatch(r"[0-9a-f]{40}", sha):
-                continue
+        for branch, sha in _git_branches(root):
             stamp = int((git(root, "log", "-1", "--format=%ct", sha) or "0").strip() or 0)
             tree_raw = git_raw(root, "ls-tree", "-r", "--name-only", "-z", sha, "--", "scrum")
             for raw_entry in (tree_raw or b"").split(b"\0"):
@@ -256,10 +261,7 @@ def find_product_log(root, security_errors=None):
     if (root / ".git").exists():
         best = None
         want_bytes = PRODUCT_LOG.encode("utf-8")
-        for branch in _git_branches(root):
-            sha = (git(root, "rev-parse", "--verify", "refs/heads/" + branch) or "").strip()
-            if not re.fullmatch(r"[0-9a-f]{40}", sha):
-                continue
+        for branch, sha in _git_branches(root):
             tree_raw = git_raw(root, "ls-tree", "--name-only", "-z", sha, "--", PRODUCT_LOG)
             if want_bytes not in (tree_raw or b"").split(b"\0"):
                 continue
@@ -1643,14 +1645,17 @@ def selftest():
         zh_branch_sha = subprocess.run(["git", "-C", str(m9_proj), "rev-parse", "refs/heads/ideo-zh-branch"],
                                        check=True, capture_output=True, text=True).stdout.strip()
         git_m9("checkout", "-q", "main")
+        # RM5: create a tag with the exact same short name pointing to main (which lacks scrum/ideo-调研),
+        # verifying full %(refname) + %(objectname) avoids `heads/ideo-zh-branch` ambiguity.
+        git_m9("tag", "ideo-zh-branch", "main")
         m9_ref = reference_data(m9_proj, ACME_SUMM)
         cases += 1
         izh_br = next((x for x in m9_ref["ideos"] if x["id"] == "ideo-调研"), None)
         if (not izh_br
                 or izh_br["source"] != "branch ideo-zh-branch @ " + zh_branch_sha[:7]
                 or "git ls-tree -z" not in izh_br["question"]):
-            failures.append("M9 Chinese branch path discovery/read failed: %r" % izh_br)
-        check("M9 Chinese branch IDEO path passes check_page", m9_ref, project=m9_proj, forbid_warning=True)
+            failures.append("M9/RM5 Chinese branch + same-named tag discovery/read failed: %r" % izh_br)
+        check("M9/RM5 Chinese branch IDEO path with same-named tag passes check_page", m9_ref, project=m9_proj, forbid_warning=True)
 
         # 4. M10 + nit-4: Symlink / NTFS junction rejection before reading, without false-flagging cloud reparse tags.
         class _FakeStat:
@@ -1769,8 +1774,9 @@ def selftest():
             "items": ["PBI-1", "PBI-10"],
             "blocks": [
                 {"n": "1", "title": "完成 PBI-10 导出与 AC-118-1 核验", "done": True},
-                {"n": "2", "title": "整理 ISSUE-1 外部单号记录", "done": True},
-                {"n": "3", "title": "补 PBI-1 列表徽章", "done": False},
+                {"n": "2", "title": "整理 ISSUE-1 / PBI-1x / PBI-1-2 / OTHER-PBI-1 / x1y / 1-2 干扰项", "done": True},
+                {"n": "3", "title": "实现PBI-1功能", "done": True},
+                {"n": "4", "title": "补 PBI-1：列表徽章", "done": False},
             ],
             "source": "working copy",
         }]
@@ -1794,8 +1800,8 @@ def selftest():
             failures.append("L6/L7 constructor target fallback or .ideo-row title failed: pills=%r rows=%r" % (l68_dom["ideoPills"], l68_dom["ideoRows"]))
         rt_prog = {x["id"]: (x["progress"], x["fillWidth"]) for x in l68_dom["routeItems"]}
         sp_chips = {x["num"]: x["full"] for x in l68_dom["spNodes"][0]["chips"]}
-        if rt_prog.get("PBI-10") != ("✓ 1 / 1 块", "100%") or rt_prog.get("PBI-1") != ("✓ 0 / 1 块", "0%"):
-            failures.append("L8/nit-5 route per-item counts leaked PBI-10/AC-118-1/ISSUE-1 into PBI-1: %r" % rt_prog)
+        if rt_prog.get("PBI-10") != ("✓ 1 / 1 块", "100%") or rt_prog.get("PBI-1") != ("✓ 1 / 2 块", "50%"):
+            failures.append("L8/RL5 route per-item counts mismatch on PBI-1x/PBI-1-2/OTHER-PBI-1/x1y/Chinese adjacency: %r" % rt_prog)
         if sp_chips != {"1": False, "10": True}:
             failures.append("L8/nit-5 overview chip completion mismatch: %r" % sp_chips)
     finally:

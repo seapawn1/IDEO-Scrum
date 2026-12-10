@@ -14,16 +14,22 @@
 # Normalize directory path $1 into __path: fold backslashes only on Windows or drive/UNC paths.
 norm_dir() {
   __path=$1
-  case ${OS:-}:${MSYSTEM:-}:$__path in
-    Windows_NT:*:* | *:?*:* | *:*:[A-Za-z]:* | *:*:\\\\*)
-      while :; do
-        case $__path in
-          *\\*) __path=${__path%%\\*}/${__path#*\\} ;;
-          *) break ;;
-        esac
-      done
-      ;;
-  esac
+  __fold_bs=0
+  if [ "${OS:-}" = "Windows_NT" ] || [ -n "${MSYSTEM:-}" ]; then
+    __fold_bs=1
+  else
+    case $__path in
+      [A-Za-z]:* | '\\'*) __fold_bs=1 ;;
+    esac
+  fi
+  if [ "$__fold_bs" = 1 ]; then
+    while :; do
+      case $__path in
+        *\\*) __path=${__path%%\\*}/${__path#*\\} ;;
+        *) break ;;
+      esac
+    done
+  fi
   while :; do
     case $__path in
       / | [A-Za-z]:/) break ;;
@@ -68,10 +74,13 @@ find_root_set() {
   return 1
 }
 
-# Decode depth-1 JSON string fields hook_event_name, session_id, and source from stdin.
+# Decode depth-1 JSON fields hook_event_name, session_id, and source from stdin (last top-level value wins).
 parse_hook_json() {
   event= session= source=
   __meta=$(LC_ALL=C awk '
+    function is_meta_key(k) {
+      return (k == "hook_event_name" || k == "session_id" || k == "source")
+    }
     { buf = (NR == 1 ? $0 : buf "\n" $0) }
     END {
       n = length(buf); depth = 0; in_str = 0; esc = 0; mode = ""; cur = ""; key = ""
@@ -102,7 +111,7 @@ parse_hook_json() {
               key = cur
               mode = "colon"
             } else if (depth == 1 && mode == "val_str") {
-              if (key == "hook_event_name" || key == "session_id" || key == "source") {
+              if (is_meta_key(key)) {
                 gsub(/[\t\r\n]/, "?", cur)
                 print key "\t" cur
               }
@@ -122,14 +131,33 @@ parse_hook_json() {
           else if (depth == 1 && mode != "key") mode = "other"
           continue
         }
-        if (c == "{") { depth++; if (depth == 1) mode = "key"; continue }
+        if (c == "{") {
+          if (depth == 1 && mode == "val") {
+            if (is_meta_key(key)) print key "\t!"
+            mode = "other"
+          }
+          depth++
+          if (depth == 1) mode = "key"
+          continue
+        }
         if (c == "}") { if (depth == 1) mode = "done"; depth--; continue }
-        if (c == "[") { depth++; continue }
+        if (c == "[") {
+          if (depth == 1 && mode == "val") {
+            if (is_meta_key(key)) print key "\t!"
+            mode = "other"
+          }
+          depth++
+          continue
+        }
         if (c == "]") { depth--; continue }
         if (depth == 1) {
           if (mode == "colon" && c == ":") { mode = "val"; continue }
           if (c == ",") { mode = "key"; key = ""; continue }
-          if (mode == "val") { mode = "other"; continue }
+          if (mode == "val") {
+            if (is_meta_key(key)) print key "\t!"
+            mode = "other"
+            continue
+          }
         }
       }
     }
@@ -137,12 +165,14 @@ parse_hook_json() {
   while IFS='	' read -r __k __v; do
     case $__k in
       hook_event_name)
+        event=
         case $__v in
           '' | *[!A-Za-z]*) ;;
           *) event=$__v ;;
         esac
         ;;
       session_id)
+        session=
         case $__v in
           '' | .* | *[!A-Za-z0-9._-]*) ;;
           *)
@@ -153,6 +183,7 @@ parse_hook_json() {
         esac
         ;;
       source)
+        source=
         case $__v in
           '' | *[!a-z_]*) ;;
           *) source=$__v ;;
@@ -162,6 +193,11 @@ parse_hook_json() {
   done <<EOF
 $__meta
 EOF
+}
+
+# Non-creating guard: state_dir itself must already exist as a non-symlink directory owned by the current effective user.
+check_state_dir() {
+  [ -d "$state_dir" ] && [ ! -L "$state_dir" ] && [ -O "$state_dir" ]
 }
 
 # Verify state_base is a resolvable directory (allowing system symlinks such as macOS /tmp -> /private/tmp),
@@ -176,12 +212,13 @@ ensure_state_dir() {
   if [ ! -e "$state_dir" ]; then
     (umask 077 && mkdir -p "$state_dir") 2>/dev/null || return 1
   fi
-  [ -d "$state_dir" ] && [ ! -L "$state_dir" ] && [ -O "$state_dir" ]
+  check_state_dir
 }
 
-# Read a regular non-symlink state file $1 into __state_val (preserving internal newlines).
+# Read a regular non-symlink state file $1 inside verified $state_dir into __state_val (preserving internal newlines).
 read_state_file() {
   __state_val=
+  check_state_dir || return 1
   [ -f "$1" ] && [ ! -L "$1" ] && [ -r "$1" ] || return 1
   __first=1
   while IFS= read -r __line || [ -n "$__line" ]; do
@@ -204,30 +241,46 @@ write_state_file() {
   fi
   __tmpf=$state_dir/.tmp.$$.${1##*/}
   [ ! -e "$__tmpf" ] && [ ! -L "$__tmpf" ] || return 1
-  if (umask 077; set -C; printf '%s' "$2" > "$__tmpf") 2>/dev/null; then
-    if mv -f "$__tmpf" "$1" 2>/dev/null; then
-      return 0
-    fi
-    [ -f "$__tmpf" ] && [ ! -L "$__tmpf" ] && rm -f "$__tmpf" 2>/dev/null
+  if (umask 077; set -C; printf '%s' "$2" > "$__tmpf") 2>/dev/null && mv -f "$__tmpf" "$1" 2>/dev/null; then
+    return 0
   fi
+  [ -f "$__tmpf" ] && [ ! -L "$__tmpf" ] && rm -f "$__tmpf" 2>/dev/null
   return 1
 }
 
-# Keep the 200 newest *.$2 state files of $1 (always preserving the active session's file).
+# Keep the 200 newest regular non-symlink *.$2 state files of $1 (always preserving the active session's file; ignoring symlinks).
 prune_ext() {
   ensure_state_dir || return 0
   __prune_dir=$1 __ext=$2 __keep=${session:+$session.$2}
-  set -- "$__prune_dir"/*."$__ext"
-  [ -e "$1" ] || [ -L "$1" ] || return 0
-  [ "$#" -le 200 ] && return 0
-  if [ -n "$__keep" ]; then
-    ls -t "$__prune_dir" 2>/dev/null | grep "\\.${__ext}\$" | grep -v '^\.tmp\.' | grep -vxF "$__keep" | tail -n +200
-  else
-    ls -t "$__prune_dir" 2>/dev/null | grep "\\.${__ext}\$" | grep -v '^\.tmp\.' | tail -n +201
-  fi | while IFS= read -r f; do
+  __reg_count=0
+  for __cand in "$__prune_dir"/*."$__ext"; do
+    case ${__cand##*/} in
+      .tmp.*) continue ;;
+    esac
+    if [ -f "$__cand" ] && [ ! -L "$__cand" ]; then
+      __reg_count=$((__reg_count + 1))
+    fi
+  done
+  [ "$__reg_count" -le 200 ] && return 0
+  __max_other=200
+  if [ -n "$__keep" ] && [ -f "$__prune_dir/$__keep" ] && [ ! -L "$__prune_dir/$__keep" ]; then
+    __max_other=199
+  fi
+  __kept=0
+  ls -t "$__prune_dir" 2>/dev/null | while IFS= read -r f; do
+    case $f in
+      '' | .tmp.*) continue ;;
+      *."$__ext") ;;
+      *) continue ;;
+    esac
     __pf=$__prune_dir/$f
-    if [ -f "$__pf" ] || [ -L "$__pf" ]; then
-      rm -f "$__pf" 2>/dev/null
+    [ -f "$__pf" ] && [ ! -L "$__pf" ] || continue
+    if [ -n "$__keep" ] && [ "$f" = "$__keep" ]; then
+      continue
+    fi
+    __kept=$((__kept + 1))
+    if [ "$__kept" -gt "$__max_other" ]; then
+      [ -f "$__pf" ] && [ ! -L "$__pf" ] && rm -f "$__pf" 2>/dev/null
     fi
   done
 }
@@ -414,7 +467,14 @@ main() {
       }
       return 1
     }
-    function is_past_ch1(htext, lvl, is_sp,    low_h) {
+    function is_ch1_heading(htext, lvl) {
+      if (lvl > 2) return 0
+      return (htext ~ /^1(\.|[ \t]|\343\200\201)/ || htext ~ /^\344\270\200(\343\200\201|\.|[ \t])/) ? 1 : 0
+    }
+    function is_past_ch1(htext, lvl, c1_lvl, d_lvl, is_sp,    low_h, at_ch) {
+      if (d_lvl > 0 && lvl > d_lvl) return 0
+      at_ch = (c1_lvl > 0) ? (lvl <= c1_lvl) : (lvl == 2)
+      if (!at_ch) return 0
       if (htext ~ /^[2-9](\.|[ \t]|\343\200\201)/) return 1
       if (htext ~ /^(二|三|四|五|六|七|八|九|十)(\343\200\201|\.|[ \t])/) return 1
       if (lvl <= 2) {
@@ -437,9 +497,9 @@ main() {
       tail = trim(substr(rest, RLENGTH + 1))
       low_b = tolower(inner)
       cand = ""
-      if (low_b ~ /^outcome done($|[ \t:(—-]|\357\274\232|\357\274\210|\342\200\224)/ || inner ~ /^结果完成($|[ \t:(—-]|\357\274\232|\357\274\210|\342\200\224)/) {
+      if (low_b ~ /^outcome done($|[ \t:(-]|\357\274\232|\357\274\210|\342\200\224)/ || inner ~ /^结果完成($|[ \t:(-]|\357\274\232|\357\274\210|\342\200\224)/) {
         cand = "outcome"
-      } else if (low_b ~ /^output done($|[ \t:(—-]|\357\274\232|\357\274\210|\342\200\224)/ || inner ~ /^产出完成($|[ \t:(—-]|\357\274\232|\357\274\210|\342\200\224)/) {
+      } else if (low_b ~ /^output done($|[ \t:(-]|\357\274\232|\357\274\210|\342\200\224)/ || inner ~ /^产出完成($|[ \t:(-]|\357\274\232|\357\274\210|\342\200\224)/) {
         cand = "output"
       } else {
         return ""
@@ -457,7 +517,7 @@ main() {
       last = FILENAME
       cur = (FILENAME ~ /SprintBacklog\.md$/) ? "sprint" : "prod"
       section = ""; sub_kind = ""; eff_sub = ""; tbl = ""; hdr_key = ""
-      fence_ch = ""; fence_len = 0; past_ch1 = 0; dod_lvl = 0; got_row = 0
+      fence_ch = ""; fence_len = 0; past_ch1 = 0; ch1_lvl = 0; dod_lvl = 0; got_row = 0
       for (__k in done_sub) delete done_sub[__k]
     }
     {
@@ -498,10 +558,11 @@ main() {
         __htext = trim(substr($0, RLENGTH + 1))
         sub(/[ \t]+#+[ \t]*$/, "", __htext)
         if (dod_lvl > 0 && __lvl <= dod_lvl) dod_lvl = 0
-        if (is_past_ch1(__htext, __lvl, cur == "sprint")) {
+        if (is_past_ch1(__htext, __lvl, ch1_lvl, dod_lvl, cur == "sprint")) {
           past_ch1 = 1; dod_lvl = 0; section = ""; sub_kind = ""; tbl = ""
           next
         }
+        if (ch1_lvl == 0 && is_ch1_heading(__htext, __lvl)) ch1_lvl = __lvl
         low = tolower(__htext)
         if (cur == "sprint") {
           if (low ~ /sprint goal/ || __htext ~ /冲刺目标/) {

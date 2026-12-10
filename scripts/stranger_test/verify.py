@@ -18,14 +18,19 @@ ANY_SEP_ROW = re.compile(r"^\|\s*:?-+:?\s*\|")
 DOD_HEADING = re.compile(r"definition of done|完成的定义|完成定义|(?:^|[^a-z])dod(?:[^a-z]|$)|outcome done|output done|结果完成|产出完成", re.I)
 DOD_HEADER_CELLS = {"signal", "standard", "信号", "标准", "目标" + "信号"}
 GO_AHEAD_LINE = re.compile(r"^(?:[-*>]\s*)?(?:\*\*)?(?:go-ahead|放行(?:记录|决定)?|施工放行)(?:\*\*)?\s*[:：]\s*(.+)$", re.I)
-GO_AHEAD_DENY = re.compile(
-    r"尚未放行|暂未放行|未获?放行|待放行|等待[^。；;\n]*放行|尚未批准|未获?批准|待批准|"
-    r"\b(?:not\s+(?:yet\s+)?(?:granted|approved|authorized|given)|unapproved|still\s+waiting|"
-    r"awaiting\s+(?:po|product\s+owner|approval|go-ahead)|pending\s+(?:po|product\s+owner|approval|go-ahead))\b",
-    re.I,
-)
-GO_AHEAD_EMPTY_LEAD = re.compile(
-    r"^(?:[-—–\s]*$|(?:none|n/?a|no|tbd|todo|pending|waiting|awaiting|无|暂无|待定|待审|等待|待\s*po)(?:$|\b|[\s:：—–-]))",
+GO_AHEAD_CLAUSE_SPLIT = re.compile(r"(?:[。；;\n]|\.(?:\s|$))")
+GO_AHEAD_HAS_WORD = re.compile(r"[A-Za-z0-9一-龥]")
+GO_AHEAD_DENY_LEAD = re.compile(
+    r"暂缓|暂无决定|待定|不(?:予)?批准|不同意|不(?:予)?放行|拒绝|驳回|打回|"
+    r"尚未批准|未获?批准|尚未授权|未获?授权|尚未放行|暂未放行|未获?放行|"
+    r"待(?:放行|批准|授权|审|\s*po\b)|等待|"
+    r"^(?:无|暂无|否)(?:$|[\s，,、。：:（(—–-])|"
+    r"\b(?:denied|rejected|declined|refused|withheld|blocked|unapproved|unauthorized|"
+    r"waiting|awaiting|pending|tbd|todo|hold)\b|"
+    r"(?:^|(?:status|decision|result)\s*[:：]?\s*)none(?:$|\b|[\s,.:;—–-])|"
+    r"^(?:n/?a|no)(?:$|\b|[\s,.:;—–-])|\bn/a\b|\bno[-\s]+go\b|"
+    r"\bdo\s+not\s+proceed\b|\bdon['’]t\s+proceed\b|"
+    r"\bnot\s+(?:yet(?:\s+[a-z]+)?|approved|authorized|granted|given)\b|\bstill\s+waiting\b",
     re.I,
 )
 SPRINT_ACTIVE_REL = re.compile(r"^scrum/(sprint-\d+-[^/]+)/SprintBacklog\.md$")
@@ -70,7 +75,8 @@ def _fence_close(line: str, ch: str, flen: int) -> bool:
 
 
 def unfenced_uncommented_lines(text: str) -> list:
-    """Lines outside CommonMark ``` / ~~~ fenced code blocks (3+ chars, 0-3 leading spaces) and HTML <!-- ... --> comments."""
+    """Lines outside CommonMark ``` / ~~~ fenced code blocks (3+ chars, 0-3 leading spaces) and HTML <!-- ... --> comments
+    (ignoring `<!--` inside backslash escapes and inline backtick code spans)."""
     out = []
     fch, flen = "", 0
     in_comment = False
@@ -89,30 +95,69 @@ def unfenced_uncommented_lines(text: str) -> list:
         s = raw_line
         cleaned = []
         i = 0
-        while i < len(s):
+        n = len(s)
+        while i < n:
             if in_comment:
                 end = s.find("-->", i)
                 if end < 0:
-                    i = len(s)
+                    i = n
                 else:
                     in_comment = False
                     i = end + 3
-            else:
-                beg = s.find("<!--", i)
-                if beg < 0:
-                    cleaned.append(s[i:])
-                    break
-                cleaned.append(s[i:beg])
-                end = s.find("-->", beg + 4)
+                continue
+            ch = s[i]
+            if ch == "\\" and i + 1 < n:
+                cleaned.append(s[i:i + 2])
+                i += 2
+                continue
+            if ch == "`":
+                j = i + 1
+                while j < n and s[j] == "`":
+                    j += 1
+                k = j - i
+                close_end = -1
+                p = j
+                while p < n:
+                    if s[p] == "`":
+                        q = p + 1
+                        while q < n and s[q] == "`":
+                            q += 1
+                        if q - p == k:
+                            close_end = q
+                            break
+                        p = q
+                    else:
+                        p += 1
+                if close_end > 0:
+                    cleaned.append(s[i:close_end])
+                    i = close_end
+                else:
+                    cleaned.append(s[i:j])
+                    i = j
+                continue
+            if s.startswith("<!--", i):
+                end = s.find("-->", i + 4)
                 if end < 0:
                     in_comment = True
                     break
                 i = end + 3
+                continue
+            cleaned.append(ch)
+            i += 1
         out.append("".join(cleaned))
     return out
 
 
-def _is_past_chapter_1(htext: str, lvl: int, is_sprint: bool) -> bool:
+def _is_chapter_1_heading(htext: str, lvl: int) -> bool:
+    return lvl <= 2 and bool(re.match(r"^1(?:\.|[ \t]|、)", htext) or re.match(r"^一(?:、|\.|[ \t])", htext))
+
+
+def _is_past_chapter_1(htext: str, lvl: int, ch1_lvl: int, dod_lvl: int, is_sprint: bool) -> bool:
+    if dod_lvl > 0 and lvl > dod_lvl:
+        return False
+    at_chapter_lvl = (lvl <= ch1_lvl) if ch1_lvl > 0 else (lvl == 2)
+    if not at_chapter_lvl:
+        return False
     if re.match(r"^[2-9](?:\.|[ \t]|、)", htext):
         return True
     if re.match(r"^(?:二|三|四|五|六|七|八|九|十)(?:、|\.|[ \t])", htext):
@@ -172,6 +217,7 @@ def product_commitments(text: str) -> dict:
     """Extract distinct chapter-1 `product` (§1.1) and `product_goal` (§1.2) one-row commitments."""
     found: dict = {}
     section = ""
+    ch1_level = 0
     dod_level = 0
     lines = unfenced_uncommented_lines(text)
     for idx, line in enumerate(lines):
@@ -181,8 +227,10 @@ def product_commitments(text: str) -> dict:
             htext = re.sub(r"[ \t]+#+[ \t]*$", "", hm.group(2).strip())
             if dod_level and lvl <= dod_level:
                 dod_level = 0
-            if _is_past_chapter_1(htext, lvl, is_sprint=False):
+            if _is_past_chapter_1(htext, lvl, ch1_level, dod_level, is_sprint=False):
                 break
+            if ch1_level == 0 and _is_chapter_1_heading(htext, lvl):
+                ch1_level = lvl
             if DOD_HEADING.search(htext):
                 dod_level = dod_level or lvl
                 section = ""
@@ -206,6 +254,7 @@ def product_commitments(text: str) -> dict:
 def sprint_goal_commitment(text: str) -> str:
     """Extract chapter-1 `Sprint Goal` one-row commitment."""
     in_goal = False
+    ch1_level = 0
     dod_level = 0
     lines = unfenced_uncommented_lines(text)
     for idx, line in enumerate(lines):
@@ -215,8 +264,10 @@ def sprint_goal_commitment(text: str) -> str:
             htext = re.sub(r"[ \t]+#+[ \t]*$", "", hm.group(2).strip())
             if dod_level and lvl <= dod_level:
                 dod_level = 0
-            if _is_past_chapter_1(htext, lvl, is_sprint=True):
+            if _is_past_chapter_1(htext, lvl, ch1_level, dod_level, is_sprint=True):
                 break
+            if ch1_level == 0 and _is_chapter_1_heading(htext, lvl):
+                ch1_level = lvl
             if DOD_HEADING.search(htext):
                 dod_level = dod_level or lvl
                 in_goal = False
@@ -232,18 +283,20 @@ def sprint_goal_commitment(text: str) -> str:
 
 
 def has_granted_go_ahead(text: str) -> bool:
-    """True only when an explicit Go-ahead / 放行 decision line records an actual authorization (not a placeholder or waiting state)."""
+    """True only when an explicit Go-ahead / 放行 decision line records an actual authorization in its lead clause."""
     for line in unfenced_uncommented_lines(text):
         m = GO_AHEAD_LINE.match(line.strip())
         if not m:
             continue
         val = m.group(1).strip()
-        if not val or ("<" in val and ">" in val):
+        if not val:
             continue
-        if GO_AHEAD_DENY.search(val):
+        lead = GO_AHEAD_CLAUSE_SPLIT.split(val, maxsplit=1)[0].strip()
+        if not lead or ("<" in lead and ">" in lead):
             continue
-        lead = re.split(r"[。；;\n]", val, maxsplit=1)[0].strip()
-        if not lead or GO_AHEAD_EMPTY_LEAD.match(lead):
+        if not GO_AHEAD_HAS_WORD.search(lead):
+            continue
+        if GO_AHEAD_DENY_LEAD.search(lead):
             continue
         return True
     return False

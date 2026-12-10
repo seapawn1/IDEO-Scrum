@@ -25,7 +25,14 @@ function trimAscii(text) {
   return text.replace(/^[ \t]+|[ \t]+$/g, '')
 }
 
-function isPastChapter1(htext, level, isSprint) {
+function isChapter1Heading(htext, level) {
+  return level <= 2 && (/^1(?:\.|[ \t]|、)/.test(htext) || /^一(?:、|\.|[ \t])/.test(htext))
+}
+
+function isPastChapter1(htext, level, ch1Level, dodLevel, isSprint) {
+  if (dodLevel > 0 && level > dodLevel) return false
+  const atChapterLevel = ch1Level > 0 ? level <= ch1Level : level === 2
+  if (!atChapterLevel) return false
   if (/^[2-9](?:\.|[ \t]|、)/.test(htext)) return true
   if (/^(?:二|三|四|五|六|七|八|九|十)(?:、|\.|[ \t])/.test(htext)) return true
   if (level <= 2) {
@@ -86,6 +93,7 @@ function logCommitments(path, isSprint = false) {
   let fenceCh = ''
   let fenceLen = 0
   let pastCh1 = false
+  let ch1Lvl = 0
   let dodLvl = 0
   let gotRow = false
 
@@ -128,7 +136,7 @@ function logCommitments(path, isSprint = false) {
       const lvl = hm[1].length
       const htext = trimAscii(hm[2]).replace(/[ \t]+#+[ \t]*$/, '')
       if (dodLvl > 0 && lvl <= dodLvl) dodLvl = 0
-      if (isPastChapter1(htext, lvl, isSprint)) {
+      if (isPastChapter1(htext, lvl, ch1Lvl, dodLvl, isSprint)) {
         pastCh1 = true
         dodLvl = 0
         section = ''
@@ -136,6 +144,7 @@ function logCommitments(path, isSprint = false) {
         tbl = ''
         continue
       }
+      if (ch1Lvl === 0 && isChapter1Heading(htext, lvl)) ch1Lvl = lvl
       if (isSprint) {
         section = /Sprint Goal|冲刺目标/i.test(htext) ? 'sprintGoal' : ''
         sub = ''

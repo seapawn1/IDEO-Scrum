@@ -156,7 +156,7 @@ claude plugin update ideo-scrum@ideo-scrum
 
 - **Claude Code：** 会话开始、恢复、压缩或承诺变化时，一个小 hook 把承诺逐字放进上下文。它要 POSIX 的 `sh`：Windows 上要装 Git for Windows。没在 macOS 上试过。
 - **DSH：** 每次模型执行前，插件读取当前检出的日志。在首次使用、文字变化或压缩移除了上次快照时，把承诺快照补进上下文。压缩后的补入已在 DSH `0.2.2-rc.5` 配插件 `0.6.3` 上实机验证。活动路径下发现的冲刺日志不止一份时，只报该数量，不替你选目标。自动读不到承诺时，让角色重读原日志。不用 shell hook。
-- 要关闭承诺提醒，Claude Code 可把 `IDEO_SCRUM_COMMITMENTS=off` 设在设置文件的 `env` 或 shell 里，DSH 在启动前设置该环境变量。要关闭规约层（当前为 Memory），设 `IDEO_SCRUM_RULES=off`（DSH 也可设 `config: { "rules": "off" }`，其中非空的 `IDEO_SCRUM_RULES` 环境变量优先于 `config.rules`）：DSH 在插件挂载期生效（修改后需重载插件或重启 DSH），不再注册、预载 `memory` 也不再发压缩重装提示；Claude Code 中改设置文件的 `env` 会由 hook 在下一轮提示时生效（若在 shell 中改环境变量，则需新开进程或 `claude --resume` 才会继承），使角色与子代理跳过加载或读取 `memory`，但因 Claude Code 静态扫描磁盘技能，`ideo-scrum:memory` 仍会显示在 `/` 列表中。拼错或填入尚未安装的 `IDEO_SCRUM_RULES`／`config.rules` 值时会安全回退到 `memory`，并在上下文中写入一行诊断（Claude Code 中提示模型顺口告知你一次，DSH 中注入 `ideo-scrum:rules` 运行时诊断）。
+- 要关闭承诺提醒，Claude Code 可把 `IDEO_SCRUM_COMMITMENTS=off` 设在设置文件的 `env` 或 shell 里，DSH 在启动前设置该环境变量。要关闭规约层（当前为 Memory），设 `IDEO_SCRUM_RULES=off`（DSH 也可设 `config: { "rules": "off" }`，其中非空的 `IDEO_SCRUM_RULES` 环境变量优先于 `config.rules`）：DSH 在插件挂载期生效（修改后需重载插件或重启 DSH），不再注册、预载 `memory` 也不再发压缩重装提示；在 Claude Code 中，宿主加载更新后的设置文件 `env` 后，hook 会在下一轮提示读取新值（若修改 shell 环境变量，则需新开进程或 `claude --resume` 才会继承），使角色与子代理跳过加载或读取 `memory`，但因 Claude Code 静态扫描磁盘技能，`ideo-scrum:memory` 仍会显示在 `/` 列表中。拼错或填入尚未安装的 `IDEO_SCRUM_RULES`／`config.rules` 值时会安全回退到 `memory`，并在上下文中写入一行诊断（Claude Code 中提示模型顺口告知你一次，DSH 中注入 `ideo-scrum:rules` 运行时诊断）。
 
 ## 了解更多
 

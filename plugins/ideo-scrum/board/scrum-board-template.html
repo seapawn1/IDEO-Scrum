@@ -307,11 +307,11 @@
   /* A work item names a product item when its text holds the item's id on a token boundary, or the id's number on its own outside tagged ids. */
   function names(block, item) {
     var t = String(block.title || ''), id = String(item.id || '');
-    if (id && new RegExp('(^|[^A-Za-z0-9])' + escRe(id) + '([^0-9]|$)').test(t)) { return true; }
+    if (id && new RegExp('(^|[^A-Za-z0-9_-])' + escRe(id) + '([^A-Za-z0-9_-]|$)').test(t)) { return true; }
     var m = /(\d+)\s*$/.exec(id);
     if (!m) { return false; }
-    var stripped = t.replace(/\b[A-Za-z][A-Za-z0-9]*(?:-\d+)+/g, ' ');
-    return new RegExp('(^|[^0-9])' + m[1] + '([^0-9]|$)').test(stripped);
+    var stripped = t.replace(/[A-Za-z][A-Za-z0-9_]*(?:-[A-Za-z0-9]+)+/g, ' ');
+    return new RegExp('(^|[^A-Za-z0-9_-])' + m[1] + '([^A-Za-z0-9_-]|$)').test(stripped);
   }
   function counts(s) {
     var blocks = arr(s.blocks), out = { total: blocks.length, done: 0, per: dict() };
