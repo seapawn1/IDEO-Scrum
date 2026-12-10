@@ -52,7 +52,7 @@ Scrum Master 和你一起写 `scrum/ProductBacklog.md`：产品、Product Goal�
 | Why | 定下 Sprint Goal 与关键风险恐惧问题，产品日志完整 DoD 仍生效 | Sprint Goal；是否开始 What |
 | What | 画出目标态冲刺地图，从产品日志选出条目并精化（附产品 DoD 回查与本期核验重点） | 精化到此为止；是否开始 How |
 | How | 写方案式计划和工作项（多路线取舍时用 IDEO Ideate） | 放行 |
-| Increment | 动手做，笔记记在冲刺日志里 | 可以进入测试了 |
+| Increment | 动手做，笔记记在冲刺日志第 4 章（Increment） | 可以进入测试了 |
 | Test | 测试和审阅 | 收官，或者回去再做 |
 
 看过计划，再说「放行」。认可计划不算放行：放行之后才动手。Scrum Master 可能把写计划或施工交给在后台干活的 Developer；等得久了，就问「计划好了吗？」，或者叫 Scrum Master 自己来写。你的第一个冲刺可以很小；半小时的活也开一个，每一步缩成一两行。
@@ -75,7 +75,7 @@ Test 阶段完成后，说「收官」。Review 把冲刺日志压缩后归档�
 
 ## 书面授权
 
-你可以把自己的一部分决定书面交给 Scrum Master：在冲刺日志的增量笔记里写一行，说清谁、管什么、覆盖哪几个阶段。交出的阶段放行权要明确写出；交审阅或阶段内选择，不等于交出进入下一阶段的决定权。例如：
+你可以把自己的一部分决定书面交给 Scrum Master：在冲刺日志第 4 章（Increment）里写一行，说清谁、管什么、覆盖哪几个阶段。交出的阶段放行权要明确写出；交审阅或阶段内选择，不等于交出进入下一阶段的决定权。例如：
 
 ```text
 书面授权，2026-11-14：Product Owner 把定 Why 和 What 的结果、放行进入 What 和 How 的决定交给 Scrum Master。改承诺、取消冲刺、同意推送，仍由 Product Owner 定。
@@ -86,4 +86,4 @@ Test 阶段完成后，说「收官」。Review 把冲刺日志压缩后归档�
 - 问「现在到哪了？」：Scrum Master 读 `Now` 和 `Waiting for PO` 两行，告诉你。
 - 要看板：一页看清项目走到哪，由日志写成 `scrum/ScrumBoard.html`。交给 supporter（秘书）：Claude Code 用 `/ideo-scrum:supporter`，DSH 用 `/supporter`。
 - 想弄清人要什么或发散方案，用 IDEO 五模式：共情与测试找 Scrum Master，构思、原型与测试找 Developer——或直接点名 `ideo-kernel`。
-- 想请一个外面的视角，或请参谋给第二意见，见[项目 Agent](project-agents.zh-CN.md)。
+- 想请一个外部利益相关者视角，用角色卡召唤全新子代理：Claude Code 用 `/ideo-scrum:stakeholder`，DSH 用 `/stakeholder`。

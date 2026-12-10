@@ -37,10 +37,10 @@ function isPastChapter1(htext, level, ch1Level, dodLevel, isSprint) {
   if (/^(?:二|三|四|五|六|七|八|九|十)(?:、|\.|[ \t])/.test(htext)) return true
   if (level <= 2) {
     if (isSprint) {
-      if (/^(?:what|how|increment|increment notes|test)(?:$|[^a-z])/i.test(htext)) return true
+      if (/^(?:what|how|increment|test)(?:$|[^a-z])/i.test(htext)) return true
     } else {
-      if (/^(?:architecture|stakeholders|product backlog items|backlog items)(?:$|[^a-z])/i.test(htext)) return true
-      if (/^(?:架构|利益相关者)(?:$|[ \t:：(（])/.test(htext)) return true
+      if (/^(?:context|architecture|stakeholders|product backlog items|backlog items)(?:$|[^a-z])/i.test(htext)) return true
+      if (/^(?:背景|上下文|架构|利益相关者)(?:$|[ \t:：(（])/.test(htext)) return true
     }
   }
   return false
@@ -84,6 +84,7 @@ function logCommitments(path, isSprint = false) {
   if (length === HEADER_LIMIT) lines.pop()
   const fields = new Map()
   const dod = { outcome: [], output: [], dod: [], key: '' }
+  const risks = { items: [], key: '' }
   const doneSub = new Set()
   let section = ''
   let sub = ''
@@ -102,6 +103,10 @@ function logCommitments(path, isSprint = false) {
       if (tbl === 'in_rows' && gotRow) doneSub.add(effSub)
       gotRow = false
       tbl = (sub !== 'auto' && doneSub.has(sub)) ? 'done' : 'await_hdr'
+    } else if (section === 'risks') {
+      if (tbl === 'in_rows' && gotRow) doneSub.add('risks')
+      gotRow = false
+      tbl = doneSub.has('risks') ? 'done' : 'await_hdr'
     }
   }
 
@@ -146,9 +151,22 @@ function logCommitments(path, isSprint = false) {
       }
       if (ch1Lvl === 0 && isChapter1Heading(htext, lvl)) ch1Lvl = lvl
       if (isSprint) {
-        section = /Sprint Goal|冲刺目标/i.test(htext) ? 'sprintGoal' : ''
-        sub = ''
-        tbl = ''
+        if (/Sprint Goal|冲刺目标/i.test(htext)) {
+          section = 'sprintGoal'
+          sub = ''
+          tbl = ''
+          gotRow = false
+        } else if (/(?:^|[^a-z])(?:risks?|fear)(?:[^a-z]|$)|风险|恐惧/i.test(htext)) {
+          section = 'risks'
+          sub = 'risks'
+          tbl = doneSub.has('risks') ? 'done' : 'await_hdr'
+          gotRow = false
+        } else {
+          section = ''
+          sub = ''
+          tbl = ''
+          gotRow = false
+        }
         continue
       }
       if (DOD_PARENT_RE.test(htext)) {
@@ -207,7 +225,7 @@ function logCommitments(path, isSprint = false) {
       if (tbl === 'done' || tbl === 'skip_tbl') continue
       if (tbl === 'await_hdr') {
         const cells = firstTwoCells(line)
-        if (cells && (cells[0] === '承诺' || cells[0] === 'Commitment')) {
+        if (cells && (cells[0] === '护栏' || cells[0] === 'Guardrail')) {
           hdrKey = cells[0]
           if (sub === 'auto') {
             effSub = /signal|信号/i.test(cells[1]) ? 'outcome'
@@ -241,13 +259,48 @@ function logCommitments(path, isSprint = false) {
       }
       continue
     }
+    if (section === 'risks') {
+      if (!line.startsWith('|')) {
+        if (tbl === 'in_rows' || tbl === 'await_sep' || tbl === 'skip_tbl') leaveTable()
+        continue
+      }
+      if (tbl === 'done' || tbl === 'skip_tbl') continue
+      if (tbl === 'await_hdr') {
+        const cells = firstTwoCells(line)
+        if (cells && (cells[0] === '风险' || cells[0] === 'Risk') && cells[1] !== '') {
+          hdrKey = cells[0]
+          tbl = doneSub.has('risks') ? 'skip_tbl' : 'await_sep'
+        } else {
+          tbl = 'skip_tbl'
+        }
+        continue
+      }
+      if (tbl === 'await_sep') {
+        if (SEPARATOR_ROW_RE.test(line)) {
+          tbl = 'in_rows'
+          gotRow = false
+        } else {
+          tbl = 'skip_tbl'
+        }
+        continue
+      }
+      if (tbl === 'in_rows') {
+        const cells = firstTwoCells(line)
+        if (cells && cells[0] && !/^<.*>$/.test(cells[0]) && !/^(?:-|—|–)+$/.test(cells[0])) {
+          if (!risks.key) risks.key = hdrKey
+          risks.items.push(cells[0])
+          gotRow = true
+        }
+      }
+      continue
+    }
     if (!section || fields.has(section)) continue
     const match = ONE_ROW_RE.exec(line)
     if (match && match[2] && !/^<.*>$/.test(match[2])) {
       fields.set(section, { key: match[1], text: match[2] })
     }
   }
-  return { fields, dod }
+  return { fields, dod, risks }
 }
 
 function filled(fields, kind) {
@@ -272,11 +325,34 @@ export function readCommitments(cwd) {
     const product = filled(fields, 'product')
     const goal = filled(fields, 'productGoal')
     const hasDod = dod.outcome.length > 0 || dod.output.length > 0 || dod.dod.length > 0
-    if (!product && !goal && !hasDod) return ''
+
+    const dirs = optional(() => readdirSync(logs, { withFileTypes: true }))?.filter(entry => entry.isDirectory()) ?? []
+    const open = dirs.filter(({ name }) => name.startsWith('sprint-') && optional(() => stat(join(logs, name, 'SprintBacklog.md')))?.isFile())
+    let sprintName = ''
+    let sprintGoal = ''
+    let sprintGoalKey = ''
+    let sprintRisks = []
+    let sprintRisksKey = ''
+    if (open.length === 1) {
+      sprintName = open[0].name
+      const sp = optional(() => logCommitments(join(logs, sprintName, 'SprintBacklog.md'), true))
+      if (sp) {
+        sprintGoal = filled(sp.fields, 'sprintGoal')
+        if (sprintGoal) sprintGoalKey = sp.fields.get('sprintGoal')?.key ?? ''
+        if (sp.risks.items.length > 0) {
+          sprintRisks = sp.risks.items
+          sprintRisksKey = sp.risks.key
+        }
+      }
+    }
+
+    if (!product && !goal && !hasDod && !sprintGoal && sprintRisks.length === 0) return ''
     const key = (product ? fields.get('product')?.key : '')
       || (goal ? fields.get('productGoal')?.key : '')
-      || dod.key
-    const zh = key === '承诺'
+      || (hasDod ? dod.key : '')
+      || sprintGoalKey
+      || sprintRisksKey
+    const zh = key === '承诺' || key === '护栏' || key === '风险'
     const colon = zh ? '：' : ': '
     const sep = zh ? '；' : '; '
     const lines = [zh ? '本项目日志里的承诺（原文）：' : "Commitments from this project's logs (verbatim):"]
@@ -287,19 +363,15 @@ export function readCommitments(cwd) {
     if (dod.dod.length) lines.push(`DoD${colon}${dod.dod.join(sep)}`)
     if (hasDod) {
       lines.push(zh
-        ? '（DoD 信号与标准细则见 scrum/ProductBacklog.md §1.3）'
-        : '(See scrum/ProductBacklog.md §1.3 for full DoD signals and standards.)')
+        ? '（DoD 护栏的信号与标准细则见 scrum/ProductBacklog.md §1.3）'
+        : '(See scrum/ProductBacklog.md §1.3 for full DoD guardrail signals and standards.)')
     }
-
-    const dirs = optional(() => readdirSync(logs, { withFileTypes: true }))?.filter(entry => entry.isDirectory()) ?? []
-    const open = dirs.filter(({ name }) => name.startsWith('sprint-') && optional(() => stat(join(logs, name, 'SprintBacklog.md')))?.isFile())
     if (open.length > 1) {
       lines.push(zh ? `有 ${open.length} 个冲刺开着，见看板` : `${open.length} Sprints are open; see the board`)
     }
     if (open.length === 1) {
-      const name = open[0].name
-      const text = optional(() => filled(logCommitments(join(logs, name, 'SprintBacklog.md'), true).fields, 'sprintGoal'))
-      if (text) lines.push(zh ? `Sprint Goal（${name}）${colon}${text}` : `Sprint Goal (${name})${colon}${text}`)
+      if (sprintGoal) lines.push(zh ? `Sprint Goal（${sprintName}）${colon}${sprintGoal}` : `Sprint Goal (${sprintName})${colon}${sprintGoal}`)
+      if (sprintRisks.length) lines.push(zh ? `本期风险（${sprintName}）${colon}${sprintRisks.join(sep)}` : `Sprint Risks (${sprintName})${colon}${sprintRisks.join(sep)}`)
     }
     return lines.join('\n')
   } catch {

@@ -293,7 +293,7 @@ test('the log templates and the board files sit in template/ and board/, are pac
   const packed = path => manifest.files.some(entry => (entry.endsWith('/') ? path.startsWith(entry) : path === entry))
   const moved = {
     template: ['product-backlog-template.md', 'sprint-backlog-template.md', 'ideo-backlog-template.md'],
-    board: ['board-log.md', 'scrum-board-template.html'],
+    board: ['scrum-board-template.html'],
   }
   for (const [folder, names] of Object.entries(moved)) {
     for (const name of names) {
@@ -311,8 +311,9 @@ test('the log templates and the board files sit in template/ and board/, are pac
     const files = [join(base, 'SKILL.md'), ...(existsSync(details) ? readdirSync(details).map(name => join(details, name)) : [])]
     for (const file of files.filter(f => f.endsWith('.md'))) {
       const text = readFileSync(file, 'utf8')
-      // the old places: conventions/, overview.md, and removed design-sprint assets must not reappear
-      assert.doesNotMatch(text, /conventions\/|overview\.md|design-kernel|DesignBacklog|design-backlog/, `${file} still names a removed or old file`)
+      // the old places: conventions/, overview.md, retired board doc, and removed design-sprint assets must not reappear
+      const oldPlacesRe = new RegExp(['conventions/', 'overview\\.md', 'board-' + 'log\\.md', 'design-kernel', 'DesignBacklog', 'design-backlog'].join('|'))
+      assert.doesNotMatch(text, oldPlacesRe, `${file} still names a removed or old file`)
       for (const match of text.matchAll(/\.\.\/\.\.\/(template|board)\/([A-Za-z0-9._-]+)/g)) {
         const target = join(base, '..', '..', match[1], match[2])
         assert.ok(existsSync(target), `${file}: ${match[0]} does not resolve`)
@@ -503,16 +504,20 @@ test('PBI-113 & PBI-108: commitments.sh and dsh/commitments.js extract §1.3 DoD
   const stateBase = mkdtempSync(join(tmpdir(), 'ideo-scrum-hook-state-'))
   t.after(() => rmSync(stateBase, { recursive: true, force: true }))
 
-  // 1. Live repository parity (Chinese §1.3 Outcome Done + Output Done anchors + pointer + Sprint Goal)
+  // 1. Live repository parity (Chinese §1.3 Outcome Done + Output Done guardrails + pointer + open Sprint Goal/Risks)
   const liveJs = readCommitments(root)
   const liveSh = runHook(root, 'SessionStart', { CLAUDE_PLUGIN_DATA: stateBase }, 'live-repo')
   assert.equal(liveSh, liveJs)
-  assert.match(liveJs, /Outcome Done：角色自走守规约、少靠口述；压缩重开与换端可凭日志续接/)
-  assert.match(liveJs, /Output Done：源文忠实、署名与非商授权合规；内容自足、≤2 跳可达、无死链旧值/)
-  assert.match(liveJs, /（DoD 信号与标准细则见 scrum\/ProductBacklog\.md §1\.3）/)
-  assert.doesNotMatch(liveJs, /Outcome Done：信号|Output Done：标准|多项目日常会话中|第三方摘录核对至官方具体版本/)
+  assert.match(liveJs, /Outcome Done：角色守规约、少靠口述；压缩重开与换端可续接/)
+  assert.match(liveJs, /Output Done：源文忠实与授权合规；自足、无死链与旧值/)
+  assert.match(liveJs, /（DoD 护栏的信号与标准细则见 scrum\/ProductBacklog\.md §1\.3）/)
+  assert.doesNotMatch(liveJs, /Outcome Done：信号|Output Done：标准|多项目日常按角色入口|第三方摘录忠实原版/)
+  if (existsSync(join(root, 'scrum', 'sprint-34-occam-cleanup', 'SprintBacklog.md'))) {
+    assert.match(liveJs, /Sprint Goal（sprint-34-occam-cleanup）：/)
+    assert.match(liveJs, /本期风险（sprint-34-occam-cleanup）：/)
+  }
 
-  // 2. Bilingual, heading-subblock, single-table, escaped-pipe, legacy-header, template, and change-detection parity
+  // 2. Bilingual, heading-subblock, single-table, escaped-pipe, legacy-header, Sprint Risks, template, and change-detection parity
   const { dir, put } = fixture(t)
   const enDoc = [
     '# Product Backlog — Demo',
@@ -524,20 +529,20 @@ test('PBI-113 & PBI-108: commitments.sh and dsh/commitments.js extract §1.3 DoD
     '| --- | --- |',
     '### 1.3 Definition of Done',
     '#### Outcome Done',
-    '| Commitment | Signal |',
+    '| Guardrail | Signal |',
     '| :--- | :--- |',
     '| Zero-setup first run | A new user captures a note within 10s without reading docs |',
     '| Pipe \\| and\ttab safe | Escaped pipes and internal tabs stay intact while long signals stay out |',
     '#### Outcome Done',
-    '| Commitment | Signal |',
+    '| Guardrail | Signal |',
     '| --- | --- |',
     '| Duplicate table without blank line | Ignored because first table per subblock wins |',
     '#### Output Done',
-    '| Commitment | Standard |',
+    '| Guardrail | Standard |',
     '| --- | --- |',
     '| Offline & strict tests | All checks pass offline with zero network calls |',
     '| <unfilled placeholder> | Ignored |',
-    '## 2. Architecture',
+    '## 2. Context',
     '| Commitment | Must not leak from chapter 2 |',
   ].join('\r\n')
   put('scrum/ProductBacklog.md', String.fromCharCode(0xfeff) + enDoc)
@@ -550,10 +555,10 @@ test('PBI-113 & PBI-108: commitments.sh and dsh/commitments.js extract §1.3 DoD
     'Product Goal: Usable in five seconds: capture without friction.',
     'Outcome Done: Zero-setup first run; Pipe \\| and\ttab safe',
     'Output Done: Offline & strict tests',
-    '(See scrum/ProductBacklog.md §1.3 for full DoD signals and standards.)',
+    '(See scrum/ProductBacklog.md §1.3 for full DoD guardrail signals and standards.)',
   ].join('\n'))
 
-  // UserPromptSubmit: unchanged DoD outputs nothing; modified DoD anchor triggers re-injection
+  // UserPromptSubmit: unchanged DoD outputs nothing; modified DoD guardrail triggers re-injection
   assert.equal(runHook(dir, 'UserPromptSubmit', { CLAUDE_PLUGIN_DATA: stateBase }, 'en-sess'), '')
   put('scrum/ProductBacklog.md', enDoc.replace('Offline & strict tests', 'Offline, strict & deterministic'))
   const updatedJs = readCommitments(dir)
@@ -561,15 +566,21 @@ test('PBI-113 & PBI-108: commitments.sh and dsh/commitments.js extract §1.3 DoD
   assert.equal(runHook(dir, 'UserPromptSubmit', { CLAUDE_PLUGIN_DATA: stateBase }, 'en-sess'), updatedJs)
   assert.equal(runHook(dir, 'UserPromptSubmit', { CLAUDE_PLUGIN_DATA: stateBase }, 'en-sess'), '')
 
-  // Unfilled product-backlog-template.md produces empty output on both hosts
+  // Unfilled product-backlog-template.md and sprint-backlog-template.md produce empty output on both hosts
   put('scrum/ProductBacklog.md', readFileSync(join(plugin, 'template', 'product-backlog-template.md'), 'utf8'))
+  put('scrum/sprint-01-tpl/SprintBacklog.md', readFileSync(join(plugin, 'template', 'sprint-backlog-template.md'), 'utf8'))
   assert.equal(readCommitments(dir), '')
   assert.equal(runHook(dir, 'SessionStart', { CLAUDE_PLUGIN_DATA: stateBase }, 'tpl-sess'), '')
+  rmSync(join(dir, 'scrum', 'sprint-01-tpl'), { recursive: true, force: true })
 
-  // Legacy DoD headers (built via split literals so grep for retired headers stays at 0) degrade gracefully
+  // Legacy DoD headers — including retired Commitment/承诺 DoD headers (split literals keep grep at 0) — are rejected cleanly
   const oldHdrA = `| ${'Mea' + 'sure'} | ${'Sig' + 'nal'} |`
   const oldHdrB = `| ${'Dimen' + 'sion'} | ${'Stan' + 'dard'} |`
   const oldHdrZh = `| ${'度' + '量'} | ${'目标' + '信号'} |`
+  const oldCommitEnA = `| ${'Commit' + 'ment'} | ${'Sig' + 'nal'} |`
+  const oldCommitEnB = `| ${'Commit' + 'ment'} | ${'Stan' + 'dard'} |`
+  const oldCommitZhA = `| ${'承' + '诺'} | ${'信' + '号'} |`
+  const oldCommitZhB = `| ${'承' + '诺'} | ${'标' + '准'} |`
   put('scrum/ProductBacklog.md', [
     '### 1.1 Product',
     '| Commitment | Legacy project. |',
@@ -579,18 +590,98 @@ test('PBI-113 & PBI-108: commitments.sh and dsh/commitments.js extract §1.3 DoD
     oldHdrA,
     '| --- | --- |',
     '| Old row | Should be skipped without error |',
+    oldCommitEnA,
+    '| --- | --- |',
+    '| Retired DoD Commitment row | Must be rejected after destructive Guardrail switch |',
     '**Output Done**',
     oldHdrB,
     '| --- | --- |',
     '| Old output | Also skipped |',
+    oldCommitEnB,
+    '| --- | --- |',
+    '| Retired DoD Standard row | Rejected |',
     oldHdrZh,
     '| --- | --- |',
     '| 旧行 | 同样跳过 |',
+    oldCommitZhA,
+    '| --- | --- |',
+    '| 旧承诺信号 | 破坏性切换后拒认 |',
+    oldCommitZhB,
+    '| --- | --- |',
+    '| 旧承诺标准 | 破坏性切换后拒认 |',
   ].join('\n'))
   const legJs = readCommitments(dir)
   const legSh = runHook(dir, 'SessionStart', { CLAUDE_PLUGIN_DATA: stateBase }, 'leg-sess')
   assert.equal(legSh, legJs)
   assert.equal(legJs, "Commitments from this project's logs (verbatim):\nProduct: Legacy project.")
+
+  // Sprint §1.2 Risk / 风险 extraction, dash/placeholder skipping (including Chinese ——), multi-sprint suppression, and 5-tier language fallback
+  put('scrum/sprint-01-core/SprintBacklog.md', [
+    '## 1. Why',
+    '### 1.1 Sprint Goal',
+    '| Commitment | Ship single-command note capture. |',
+    '| --- | --- |',
+    '### 1.2 Risk & Fear Questions',
+    '| Note | Non-target table skipped |',
+    '| --- | --- |',
+    '| Ignored | Ignored |',
+    '',
+    '| Risk | Question |',
+    '| --- | --- |',
+    '| <placeholder> | Ignored |',
+    '| — | Single em-dash skipped |',
+    '| —— | Double Chinese em-dash skipped |',
+    '| -- | ASCII dashes skipped |',
+    '| – | En-dash skipped |',
+    '',
+    '| Risk | Question |',
+    '| --- | --- |',
+    '| Shell quoting mangles UTF-8 arguments | Does UTF-8 survive? |',
+    '| Slow startup over 50ms | Is cold start under 50ms? |',
+    '## 2. What',
+    '### 1.2 Fake Risk',
+    '| Risk | Question |',
+    '| --- | --- |',
+    '| Post-Ch1 risk leak | Must not leak |',
+  ].join('\n'))
+  const riskEnJs = readCommitments(dir)
+  const riskEnSh = runHook(dir, 'SessionStart', { CLAUDE_PLUGIN_DATA: stateBase }, 'risk-en')
+  assert.equal(riskEnSh, riskEnJs)
+  assert.equal(riskEnJs, [
+    "Commitments from this project's logs (verbatim):",
+    'Product: Legacy project.',
+    'Sprint Goal (sprint-01-core): Ship single-command note capture.',
+    'Sprint Risks (sprint-01-core): Shell quoting mangles UTF-8 arguments; Slow startup over 50ms',
+  ].join('\n'))
+  assert.equal(runHook(dir, 'UserPromptSubmit', { CLAUDE_PLUGIN_DATA: stateBase }, 'risk-en'), '')
+
+  // Multi-sprint suppresses both Sprint Goal and Sprint Risks; empty product + multi-sprint stays silent
+  put('scrum/sprint-02-extra/SprintBacklog.md', '## 1. Why\n### 1.1 Sprint Goal\n| Commitment | Second sprint. |\n| --- | --- |\n### 1.2 Risks\n| Risk | Question |\n| --- | --- |\n| Concurrent edit | Conflict? |\n')
+  const multiJs = readCommitments(dir)
+  const multiSh = runHook(dir, 'SessionStart', { CLAUDE_PLUGIN_DATA: stateBase }, 'risk-multi')
+  assert.equal(multiSh, multiJs)
+  assert.equal(multiJs, "Commitments from this project's logs (verbatim):\nProduct: Legacy project.\n2 Sprints are open; see the board")
+  put('scrum/ProductBacklog.md', readFileSync(join(plugin, 'template', 'product-backlog-template.md'), 'utf8'))
+  assert.equal(readCommitments(dir), '')
+  assert.equal(runHook(dir, 'SessionStart', { CLAUDE_PLUGIN_DATA: stateBase }, 'risk-multi-empty'), '')
+  rmSync(join(dir, 'scrum', 'sprint-02-extra'), { recursive: true, force: true })
+
+  // 5-tier Chinese language fallback: DoD-only (护栏) and Sprint-Risks-only (风险)
+  put('scrum/sprint-01-core/SprintBacklog.md', '## 1. Why\n### 1.2 风险与恐惧\n| 风险 | 验证问题 |\n| --- | --- |\n| 仅填风险一 | 问题一？ |\n| —— | 跳过双破折号 |\n| 仅填风险二 | 问题二？ |\n')
+  const onlyRiskZhJs = readCommitments(dir)
+  const onlyRiskZhSh = runHook(dir, 'SessionStart', { CLAUDE_PLUGIN_DATA: stateBase }, 'only-risk-zh')
+  assert.equal(onlyRiskZhSh, onlyRiskZhJs)
+  assert.equal(onlyRiskZhJs, '本项目日志里的承诺（原文）：\n本期风险（sprint-01-core）：仅填风险一；仅填风险二')
+
+  rmSync(join(dir, 'scrum', 'sprint-01-core'), { recursive: true, force: true })
+  put('scrum/ProductBacklog.md', '## 1. 产品\n### 1.3 完成的定义\n**结果完成**\n| 护栏 | 信号 |\n| --- | --- |\n| 仅填护栏甲 | 信号甲 |\n| 仅填护栏乙 | 信号乙 |\n# 二、上下文\n| 承诺 | 不得越界 |\n')
+  const onlyDodZhJs = readCommitments(dir)
+  const onlyDodZhSh = runHook(dir, 'SessionStart', { CLAUDE_PLUGIN_DATA: stateBase }, 'only-dod-zh')
+  assert.equal(onlyDodZhSh, onlyDodZhJs)
+  assert.equal(onlyDodZhJs, '本项目日志里的承诺（原文）：\nOutcome Done：仅填护栏甲；仅填护栏乙\n（DoD 护栏的信号与标准细则见 scrum/ProductBacklog.md §1.3）')
+
+  // Restore dir's ProductBacklog.md for the subsequent rules-transition assertions below
+  put('scrum/ProductBacklog.md', '### 1.1 Product\n| Commitment | Legacy project. |\n| --- | --- |\n')
 
   // IDEO_SCRUM_COMMITMENTS=off suppresses commitments on both hosts
   assert.equal(runHook(dir, 'SessionStart', { CLAUDE_PLUGIN_DATA: stateBase, IDEO_SCRUM_COMMITMENTS: 'off' }, 'off-c'), '')
@@ -686,34 +777,34 @@ test('Sprint 33 (PBI-118 B1/M1/M2/M3/M4): DoD variants, code fences, chapter sco
       '### 1.1 Product',
       '| Commitment | Fake fenced product |',
       '#### Output Done',
-      '| Commitment | Standard |',
+      '| Guardrail | Standard |',
       '| --- | --- |',
       '| Fake fenced anchor | Should be ignored |',
       '~~~',
       '### 1.1 Product',
       '| Commitment | Real CLI tool. |',
       '### Outcome Done stray note outside 1.3',
-      '| Commitment | Signal |',
+      '| Guardrail | Signal |',
       '| --- | --- |',
       '| Outside 1.3 | Must not enter DoD |',
       '### 1.3 Definition of Done',
-      '| Commitment | Signal |',
+      '| Guardrail | Signal |',
       '| --- | --- |',
       '',
-      '| Commitment | Standard |',
+      '| Guardrail | Standard |',
       '| --- | --- |',
       '| Clean exit | Exits 0 on valid input |',
       '',
-      '| Commitment | Signal |',
+      '| Guardrail | Signal |',
       '| --- | --- |',
       '| Fast help | Help prints under 50ms |',
       '',
-      '| Commitment | Signal |',
+      '| Guardrail | Signal |',
       '| --- | --- |',
       '| Duplicate auto signal | Ignored after first non-empty signal table |',
-      '## 2. Architecture',
+      '## 2. Context',
       '#### Output Done',
-      '| Commitment | Standard |',
+      '| Guardrail | Standard |',
       '| --- | --- |',
       '| Chapter 2 leak | Must not be read |',
     ].join('\n'),
@@ -730,14 +821,14 @@ test('Sprint 33 (PBI-118 B1/M1/M2/M3/M4): DoD variants, code fences, chapter sco
       '| 承诺 | 真实目标：稳定可靠。 |',
       '### 1.3 完成的定义',
       '**结果完成**：',
-      '| 承诺 | 信号 |',
+      '| 护栏 | 信号 |',
       '| --- | --- |',
       '| 少靠口述 | 自动守规矩 |',
       '**产出完成**（质量底线）：',
-      '| 承诺 | 标准 |',
+      '| 护栏 | 标准 |',
       '| --- | --- |',
       '| 零死链 | 全部链接可达 |',
-      '# 二、架构',
+      '# 二、背景',
       '#### 产品组成与宿主边界',
       '| 承诺 | 第二章假产品行 |',
     ].join('\n'),
@@ -747,18 +838,18 @@ test('Sprint 33 (PBI-118 B1/M1/M2/M3/M4): DoD variants, code fences, chapter sco
       '| Commitment | Subblock test. |',
       '### 1.3 DoD',
       '**Outcome Done** (value):',
-      '| Commitment | Signal |',
+      '| Guardrail | Signal |',
       '| --- | --- |',
       '| <placeholder> | Unfilled |',
       '**Outcome Done**:',
-      '| Commitment | Signal |',
+      '| Guardrail | Signal |',
       '| --- | --- |',
       '| Real outcome | Observed in use |',
       '#### Output Done',
-      '| Commitment | Standard |',
+      '| Guardrail | Standard |',
       '| --- | --- |',
       '#### Output Done',
-      '| Commitment | Standard |',
+      '| Guardrail | Standard |',
       '| --- | --- |',
       '| Real output | Verified by tests |',
     ].join('\n'),
@@ -771,13 +862,21 @@ test('Sprint 33 (PBI-118 B1/M1/M2/M3/M4): DoD variants, code fences, chapter sco
       '~~~markdown',
       '### 1.1 Sprint Goal',
       '| Commitment | Fenced sprint goal |',
+      '### 1.2 Risk & Fear Questions',
+      '| Risk | Question |',
+      '| --- | --- |',
+      '| Fenced fake risk | Should be ignored |',
       '~~~',
       '### 1.1 Sprint Goal',
       `| Commitment | Sprint goal ${idx}. |`,
+      '### 1.2 Risk & Fear Questions',
+      idx === 1 ? '| 风险 | 验证问题 |' : '| Risk | Question |',
+      '| --- | --- |',
+      idx === 1 ? `| 边界风险 ${idx} | 是否闭环？ |` : `| Boundary risk ${idx} | Is it closed? |`,
       '## 2. What',
       '### Product Goal',
       '| Commitment | Must not leak from What |',
-      '## 4. Increment notes',
+      '## 4. Increment',
       '### Sprint Goal snapshot',
       '| Commitment | Must not overwrite Ch1 sprint goal |',
     ].join('\n'))
@@ -792,12 +891,14 @@ test('Sprint 33 (PBI-118 B1/M1/M2/M3/M4): DoD variants, code fences, chapter sco
       assert.match(jsOut, /Product: Real CLI tool\./)
       assert.match(jsOut, /Outcome Done: Fast help/)
       assert.match(jsOut, /Output Done: Clean exit/)
-      assert.doesNotMatch(jsOut, /Fake fenced|Outside 1\.3|Duplicate auto|Chapter 2 leak|Fenced sprint|Must not/)
+      assert.match(jsOut, /Sprint Risks \(sprint-33-demo\): Boundary risk 0/)
+      assert.doesNotMatch(jsOut, /Fake fenced|Outside 1\.3|Duplicate auto|Chapter 2 leak|Fenced sprint|Fenced fake risk|Must not|Is it closed/)
     } else if (idx === 1) {
       assert.match(jsOut, /Product Goal：真实目标：稳定可靠。/)
       assert.match(jsOut, /Outcome Done：少靠口述/)
       assert.match(jsOut, /Output Done：零死链/)
-      assert.doesNotMatch(jsOut, /围栏里的假目标|第二章假产品行/)
+      assert.match(jsOut, /本期风险（sprint-33-demo）：边界风险 1/)
+      assert.doesNotMatch(jsOut, /围栏里的假目标|第二章假产品行|是否闭环/)
     } else if (idx === 2) {
       assert.match(jsOut, /Outcome Done: Real outcome/)
       assert.match(jsOut, /Output Done: Real output/)
@@ -961,14 +1062,14 @@ test('Sprint 33 (PBI-118 B1/M1/M2/M3/M4): DoD variants, code fences, chapter sco
     '| --- | --- |',
     '### 1.3 Definition of Done',
     '#### 1. Outcome Done',
-    '| Commitment | Signal |',
+    '| Guardrail | Signal |',
     '| --- | --- |',
     '| Clean graph | New modules add 0 cycles |',
     '#### 2. Output Done',
-    '| Commitment | Standard |',
+    '| Guardrail | Standard |',
     '| --- | --- |',
     '| Strict lint | Boundary check exits 0 |',
-    '## 2. Architecture',
+    '## 2. Context',
     '| Commitment | Chapter 2 must not leak |',
     '| --- | --- |',
   ].join('\n'))
@@ -997,7 +1098,7 @@ test('Sprint 33 (PBI-118 B1/M1/M2/M3/M4): DoD variants, code fences, chapter sco
     '| --- | --- |',
     '### 1.3 Definition of Done',
     '**Outcome Done\u2192notes**',
-    '| Commitment | Standard |',
+    '| Guardrail | Standard |',
     '| --- | --- |',
     '| Arrow-safe output | Classified by Standard column, not E2 byte |',
   ].join('\n'))
@@ -1123,7 +1224,7 @@ test('PBI-112: chunker handles >=17.5KB 45+ method tables, SGEP attribution co-l
 
   // 4. Clamped-budget long skill name (>=38 chars, >=3 chunks), Tier-3 meta flush, post-slice fence packing, and unclosed EOF fence
   const clampedPath = `S:\\${'a&b\\'.repeat(62)}skill`
-  const longName = 'project-stakeholder-registration-agent'
+  const longName = 'synthetic-clamped-budget-kernel-module'
   const clampedBudget = effectiveChunkBudget(longName, clampedPath)
   assert.ok(clampedBudget >= 1000 && clampedBudget < 7200, `expected clamped budget, got ${clampedBudget}`)
   const clampedChunks = expandModelSkill({

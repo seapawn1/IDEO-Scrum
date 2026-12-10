@@ -5,7 +5,7 @@ description: "Use only when summoned: an ideo-scrum role command tells you to lo
 
 # IDEO-Scrum Memory
 
-> The rules every role follows, one line each. A line marked `[dev,sm]` binds those roles; a line with no mark binds every role. A line that ends in `Read details/<file>.md first.` has its detail in that file: read it before you do what the line is about. These are working conventions: follow what fits; where one does not fit, depart from it and write what you did and why in the log's notes (a Sprint's Increment notes, or the relevant chapter of an IDEO log).
+> The rules every role follows, one line each. A line marked `[dev,sm]` binds those roles; a line with no mark binds every role. A line that ends in `Read details/<file>.md first.` has its detail in that file: read it before you do what the line is about. These are working conventions: follow what fits; where one does not fit, depart from it and write what you did and why in the log's notes (a Sprint's chapter 4 (Increment), or the relevant chapter of an IDEO log).
 
 
 ## Who does what, and who decides
@@ -22,7 +22,7 @@ description: "Use only when summoned: an ideo-scrum role command tells you to lo
 - **relay-limits** Permissions, settings, CLAUDE.md/AGENTS.md, pushes, releases: only an authorized Supporter may relay. Read details/roles.md first.
 - **goal-fixed** Each log's commitment (a Goal, the Definition of Done) stays fixed; the plan under it may change. Read details/goal-fixed.md first.
 - **po-owns-commitments** Only the PO changes a commitment or cancels a Sprint whose goal can no longer be met.
-- **commitment-table** Keep each Goal and Product statement in a one-row table, and 1.3 DoD anchors in a Commitment column. Read details/goal-fixed.md first.
+- **commitment-table** Keep each Goal and Product statement in a one-row table, and 1.3 DoD anchors in a Guardrail column. Read details/goal-fixed.md first.
 
 ## The product log
 
@@ -34,32 +34,32 @@ description: "Use only when summoned: an ideo-scrum role command tells you to lo
 - **dod-in-product-log** Keep the full Definition of Done in 1.3 of the product log; a sprint log links to it in 2.2 and picks verification focus without weakening any standard.
 - **dod-standards** Write standards precisely; keep only what holds across the product; item-specific or tentative ones go in acceptance criteria.
 - **stakeholder-table** List stakeholders in 2.1 in a short table; a Stakeholder subagent gets one row, the AI fills in details; if empty, ask the PO.
-- **architecture-map** Open 2.2 with a Mermaid flowchart TD map: actors (AI too) on top, ending at the bottom, 5-15 steps; subsections only if needed.
+- **architecture-map** Open 2.2 Architecture with a Mermaid flowchart TD map: actors (AI too) on top, ending at the bottom, 5-15 steps; subsections only if needed.
 - **no-tbd** Turn an unclear point into an item; a Sprint or the IDEO five modes work it out.
 - **no-technical-design** Keep technical design out of the product log; modules and interfaces live in the Increment.
-- **item-columns** An item has seven columns: #, Title, User story, Place, Status, Size, Notes. Read details/product-log.md first.
+- **item-columns** An item has seven columns: #, Title, User story, Place, Status, Size, Refinement. Read details/product-log.md first.
 - **numbers-not-ranks** Number items only to count them, every number unique; the PO ranks when an order is needed.
 - **items-with-sm** The PO decides items with the Scrum Master; Scrum Master and Developer flag too much or little. Read details/product-log.md first.
 - **status-lives-here** An item's status lives in the product log only; a sprint log names items by number.
 - **refine-in-sprint** In the product log only add detail (it has no refinement section); finish refinement in the sprint log's 2.2.
 - **acceptance-written-once** Acceptance criteria already in the product log are not repeated in the sprint log.
-- **where-refined-content** Splits become rows; long design in 2.2 (Place links it); notes in Notes; big files in scrum/documents/, linked in Notes.
+- **where-refined-content** Splits become rows; long design in 2.2 (Place links it); notes in Refinement; big files in scrum/documents/, linked in Refinement.
 - **fresh-at-review** At each Review move done items to 3.2 with source, unfinished to 3.1; delete outdated text. Read details/closing.md first.
-- **product-log-changes** Write item changes in Notes; a Product Goal change goes in 1.2 with date and reason, and needs evidence against the old one.
+- **product-log-changes** Write item changes in Refinement; a Product Goal change goes in 1.2 with date and reason, and needs evidence against the old one.
 
 ## Running a Sprint
 
 - **sprint-folder** One branch and folder per Sprint, scrum/sprint-NN-<suffix>/; the tag has the same name. Read details/sprint.md first.
 - **no-end-date** A Sprint closes when its goal is met or the PO stops it; the PO watches for one that drags on (departs from the Guide).
 - **small-sprint** Even half an hour of work gets a Sprint, each step a line or two; stage gates, review and close still apply.
-- **sprint-goal** [po,sm] The PO sets the Sprint Goal in 1.1 (one unifying end-state value goal, usually with the Scrum Master) and reviews key risk questions in 1.2.
+- **sprint-goal** [po,sm] The PO sets the Sprint Goal in 1.1 (one unifying end-state value goal, usually with the Scrum Master) and reviews 1.2 Risk | Question pairs.
 - **share-goal-and-checks** [po,sm] Share the Sprint Goal, 1.2 risk questions, and 2.2 verification focus (linking product log 1.3 DoD) with the Scrum Master and Developer.
-- **select-items** [po,sm] Sketch the target 5–15 step Sprint Map in 2.1 with a 2-column # | Map step table; each item serves the Sprint Goal — add missing ones to the product log first, never pad.
-- **refinement** [sm,po] The Scrum Master leads refinement with the PO in 2.2 using lightweight HMWs (no mandatory POV or voting); the PO says when it is over. Read details/refinement.md first.
+- **select-items** [po,sm] Sketch the target 5–15 step Sprint Map in 2.1 with a 2-column HMW | PBI table; each item serves the Sprint Goal — add missing ones to the product log first, never pad.
+- **refinement** [sm,po] The Scrum Master leads Scrum refinement with the PO in 2.2 to settle scope and acceptance criteria; the PO says when it is over. Read details/refinement.md first.
 - **how-is-a-plan** [dev] Write chapter 3 as a full solution plan (use IDEO Ideate for multi-route tradeoffs), keeping the work items table (each <=1 session). Read details/sprint.md first.
 - **go-ahead** Build only on the PO's go-ahead, with its date and reach (commit … push); approving a plan is not one. Read details/sprint.md first.
 - **review-handover** [po,sm] The PO may hand the review of the How, new structures and full texts to the Scrum Master in writing; not the go-ahead.
-- **increment-notes** [dev] Keep chapter 4 as the full record: a new session goes by the notes alone and does not work everything out again.
+- **increment-notes** [dev] Keep chapter 4 (Increment) as the full record: a new session goes by the notes alone and does not work everything out again.
 - **mark-done** [dev] Mark a finished work item by prefixing its Done when cell with ✓ <date>, keeping the condition; an unmarked row is not done.
 - **checkpoints** Check the work against the Sprint Goal at each stage end, when stuck, when the PO asks (a departure). Read details/sprint.md first.
 - **outline-first** Before a new lasting document or template, show the reviewer its outline; write it once they agree. Read details/sprint.md first.
@@ -94,7 +94,7 @@ description: "Use only when summoned: an ideo-scrum role command tells you to lo
 - **one-board** Keep one board page for the whole project that shows at a glance where it stands and what each line of work is doing.
 - **board-owns-nothing** The board only reads the logs: no state, no log changed from it; whether to commit it is the project's call.
 - **board-writer** A cheap model or the Supporter writes scrum/ScrumBoard.html when the PO wants to look or a log changed.
-- **board-rules** What the board reads, the data it holds, how to copy and check it; the brief for its writer. Read ../../board/board-log.md first.
+- **board-rules** What the board reads, the data it holds, how to copy and check it; the brief for its writer. Read details/board.md first.
 
 ## About these rules
 

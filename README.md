@@ -146,13 +146,13 @@ The plugin calls these files logs: the product log is the Product Backlog, the s
 
 Two small things help you find your place when a project has several logs.
 
-**The board.** Ask the Supporter, or the Scrum Master, for the board: it writes `scrum/ScrumBoard.html` from your logs. Open it in a browser. A flow diagram shows the product, the items not done, the Sprint each one flows into, and every active-path IDEO discovery log (`scrum/ideo-*/`) — attached to the product or an open Sprint via `For:`, shown at the product level as unattached when `For:` is missing or points to a closed Sprint, and kept visible until archived into `scrum/documents/`. Open a Sprint card for its goal, route, and work items done so far, or an IDEO capsule for its question, progress, and host log. It is made to be read at a glance, on a wide screen, a portrait screen, or a phone, and it follows your system's light or dark setting. A cheap model can write it, following [`board-log.md`](plugins/ideo-scrum/board/board-log.md); delete it any time and ask again.
+**The board.** Ask the Supporter, or the Scrum Master, for the board: it writes `scrum/ScrumBoard.html` from your logs. Open it in a browser. A flow diagram shows the product, the items not done, the Sprint each one flows into, and every active-path IDEO discovery log (`scrum/ideo-*/`) — attached to the product or an open Sprint via `For:`, shown at the product level as unattached when `For:` is missing or points to a closed Sprint, and kept visible until archived into `scrum/documents/`. Open a Sprint card for its goal, route, and work items done so far, or an IDEO capsule for its question, progress, and host log. It is made to be read at a glance, on a wide screen, a portrait screen, or a phone, and it follows your system's light or dark setting. A cheap model can write it, following [`skills/memory/details/board.md`](plugins/ideo-scrum/skills/memory/details/board.md); delete it any time and ask again.
 
 ![The board of this repository, drawn from its own logs, in the light setting](docs/images/board-overview-light.png)
 
 ![The same board in the dark setting](docs/images/board-overview.png)
 
-**Commitments.** The product, Product Goal and Sprint Goal come from the logs’ one-row commitment tables, word for word, and Outcome Done and Output Done short anchors come from the `Commitment` (`承诺`) column of section 1.3 in `scrum/ProductBacklog.md` (with a short pointer back to section 1.3 for full signals and standards). The reminders look for Sprint logs at active paths (`scrum/sprint-*/`), where a concluded log awaiting archival may still sit; current multiple-log notices still phrase that count as `"open"`, so neither presence nor that count proves work is open or authorized: check `Now` and the recorded permission.
+**Commitments.** The product, Product Goal and Sprint Goal come from the logs’ one-row commitment tables, word for word; Outcome Done and Output Done short guardrails come from the `Guardrail` (`护栏`) column of section 1.3 in `scrum/ProductBacklog.md` (with a short pointer back to section 1.3 for full signals and standards); and when a single Sprint is open, section 1.2's `Risk` (`风险`) column is added alongside its Sprint Goal as a non-commitment risk reminder. The reminders look for Sprint logs at active paths (`scrum/sprint-*/`), where a concluded log awaiting archival may still sit; current multiple-log notices still phrase that count as `"open"`, so neither presence nor that count proves work is open or authorized: check `Now` and the recorded permission.
 
 - **Claude Code:** A small hook puts them in context when a session starts, resumes, or is compacted, and when a commitment changes. The hook needs a POSIX `sh`: on Windows, install Git for Windows. It has not been tried on macOS.
 - **DSH:** Before a model step, the plugin reads the current checkout's logs. It adds the commitment snapshot on first use, when the text changes, or when compaction removes the previous snapshot. Compaction re-injection was verified live on DSH `0.2.2-rc.5` with plugin `0.6.3`. If it finds several Sprint logs at active paths, it gives that count rather than picking one goal. If the automatic read cannot supply a commitment, have the role reread its source log. No shell hook is needed.
@@ -162,7 +162,6 @@ Two small things help you find your place when a project has several logs.
 
 - [Quick start](docs/quick-start.md): one page, from installing to your first closed Sprint
 - [Glossary](docs/glossary.md): the plugin's own terms
-- [Project agents and second opinions](docs/project-agents.md): register a stakeholder or ask an advisor in Claude Code
 - [Maintaining IDEO-Scrum](docs/maintaining.md): two hosts on one source, where repository rules load from, and how to migrate and check a candidate
 - [Memory](plugins/ideo-scrum/skills/memory/SKILL.md): the rules every role follows, one line each; every departure from the official guides is in its `details/departures.md`
 - [Changelog](CHANGELOG.md): what changed in each release
@@ -189,9 +188,9 @@ Found a problem, or have an idea? Open an [issue](https://github.com/seapawn1/ID
 
 | Path | What it is |
 | --- | --- |
-| `plugins/ideo-scrum/` | The Claude Code plugin and the shared source for the four roles, the three kernels (ideo, scrum, sprint) and the Memory (`skills/memory/`), with the three log templates in `template/` and the board's files in `board/` |
+| `plugins/ideo-scrum/` | The Claude Code plugin and the shared source for the four roles, the three kernels (ideo, scrum, sprint) and the Memory (`skills/memory/`), with the three log templates in `template/` and the board template in `board/` |
 | `dsh/`, `package.json`, `cordis.patch.yml` | The DSH integration and bundle entry points |
-| `docs/` | Quick start, glossary, project-agent guide, and maintenance guide |
+| `docs/` | Quick start, glossary, and maintenance guide |
 | `scrum/` | This project's own Scrum work, in Chinese: its product log and its archived sprint logs |
 | `scripts/` | Documentation and board checks, and tests for a first Sprint |
 | `.claude-plugin/` | The Claude Code marketplace list |

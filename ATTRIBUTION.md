@@ -2,7 +2,7 @@
 
 本仓库是方法论插件，内容分为两类：
 
-1. **原创部分** —— 插件结构、skill 组织方式、agent 定义、日志与看板模板（`template/`、`board/`）、`plugins/ideo-scrum/skills/ideo-kernel/methods/` 下的 7 份作者原创方法（`end-state-goal.md`、`risk-questions.md`、`sprint-map.md`、`scope-the-challenge.md`、`cross-domain-reference-scan.md`、`independent-solution-sketches.md`、`interaction-storyboard.md`），以及工作记录（`scrum/`，含 `scrum/documents/`）。以 [MIT](LICENSE) 发布。
+1. **原创部分** —— 插件结构、skill 组织方式、日志与看板模板（`template/`、`board/`）、`plugins/ideo-scrum/skills/ideo-kernel/methods/` 下的 7 份作者原创方法（`end-state-goal.md`、`risk-questions.md`、`sprint-map.md`、`scope-the-challenge.md`、`cross-domain-reference-scan.md`、`independent-solution-sketches.md`、`interaction-storyboard.md`），以及工作记录（`scrum/`，含 `scrum/documents/`）。以 [MIT](LICENSE) 发布。
 2. **第三方内容** —— 来自下列公开方法论材料。各自的许可条款以本文件所列为准，**不受 MIT 覆盖**。
 
 本仓库**不包含任何未授权商业书籍全文或原始出版物**；所有第三方内容均为遵循对应公开许可（CC BY-SA / CC BY-NC-SA）的署名全文或方法摘录。若这些方法论对你有价值，请通过官方渠道获取原作。

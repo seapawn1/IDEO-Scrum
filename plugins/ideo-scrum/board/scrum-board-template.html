@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <!--
-  SCRUM BOARD TEMPLATE. How to use it is in board-log.md, beside this file; read that first.
+  SCRUM BOARD TEMPLATE. How to use it is in skills/memory/details/board.md; read that first.
 
   The page draws itself from one block of data: the JSON in <script id="board-data"> near the end of the file.
   Copy this file to scrum/ScrumBoard.html with a command, then replace the one placeholder line inside that block
-  with the board's data (board-log.md lists the fields). Change nothing else: not the style, not the code.
+  with the board's data (skills/memory/details/board.md lists the fields). Change nothing else: not the style, not the code.
   In the JSON, write every < as \u003c, so that no text can end the script early.
 -->
 <html lang="en">
@@ -192,7 +192,7 @@
 <noscript><p class="fail">This board draws itself with JavaScript. Its data is in the page source: the script with the id board-data.</p></noscript>
 
 <script type="application/json" id="board-data">
-{"todo": "Replace this line with the board data (board-log.md lists the fields)."}
+{"todo": "Replace this line with the board data (skills/memory/details/board.md lists the fields)."}
 </script>
 
 <script>
@@ -262,7 +262,7 @@
   try { D = JSON.parse($('board-data').textContent); }
   catch (e) { fail('The board data could not be read: ' + e.message); return; }
   if (!D || !D.product) {
-    fail('This page still holds the template placeholder. Replace the data block with the board data (see board-log.md).');
+    fail('This page still holds the template placeholder. Replace the data block with the board data (see skills/memory/details/board.md).');
     return;
   }
 

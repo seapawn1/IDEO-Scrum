@@ -14,12 +14,12 @@ flowchart TD
     SH["Stakeholders"]
     SU["Supporter"]
     IDEO["Shared toolbox: IDEO five modes (Empathize · Define · Ideate · Prototype · Test)<br/>open-ideo-log, diverge-first, prototype-not-increment, keep-test-evidence"]
-    PO --> A["Write the product log: product, architecture, items<br/>write-product-log, product-log-header, blank-page"]
+    PO --> A["Write the product log: product, context, items<br/>write-product-log, product-log-header, blank-page"]
     SM --> A
     A -- "PO authorizes Why" --> S1["Why: Sprint Goal & risk questions<br/>sprint-goal, share-goal-and-checks"]
     S1 -- "PO authorizes What" --> S2["What: Sprint Map & items refined<br/>select-items, refinement"]
     S2 -- "PO authorizes How" --> S3["How: full solution plan (Ideate when multi-route)<br/>how-is-a-plan, go-ahead, review-handover"]
-    S3 -- "PO gives the go-ahead" --> S4["Increment: build, with notes<br/>increment-notes, mark-done"]
+    S3 -- "PO gives the go-ahead" --> S4["Increment: build and record notes<br/>increment-notes, mark-done"]
     DEV --> S3
     DEV --> S4
     S4 -- "PO authorizes Test" --> S5["Test: tests, review, PO acceptance when required<br/>tests-criteria-first, check-script-misses, reviewer-required, acceptance-when-written, record-the-tests"]
@@ -30,7 +30,7 @@ flowchart TD
     SU -- "asks the PO in one go; carries answers back (answers-back)" --> PO
     IDEO -. "Empathize / Define (blank page or unclear goal)" .-> A
     IDEO -. "Empathize / Define (goal & risk questions)" .-> S1
-    IDEO -. "Define (Sprint Map / HMW in refinement)" .-> S2
+    IDEO -. "Define (Sprint Map / HMW in 2.1)" .-> S2
     IDEO -. "Ideate (diverge-first)" .-> S3
     IDEO -. "Prototype (prototype-not-increment)" .-> S4
     IDEO -. "Test (user checks, keep-test-evidence)" .-> S5

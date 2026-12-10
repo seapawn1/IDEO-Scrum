@@ -12,11 +12,11 @@ The detail behind the Sprint lines that point here: opening, the How, the go-ahe
 
 ## How: a real solution plan (`how-is-a-plan`)
 
-- The Developer writes chapter 3 as a full solution plan for making the selected items — architecture, interfaces, tradeoffs, and steps to whatever depth the work needs — while keeping the `# | Work item | Output | Done when` table (each work item done within one session, with its output and how to tell it is done, prefixed `✓ <date>` when finished), the key choices and their reasons, and the known risks and open points.
+- The Developer writes chapter 3 as a full solution plan for making the selected items — architecture, interfaces, tradeoffs, and steps to whatever depth the work needs — while covering key choices with their reasons and known risks or open points, and keeping the `# | Work item | Output | Done when` table (each work item done within one session, with its output and how to tell it is done, prefixed `✓ <date>` when finished).
 - **How corresponds to IDEO Ideate:** when the work has multiple viable routes, design or architecture tradeoffs, or solution proposals to choose from, read `../ideo-kernel/IDEO-modes/ideate.md` first and diverge before converging (`diverge-first`; for precedent mechanisms or distinct proposals, see `../ideo-kernel/methods/cross-domain-reference-scan.md` and `../ideo-kernel/methods/independent-solution-sketches.md`); straightforward small changes need no ceremony.
 - **On-demand IDEO modes across the five Sprint stages:**
   - **Why** → Empathize / Define (`../ideo-kernel/IDEO-modes/empathize.md`, `../ideo-kernel/methods/end-state-goal.md`, `../ideo-kernel/methods/risk-questions.md`): when the user need is unclear, or when framing an end-state Sprint Goal and surfacing failure assumptions;
-  - **What** → Define (`../ideo-kernel/methods/sprint-map.md`, `../ideo-kernel/methods/how-might-we-questions.md`): when mapping the target Sprint flow and opening refinement choices with lightweight HMW questions;
+  - **What** → Define (`../ideo-kernel/methods/sprint-map.md`, `../ideo-kernel/methods/how-might-we-questions.md`): when mapping the target Sprint flow and pairing lightweight HMW questions with selected PBIs in section 2.1;
   - **How** → Ideate (`../ideo-kernel/IDEO-modes/ideate.md`): when exploring routes or architecture tradeoffs before committing to a plan;
   - **Increment** → Prototype (`../ideo-kernel/IDEO-modes/prototype.md`): when low-fidelity disposable checks are needed (never put prototypes into an Increment; `prototype-not-increment`);
   - **Test** → Test (`../ideo-kernel/IDEO-modes/test.md`): when validating experience with users or role cards (`keep-test-evidence`).
@@ -38,7 +38,7 @@ The detail behind the Sprint lines that point here: opening, the How, the go-ahe
 
 ## Tests: criteria first (`tests-criteria-first`, `check-script-misses`)
 
-- In section 2.2, include a single-line link back to `../ProductBacklog.md#13-definition-of-done` with this Sprint's verification focus (`dod-in-product-log`, `share-goal-and-checks`), and set the method and pass lines: what needs fresh evidence, what earlier evidence is expected to still hold, and which outcome signals must be shown in this Test.
+- In section 2.2 Refinement, include a single-line link back to `../ProductBacklog.md#13-definition-of-done` with this Sprint's verification focus (`dod-in-product-log`, `share-goal-and-checks`), and set the method and pass lines: what needs fresh evidence, what earlier evidence is expected to still hold, and which outcome signals must be shown in this Test.
 - Commit the method and pass lines before running the Test; do not change them after seeing results.
 - Check a script’s wrong calls — its false alarms and its misses — one by one and write down why.
 

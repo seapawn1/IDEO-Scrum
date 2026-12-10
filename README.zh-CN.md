@@ -146,13 +146,13 @@ claude plugin update ideo-scrum@ideo-scrum
 
 项目里日志一多，有两样小东西帮你找回方位。
 
-**看板。** 请 Supporter（秘书）或 Scrum Master 要一份看板：它照你的日志写出 `scrum/ScrumBoard.html`，用浏览器打开。一张流向图画出产品、没做完的条目、每条流进哪个冲刺，以及活动路径（`scrum/ideo-*/`）下的全部 IDEO 探索日志——按 `For:` 挂在产品或开着的冲刺下，`For:` 未填或指向已关闭冲刺时以「未挂靠」列在产品层，已收尾但尚未归档进 `scrum/documents/` 的日志也照常显示。点冲刺卡看目标、路线和已经做完的工作块，点 IDEO 胶囊看探索问题、当前进展与服务的日志。它是为瞥一眼做的：宽屏、竖屏、手机上都读得顺，配色跟着系统的浅色或深色。便宜的模型就能写，照 [`board-log.md`](plugins/ideo-scrum/board/board-log.md)（英文）的约定；随时可以删掉再要一份。
+**看板。** 请 Supporter（秘书）或 Scrum Master 要一份看板：它照你的日志写出 `scrum/ScrumBoard.html`，用浏览器打开。一张流向图画出产品、没做完的条目、每条流进哪个冲刺，以及活动路径（`scrum/ideo-*/`）下的全部 IDEO 探索日志——按 `For:` 挂在产品或开着的冲刺下，`For:` 未填或指向已关闭冲刺时以「未挂靠」列在产品层，已收尾但尚未归档进 `scrum/documents/` 的日志也照常显示。点冲刺卡看目标、路线和已经做完的工作块，点 IDEO 胶囊看探索问题、当前进展与服务的日志。它是为瞥一眼做的：宽屏、竖屏、手机上都读得顺，配色跟着系统的浅色或深色。便宜的模型就能写，照 [`skills/memory/details/board.md`](plugins/ideo-scrum/skills/memory/details/board.md)（英文）的约定；随时可以删掉再要一份。
 
 ![本仓库的看板，由它自己的日志画出，浅色](docs/images/board-overview-light.png)
 
 ![同一张看板，深色](docs/images/board-overview.png)
 
-**承诺。** 产品、Product Goal 和 Sprint Goal 逐字来自日志的单行承诺表，Outcome Done 与 Output Done 的短锚点来自 `scrum/ProductBacklog.md` 1.3 节的 `承诺`（`Commitment`）列（附一句回查 1.3 节信号与标准细则的短提示）。提醒按 `scrum/` 下的活动路径（`scrum/sprint-*/`）发现冲刺日志，已经结束、尚待归档的日志也可能仍在那里；现行多日志提示仍把数量写为「开着」，因此发现日志或报出数量，都不代表工作仍开放或阶段已放行：要查 `Now` 和日志中的授权。
+**承诺。** 产品、Product Goal 和 Sprint Goal 逐字来自日志的单行承诺表；Outcome Done 与 Output Done 的短护栏来自 `scrum/ProductBacklog.md` 1.3 节的 `护栏`（`Guardrail`）列（附一句回查 1.3 节信号与标准细则的短提示）；单个冲刺开着时，还会把该冲刺 1.2 节的 `风险`（`Risk`）列作为非承诺风险提醒一并附上。提醒按 `scrum/` 下的活动路径（`scrum/sprint-*/`）发现冲刺日志，已经结束、尚待归档的日志也可能仍在那里；现行多日志提示仍把数量写为「开着」，因此发现日志或报出数量，都不代表工作仍开放或阶段已放行：要查 `Now` 和日志中的授权。
 
 - **Claude Code：** 会话开始、恢复、压缩或承诺变化时，一个小 hook 把承诺逐字放进上下文。它要 POSIX 的 `sh`：Windows 上要装 Git for Windows。没在 macOS 上试过。
 - **DSH：** 每次模型执行前，插件读取当前检出的日志。在首次使用、文字变化或压缩移除了上次快照时，把承诺快照补进上下文。压缩后的补入已在 DSH `0.2.2-rc.5` 配插件 `0.6.3` 上实机验证。活动路径下发现的冲刺日志不止一份时，只报该数量，不替你选目标。自动读不到承诺时，让角色重读原日志。不用 shell hook。
@@ -162,7 +162,6 @@ claude plugin update ideo-scrum@ideo-scrum
 
 - [快速上手](docs/quick-start.zh-CN.md)：一页，从装好到走完你的第一个冲刺
 - [词汇表](docs/glossary.md)：插件自己的词
-- [项目 Agent 与第二意见](docs/project-agents.zh-CN.md)：在 Claude Code 中登记 Stakeholder 或请参谋给意见
 - [维护 IDEO-Scrum](docs/maintaining.zh-CN.md)：两个宿主共用一份正文、仓库规则从哪里读、怎样迁移与核验候选版本
 - [Memory](plugins/ideo-scrum/skills/memory/SKILL.md)：各角色共用的规矩，一条一行；和官方指南的每一处不同在它的 `details/departures.md`（英文）
 - [更新记录](CHANGELOG.md)：每个版本改了什么（英文）
@@ -189,9 +188,9 @@ d.school 的许可禁止商业使用，所以本仓库不算 OSI 意义上的开
 
 | 路径 | 是什么 |
 | --- | --- |
-| `plugins/ideo-scrum/` | Claude Code 插件，也是四个角色、三个内核（ideo、scrum、sprint）和 Memory（`skills/memory/`）的共用源；三份日志模板在 `template/`，看板的文件在 `board/` |
+| `plugins/ideo-scrum/` | Claude Code 插件，也是四个角色、三个内核（ideo、scrum、sprint）和 Memory（`skills/memory/`）的共用源；三份日志模板在 `template/`，看板模板在 `board/` |
 | `dsh/`、`package.json`、`cordis.patch.yml` | DSH 适配和插件包入口 |
-| `docs/` | 快速上手、词汇表、项目 Agent 指南和维护说明 |
+| `docs/` | 快速上手、词汇表和维护说明 |
 | `scrum/` | 本项目自己的 Scrum 工作，中文写的：它的产品日志和归档的冲刺日志 |
 | `scripts/` | 文档和看板检查、首次冲刺体验测试 |
 | `.claude-plugin/` | Claude Code 市场清单 |
