@@ -1,8 +1,8 @@
 # Sprint Backlog — Sprint 35 (core-skills-rewrite)
 
 > Started: 2026-12-10 | Branch: sprint-35-core-skills-rewrite | PO: SeaPawn | SM: # [master]-[main]-[manage sprint] | Dev: Sprint 35 Developer
-> Now: What（§1 Why 与 §2.1 Map 已由 SM 亲手落盘；等待 Developer 完成只读备料后三方共做 §2.2 Refinement）
-> Waiting for PO: 待 Developer 返回只读诊断后共同开展 §2.2 Refinement
+> Now: What（§2.2 薄版 Refinement 已由 SM 按 PO 委派定稿提交；等待 PO 一句确认结束 What 并放行进入 §3 How 与 Developer 结对）
+> Waiting for PO: 确认结束 What、放行进入 §3 How（后由 PO 按 `po-as-developer` 直接与 Developer 结对定分批与共创）
 
 ## 1. Why
 
@@ -49,7 +49,21 @@ flowchart TD
 
 ### 2.2 Refinement
 
-<!-- 待 PO + SM + Developer 三方共同精化后落盘；不设表，自由按 Scrum 书写，并链接 `../ProductBacklog.md#13-definition-of-done`。 -->
+采用**薄 Refinement + `po-as-developer` 逐批结对共创**：PO 将亲自加入 Developer 共同完成 `## 3. How`（定分批切片）与 `## 4. Increment`（先抽样定调、对着真稿撞品味；拍价值／范围与阶段门禁时为 PO，共创措辞与结构时为 Developer 一份子）。以下只锁范围、只读禁区、默认出发点与校验硬红线，**结对写稿时均可对着真稿现场微调**：
+
+- **协作与范围分层（`PBI-115`）**：
+  - **核心主战场**：`plugins/ideo-scrum/skills/{ideo-kernel,scrum-kernel,sprint-kernel}/`（重点深做 `ideo-kernel` 及其 45 篇方法触发段），以 SG2020、SGEP 2026.1 与 Stanford d.school 2010/2018 原典为准绳。
+  - **过渡联动（非终稿，后续 `PBI-109` 结合 SuperAgent 再定稿）**：`plugins/ideo-scrum/commands/{scrum-master,developer,stakeholder,supporter}.md`（理顺 6 处边界／自足性冲突，不锁死编排终态）与 `plugins/ideo-scrum/template/{product,sprint,ideo}-backlog-template.md`（仅极简 1 行注释配合，零表头／列名／hook 改动）。
+- **默认出发点（SM 依 Developer 只读诊断裁定）**：
+  1. **三份核心内核「先科班、后约定」**：先忠实呈原典（修 `ideo-kernel:42` 发散／收敛硬二分、补 Transitions 与 Test 双目标；修 `scrum-kernel:54-61` 角色归属、`:67-73` 四事件 vs `Refinement`、`:8/:50/:56` 并补 `FB-008` SG2020 `:257` 产品未来状态与 `end-state-goal.md`；修 `sprint-kernel:26-29` 补 Planning Topic 3 `How` 与 `:43` 区分学习型原型测试 vs 交付验收），后单列 solo+AI 约定与偏离索引（含 `ideate.md` 投票 vs `independent-solution-sketches.md` 禁投票）；靠删重复保 `scrum-kernel` 与 `sprint-kernel` **各守 2 片**。
+  2. **`ideo-kernel` 45 篇方法触发段双层披露**：表 `Trigger` 改写为「症状词 + 同族区分」（打破 `44/45` 逐字复制），完整前置输入、solo+AI 适配（含 `Use Notes`）与 `Do Not Use When` 改用分流写进各 `methods/*.md`，同步修正 5 篇 `Modes` 主次顺序；优先**稳守 3 片**（`How`/样板阶段若确需删 `:50-54` 重复纯名录或扩片，由 PO 当场拍板）。
+  3. **既有实战观察落点**：`FB-010`（Empathize 先记现象不抢跑盘工具）、`FB-013`（Ideate 隔离代理广度发散 + 主会话撞品味）与「遇盲区自然主动向 PO 发问」落在 `ideo-kernel/SKILL.md` 约定段、相关方法 `Use Notes` 与 `sprint-kernel` 轻指引；仅在 `methods/independent-solution-sketches.md:34` `Handover` 补 1 句撞品味，其余 MIT 原创 `Method` 正文默认不动。
+  4. **4 个角色命令最小过渡清理**：`SprintBacklog.md` 归属暂写「SM 护持 Why/What 与阶段门记录，Dev 维护 How/Increment 执行日志」（修 `developer.md:32` `"accountable for the Sprint"` 对齐 SG2020）；`scrum-master.md:60` 与 `departures.md` 保持一致并区分「流程／DoD 完备性核对」vs「技术审查／外部价值评审」；`stakeholder.md:34,39` 聚焦外部价值／`Outcome Done`／外部可见 AC 并明示 `:39` 指工程测试；SM 与 Dev 补 `Define` 及子代理按需加载 `sprint-kernel`；`developer.md:41` 去纯软件窄化与单列 Retro；`supporter.md:2,22,32` 将硬编码 `plugin files` 改为 `the Product's source`，明确 `:22` 为转录 PO/SM 已定精化。
+  5. **模板与顶层 `description`**：默认同步补 `product:19`（`FB-008`）、`sprint:39,43` 与 `ideo:9,17` 的极简 1 行注释（结对时可裁剪）；顶层 `description` 仅改 `supporter.md:2` 及角色边界必改词，3 个内核 `description` 与 `dsh/chunks.js` `DSH_COMPACT_DESCRIPTIONS` 默认冻结（`How`/`Increment` 若需改须同步过 `check_dsh.mjs`）。
+- **只读 `0 B` 禁区**：全部 38 篇 d.school Bootleg `Cleaned Transcription`（CC BY-NC-SA 4.0）、5 篇 `IDEO-modes/*.md`、SG2020／SGEP 原文摘录（含 `sprint-kernel/SKILL.md:69-87` 内联 `Sprint Backlog` 摘录）、`skills/memory/` 主体（接口无断链则 `0 B`）、`scrum/documents/**`、`CHANGELOG.md`、`AGENTS.md`、`CLAUDE.md`、`.claude/agents/*.md`、版本号（`0.8.1`）。
+- **DoD 与 Test 校验线**：完整适用 `../ProductBacklog.md#13-definition-of-done`；因 PO 亲自下场共创实现，**收官由非施工者（SM 主审 + 必要时独立只读子代理）执行正式 `Sprint Test`**。必跑门禁：`claude plugin validate --strict plugins/ideo-scrum`、`plugin-dev:plugin-validator`（`model: haiku`，0 阻塞）、`node --test scripts/check_dsh.mjs`（含 CC `1024` / DSH `500` & `< 8192` cp / SGEP 摘录逐字节一致）、`npm pack --dry-run --json --ignore-scripts`、`python -X utf8 -I scripts/check_docs.py` 及 `--selftest`、全部 7 篇原创 MIT 方法 `≤ 50` LF 行、只读 `0 B` diff 与脱敏扫描，外加 3–5 个口语场景静态对照抽检新版 `Trigger` / `Use Before`（默认不跑无头 CLI）。
+
+`What` 阶段记录（`2026-12-10 19:15+08:00`）：PO SeaPawn 委派 SM 定稿薄版 `§2.2 Refinement` 并声明亲自加入 Developer 结对做 `How` 与 `Increment`（原话：「你定稿吧。按照你的理解来做吧，来说明吧。我真的懒得去审这几个角色了。因为我作为 PO，其实我到正式做的时候，我是要加入 Developer 的，包括说 How。因为我这次要亲自下场。」）；当时 `§1.1` Sprint Goal 快照：「科班且边界清晰的核心技能与命令：以各方法论原作者的原典要求为准绳，重点重写 3 个核心内核 Skill（深做 ideo-kernel 及方法触发描述），并过渡理顺 4 个角色命令边界与 3 份模板配合，让核心引导忠实科班、优雅且能被准确唤起。」**阶段门状态**：`§2.2` 薄版精化已落盘，待 PO 显式确认结束 `What` 并放行进入 `## 3. How`（未在 Developer 侧擅自代写 `How`）。
 
 ## 3. How
 
