@@ -1,6 +1,6 @@
 #!/bin/sh
 # IDEO-Scrum: put the commitments written in this project's logs (Product, Product Goal, section 1.3 DoD
-# anchors, and the open Sprint Goal) and any non-default IDEO_SCRUM_RULES state into Claude's context.
+# guardrails, the open Sprint Goal, and section 1.2 Sprint Risks) and any non-default IDEO_SCRUM_RULES state into Claude's context.
 #
 # Runs on SessionStart and UserPromptSubmit (see hooks.json):
 #   - top-level hook JSON fields (hook_event_name, session_id, source) are decoded in one LC_ALL=C awk pass
@@ -452,6 +452,10 @@ main() {
         if (tbl == "in_rows" && got_row) done_sub[eff_sub] = 1
         got_row = 0
         tbl = (sub_kind != "auto" && (sub_kind in done_sub)) ? "done" : "await_hdr"
+      } else if (section == "risks") {
+        if (tbl == "in_rows" && got_row) done_sub["risks"] = 1
+        got_row = 0
+        tbl = ("risks" in done_sub) ? "done" : "await_hdr"
       }
     }
     function first_two_cells(line,    rest) {
@@ -480,10 +484,10 @@ main() {
       if (lvl <= 2) {
         low_h = tolower(htext)
         if (is_sp) {
-          if (low_h ~ /^(what|how|increment|increment notes|test)($|[^a-z])/) return 1
+          if (low_h ~ /^(what|how|increment|test)($|[^a-z])/) return 1
         } else {
-          if (low_h ~ /^(architecture|stakeholders|product backlog items|backlog items)($|[^a-z])/) return 1
-          if (htext ~ /^(架构|利益相关者)($|[ \t:(]|\357\274\232|\357\274\210)/) return 1
+          if (low_h ~ /^(context|architecture|stakeholders|product backlog items|backlog items)($|[^a-z])/) return 1
+          if (htext ~ /^(背景|上下文|架构|利益相关者)($|[ \t:(]|\357\274\232|\357\274\210)/) return 1
         }
       }
       return 0
@@ -566,9 +570,13 @@ main() {
         low = tolower(__htext)
         if (cur == "sprint") {
           if (low ~ /sprint goal/ || __htext ~ /冲刺目标/) {
-            section = "sprint"; sub_kind = ""; tbl = ""
+            section = "sprint"; sub_kind = ""; tbl = ""; got_row = 0
+          } else if (low ~ /(^|[^a-z])(risks?|fear)([^a-z]|$)/ || __htext ~ /风险|恐惧/) {
+            section = "risks"; sub_kind = "risks"
+            tbl = ("risks" in done_sub) ? "done" : "await_hdr"
+            got_row = 0
           } else {
-            section = ""; sub_kind = ""; tbl = ""
+            section = ""; sub_kind = ""; tbl = ""; got_row = 0
           }
           next
         }
@@ -615,7 +623,7 @@ main() {
         }
         if (tbl == "done" || tbl == "skip_tbl") next
         if (tbl == "await_hdr") {
-          if (first_two_cells($0) && __has_c2 && (__c1 == "承诺" || __c1 == "Commitment")) {
+          if (first_two_cells($0) && __has_c2 && (__c1 == "护栏" || __c1 == "Guardrail")) {
             hdr_key = __c1
             if (sub_kind == "auto") {
               low2 = tolower(__c2)
@@ -652,6 +660,39 @@ main() {
         }
         next
       }
+      if (section == "risks") {
+        if ($0 !~ /^\|/) {
+          if (tbl == "in_rows" || tbl == "await_sep" || tbl == "skip_tbl") leave_table()
+          next
+        }
+        if (tbl == "done" || tbl == "skip_tbl") next
+        if (tbl == "await_hdr") {
+          if (first_two_cells($0) && __has_c2 && (__c1 == "风险" || __c1 == "Risk") && __c2 != "") {
+            hdr_key = __c1
+            tbl = ("risks" in done_sub) ? "skip_tbl" : "await_sep"
+          } else {
+            tbl = "skip_tbl"
+          }
+          next
+        }
+        if (tbl == "await_sep") {
+          if ($0 ~ /^\|([ \t]*:?-+:?[ \t]*\|)+[ \t]*$/) {
+            tbl = "in_rows"; got_row = 0
+          } else {
+            tbl = "skip_tbl"
+          }
+          next
+        }
+        if (tbl == "in_rows") {
+          if (first_two_cells($0) && __has_c2 && __c1 != "" && __c1 !~ /^<.*>$/ && __c1 !~ /^(-|\342\200\224|\342\200\223)+$/) {
+            if (risk_key == "") risk_key = hdr_key
+            risk_arr[++n_risk] = __c1
+            got_row = 1
+          }
+          next
+        }
+        next
+      }
       if ((section == "product" || section == "productgoal" || section == "sprint") && $0 ~ /^\|[ \t]*(承诺|Commitment)[ \t]*\|.*\|[ \t]*$/) {
         key = $0
         sub(/^\|[ \t]*/, "", key)
@@ -665,6 +706,7 @@ main() {
             seen[k] = 1
             if (cur == "prod" && section == "product") { p_key = key; p_text = text }
             else if (cur == "prod" && section == "productgoal") { g_key = key; g_text = text }
+            else if (cur == "sprint" && section == "sprint") { s_key = key; s_text = text }
             printf "%s\t%s\t%s\t%s\n", cur, section, key, text
           }
         }
@@ -674,8 +716,10 @@ main() {
       lkey = ""
       if (p_text != "" && p_text !~ /^<.*>$/) lkey = p_key
       else if (g_text != "" && g_text !~ /^<.*>$/) lkey = g_key
-      else lkey = dod_key
-      sep = (lkey == "承诺") ? "；" : "; "
+      else if (dod_key != "") lkey = dod_key
+      else if (s_text != "" && s_text !~ /^<.*>$/) lkey = s_key
+      else lkey = risk_key
+      sep = (lkey == "承诺" || lkey == "护栏" || lkey == "风险") ? "；" : "; "
       if (n_outcome > 0) {
         s = outcome_arr[1]
         for (i = 2; i <= n_outcome; i++) s = s sep outcome_arr[i]
@@ -691,9 +735,14 @@ main() {
         for (i = 2; i <= n_dod; i++) s = s sep dod_arr[i]
         printf "prod\tdod\t%s\t%s\n", dod_key, s
       }
+      if (n_risk > 0) {
+        s = risk_arr[1]
+        for (i = 2; i <= n_risk; i++) s = s sep risk_arr[i]
+        printf "sprint\trisks\t%s\t%s\n", risk_key, s
+      }
     }' "$@")
 
-  product_text= goal_text= product_key= goal_key= dod_key= sprint_text=
+  product_text= goal_text= product_key= goal_key= dod_key= sprint_text= sprint_key= risk_key= risk_list=
   outcome_list= output_list= dod_list=
   while IFS='	' read -r cur kind key text; do
     case $cur.$kind in
@@ -702,7 +751,8 @@ main() {
       prod.outcome) dod_key=$key; outcome_list=$text ;;
       prod.output) dod_key=$key; output_list=$text ;;
       prod.dod) dod_key=$key; dod_list=$text ;;
-      sprint.sprint) sprint_text=$text ;;
+      sprint.sprint) sprint_text=$text; sprint_key=$key ;;
+      sprint.risks) risk_key=$key; risk_list=$text ;;
     esac
   done <<EOF
 $res
@@ -718,26 +768,40 @@ EOF
     '' | '<'*'>') ;;
     *) goal=$goal_text ;;
   esac
+  sprint=
+  if [ "$n_sprints" -eq 1 ]; then
+    case $sprint_text in
+      '' | '<'*'>') ;;
+      *) sprint=$sprint_text ;;
+    esac
+  else
+    risk_list=
+    risk_key=
+  fi
   has_dod=
   [ -n "$outcome_list$output_list$dod_list" ] && has_dod=1
-  [ -n "$product$goal$has_dod" ] || return 0
+  [ -n "$product$goal$has_dod$sprint$risk_list" ] || return 0
 
   key=
   [ -n "$product" ] && key=$product_key
   [ -z "$key" ] && [ -n "$goal" ] && key=$goal_key
-  [ -z "$key" ] && key=$dod_key
+  [ -z "$key" ] && [ -n "$has_dod" ] && key=$dod_key
+  [ -z "$key" ] && [ -n "$sprint" ] && key=$sprint_key
+  [ -z "$key" ] && [ -n "$risk_list" ] && key=$risk_key
 
   case $key in
-    承诺)
+    承诺 | 护栏 | 风险)
       head_line='本项目日志里的承诺（原文）：'
       colon='：' open='（' close='）'
-      dod_hint='（DoD 信号与标准细则见 scrum/ProductBacklog.md §1.3）'
+      dod_hint='（DoD 护栏的信号与标准细则见 scrum/ProductBacklog.md §1.3）'
+      risk_label='本期风险'
       many_sprints_pre='有 ' many_sprints_post=' 个冲刺开着，见看板'
       ;;
     *)
       head_line="Commitments from this project's logs (verbatim):"
       colon=': ' open=' (' close=')'
-      dod_hint='(See scrum/ProductBacklog.md §1.3 for full DoD signals and standards.)'
+      dod_hint='(See scrum/ProductBacklog.md §1.3 for full DoD guardrail signals and standards.)'
+      risk_label='Sprint Risks'
       many_sprints_pre='' many_sprints_post=' Sprints are open; see the board'
       ;;
   esac
@@ -750,13 +814,10 @@ EOF
   [ -n "$dod_list" ] && out=$out${nl}DoD$colon$dod_list
   [ -n "$has_dod" ] && out=$out$nl$dod_hint
   if [ "$n_sprints" -eq 1 ]; then
-    case $sprint_text in
-      '' | '<'*'>') ;;
-      *)
-        __dir=${sprint_file%/*}
-        out=$out${nl}Sprint\ Goal$open${__dir##*/}$close$colon$sprint_text
-        ;;
-    esac
+    __dir=${sprint_file%/*}
+    __sname=${__dir##*/}
+    [ -n "$sprint" ] && out=$out${nl}Sprint\ Goal$open$__sname$close$colon$sprint
+    [ -n "$risk_list" ] && out=$out$nl$risk_label$open$__sname$close$colon$risk_list
   elif [ "$n_sprints" -gt 1 ]; then
     out=$out$nl$many_sprints_pre$n_sprints$many_sprints_post
   fi

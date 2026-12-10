@@ -5,7 +5,7 @@ When to open an IDEO log, the three operational disciplines for solo + AI discov
 ## When to open an IDEO log (`open-ideo-log`)
 
 - The IDEO five modes (`../ideo-kernel/SKILL.md`) are the shared toolbox behind every practice — not a parallel track beside Scrum Sprints.
-- When one or two methods in a single session are enough, write their output into the log they serve — a Sprint's Increment notes, chapter 2.2 refinement notes, or the product log's Notes.
+- When one or two methods in a single session are enough, write their output into the log they serve — a Sprint's chapter 4 (Increment), section 2.2 refinement, or the product log's Refinement column.
 - When the five modes make a run of their own — more than one or two methods, or more than one session — open an IDEO log from `../../template/ideo-backlog-template.md`: `scrum/ideo-<suffix>/IdeoBacklog.md`, five chapters (one per mode), with no Product Owner stage gates between modes.
 - Each chapter holds what that mode produced, not every step taken.
 - Before a mode, read its file in `../ideo-kernel/IDEO-modes/`; before a method, read the method's file, as the ideo-kernel skill's Use Protocol says.

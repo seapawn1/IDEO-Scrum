@@ -6,7 +6,7 @@ Three parts of the product log: starting from a blank page, what the seven item 
 
 Most projects can state a Product statement and a first Product Goal directly. When you cannot yet write them, Empathize has not gone far enough: use the IDEO five modes (`../ideo-kernel/SKILL.md`), starting with Empathize (`../ideo-kernel/IDEO-modes/empathize.md`) and Define (`../ideo-kernel/IDEO-modes/define.md`), to understand who the users are, what they struggle with, and what value the product should deliver — then write the conclusions into `scrum/ProductBacklog.md`.
 
-- Record one or two methods directly in the product log's Notes, or open an IDEO log (`scrum/ideo-<suffix>/IdeoBacklog.md`, `open-ideo-log`) if the discovery spans several methods or sessions.
+- Record one or two methods directly in the product log's Refinement column, or open an IDEO log (`scrum/ideo-<suffix>/IdeoBacklog.md`, `open-ideo-log`) if the discovery spans several methods or sessions.
 - **Optional goal-stress check**: when framing the Product Goal as a concrete end-state outcome (`../ideo-kernel/methods/end-state-goal.md`) or shaping early product questions, also ask what failure assumptions could break the goal and turn each risky assumption into a concrete question to validate (`../ideo-kernel/methods/risk-questions.md`).
 - Write into the product log whatever is already clear (such as the stakeholder table in §2.1), and turn remaining unknowns into Product Backlog Items (`no-tbd`) or IDEO discovery questions rather than leaving TBD placeholders.
 
@@ -17,10 +17,10 @@ Most projects can state a Product statement and a first Product Goal directly. W
 | # | PBI- and three digits, counting up: PBI-001, PBI-002, and so on |
 | Title | A short name |
 | User story | "As <someone from section 2.1>, I want …, so that …" |
-| Place | A step of the map, or a subsection of section 2.2 |
+| Place | A step of the map, or a subsection of section 2.2 Architecture |
 | Status | Where the item stands: waiting, in Sprint NN |
 | Size | S — one or two sessions; M — three to five sessions; L — more than five sessions, to be split when refining |
-| Notes | Source, open points, draft acceptance criteria, refinement notes |
+| Refinement | Source, open points, draft acceptance criteria, refinement notes |
 
 ## Items with the Scrum Master (`items-with-sm`)
 

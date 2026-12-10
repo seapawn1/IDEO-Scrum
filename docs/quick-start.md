@@ -52,7 +52,7 @@ Ask the Scrum Master to open a Sprint and authorize Why. It gets a branch and a 
 | Why | The Sprint Goal and key risk & fear questions are set; the product log's full DoD still applies | The Sprint Goal; whether What may start |
 | What | A target-state Sprint Map is drawn, items are selected from the product log and refined, and DoD verification focus is recorded | That refinement is over; whether How may start |
 | How | A solution plan and work items are written (using IDEO Ideate when choosing between routes) | The go-ahead |
-| Increment | The work is built, with notes in the sprint log | That it can go into testing |
+| Increment | The work is built, with notes in chapter 4 (Increment) of the sprint log | That it can go into testing |
 | Test | The work is tested and reviewed | To close, or to go back |
 
 Read the plan, then say "go ahead". Approving a plan is not a go-ahead: building starts only after it. The Scrum Master may hand the plan, or the building, to a Developer working in the background; if it takes long, ask "Is the plan ready?", or tell the Scrum Master to write it itself. Your first Sprint can be small; even half an hour's work gets one, with each step shrunk to a line or two.
@@ -75,7 +75,7 @@ When the Test stage is done, say "close". Review compresses and archives the spr
 
 ## Handing over in writing
 
-You can hand some of your decisions to the Scrum Master in writing: one line in the sprint log's Increment notes saying who, what it covers, and which stages. Include any stage permission you hand over explicitly; handing over a review or a choice within a stage is not permission to move on. For example:
+You can hand some of your decisions to the Scrum Master in writing: one line in chapter 4 (Increment) of the sprint log saying who, what it covers, and which stages. Include any stage permission you hand over explicitly; handing over a review or a choice within a stage is not permission to move on. For example:
 
 ```text
 Handover, 2026-11-14: the Product Owner hands the Scrum Master settling the results of Why and What, and authorizing entry into What and How. The Product Owner keeps changing a commitment, cancelling the Sprint, and consenting to a push.
@@ -86,4 +86,4 @@ Handover, 2026-11-14: the Product Owner hands the Scrum Master settling the resu
 - Ask "Where are we?": the Scrum Master reads `Now` and `Waiting for PO` and tells you.
 - Ask for the board: a one-page view of where the project stands, written from the logs into `scrum/ScrumBoard.html`. Hand it to the supporter: `/ideo-scrum:supporter` in Claude Code, `/supporter` in DSH.
 - To find out what people want or explore solution options, use the IDEO five modes with the Scrum Master (Empathize and Test) or Developer (Ideate, Prototype and Test) — or ask directly for `ideo-kernel`.
-- To bring in an outside view or ask for a second opinion, see [project agents](project-agents.md).
+- To bring in an outside stakeholder view, summon a fresh subagent with a role card via `/ideo-scrum:stakeholder` in Claude Code or `/stakeholder` in DSH.

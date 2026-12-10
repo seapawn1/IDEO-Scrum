@@ -11,12 +11,12 @@ Each Scrum log has one fixed commitment: the Product Goal in the product log, th
 
 What each log adds:
 
-- **Sprint:** acceptance criteria and refinement points may be renegotiated with the Product Owner, or with the Scrum Master within a written handover; write each change and its reason in chapter 4, Increment notes.
+- **Sprint:** acceptance criteria and refinement points may be renegotiated with the Product Owner, or with the Scrum Master within a written handover; write each change and its reason in chapter 4 (Increment).
 - **Product log:** where an item's change and a Product Goal change are written is `product-log-changes`.
 
 ## The commitment table (`commitment-table`)
 
-Keep the product statement in the product log's section 1.1, the Product Goal in its section 1.2, and the Sprint Goal in the sprint log's section 1.1. Each has one one-row table: the first cell is `Commitment` (`承诺` in a Chinese log), the second is the exact text, without bold. In the product log's section 1.3 (Definition of Done), Outcome Done and Output Done use multi-row tables (`Commitment | Signal` and `Commitment | Standard`; `承诺 | 信号` and `承诺 | 标准` in Chinese) whose `Commitment` (`承诺`) column holds short, self-contained anchors.
+Keep the product statement in the product log's section 1.1, the Product Goal in its section 1.2, and the Sprint Goal in the sprint log's section 1.1. Each has one one-row table: the first cell is `Commitment` (`承诺` in a Chinese log), the second is the exact text, without bold. In the product log's section 1.3 (Definition of Done), Outcome Done and Output Done use multi-row tables (`Guardrail | Signal` and `Guardrail | Standard`; `护栏 | 信号` and `护栏 | 标准` in Chinese) whose `Guardrail` (`护栏`) column holds short, self-contained guardrails.
 
 - Keep one copy, not another at the file's top; its section heading identifies it.
 - The table is the only source of the current commitment.
@@ -25,7 +25,7 @@ Keep the product statement in the product log's section 1.1, the Product Goal in
 - Give each goal one short name and keep using that name.
 - An IDEO log has no commitment of its own: its `For` field points to the log it serves.
 
-The commitments hook reads these one-row tables and the section 1.3 `Commitment` (`承诺`) column; the board and the check script read only the one-row tables, so keep both shapes exact.
+The commitments hook reads these one-row tables, the section 1.3 `Guardrail` (`护栏`) column, and (when a single Sprint is open) the Sprint log's section 1.2 `Risk` (`风险`) column as non-commitment risk reminders; the board and the check script read only the one-row commitment tables, so keep all table headers exact.
 
 ## What the Scrum Guide says
 

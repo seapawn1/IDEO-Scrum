@@ -1075,7 +1075,7 @@ def selftest() -> int:
         (proj / "scrum/ProductBacklog.md").write_text(
             "## 1.1 Product\n\n| Commitment | Daily Quote: prints one sentence a day. |\n| --- | --- |\n\n"
             "## 1.2 Product Goal\n\n| Commitment | A morning ritual people enjoy. |\n| --- | --- |\n\n"
-            "### 3.1 Items\n\n| Number | Title | Story | Place | Status | Size | Notes |\n| --- | --- | --- | --- | --- | --- | --- |\n\n"
+            "### 3.1 Items\n\n| Number | Title | Story | Place | Status | Size | Refinement |\n| --- | --- | --- | --- | --- | --- | --- |\n\n"
             "### 3.2 Done\n\n| Number | Title | Result | Source |\n| --- | --- | --- | --- |\n", encoding="utf-8")
         (proj / "quote.py").write_text("print('Carpe diem')\n", encoding="utf-8")
         (proj / "scrum/sprint-01-daily/SprintBacklog.md").write_text(
@@ -1089,7 +1089,7 @@ def selftest() -> int:
         g("add", "-A")
         g("commit", "-q", "-m", "close the sprint")
         g("tag", "sprint-01-daily")
-        # a board written the way board-log.md asks: the template with the data block filled from the logs
+        # a board written the way skills/memory/details/board.md asks: the template with the data block filled from the logs
         import importlib.util
         spec = importlib.util.spec_from_file_location(
             "bc", pathlib.Path(__file__).resolve().parent.parent / "board_check" / "check.py")

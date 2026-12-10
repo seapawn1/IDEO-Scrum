@@ -163,11 +163,11 @@ def _is_past_chapter_1(htext: str, lvl: int, ch1_lvl: int, dod_lvl: int, is_spri
     if re.match(r"^(?:二|三|四|五|六|七|八|九|十)(?:、|\.|[ \t])", htext):
         return True
     if lvl <= 2:
-        if is_sprint and re.match(r"^(?:what|how|increment|increment notes|test)(?:$|[^a-z])", htext, re.I):
+        if is_sprint and re.match(r"^(?:what|how|increment|test)(?:$|[^a-z])", htext, re.I):
             return True
         if not is_sprint and (
-            re.match(r"^(?:architecture|stakeholders|product backlog items|backlog items)(?:$|[^a-z])", htext, re.I)
-            or re.match(r"^(?:架构|利益相关者)(?:$|[ \t:：(（])", htext)
+            re.match(r"^(?:context|architecture|stakeholders|product backlog items|backlog items)(?:$|[^a-z])", htext, re.I)
+            or re.match(r"^(?:背景|上下文|架构|利益相关者)(?:$|[ \t:：(（])", htext)
         ):
             return True
     return False

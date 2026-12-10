@@ -15,40 +15,33 @@ Use in Sprint What to sketch the target actor-to-outcome flow (5–15 steps) and
 
 ### Purpose
 
-Copying full multi-column rows from `ProductBacklog.md` into every Sprint log duplicates text without showing how the selected items fit together in the user's real flow. A **Sprint Map** opens `### 2.1 Map` with one lightweight Mermaid `flowchart TD` diagram of the **target end-to-end main flow once this Sprint succeeds**, followed immediately by a minimal 2-column `| # | Map step |` index table so anyone reading the Sprint log sees at a glance where each selected PBI and risk question (`Qx`) lands.
+Copying full rows from `ProductBacklog.md` into every Sprint log duplicates text without showing how selected items fit together. A **Sprint Map** opens `### 2.1 Map` with one Mermaid `flowchart TD` diagram of the **target end-to-end main flow once this Sprint succeeds**, followed immediately by a 2-column `| HMW | PBI |` table pairing lightweight How Might We questions (`methods/how-might-we-questions.md`) with the PBIs selected for this Sprint.
 
 ### Steps
 
-1. **Draw the target-state main backbone (`flowchart TD`)**: put the actors (human and AI/system roles) at the top, 5–15 main flow steps in the middle, and the realized user outcome at the bottom. Show the target path once this Sprint's goal is met; leave out internal function calls, error-handling sub-branches, and implementation recipes.
-2. **Tag affected steps with item and risk IDs**: inside the node labels that this Sprint changes or relies on, append `(PBI-xx)` or `(PBI-xx · Qx)` in parentheses (quote labels containing parentheses or punctuation, e.g. `S2["2. Resolve local file and heading anchors (PBI-004 · Q1)"]`).
-3. **List selected items in a 2-column index table right below the map**: write `| # | Map step |` (or `| 编号 | 地图落点 |` in Chinese logs) with one row per PBI selected for this Sprint, in the order the Sprint will tackle or present them. Do not re-copy User story, Place, Status, or Size from `ProductBacklog.md`.
-4. **Verify scope boundary**: confirm every row in the 2-column table exists in `ProductBacklog.md` `§3.1` and directly serves `§1.1` Sprint Goal; any prerequisite or neighbor item mentioned only for context in a diagram label stays out of the 2-column table.
+1. **Draw the target-state main backbone (`flowchart TD`)**: put actors (human and AI/system roles) at the top, 5–15 main flow steps in the middle, and the realized user outcome at the bottom; append `(PBI-xxx)` inside affected node labels (quoting labels with parentheses or punctuation).
+2. **Pair HMW questions with selected PBIs (`| HMW | PBI |`)**: use the exact `| HMW | PBI |` header in both English and Chinese logs; separate multiple PBIs in one cell with commas, write `—` when an HMW maps to no item (or a selected PBI needs no extra HMW), and write `NEW` temporarily before registering a new PBI.
+3. **Verify scope boundary**: confirm every registered ID in the `PBI` column exists in `ProductBacklog.md` `§3.1` and directly serves `§1.1` Sprint Goal; register any `NEW` placeholder as a real `PBI-xxx` before closing `What`.
 
 ### Neutral Example
 
-Continuing the local **Bookmark Checker** CLI example:
+Local **Bookmark Checker** CLI example:
 
 ```mermaid
 flowchart TD
-    U(["Notes Author"])
-    S1["1. Run checker command on local Markdown folder"]
-    S2["2. Parse Markdown links and local #heading slugs (PBI-004 · Q1)"]
-    S3["3. Probe external URLs with rate-limit classification (PBI-006 · Q2)"]
-    S4["4. Print grouped report: confirmed broken vs transient retry"]
-    E(["5. Author fixes real broken links without false-alarm noise"])
-
-    U --> S1 --> S2 --> S3 --> S4 --> E
+    U(["Notes Author"]) --> S1["1. Run checker on local Markdown folder"] --> S2["2. Resolve local links and #heading slugs (PBI-004)"]
+    S2 --> S3["3. Probe external URLs with rate-limit classification (PBI-006)"] --> E(["4. Author fixes broken links without false-alarm noise"])
 ```
 
-| # | Map step |
+| HMW | PBI |
 | --- | --- |
-| PBI-004 | Step 2 |
-| PBI-006 | Step 3 |
+| How might we match `#heading` slugs across CJK and punctuated notes without viewer-specific flags? | PBI-004 |
+| How might we distinguish transient rate limits from confirmed dead links during concurrent scans? | PBI-006 |
 
 ## Use Notes
 
-- Keep column 1 of the index table as the exact PBI identifier from `ProductBacklog.md` (such as `PBI-004`), because the Scrum board and `check.py` read `### 2.1`'s first column to determine which items sit in the open Sprint.
-- When an item's scope needs estimation during `How`, note sizes in refinement or `How` (or update `ProductBacklog.md` when authorized) rather than widening `### 2.1` back into a 5-column duplicate table.
+- The Scrum board (`../memory/details/board.md`) and `check.py` extract selected Sprint items from `### 2.1`'s `PBI` column in first-seen order, splitting multi-ID cells and omitting `—` and unregistered `NEW` placeholders.
+- Leave `### 2.2 Refinement` free-form for Scrum acceptance criteria, verification focus, and scope trade-offs rather than widening `### 2.1` into a duplicate backlog table.
 
 ## Do Not Use When
 

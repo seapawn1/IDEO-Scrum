@@ -28,7 +28,7 @@ import tempfile
 HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 TEMPLATE = REPO / "plugins/ideo-scrum/board/scrum-board-template.html"
-PLACEHOLDER = '{"todo": "Replace this line with the board data (board-log.md lists the fields)."}'
+PLACEHOLDER = '{"todo": "Replace this line with the board data (skills/memory/details/board.md lists the fields)."}'
 # the data block runs to the next script, so a stray </script> inside the data cannot hide itself
 BLOCK_RE = re.compile(r'(<script type="application/json" id="board-data">)(.*?)(</script>\s*<script>)', re.S)
 LOG_FILES = {"sprint": "SprintBacklog.md", "ideo": "IdeoBacklog.md"}
@@ -478,6 +478,82 @@ def table_after(text, heading_re):
     return []
 
 
+PBI_COL_RE = re.compile(r"^pbi$", re.I)
+PURE_DASH_RE = re.compile(r"^[-—–]+$")
+UNREGISTERED_NEW_RE = re.compile(r"^new(?:-\d+)?$", re.I)
+
+
+def sprint_selected_items(text, ident=""):
+    """Extract deduplicated PBI IDs from `§2.1` first valid table with a `PBI` column (`| HMW | PBI |`).
+
+    Skips code fences, non-target tables, short rows, `<...>` placeholders, pure dash runs (`-`, `—`, `–`, `——`),
+    and unregistered `NEW` / `NEW-<n>` placeholders (emitting a non-blocking warning for `NEW`).
+    """
+    unfenced = list(iter_unfenced(text))
+    start_idx = None
+    for i, line in enumerate(unfenced):
+        if line is not None and re.match(r"^#{2,3}\s*2\.1\b", line):
+            start_idx = i + 1
+            break
+    if start_idx is None:
+        return [], []
+
+    section_lines = []
+    for line in unfenced[start_idx:]:
+        if line is not None and re.match(r"^#{1,3}\s+", line):
+            break
+        section_lines.append("" if line is None else line)
+
+    tables = []
+    cur = []
+    for line in section_lines:
+        if line.startswith("|"):
+            cur.append(line)
+        elif cur:
+            tables.append(cur)
+            cur = []
+    if cur:
+        tables.append(cur)
+
+    for tbl in tables:
+        rows = parse_table_rows(tbl)
+        if not is_valid_table(rows) or len(rows[0]) < 2:
+            continue
+        header = rows[0]
+        pbi_idx = next((idx for idx, c in enumerate(header) if PBI_COL_RE.fullmatch(c.strip())), None)
+        if pbi_idx is None:
+            continue
+        items, warns = [], []
+        seen, warned_new = set(), set()
+        for r in rows[2:]:
+            if len(r) <= pbi_idx:
+                continue
+            raw = r[pbi_idx].strip()
+            if not raw:
+                continue
+            cleaned = re.sub(r"<br\s*/?>", " ", raw, flags=re.I)
+            cleaned = re.sub(r"<[^>\n]*>", " ", cleaned)
+            for part in re.split(r"[,，、/／;；]+|\s+", cleaned):
+                tok = part.strip().strip("`").strip()
+                if not tok or PURE_DASH_RE.fullmatch(tok):
+                    continue
+                if UNREGISTERED_NEW_RE.fullmatch(tok):
+                    up = tok.upper()
+                    if up not in warned_new:
+                        warned_new.add(up)
+                        prefix = ("sprint %s: " % ident) if ident else ""
+                        warns.append(
+                            "%ssection 2.1 PBI column holds unregistered placeholder %r; "
+                            "register a PBI in ProductBacklog.md section 3.1" % (prefix, tok)
+                        )
+                    continue
+                if tok not in seen:
+                    seen.add(tok)
+                    items.append(tok)
+        return items, warns
+    return [], []
+
+
 def work_item_table(text):
     """Find the chapter 3 work-item table by header (Work item/工作项 + Done when/完成条件), skipping solution tables.
 
@@ -589,10 +665,10 @@ def read_project(root):
         body = read_log(root, info["path"], info["source"], info.get("commit", ""))
         if body is None:
             continue
+        sel_items, sp_warns = sprint_selected_items(body, ident)
         P["sprints"][ident] = {
             "source": info["source"], "goal": commitments(body).get("sprint_goal", ""), "now": now_line(body),
-            "items": [r[0] for r in table_after(body, r"^#{2,3}\s*2\.1\b") if r and r[0]],
-            "blocks": work_item_table(body)}
+            "items": sel_items, "blocks": work_item_table(body), "warnings": sp_warns}
     open_sprint_ids = set(P["sprints"])
     for (kind, ident) in sorted(found):
         if kind != "ideo":
@@ -630,7 +706,7 @@ def check_page(page, project, template_text=None):
     if re.search(r"</script|<!--", raw, re.I):
         errors.append("the data block holds a raw </script or <!--; every < must be written as backslash-u003c")
     elif "<" in raw:
-        warnings.append("the data block holds a raw <; convention 15 asks for backslash-u003c")
+        warnings.append("the data block holds a raw <; details/board.md asks for backslash-u003c")
     try:
         D = json.loads(raw, parse_constant=_reject_json_constant)
     except ValueError as e:
@@ -675,7 +751,7 @@ def in_map(text, labels):
 
 
 def stop_warnings(text):
-    """A map stop is a few words (board-log.md, convention 12): flag a label copied whole."""
+    """A map stop is a few words (skills/memory/details/board.md): flag a label copied whole."""
     out = []
     if len(text) > 30:
         out.append("is %d characters long; cut it to a few words" % len(text))
@@ -816,6 +892,8 @@ def check_data(D, P, errors, warnings):
         sdata[sid] = s
     if set(sdata) != set(P["sprints"]):
         errors.append("sprints: the page has %s, the open Sprint logs are %s" % (sorted(sdata), sorted(P["sprints"])))
+    for ident in sorted(P["sprints"]):
+        warnings.extend(P["sprints"][ident].get("warnings", []))
     for ident, s in sdata.items():
         s_items = s.get("items")
         items_ok = isinstance(s_items, list) and all(isinstance(x, str) for x in s_items)
@@ -1471,7 +1549,7 @@ def selftest():
         # PBI-110 & PBI-113/114 + Regressions ⑦ & ⑧: DoD heading guard + Node DOM sandbox (truncation, Chinese IDEO folder,
         # dual-attachment pills, ideo._t fallback, 4-item IDEO card, and <script> escaping via textContent).
         cases += 1
-        dod_collision = commitments("### 1.3 产品DoD底线\n| 承诺 | 标准 |\n| --- | --- |\n## 3. Product Backlog Items\n| Commitment | Ignore |\n")
+        dod_collision = commitments("### 1.3 产品DoD底线\n| 护栏 | 标准 |\n| --- | --- |\n## 3. Product Backlog Items\n| Commitment | Ignore |\n")
         if dod_collision != {}:
             failures.append("commitments() leaked DoD or Product Backlog heading into commitments: %r" % dod_collision)
         cases += 2
@@ -1590,16 +1668,25 @@ def selftest():
             "| 承诺 | 围栏里的假目标 |\n"
             "| --- | --- |\n"
             "### 2.1 Map\n"
-            "| 编号 | 地图落点 |\n"
+            "| HMW | PBI |\n"
             "| --- | --- |\n"
-            "| PBI-99 | 假步骤 |\n"
+            "| 围栏假问题 | PBI-99 |\n"
             "## 3. How\n"
             "| # | Work item | Output | Done when |\n"
             "| --- | --- | --- | --- |\n"
             "| 88 | 围栏假工作项 | 假 | ✓ |\n"
             "~~~\n\n"
             "## 1. Why\n\n### 1.1 Sprint Goal\n\n| 承诺 | 订单一眼看清：列表上直接看到每笔订单的状态。 |\n| --- | --- |\n\n"
-            "## 2. What\n\n### 2.1 Map\n\n| 编号 | 地图落点 |\n| --- | --- |\n| PBI-1 | 步骤 1 |\n\n"
+            "## 2. What\n\n### 2.1 Map\n\n"
+            "| 步骤 | 说明 |\n| --- | --- |\n| 1 | 非 PBI 列干扰表应被跳过 |\n\n"
+            "| HMW | PBI |\n"
+            "| --- | --- |\n"
+            "| 探索但无直接条目 | — |\n"
+            "| 双破折号也跳过 | —— |\n"
+            "| 模板占位也跳过 | `<PBI-xxx>` |\n"
+            "| 单列残行不崩溃 |\n"
+            "| 同格多号切分与保序去重 | `PBI-1`, PBI-3；PBI-1 / PBI-5<br/>— |\n"
+            "| 再次出现不重复 | PBI-3 |\n\n"
             "## 3. How\n\n"
             "| # | Work item count | Output | Done whenever |\n"
             "| --- | --- | --- | --- |\n"
@@ -1609,7 +1696,7 @@ def selftest():
             "| # | Work item | Output | Done when |\n"
             "| --- | --- | --- | --- |\n"
             "| W1 | PBI-1 真工作项 | 页面 | ✓ 2026-11-13 |\n\n"
-            "## 4. Increment notes\n\n> Now: 第四章引用不应被当作头部 Now\n",
+            "## 4. Increment\n\n> Now: 第四章引用不应被当作头部 Now\n",
             encoding="utf-8",
         )
         m8_ref = reference_data(m8_proj, ACME_SUMM)
@@ -1617,10 +1704,30 @@ def selftest():
         cases += 1
         if (m8_sp1["now"] != ""
                 or m8_sp1["goal"] != "订单一眼看清：列表上直接看到每笔订单的状态。"
-                or m8_sp1["items"] != ["PBI-1"]
+                or m8_sp1["items"] != ["PBI-1", "PBI-3", "PBI-5"]
                 or m8_sp1["blocks"] != [{"n": "W1", "title": "PBI-1 真工作项", "done": True}]):
-            failures.append("M8 tilde-fence / empty Now / exact column header check failed: %r" % m8_sp1)
-        check("M8 tilde-fence, empty Now, and exact work-item headers pass", m8_ref, project=m8_proj)
+            failures.append("M8 tilde-fence / empty Now / §2.1 PBI multi-ID & dash skip failed: %r" % m8_sp1)
+        check("M8 tilde-fence, empty Now, §2.1 HMW|PBI multi-ID dedup, and exact work-item headers pass", m8_ref, project=m8_proj, forbid_warning=True)
+
+        # 2b. PBI-122: unregistered `NEW` / `NEW-2` in §2.1 PBI column omitted from items with non-blocking warning.
+        new_proj = build_fixture("acme", pathlib.Path(tmp) / "pbi122newcase")
+        (new_proj / "scrum/sprint-01-alpha/SprintBacklog.md").write_text(
+            "# Sprint Backlog — Sprint 01 (alpha)\n\n"
+            "> Started: 2026-11-13 | Branch: sprint-01-alpha | PO: SeaPawn | SM: Master | Dev: Dev\n"
+            "> Now: What\n"
+            "> Waiting for PO: None\n\n"
+            "## 1. Why\n\n### 1.1 Sprint Goal\n\n| 承诺 | 订单一眼看清：列表上直接看到每笔订单的状态。 |\n| --- | --- |\n\n"
+            "## 2. What\n\n### 2.1 Map\n\n| HMW | PBI |\n| --- | --- |\n"
+            "| 既有与新发现并列 | PBI-1, NEW, NEW-2, new |\n\n"
+            "## 3. How\n\nGo-ahead: 尚未放行。\n\n## 4. Increment\n\n## 5. Test\n",
+            encoding="utf-8",
+        )
+        new_ref = reference_data(new_proj, ACME_SUMM)
+        new_sp1 = card_data(new_ref, "sprint-01-alpha")
+        cases += 1
+        if new_sp1["items"] != ["PBI-1"]:
+            failures.append("PBI-122 NEW placeholder must be omitted from sprint items, got %r" % new_sp1["items"])
+        check("PBI-122 unregistered NEW omitted from items and emits warning", new_ref, project=new_proj, want_ok=True, expect_warning="unregistered placeholder")
 
         # 3. M9: Non-ASCII / Chinese log path present ONLY on another git branch (`git ls-tree -z` + 40-char SHA).
         m9_proj = build_fixture("acme", pathlib.Path(tmp) / "m9zhbranch")

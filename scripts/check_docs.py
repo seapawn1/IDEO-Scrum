@@ -27,7 +27,6 @@ PAIRS = [
     ("README.md", "README.zh-CN.md"),
     ("docs/quick-start.md", "docs/quick-start.zh-CN.md"),
     ("docs/maintaining.md", "docs/maintaining.zh-CN.md"),
-    ("docs/project-agents.md", "docs/project-agents.zh-CN.md"),
 ]
 GLOSSARY = "docs/glossary.md"
 SINGLES = [GLOSSARY]
@@ -35,7 +34,7 @@ SINGLES = [GLOSSARY]
 # the two Definitions of Done): the first column of its tables must hold every one of them.
 GLOSSARY_TERMS = [
     "product log", "sprint log", "IDEO log", "PBI", "Commitment", "Now / Waiting for PO",
-    "Increment notes", "role card", "the Map", "board", "scrum/documents/",
+    "Increment", "role card", "the Map", "board", "scrum/documents/",
     "Product Owner", "Scrum Master", "Developer", "Stakeholder", "Supporter", "fresh subagent",
     "written handover", "go-ahead", "checkpoint",
     "the five stages of a Sprint", "refinement", "Review / Retro / closing commit", "small Sprint", "kernel",

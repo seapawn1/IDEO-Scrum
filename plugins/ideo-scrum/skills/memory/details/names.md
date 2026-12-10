@@ -26,8 +26,8 @@ The plugin's own terms, defined once. Read this file when a rule uses a term and
 ## Labels, templates and departing from a rule (`rule-labels`, `templates-record-outputs`)
 
 - The rules are reference, not law. Each has a short name (its handle in the list), for use in conversation, and only the exceptions carry a source label: a rule with no label is the author's practice — how the author works; **Supplement** — inferred by the author's assistant, not yet confirmed in practice; **Decide on the spot** — no fixed rule, decide when it comes up.
-- When you depart from a rule, write what you did and why in the log's notes: the sprint log's Increment notes, or the chapter of the IDEO log it concerns.
+- When you depart from a rule, write what you did and why in the log's notes: the sprint log's chapter 4 (Increment), or the chapter of the IDEO log it concerns.
 - The templates carry the flow; the rules say how, and when a step may be skipped. They describe roles and steps, not the mechanics of any tool.
 - A template's chapters follow the flow, and its sections hold only what each step produced; how to do a step belongs in the rules, not in the template.
-- A log made from a template keeps all of the template's headings, including the chapters filled in later, and adds no sections of its own; put work remarks in the sprint log's Increment notes or the relevant IDEO chapter.
+- A log made from a template keeps all of the template's headings, including the chapters filled in later, and adds no sections of its own; put work remarks in the sprint log's chapter 4 (Increment) or the relevant IDEO chapter.
 - An optional explanation below a commitment table belongs in the commitment's own section (`commitment-table`).
