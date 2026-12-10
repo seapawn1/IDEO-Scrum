@@ -24,7 +24,7 @@ Determine what you want to test. Then figure out how to fake that functionality 
 ## Use Notes
 
 - Stitch together existing tools, static fixtures, or live human/session intervention behind the curtain so the user experiences authentic responses without knowing the machinery is unbuilt.
-- Test whether users actually trust, understand, and act on the output before writing production infrastructure (`prototype-not-increment`).
+- Test whether users actually trust, understand, and act on the output before writing production infrastructure, keeping the simulation strictly out of formal Increments.
 - Disclose the simulation appropriately after the learning session and never leave faked plumbing disguised as a shipped Increment.
 
 ## Do Not Use When

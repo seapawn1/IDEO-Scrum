@@ -12,22 +12,22 @@ description: "Use when the user wants to brainstorm or diverge, define a problem
 
 This kernel is the plugin's shared discovery toolbox, loaded first by every role: the five modes (`modes/`) and 45 methods (`methods/`). It works standalone without summoning Scrum, and serves Scrum Sprints (`../sprint-kernel/SKILL.md`) — the single delivery track — whenever a stage needs user research, problem framing, option generation, prototyping, or feedback.
 
-## The Memory
+## Working Disciplines & the IDEO Log
 
-Rules for opening, running, and archiving `IdeoBacklog.md` live in `../memory/SKILL.md` (*The five modes and the IDEO log*) and `../memory/details/ideo-ending.md`, with template `../../template/ideo-backlog-template.md`; invoke `ideo-scrum:memory` if not loaded yet. When session context marks `ideo-scrum rules-layer: off`, skip `ideo-scrum:memory` and `../memory/*`; `../../template/ideo-backlog-template.md` still applies.
+When one or two methods in a single session are enough, record their findings directly in the log they serve (`ProductBacklog.md` or a Sprint's `SprintBacklog.md`). When discovery spans more methods or multiple sessions, open a standalone IDEO log (`scrum/ideo-<suffix>/IdeoBacklog.md`) from `../../template/ideo-backlog-template.md` — five mode chapters with no stage gates between modes — and route conclusions back to the Product Owner to decide.
 
 Solo + AI disciplines on top of the five modes:
 - **Observe phenomena first; ask the PO on blind spots**: in Empathize, capture concrete scenes, past episodes, workarounds, say-vs-do gaps, and verbatim quotes before inventorying tools or architectures. When domain context, lived friction, or preference hits a blind spot, ask the Product Owner directly and naturally as a partner instead of guessing or staging an expert-interview ritual.
 - **Expose goal risks early**: pair drafted goals with checkable failure questions (`methods/risk-questions.md`).
-- **Diverge in isolation; collide on concrete taste (`diverge-first`)**: diverge with at least two methods (including one Ideate method here) before converging. On multi-route choices, send wide generation to isolated fresh subagents to prevent anchoring, then bring concrete proposals to the main session to collide with the Product Owner and surface tacit taste; the Product Owner decides directly or picks 2–3 candidates to prototype *(intentional solo + AI departure from d.school dot-voting)*.
-- **Disposable prototypes; durable evidence (`prototype-not-increment`, `keep-test-evidence`)**: keep prototypes rough, quick, and disposable to learn — never put one into a formal Increment (delete once settled, or clean up at Sprint close if kept as reference). Record who tested, what happened, and answers in `IdeoBacklog.md` (or the log served) and archive them at Sprint Review whether or not conclusions are built.
+- **Diverge in isolation; collide on concrete taste**: diverge with at least two methods (including one Ideate method here) before converging. On multi-route choices, send wide generation to isolated clean-context subagents to prevent anchoring, then bring concrete proposals to the main session to collide with the Product Owner and surface tacit taste; the Product Owner decides directly or picks 2–3 candidates to prototype *(intentional solo + AI departure from d.school dot-voting)*.
+- **Disposable prototypes; durable evidence**: keep prototypes rough, quick, and disposable to learn — never put one into a formal Increment (delete once settled, or clean up at Sprint close if kept as reference). Record who tested, what happened, and answers in `IdeoBacklog.md` (or the log served) and archive them at Sprint Review whether or not conclusions are built.
 
 ## Use Protocol
 
 1. **Match `Modes`, `Sprint Stage`, and `Trigger`**: confirm the active mode and log (`IdeoBacklog.md`, `ProductBacklog.md`, or `SprintBacklog.md`). All methods work standalone; `Sprint Stage` marks primary Sprint fit (`Why`, `What`, `How`, `Increment`, `Test`), and `—` marks general-purpose methods usable whenever their mode and `Trigger` fit. Cross-mode borrowing is fine when a `Trigger` fits — state its home mode and why.
 2. **Read in full first**: read `modes/<mode>.md` on mode entry and read the full `methods/<file>.md` before using a method — never invoke one by name alone; state which method you chose and why.
 3. **Exit lightly when straightforward**: when user impact and technical path are already clear and low-risk, proceed directly without method ceremony.
-4. **Separate source text from conventions and route outputs**: treat `modes/*.md` and Bootleg `Cleaned Transcription` as d.school source text (CC BY-NC-SA), and `Method` (MIT) plus `Use Before`, `Use Notes`, and `Do Not Use When` as plugin conventions. Record 1–2 single-session methods in the log served; open `IdeoBacklog.md` (`open-ideo-log`) for multi-method or multi-session runs, and hand off to `../sprint-kernel/SKILL.md` for planned delivery.
+4. **Separate source text from conventions and route outputs**: treat `modes/*.md` and Bootleg `Cleaned Transcription` as d.school source text (CC BY-NC-SA), and `Method` (MIT) plus `Use Before`, `Use Notes`, and `Do Not Use When` as plugin conventions. Record 1–2 single-session methods in the log served; open `IdeoBacklog.md` (`../../template/ideo-backlog-template.md`) for multi-method or multi-session runs, and hand off to `../sprint-kernel/SKILL.md` for planned delivery.
 
 ## IDEO Design Thinking & the Five Modes
 

@@ -25,7 +25,7 @@ One-line brainstorm bullets hide real tradeoffs, while drafting together in one 
 ### Multi-Agent Anti-Convergence Protocol & Handover
 
 When two or more genuinely distinct approaches are wanted, enforce strict context isolation:
-1. **Isolated fresh subagents**: dispatch fresh subagents (`../memory/SKILL.md` `fresh-subagent`) that cannot see one another; never fork or copy the lead session's reasoning history.
+1. **Isolated fresh subagents**: dispatch clean-context subagents started from their brief alone that cannot see one another; never fork or copy the lead session's reasoning history.
 2. **Separate inspiration — or none**: give each the problem context plus **its own single mechanism card** (from `methods/cross-domain-reference-scan.md`), or **no external card** as an unanchored baseline.
 3. **Never one shared example summary**: never pass a combined digest of all examples or brainstorm bullets to every subagent, which pulls them into the same hybrid compromise.
 4. **Do not copy the current implementation**: explicitly tell each subagent not to replicate or merely tweak the repository's existing implementation.

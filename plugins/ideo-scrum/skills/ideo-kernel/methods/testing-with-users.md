@@ -25,7 +25,7 @@ Let your user experience the prototype. Show don’t tell. Put your prototype in
 
 - **Show, don’t tell**: give only bare starting context, resist explaining or "correcting" missteps, and ask the tester to think aloud while using (and misusing!) the artifact.
 - Answer questions with questions (*"What do you expect that flag/button to do?"*) and probe *"Why?"* — learn about **both** the solution and the user (testing can reframe your POV).
-- Record who tested, observed behavior, verbatim quotes, and answers to risk questions (`keep-test-evidence`).
+- Record who tested, observed behavior, verbatim quotes, and answers to risk questions in `IdeoBacklog.md` or the log served, preserving them whether or not conclusions are built.
 
 ## Do Not Use When
 

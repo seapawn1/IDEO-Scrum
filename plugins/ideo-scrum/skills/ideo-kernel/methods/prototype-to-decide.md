@@ -25,7 +25,7 @@ If the team is stuck between multiple opinions, build out multiple prototypes (f
 
 - Build 2–5 ultra-low-resolution parallel prototypes isolating the contested design element so differences are felt concretely rather than argued abstractly.
 - Put the alternatives side by side in front of real human/AI users or the Product Owner — concrete comparison surfaces latent preferences and tacit taste fast.
-- Keep every comparison mockup strictly disposable (`prototype-not-increment`) and record the evidence behind the winning choice.
+- Keep every comparison mockup strictly disposable (never entering a formal Increment) and record the evidence behind the winning choice.
 
 ## Do Not Use When
 

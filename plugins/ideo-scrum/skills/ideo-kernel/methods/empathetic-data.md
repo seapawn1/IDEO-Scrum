@@ -25,7 +25,7 @@ Take your prototype (it doesn’t need to be perfect, just usable) and place it 
 
 - Place the new prototype in a low-pressure, realistic setting — ideally side by side with the current workflow — so human or AI actors behave naturally.
 - Pair quantitative usage counts (completions, retries, drop-offs, switches) with verbatim quotes and observed reactions so numbers never lose their human why.
-- Invite the Product Owner to inspect the raw session evidence directly (`keep-test-evidence`).
+- Invite the Product Owner to inspect the raw session evidence directly and preserve it in `IdeoBacklog.md` or the log served.
 
 ## Do Not Use When
 

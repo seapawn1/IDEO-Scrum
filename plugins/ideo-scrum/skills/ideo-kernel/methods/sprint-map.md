@@ -40,7 +40,7 @@ flowchart TD
 
 ## Use Notes
 
-- The Scrum board (`../memory/details/board.md`) and `check.py` extract selected Sprint items from `### 2.1`'s `PBI` column in first-seen order, splitting multi-ID cells and omitting `—` and unregistered `NEW` placeholders.
+- The Scrum board extracts selected Sprint items from `### 2.1`'s `PBI` column in first-seen order, splitting multi-ID cells and omitting `—` and unregistered `NEW` placeholders.
 - Leave `### 2.2 Refinement` free-form for Scrum acceptance criteria, verification focus, and scope trade-offs rather than widening `### 2.1` into a duplicate backlog table.
 
 ## Do Not Use When

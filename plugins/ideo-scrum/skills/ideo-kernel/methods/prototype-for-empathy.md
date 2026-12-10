@@ -25,7 +25,7 @@ Prototype for empathy to dig deeper into user needs or probe an insight you’re
 
 - Build a quick sketch prompt, forced-choice card game, or physical/workflow simulation aimed strictly at uncovering how people think and feel — not at testing a product feature.
 - Try self-immersion too (simulating the user’s exact constraints yourself) to feel where attention or effort breaks down.
-- Treat the artifact as completely disposable (`prototype-not-increment`) and record the elicited stories and choices.
+- Treat the artifact as completely disposable — built strictly to learn, never to enter a formal Increment — and record the elicited stories and choices.
 
 ## Do Not Use When
 

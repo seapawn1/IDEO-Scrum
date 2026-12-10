@@ -25,7 +25,7 @@ Section off a blank page or whiteboard into quadrants. Draw a plus sign in the u
 
 - Log raw notes live across the four quadrants: **`+` Likes / Notable strengths**, **`Δ` Constructive criticism / friction**, **`?` Open questions raised**, and **`💡` New ideas sparked**.
 - Make sure the upper two quadrants (`+` and `Δ`) carry concrete observed behavior and quotes rather than vague praise.
-- Synthesize the filled matrix into `IdeoBacklog.md` chapter 5 (or the served Sprint/product log) so the Product Owner can decide what adapts next (`keep-test-evidence`).
+- Synthesize the filled matrix into `IdeoBacklog.md` chapter 5 (or the served Sprint/product log) so the Product Owner can decide what adapts next, preserving the evidence whether or not conclusions are built.
 
 ## Do Not Use When
 

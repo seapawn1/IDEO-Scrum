@@ -25,7 +25,7 @@ Prototype with a purpose. Based on user needs and insights, identify one variabl
 
 - Name the **single uncertain variable** tied to your riskiest assumption (e.g., prompt verbosity, confirmation friction, summary density, physical weight) and hold everything else minimal or constant.
 - Create 2–3 quick low-res variations along that one variable — the prototype need not look like or run like the final system.
-- Map observed user behavior directly back to the variable tested (`keep-test-evidence`).
+- Map observed user behavior directly back to the variable tested and preserve the test evidence in the active log.
 
 ## Do Not Use When
 
