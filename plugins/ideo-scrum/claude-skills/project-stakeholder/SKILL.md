@@ -14,8 +14,8 @@ The user can also start it directly with `/ideo-scrum:project-stakeholder`.
 
 Read `scrum/ProductBacklog.md` and work from §2.1, the stakeholder table. **Its shape differs from project to project, and all of these are normal:**
 
-- **Roles across the rows** — one row per stakeholder, with columns such as who / what they want / when to summon.
-- **Roles down the columns** — one column per stakeholder, with a row per fact (this repository's own product log is written this way).
+- **Roles across the rows** — one row per stakeholder, with columns such as who / what they want / when to summon (this repository's own product log is written this way).
+- **Roles down the columns** — one column per stakeholder, with a row per fact.
 - **Any language, and any set of facts.** A card may carry rows the template never had, such as what counts as a good outcome, what it may see, or what it is responsible for.
 
 So find the card by what it says, not by a fixed position: the **card** is the cell holding the stakeholder the user named, and its **facts** are the cells that line up with it — down its column when roles sit in columns, across its row when roles sit in rows. The cell that says when to summon it is the one whose companion label means that, in whatever language the table uses; if no such cell exists, say so rather than inventing one, and follow section 3 for what happens next.
@@ -62,7 +62,7 @@ tools: Read, Grep, Glob, Skill
 **The body** carries, in this order:
 
 1. The role card's identity, in the card's own words.
-2. The kernel entry: invoke `ideo-scrum:ideo-kernel` and then `ideo-scrum:scrum-kernel` with the `Skill` tool, in that order; load `ideo-scrum:sprint-kernel` only when the work involves a Sprint. Reading a file is not invoking a skill.
+2. The kernel entry: invoke `ideo-scrum:ideo-kernel` and then `ideo-scrum:scrum-kernel` with the `Skill` tool, in that order; load `ideo-scrum:sprint-kernel` only when the work involves a Sprint; then load `ideo-scrum:memory` last (omit `ideo-scrum:memory` when session context marks `ideo-scrum rules-layer: off`; omitting it then is not a failed load). Reading a file is not invoking a skill.
 3. The card's stated boundaries — what it may see, what it is responsible for, and what it is not.
 
 **Do not put earlier reviews, opinions or meeting notes into the definition.** A definition that carries old verdicts stops being an independent view.

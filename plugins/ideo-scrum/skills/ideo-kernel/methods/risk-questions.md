@@ -36,7 +36,7 @@ Continuing the local **Bookmark Checker** CLI example:
 ## Use Notes
 
 - In a Sprint log, record the table in `### 1.2 Risk & Fear Questions`; when framing a blank-page Product Goal or an `IdeoBacklog.md` inquiry, use 1–3 lightweight questions inline where uncertainty is high.
-- Questions that depend on multi-week real-world usage are marked `not yet observed` in `## 5. Test` rather than fabricated; they block Output Done only when `### 2.2 Refinement` explicitly sets one as a required pass line for this Sprint (`record-the-tests`).
+- Questions required for this Sprint's Test by the Sprint Goal, an item's outcome or acceptance criteria, or a pass line set beforehand in `### 2.2 Refinement` block a Sprint Test pass (separate from Increment Output Done) if unmet or unproven; otherwise mark long-horizon questions without evidence `not yet observed` rather than fabricating results, and report contrary evidence as `no` with its effect (`record-the-tests`).
 
 ## Do Not Use When
 

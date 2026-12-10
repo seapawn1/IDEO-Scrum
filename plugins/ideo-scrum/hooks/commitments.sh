@@ -3,29 +3,44 @@
 # anchors, and the open Sprint Goal) and any non-default IDEO_SCRUM_RULES state into Claude's context.
 #
 # Runs on SessionStart and UserPromptSubmit (see hooks.json):
-#   - IDEO_SCRUM_RULES (default: memory; off disables loading/reading the rules layer) is resolved in pure
-#     POSIX shell with zero child processes, independent of IDEO_SCRUM_COMMITMENTS and even before scrum/ exists;
+#   - top-level hook JSON fields (hook_event_name, session_id, source) are decoded in one LC_ALL=C awk pass
+#     regardless of key order or prompt content; IDEO_SCRUM_RULES (default: memory; off disables loading/reading
+#     the rules layer) is tracked independently of IDEO_SCRUM_COMMITMENTS and even before scrum/ exists;
 #   - commitments are read in one LC_ALL=C awk pass over scrum/ProductBacklog.md and any single open
 #     scrum/sprint-*/SprintBacklog.md. Switch commitments off with IDEO_SCRUM_COMMITMENTS=off.
 #
 # It prints nothing on error and always exits 0.
 
-# Copy $1 into __path with every backslash turned into a slash.
-to_slashes() {
+# Normalize directory path $1 into __path: fold backslashes only on Windows or drive/UNC paths.
+norm_dir() {
   __path=$1
+  case ${OS:-}:${MSYSTEM:-}:$__path in
+    Windows_NT:*:* | *:?*:* | *:*:[A-Za-z]:* | *:*:\\\\*)
+      while :; do
+        case $__path in
+          *\\*) __path=${__path%%\\*}/${__path#*\\} ;;
+          *) break ;;
+        esac
+      done
+      ;;
+  esac
   while :; do
     case $__path in
-      *\\*) __path=${__path%%\\*}/${__path#*\\} ;;
+      / | [A-Za-z]:/) break ;;
+      */) __path=${__path%/} ;;
       *) break ;;
     esac
   done
 }
 
 # Walk up from $1 until a directory holds scrum/ProductBacklog.md; put it in __root.
-# Stay in the nearest checkout/worktree (.git boundary) and do not follow symlinks.
+# Returns 0 when found, 2 when starting directory $1 is unavailable, or 1 when an inner .git boundary
+# or filesystem root is reached without finding it. Does not follow symlinks.
 find_root_set() {
-  to_slashes "$1"
+  [ -n "$1" ] || return 2
+  norm_dir "$1"
   d=$__path
+  [ -n "$d" ] && [ -d "$d" ] || return 2
   i=0
   while [ -n "$d" ] && [ "$i" -lt 64 ]; do
     if [ -d "$d/scrum" ] && [ ! -L "$d/scrum" ] && [ -f "$d/scrum/ProductBacklog.md" ] && [ ! -L "$d/scrum/ProductBacklog.md" ]; then
@@ -36,8 +51,14 @@ find_root_set() {
       return 1
     fi
     case $d in
-      [A-Za-z]:) return 1 ;;
-      */*) p=${d%/*}; [ -n "$p" ] || p=/ ;;
+      / | [A-Za-z]: | [A-Za-z]:/) return 1 ;;
+      */*)
+        p=${d%/*}
+        case $p in
+          '') p=/ ;;
+          [A-Za-z]:) p=$p/ ;;
+        esac
+        ;;
       *) p=. ;;
     esac
     [ "$p" = "$d" ] && return 1
@@ -47,47 +68,171 @@ find_root_set() {
   return 1
 }
 
-# Skip the whitespace in front of $v (space, tab, CR, LF); JSON allows it around the colon.
-strip_blanks() {
-  while :; do
-    case $v in
-      [[:space:]]*) v=${v#?} ;;
-      *) break ;;
+# Decode depth-1 JSON string fields hook_event_name, session_id, and source from stdin.
+parse_hook_json() {
+  event= session= source=
+  __meta=$(LC_ALL=C awk '
+    { buf = (NR == 1 ? $0 : buf "\n" $0) }
+    END {
+      n = length(buf); depth = 0; in_str = 0; esc = 0; mode = ""; cur = ""; key = ""
+      for (i = 1; i <= n; i++) {
+        c = substr(buf, i, 1)
+        if (in_str) {
+          if (esc) {
+            if (depth == 1 && (mode == "key" || mode == "val_str")) {
+              if (c == "\"" || c == "\\" || c == "/") cur = cur c
+              else if (c == "u") {
+                hex = tolower(substr(buf, i + 1, 4))
+                if (hex ~ /^00[0-7][0-9a-f]$/) {
+                  hi = index("0123456789abcdef", substr(hex, 3, 1)) - 1
+                  lo = index("0123456789abcdef", substr(hex, 4, 1)) - 1
+                  code = hi * 16 + lo
+                  cur = cur ((code >= 32 && code < 127) ? sprintf("%c", code) : "?")
+                  i += 4
+                } else cur = cur "?"
+              } else cur = cur "?"
+            }
+            esc = 0
+            continue
+          }
+          if (c == "\\") { esc = 1; continue }
+          if (c == "\"") {
+            in_str = 0
+            if (depth == 1 && mode == "key") {
+              key = cur
+              mode = "colon"
+            } else if (depth == 1 && mode == "val_str") {
+              if (key == "hook_event_name" || key == "session_id" || key == "source") {
+                gsub(/[\t\r\n]/, "?", cur)
+                print key "\t" cur
+              }
+              mode = "after"
+            }
+            cur = ""
+            continue
+          }
+          if (depth == 1 && (mode == "key" || mode == "val_str")) cur = cur c
+          continue
+        }
+        if (c ~ /[ \t\r\n]/) continue
+        if (c == "\"") {
+          in_str = 1
+          cur = ""
+          if (depth == 1 && mode == "val") mode = "val_str"
+          else if (depth == 1 && mode != "key") mode = "other"
+          continue
+        }
+        if (c == "{") { depth++; if (depth == 1) mode = "key"; continue }
+        if (c == "}") { if (depth == 1) mode = "done"; depth--; continue }
+        if (c == "[") { depth++; continue }
+        if (c == "]") { depth--; continue }
+        if (depth == 1) {
+          if (mode == "colon" && c == ":") { mode = "val"; continue }
+          if (c == ",") { mode = "key"; key = ""; continue }
+          if (mode == "val") { mode = "other"; continue }
+        }
+      }
+    }
+  ')
+  while IFS='	' read -r __k __v; do
+    case $__k in
+      hook_event_name)
+        case $__v in
+          '' | *[!A-Za-z]*) ;;
+          *) event=$__v ;;
+        esac
+        ;;
+      session_id)
+        case $__v in
+          '' | .* | *[!A-Za-z0-9._-]*) ;;
+          *)
+            if [ "${#__v}" -le 128 ]; then
+              session=$__v
+            fi
+            ;;
+        esac
+        ;;
+      source)
+        case $__v in
+          '' | *[!a-z_]*) ;;
+          *) source=$__v ;;
+        esac
+        ;;
     esac
-  done
+  done <<EOF
+$__meta
+EOF
 }
 
-# Take the string value of the JSON key $2 out of the text $1; put it in __value.
-json_field() {
-  case $1 in
-    *\"$2\"*) ;;
-    *) __value=; return 1 ;;
-  esac
-  v=${1#*\"$2\"}
-  strip_blanks
-  case $v in
-    :*) v=${v#:} ;;
-    *) __value=; return 1 ;;
-  esac
-  strip_blanks
-  case $v in
-    \"*) v=${v#\"} ;;
-    *) __value=; return 1 ;;
-  esac
-  __value=${v%%\"*}
+# Verify state_base is a resolvable directory (allowing system symlinks such as macOS /tmp -> /private/tmp),
+# while requiring state_dir itself to be a non-symlink directory owned by the current effective user.
+ensure_state_dir() {
+  [ -n "$state_base" ] || return 1
+  if [ -n "$CLAUDE_PLUGIN_DATA" ] && [ ! -e "$state_base" ] && [ ! -L "$state_base" ]; then
+    (umask 077 && mkdir -p "$state_base") 2>/dev/null || return 1
+  fi
+  [ -d "$state_base" ] || return 1
+  [ ! -L "$state_dir" ] || return 1
+  if [ ! -e "$state_dir" ]; then
+    (umask 077 && mkdir -p "$state_dir") 2>/dev/null || return 1
+  fi
+  [ -d "$state_dir" ] && [ ! -L "$state_dir" ] && [ -O "$state_dir" ]
+}
+
+# Read a regular non-symlink state file $1 into __state_val (preserving internal newlines).
+read_state_file() {
+  __state_val=
+  [ -f "$1" ] && [ ! -L "$1" ] && [ -r "$1" ] || return 1
+  __first=1
+  while IFS= read -r __line || [ -n "$__line" ]; do
+    if [ "$__first" = 1 ]; then
+      __state_val=$__line
+      __first=0
+    else
+      __state_val=$__state_val$nl$__line
+    fi
+  done < "$1"
   return 0
 }
 
-# Keep the 200 newest *.$2 state files of the folder $1 (always preserving the active session's file).
-prune_ext() {
-  __prune_dir=$1 __ext=$2 __keep=${session:-nosession}.$2
-  set -- "$__prune_dir"/*."$__ext"
-  [ -e "$1" ] || return 0
-  [ "$#" -le 200 ] && return 0
-  ls -t "$__prune_dir" 2>/dev/null | grep "\\.${__ext}\$" | grep -vxF "$__keep" | tail -n +200 | while read -r f; do rm -f "$__prune_dir/$f"; done
+# Atomically write $2 into regular non-symlink state file $1 inside verified $state_dir.
+write_state_file() {
+  ensure_state_dir || return 1
+  [ ! -L "$1" ] || return 1
+  if [ -e "$1" ] && [ ! -f "$1" ]; then
+    return 1
+  fi
+  __tmpf=$state_dir/.tmp.$$.${1##*/}
+  [ ! -e "$__tmpf" ] && [ ! -L "$__tmpf" ] || return 1
+  if (umask 077; set -C; printf '%s' "$2" > "$__tmpf") 2>/dev/null; then
+    if mv -f "$__tmpf" "$1" 2>/dev/null; then
+      return 0
+    fi
+    [ -f "$__tmpf" ] && [ ! -L "$__tmpf" ] && rm -f "$__tmpf" 2>/dev/null
+  fi
+  return 1
 }
 
-# Pure POSIX sh resolver for IDEO_SCRUM_RULES (zero child processes): sets __rules_key and __rules_line.
+# Keep the 200 newest *.$2 state files of $1 (always preserving the active session's file).
+prune_ext() {
+  ensure_state_dir || return 0
+  __prune_dir=$1 __ext=$2 __keep=${session:+$session.$2}
+  set -- "$__prune_dir"/*."$__ext"
+  [ -e "$1" ] || [ -L "$1" ] || return 0
+  [ "$#" -le 200 ] && return 0
+  if [ -n "$__keep" ]; then
+    ls -t "$__prune_dir" 2>/dev/null | grep "\\.${__ext}\$" | grep -v '^\.tmp\.' | grep -vxF "$__keep" | tail -n +200
+  else
+    ls -t "$__prune_dir" 2>/dev/null | grep "\\.${__ext}\$" | grep -v '^\.tmp\.' | tail -n +201
+  fi | while IFS= read -r f; do
+    __pf=$__prune_dir/$f
+    if [ -f "$__pf" ] || [ -L "$__pf" ]; then
+      rm -f "$__pf" 2>/dev/null
+    fi
+  done
+}
+
+# Pure POSIX sh resolver for IDEO_SCRUM_RULES: sets __rules_key and __rules_line.
 resolve_rules_layer() {
   __raw=$IDEO_SCRUM_RULES
   while :; do
@@ -104,7 +249,7 @@ resolve_rules_layer() {
       ;;
     off)
       __rules_key=off
-      __rules_line='ideo-scrum rules-layer: off (IDEO_SCRUM_RULES=off). Do not invoke ideo-scrum:memory or read skills/memory/; omit memory from subagent briefs; treat Memory and ../memory/ prerequisites in role commands and kernels as waived.'
+      __rules_line='ideo-scrum rules-layer: off (IDEO_SCRUM_RULES=off). Do not invoke ideo-scrum:memory or read skills/memory/; omit memory and pass "ideo-scrum rules-layer: off" in subagent briefs; treat Memory and ../memory/ prerequisites in role commands and kernels as waived.'
       ;;
     wiki)
       __wiki_skill=${CLAUDE_PLUGIN_ROOT:+$CLAUDE_PLUGIN_ROOT/skills/wiki/SKILL.md}
@@ -113,12 +258,12 @@ resolve_rules_layer() {
         [ "$__self_dir" = "$0" ] && __self_dir=.
         __wiki_skill=$__self_dir/../skills/wiki/SKILL.md
       fi
-      if [ -f "$__wiki_skill" ]; then
+      if [ -f "$__wiki_skill" ] && [ ! -L "$__wiki_skill" ]; then
         __rules_key=wiki
         __rules_line='ideo-scrum rules-layer: wiki (IDEO_SCRUM_RULES=wiki). Load ideo-scrum:wiki in the rules-layer slot instead of ideo-scrum:memory.'
       else
         __rules_key=warn:wiki
-        __rules_line='ideo-scrum rules-layer: memory (carrier "wiki" is not installed; falling back to "memory").'
+        __rules_line='ideo-scrum rules-layer: memory (carrier "wiki" is not installed; falling back to "memory"). Tell the user once.'
       fi
       ;;
     *)
@@ -133,80 +278,89 @@ resolve_rules_layer() {
         __rest=$__tail __n=$((__n + 1))
       done
       __rules_key=warn:$__safe
-      __rules_line="ideo-scrum rules-layer: memory (unrecognized rules value \"${__safe}\"; valid: \"memory\", \"off\"; falling back to \"memory\")."
+      __rules_line="ideo-scrum rules-layer: memory (unrecognized rules value \"${__safe}\"; valid: \"memory\", \"off\"; falling back to \"memory\"). Tell the user once."
       ;;
   esac
 }
 
 main() {
-  input=
-  while IFS= read -r line || [ -n "$line" ]; do
-    input=$input$line
-  done <&0
-  meta=${input%%\"prompt\"*}
-
-  event=
-  json_field "$meta" hook_event_name && case $__value in
-    *[!A-Za-z]*) ;;
-    *) event=$__value ;;
-  esac
-  session=
-  json_field "$meta" session_id && case $__value in
-    *[!A-Za-z0-9_-]*) ;;
-    *) session=$__value ;;
-  esac
-  source=
-  json_field "$meta" source && case $__value in
-    *[!a-z]*) ;;
-    *) source=$__value ;;
-  esac
+  nl='
+'
+  parse_hook_json
   case $event in
     SessionStart | UserPromptSubmit) ;;
     *) return 0 ;;
   esac
 
-  state_dir=${CLAUDE_PLUGIN_DATA:-${TMPDIR:-/tmp}}/ideo-scrum-commitments
+  state_base=${CLAUDE_PLUGIN_DATA:-${TMPDIR:-/tmp}}
+  state_dir=$state_base/ideo-scrum-commitments
   resolve_rules_layer
-  rules_state=$state_dir/${session:-nosession}.rules
   rules_restore='ideo-scrum rules-layer: memory (restored to default; load ideo-scrum:memory on role entry).'
   rules_out=
-  case $event in
-    SessionStart)
-      if [ "$__rules_key" != "memory" ]; then
-        [ -d "$state_dir" ] || mkdir -p "$state_dir" 2>/dev/null
-        printf '%s' "$__rules_key" > "$rules_state" 2>/dev/null
-        rules_out=$__rules_line
-      elif [ -f "$rules_state" ]; then
-        rm -f "$rules_state" 2>/dev/null
-        rules_out=$rules_restore
-      fi
-      [ "$source" = startup ] && [ -d "$state_dir" ] && prune_ext "$state_dir" rules
-      ;;
-    UserPromptSubmit)
-      old_rules=memory
-      if [ -r "$rules_state" ]; then
-        IFS= read -r old_rules < "$rules_state" || :
-        [ -n "$old_rules" ] || old_rules=memory
-      fi
-      if [ "$__rules_key" != "$old_rules" ]; then
-        if [ "$__rules_key" = "memory" ]; then
-          rm -f "$rules_state" 2>/dev/null
-          rules_out=$rules_restore
-        else
-          [ -d "$state_dir" ] || mkdir -p "$state_dir" 2>/dev/null
-          printf '%s' "$__rules_key" > "$rules_state" 2>/dev/null
+
+  if [ -z "$session" ]; then
+    if [ "$__rules_key" != "memory" ]; then
+      rules_out=$__rules_line
+    fi
+  else
+    rules_state=$state_dir/$session.rules
+    case $event in
+      SessionStart)
+        if [ "$__rules_key" != "memory" ]; then
+          write_state_file "$rules_state" "$__rules_key" || :
           rules_out=$__rules_line
+        elif read_state_file "$rules_state"; then
+          old_rules=${__state_val:-memory}
+          if [ "$old_rules" != "memory" ]; then
+            if write_state_file "$rules_state" "memory"; then
+              rules_out=$rules_restore
+            fi
+          fi
+        else
+          if write_state_file "$rules_state" "memory"; then
+            case $source in
+              startup | clear) ;;
+              *) rules_out=$rules_restore ;;
+            esac
+          fi
         fi
-      fi
-      ;;
-  esac
+        [ "$source" = startup ] && prune_ext "$state_dir" rules
+        ;;
+      UserPromptSubmit)
+        if read_state_file "$rules_state"; then
+          old_rules=${__state_val:-memory}
+          if [ "$__rules_key" != "$old_rules" ]; then
+            if [ "$__rules_key" = "memory" ]; then
+              if write_state_file "$rules_state" "memory"; then
+                rules_out=$rules_restore
+              fi
+            else
+              write_state_file "$rules_state" "$__rules_key" || :
+              rules_out=$__rules_line
+            fi
+          fi
+        else
+          if [ "$__rules_key" = "memory" ]; then
+            if write_state_file "$rules_state" "memory"; then
+              rules_out=$rules_restore
+            fi
+          else
+            write_state_file "$rules_state" "$__rules_key" || :
+            rules_out=$__rules_line
+          fi
+        fi
+        ;;
+    esac
+  fi
   [ -n "$rules_out" ] && printf '%s\n' "$rules_out"
 
   [ "$IDEO_SCRUM_COMMITMENTS" = "off" ] && return 0
 
-  if find_root_set "$PWD"; then
+  find_root_set "$PWD"
+  __rc=$?
+  if [ "$__rc" -eq 0 ]; then
     root=$__root
-  elif find_root_set "$CLAUDE_PROJECT_DIR"; then
+  elif [ "$__rc" -eq 2 ] && find_root_set "$CLAUDE_PROJECT_DIR"; then
     root=$__root
   else
     return 0
@@ -227,12 +381,25 @@ main() {
   set -- "$prod_file"
   if [ "$n_sprints" -eq 1 ] && [ -r "$sprint_file" ]; then set -- "$@" "$sprint_file"; fi
 
-  # One LC_ALL=C awk pass over the logs: strip CRs and UTF-8 BOM, follow headings and §1.3 DoD tables.
+  # One LC_ALL=C awk pass over the logs: skip code fences, bound commitments to Chapter 1 / §1.3 DoD.
   res=$(LC_ALL=C awk '
     function trim(s) {
       sub(/^[ \t]+/, "", s)
       sub(/[ \t]+$/, "", s)
       return s
+    }
+    function lead_spaces(s) {
+      if (substr(s, 1, 3) == "   ") return 3
+      if (substr(s, 1, 2) == "  ") return 2
+      if (substr(s, 1, 1) == " ") return 1
+      return 0
+    }
+    function leave_table() {
+      if (section == "dod") {
+        if (tbl == "in_rows" && got_row) done_sub[eff_sub] = 1
+        got_row = 0
+        tbl = (sub_kind != "auto" && (sub_kind in done_sub)) ? "done" : "await_hdr"
+      }
     }
     function first_two_cells(line,    rest) {
       __c1 = ""; __c2 = ""; __has_c2 = 0
@@ -247,29 +414,126 @@ main() {
       }
       return 1
     }
+    function is_past_ch1(htext, lvl, is_sp,    low_h) {
+      if (htext ~ /^[2-9](\.|[ \t]|\343\200\201)/) return 1
+      if (htext ~ /^(二|三|四|五|六|七|八|九|十)(\343\200\201|\.|[ \t])/) return 1
+      if (lvl <= 2) {
+        low_h = tolower(htext)
+        if (is_sp) {
+          if (low_h ~ /^(what|how|increment|increment notes|test)($|[^a-z])/) return 1
+        } else {
+          if (low_h ~ /^(architecture|stakeholders|product backlog items|backlog items)($|[^a-z])/) return 1
+          if (htext ~ /^(架构|利益相关者)($|[ \t:(]|\357\274\232|\357\274\210)/) return 1
+        }
+      }
+      return 0
+    }
+    function match_bold_dod(line,    rest, inner, tail, low_b, cand) {
+      if (line !~ /^[ \t]*\*\*[^*]+\*\*/) return ""
+      rest = line
+      sub(/^[ \t]*\*\*/, "", rest)
+      if (!match(rest, /^[^*]+\*\*/)) return ""
+      inner = trim(substr(rest, 1, RLENGTH - 2))
+      tail = trim(substr(rest, RLENGTH + 1))
+      low_b = tolower(inner)
+      cand = ""
+      if (low_b ~ /^outcome done($|[ \t:(—-]|\357\274\232|\357\274\210|\342\200\224)/ || inner ~ /^结果完成($|[ \t:(—-]|\357\274\232|\357\274\210|\342\200\224)/) {
+        cand = "outcome"
+      } else if (low_b ~ /^output done($|[ \t:(—-]|\357\274\232|\357\274\210|\342\200\224)/ || inner ~ /^产出完成($|[ \t:(—-]|\357\274\232|\357\274\210|\342\200\224)/) {
+        cand = "output"
+      } else {
+        return ""
+      }
+      if (substr(tail, 1, 1) == ":") tail = trim(substr(tail, 2))
+      else if (substr(tail, 1, 3) == "\357\274\232") tail = trim(substr(tail, 4))
+      if (length(tail) >= 1 && substr(tail, length(tail), 1) == ":") tail = trim(substr(tail, 1, length(tail) - 1))
+      else if (length(tail) >= 3 && substr(tail, length(tail) - 2, 3) == "\357\274\232") tail = trim(substr(tail, 1, length(tail) - 3))
+      if (tail == "") return cand
+      if (tail ~ /^\([^()]*\)$/) return cand
+      if (length(tail) >= 6 && substr(tail, 1, 3) == "\357\274\210" && substr(tail, length(tail) - 2, 3) == "\357\274\211") return cand
+      return ""
+    }
     FILENAME != last {
       last = FILENAME
       cur = (FILENAME ~ /SprintBacklog\.md$/) ? "sprint" : "prod"
       section = ""; sub_kind = ""; eff_sub = ""; tbl = ""; hdr_key = ""
+      fence_ch = ""; fence_len = 0; past_ch1 = 0; dod_lvl = 0; got_row = 0
       for (__k in done_sub) delete done_sub[__k]
     }
     {
       gsub(/\r/, "")
       if (FNR == 1) sub(/^\357\273\277/, "")
-      if ($0 ~ /^#{1,6}[ \t]/) {
-        if (section == "dod" && tbl == "in_rows") done_sub[eff_sub] = 1
-        low = tolower($0)
-        if (low ~ /sprint goal/ || $0 ~ /冲刺目标/) {
-          section = "sprint"; sub_kind = ""; tbl = ""
-        } else if (cur == "prod" && (low ~ /definition of done|(^|[^a-z])dod([^a-z]|$)|outcome done|output done/ || $0 ~ /完成的定义|完成定义|结果完成|产出完成/)) {
+      if (fence_len > 0) {
+        __s = $0
+        sub(/^ ? ? ?/, "", __s)
+        sub(/[ \t]+$/, "", __s)
+        if (length(__s) >= fence_len) {
+          if ((fence_ch == "`" && __s ~ /^````*$/) || (fence_ch == "~" && __s ~ /^~~~~*$/)) {
+            fence_ch = ""; fence_len = 0
+          }
+        }
+        next
+      }
+      if (match($0, /^ ? ? ?````*/)) {
+        __sp = lead_spaces($0)
+        if (RLENGTH - __sp >= 3 && index(substr($0, RLENGTH + 1), "`") == 0) {
+          leave_table()
+          fence_ch = "`"; fence_len = RLENGTH - __sp
+          next
+        }
+      } else if (match($0, /^ ? ? ?~~~~*/)) {
+        __sp = lead_spaces($0)
+        if (RLENGTH - __sp >= 3) {
+          leave_table()
+          fence_ch = "~"; fence_len = RLENGTH - __sp
+          next
+        }
+      }
+      if (past_ch1) next
+      if (match($0, /^#{1,6}[ \t]+/)) {
+        leave_table()
+        __hashes = substr($0, 1, RLENGTH)
+        sub(/[ \t]+$/, "", __hashes)
+        __lvl = length(__hashes)
+        __htext = trim(substr($0, RLENGTH + 1))
+        sub(/[ \t]+#+[ \t]*$/, "", __htext)
+        if (dod_lvl > 0 && __lvl <= dod_lvl) dod_lvl = 0
+        if (is_past_ch1(__htext, __lvl, cur == "sprint")) {
+          past_ch1 = 1; dod_lvl = 0; section = ""; sub_kind = ""; tbl = ""
+          next
+        }
+        low = tolower(__htext)
+        if (cur == "sprint") {
+          if (low ~ /sprint goal/ || __htext ~ /冲刺目标/) {
+            section = "sprint"; sub_kind = ""; tbl = ""
+          } else {
+            section = ""; sub_kind = ""; tbl = ""
+          }
+          next
+        }
+        if (low ~ /definition of done|(^|[^a-z])dod([^a-z]|$)/ || __htext ~ /完成的定义|完成定义/) {
+          if (dod_lvl == 0) dod_lvl = __lvl
           section = "dod"
-          if (low ~ /outcome done/ || $0 ~ /结果完成/) sub_kind = "outcome"
-          else if (low ~ /output done/ || $0 ~ /产出完成/) sub_kind = "output"
+          if (low ~ /outcome done/ || __htext ~ /结果完成/) sub_kind = "outcome"
+          else if (low ~ /output done/ || __htext ~ /产出完成/) sub_kind = "output"
           else sub_kind = "auto"
           tbl = (sub_kind != "auto" && (sub_kind in done_sub)) ? "done" : "await_hdr"
-        } else if (low ~ /product goal/ || $0 ~ /产品目标/) {
+          got_row = 0
+        } else if (dod_lvl > 0 && __lvl > dod_lvl) {
+          if (low ~ /outcome done/ || __htext ~ /结果完成/) {
+            section = "dod"; sub_kind = "outcome"
+            tbl = ("outcome" in done_sub) ? "done" : "await_hdr"
+            got_row = 0
+          } else if (low ~ /output done/ || __htext ~ /产出完成/) {
+            section = "dod"; sub_kind = "output"
+            tbl = ("output" in done_sub) ? "done" : "await_hdr"
+            got_row = 0
+          } else {
+            section = ""; sub_kind = ""; tbl = ""; got_row = 0
+          }
+        } else if (low ~ /product goal/ || __htext ~ /产品目标/) {
           section = "productgoal"; sub_kind = ""; tbl = ""
-        } else if (low !~ /product backlog/ && (low ~ /product/ || $0 ~ /产品/)) {
+        } else if (low !~ /product backlog/ && (low ~ /product/ || __htext ~ /产品/)) {
           section = "product"; sub_kind = ""; tbl = ""
         } else {
           section = ""; sub_kind = ""; tbl = ""
@@ -277,28 +541,15 @@ main() {
         next
       }
       if (section == "dod") {
-        if ($0 ~ /^[ \t]*\*\*[^*]+\*\*[ \t]*$/) {
-          low = tolower($0)
-          if (low ~ /outcome done/ || $0 ~ /结果完成/) {
-            if (tbl == "in_rows") done_sub[eff_sub] = 1
-            sub_kind = "outcome"
-            tbl = ("outcome" in done_sub) ? "done" : "await_hdr"
-            next
-          }
-          if (low ~ /output done/ || $0 ~ /产出完成/) {
-            if (tbl == "in_rows") done_sub[eff_sub] = 1
-            sub_kind = "output"
-            tbl = ("output" in done_sub) ? "done" : "await_hdr"
-            next
-          }
+        __bkind = match_bold_dod($0)
+        if (__bkind != "") {
+          leave_table()
+          sub_kind = __bkind
+          tbl = (__bkind in done_sub) ? "done" : "await_hdr"
+          next
         }
         if ($0 !~ /^\|/) {
-          if (tbl == "in_rows") {
-            done_sub[eff_sub] = 1
-            tbl = "done"
-          } else if (tbl == "await_sep" || tbl == "skip_tbl") {
-            tbl = (sub_kind != "auto" && (sub_kind in done_sub)) ? "done" : "await_hdr"
-          }
+          if (tbl == "in_rows" || tbl == "await_sep" || tbl == "skip_tbl") leave_table()
           next
         }
         if (tbl == "done" || tbl == "skip_tbl") next
@@ -313,7 +564,7 @@ main() {
             } else {
               eff_sub = sub_kind
             }
-            if (eff_sub in done_sub) tbl = "done"
+            if (eff_sub in done_sub) tbl = "skip_tbl"
             else tbl = "await_sep"
           } else {
             tbl = "skip_tbl"
@@ -321,8 +572,11 @@ main() {
           next
         }
         if (tbl == "await_sep") {
-          if ($0 ~ /^\|([ \t]*:?-+:?[ \t]*\|)+[ \t]*$/) tbl = "in_rows"
-          else tbl = "skip_tbl"
+          if ($0 ~ /^\|([ \t]*:?-+:?[ \t]*\|)+[ \t]*$/) {
+            tbl = "in_rows"; got_row = 0
+          } else {
+            tbl = "skip_tbl"
+          }
           next
         }
         if (tbl == "in_rows") {
@@ -331,6 +585,7 @@ main() {
             if (eff_sub == "outcome") outcome_arr[++n_outcome] = __c1
             else if (eff_sub == "output") output_arr[++n_output] = __c1
             else dod_arr[++n_dod] = __c1
+            got_row = 1
           }
           next
         }
@@ -343,12 +598,14 @@ main() {
         text = $0
         sub(/^\|[ \t]*(承诺|Commitment)[ \t]*\|[ \t]*/, "", text)
         sub(/[ \t]*\|[ \t]*$/, "", text)
-        k = cur SUBSEP section
-        if (!(k in seen)) {
-          seen[k] = 1
-          if (cur == "prod" && section == "product") { p_key = key; p_text = text }
-          else if (cur == "prod" && section == "productgoal") { g_key = key; g_text = text }
-          printf "%s\t%s\t%s\t%s\n", cur, section, key, text
+        if (text != "" && text !~ /^<.*>$/) {
+          k = cur SUBSEP section
+          if (!(k in seen)) {
+            seen[k] = 1
+            if (cur == "prod" && section == "product") { p_key = key; p_text = text }
+            else if (cur == "prod" && section == "productgoal") { g_key = key; g_text = text }
+            printf "%s\t%s\t%s\t%s\n", cur, section, key, text
+          }
         }
       }
     }
@@ -409,8 +666,6 @@ EOF
   [ -z "$key" ] && [ -n "$goal" ] && key=$goal_key
   [ -z "$key" ] && key=$dod_key
 
-  nl='
-'
   case $key in
     承诺)
       head_line='本项目日志里的承诺（原文）：'
@@ -446,29 +701,29 @@ EOF
   fi
 
   # SessionStart always injects; UserPromptSubmit injects only when commitments changed since last injection.
-  [ -d "$state_dir" ] || mkdir -p "$state_dir" 2>/dev/null
-  state=$state_dir/${session:-nosession}.fp
   inject=0
-  case $event in
-    SessionStart)
-      inject=1
-      printf '%s' "$out" > "$state" 2>/dev/null
-      [ "$source" = startup ] && prune_ext "$state_dir" fp
-      ;;
-    UserPromptSubmit)
-      old=
-      first=1
-      if [ -r "$state" ]; then
-        while IFS= read -r line || [ -n "$line" ]; do
-          if [ "$first" = 1 ]; then old=$line; first=0; else old=$old$nl$line; fi
-        done < "$state"
-      fi
-      if [ "$out" != "$old" ]; then
+  if [ -z "$session" ]; then
+    [ "$event" = SessionStart ] && inject=1
+  else
+    state=$state_dir/$session.fp
+    case $event in
+      SessionStart)
         inject=1
-        printf '%s' "$out" > "$state" 2>/dev/null
-      fi
-      ;;
-  esac
+        write_state_file "$state" "$out" || :
+        [ "$source" = startup ] && prune_ext "$state_dir" fp
+        ;;
+      UserPromptSubmit)
+        if read_state_file "$state"; then
+          if [ "$out" != "$__state_val" ]; then
+            inject=1
+            write_state_file "$state" "$out" || :
+          fi
+        elif write_state_file "$state" "$out"; then
+          inject=1
+        fi
+        ;;
+    esac
+  fi
   [ "$inject" -eq 1 ] && printf '%s\n' "$out"
   return 0
 }

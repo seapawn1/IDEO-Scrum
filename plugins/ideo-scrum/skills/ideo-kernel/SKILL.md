@@ -5,8 +5,8 @@ description: "Use when the user wants to brainstorm or diverge, define a problem
 
 # IDEO Kernel
 
-> Source: the five-mode summaries and 38 methods in `methods/` come from the Stanford d.school Design Thinking Bootleg and IDEO's Design Guides; 7 methods (`end-state-goal.md`, `risk-questions.md`, `sprint-map.md`, `scope-the-challenge.md`, `cross-domain-reference-scan.md`, `independent-solution-sketches.md`, `interaction-storyboard.md`) and the surrounding text are the plugin author's.
-> License: the d.school material is CC BY-NC-SA 4.0 (© Stanford d.school) — https://dschool.stanford.edu/tools/design-thinking-bootleg; the 7 author-original methods and the plugin's own text are MIT (see `ATTRIBUTION.md`).
+> Source: the five-mode guides in `IDEO-modes/` combine Stanford d.school's *Design Process Mini-Guide* (2010, base text) with additions from Stanford d.school's *Design Thinking Bootleg* (2018); 38 of the 45 methods in `methods/` come from the 2018 *Design Thinking Bootleg*; the remaining 7 methods (`end-state-goal.md`, `risk-questions.md`, `sprint-map.md`, `scope-the-challenge.md`, `cross-domain-reference-scan.md`, `independent-solution-sketches.md`, `interaction-storyboard.md`) and the surrounding text are the plugin author's.
+> License: the 2010 *Design Process Mini-Guide* material is CC BY-NC-SA 3.0 Unported and the 2018 *Design Thinking Bootleg* material is CC BY-NC-SA 4.0 (© Hasso Plattner Institute of Design at Stanford University, d.school — https://dschool.stanford.edu/tools/design-thinking-bootleg; non-commercial); the 7 author-original methods and the plugin's own text are MIT. Per-file headers in `IDEO-modes/` and `methods/` mark each file's exact source and license, and the full attribution register sits at the repository and DSH bundle root (https://github.com/seapawn1/IDEO-Scrum).
 
 ## The Shared Toolbox
 

@@ -20,6 +20,7 @@ import os
 import pathlib
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -34,11 +35,18 @@ LOG_FILES = {"sprint": "SprintBacklog.md", "ideo": "IdeoBacklog.md"}
 PRODUCT_LOG = "scrum/ProductBacklog.md"
 PATHS = {k: re.compile(r"^scrum/(%s-[^/]+)/%s$" % (k, v)) for k, v in LOG_FILES.items()}
 GROUPS = ("sprint", "next", "later")
-WORK_ITEM_COL_RE = re.compile(r"(?:work\s*item|工作项)", re.I)
-DONE_WHEN_COL_RE = re.compile(r"(?:done\s*when|完成条件)", re.I)
-META_KEY_RE = re.compile(r"^(?:[A-Za-z][A-Za-z0-9 _/-]{0,24}\s*:|Opened\s+\S)")
+LATER_STATUS_RE = re.compile(r"以后|\blater\b", re.I)
+WORK_ITEM_COL_RE = re.compile(r"^(?:work[ \t]+item|工作项)$", re.I)
+DONE_WHEN_COL_RE = re.compile(r"^(?:done[ \t]+when|完成条件)$", re.I)
+HEADER_META_KEY_RE = re.compile(
+    r"^(?:(?:Question|For|Now|Opened|Started|Closed|Archived|Updated|Status|Branch|"
+    r"Product Owner|PO|Scrum Master|SM|Developers?|Owner|Author|Facilitator|Participants|"
+    r"Waiting for PO|Full Definition of Done)\s*:(?!//)|"
+    r"Closes when\b|Opened\s+\d)"
+)
 FULLWIDTH_HEADER_KEY_RE = re.compile(r"^(Question|For|Now)\s*：")
 UNSAFE_FOLDER_RE = re.compile(r"[/\\\x00-\x1f\x7f]")
+REPARSE_LINK_TAGS = (0xA000000C, 0xA0000003)
 BROWSERS = [r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
             r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
             r"C:\Program Files\Google\Chrome\Application\chrome.exe"]
@@ -51,8 +59,69 @@ def git(root, *args):
     return r.stdout if r.returncode == 0 else None
 
 
+def git_raw(root, *args):
+    r = subprocess.run(["git", "-C", str(root), *args], capture_output=True)
+    return r.stdout if r.returncode == 0 else None
+
+
 def norm_nl(text):
     return text.replace("\r\n", "\n")
+
+
+def _reject_json_constant(val):
+    raise ValueError("non-standard JSON constant %r is not allowed" % val)
+
+
+def _is_link_or_junction(path, st):
+    if stat.S_ISLNK(st.st_mode):
+        return True
+    if getattr(st, "st_reparse_tag", 0) in REPARSE_LINK_TAGS:
+        return True
+    isj = getattr(os.path, "isjunction", None)
+    return bool(isj and isj(path))
+
+
+def inspect_workspace_path(root, rel_path, expect_dir=False):
+    """Validate that every component under `root` is a real non-symlink/non-junction directory/file inside `root`.
+    Returns `(resolved_path, err_msg)`: `(None, None)` when simply absent; `(None, reason)` on link/junction/escape."""
+    root_path = pathlib.Path(root)
+    try:
+        root_real = root_path.resolve(strict=True)
+    except OSError:
+        return None, None
+    if not root_real.is_dir():
+        return None, None
+    parts = pathlib.PurePosixPath(rel_path).parts if isinstance(rel_path, str) else tuple(rel_path)
+    if not parts or any(p in ("", ".", "..") or "/" in p or "\\" in p for p in parts):
+        return None, "invalid workspace relative path: %r" % (rel_path,)
+    cur = root_path
+    for idx, part in enumerate(parts):
+        cur = cur / part
+        rel_str = "/".join(parts[:idx + 1])
+        try:
+            st = os.lstat(cur)
+        except (FileNotFoundError, NotADirectoryError):
+            return None, None
+        except OSError as e:
+            return None, "unreadable workspace path %s: %s" % (rel_str, e)
+        if _is_link_or_junction(cur, st):
+            return None, "unsafe symlink or junction in working copy: %s" % rel_str
+        if idx < len(parts) - 1:
+            if not stat.S_ISDIR(st.st_mode):
+                return None, None
+        elif expect_dir:
+            if not stat.S_ISDIR(st.st_mode):
+                return None, None
+        else:
+            if not stat.S_ISREG(st.st_mode):
+                return None, "non-regular file at log path: %s" % rel_str
+    try:
+        resolved = cur.resolve(strict=True)
+    except OSError as e:
+        return None, "unresolvable workspace path %s: %s" % ("/".join(parts), e)
+    if not resolved.is_relative_to(root_real):
+        return None, "workspace path escapes project root: %s" % ("/".join(parts))
+    return resolved, None
 
 
 def is_safe_folder_id(ident, prefix):
@@ -63,75 +132,194 @@ def is_safe_folder_id(ident, prefix):
     return len(ident) > len(prefix)
 
 
-def discover(root):
+def _git_branches(root):
+    raw = git_raw(root, "for-each-ref", "--sort=refname", "--format=%(refname:short)", "refs/heads")
+    if not raw:
+        return []
+    out = []
+    for line in raw.splitlines():
+        if not line:
+            continue
+        try:
+            out.append(line.decode("utf-8"))
+        except UnicodeDecodeError:
+            continue
+    return out
+
+
+def discover(root, security_errors=None):
     """Open Sprint and IDEO logs: in the working copy, else on a branch (newest commit wins; ties break lexicographically).
     Ignores scrum/documents/ and legacy scrum/design-*/."""
     root = pathlib.Path(root)
     found = {}
-    scrum = root / "scrum"
-    if scrum.is_dir():
-        for dirpath, dirs, files in os.walk(scrum):
-            dirs[:] = [d for d in dirs if d != "documents"]
-            for f in files:
-                rel = (pathlib.Path(dirpath) / f).relative_to(root).as_posix()
-                for kind, pat in PATHS.items():
-                    m = pat.match(rel)
-                    if m:
-                        found[(kind, m.group(1))] = {"path": rel, "source": "working copy", "commit": ""}
+    blocked = set()
+    scrum_dir, err = inspect_workspace_path(root, "scrum", expect_dir=True)
+    if err:
+        if security_errors is not None:
+            security_errors.append(err)
+        return found
+    if scrum_dir is not None:
+        try:
+            entries = sorted(os.listdir(scrum_dir))
+        except OSError:
+            entries = []
+        for entry in entries:
+            if entry == "documents":
+                continue
+            kind = "sprint" if entry.startswith("sprint-") else "ideo" if entry.startswith("ideo-") else ""
+            if not kind or not is_safe_folder_id(entry, kind + "-"):
+                continue
+            sub_dir, sub_err = inspect_workspace_path(root, ("scrum", entry), expect_dir=True)
+            if sub_err:
+                blocked.add((kind, entry))
+                if security_errors is not None:
+                    security_errors.append(sub_err)
+                continue
+            if sub_dir is None:
+                continue
+            log_name = LOG_FILES[kind]
+            log_file, file_err = inspect_workspace_path(root, ("scrum", entry, log_name), expect_dir=False)
+            if file_err:
+                blocked.add((kind, entry))
+                if security_errors is not None:
+                    security_errors.append(file_err)
+                continue
+            if log_file is not None:
+                rel = "scrum/%s/%s" % (entry, log_name)
+                found[(kind, entry)] = {"path": rel, "source": "working copy", "commit": ""}
     if (root / ".git").exists():
         best = {}
-        for branch in (git(root, "for-each-ref", "--sort=refname", "--format=%(refname:short)", "refs/heads") or "").split():
-            sha = (git(root, "rev-parse", branch) or "").strip()
-            stamp = int((git(root, "log", "-1", "--format=%ct", branch) or "0").strip() or 0)
-            for rel in (git(root, "ls-tree", "-r", "--name-only", branch, "--", "scrum") or "").split("\n"):
+        for branch in _git_branches(root):
+            sha = (git(root, "rev-parse", "--verify", "refs/heads/" + branch) or "").strip()
+            if not re.fullmatch(r"[0-9a-f]{40}", sha):
+                continue
+            stamp = int((git(root, "log", "-1", "--format=%ct", sha) or "0").strip() or 0)
+            tree_raw = git_raw(root, "ls-tree", "-r", "--name-only", "-z", sha, "--", "scrum")
+            for raw_entry in (tree_raw or b"").split(b"\0"):
+                if not raw_entry:
+                    continue
+                try:
+                    rel = raw_entry.decode("utf-8")
+                except UnicodeDecodeError:
+                    continue
                 for kind, pat in PATHS.items():
-                    m = pat.match(rel.strip())
-                    if m and (kind, m.group(1)) not in found:
+                    m = pat.match(rel)
+                    if m and is_safe_folder_id(m.group(1), kind + "-"):
                         key = (kind, m.group(1))
+                        if key in found or key in blocked:
+                            continue
                         if key not in best or stamp > best[key][0] or (stamp == best[key][0] and branch < best[key][1]):
-                            best[key] = (stamp, branch, sha, rel.strip())
+                            best[key] = (stamp, branch, sha, rel)
         for key, (stamp, branch, sha, rel) in best.items():
             found[key] = {"path": rel, "source": "branch %s @ %s" % (branch, sha[:7]), "commit": sha}
     return found
 
 
-def read_log(root, path, source):
+def read_log(root, path, source, commit=""):
     root = pathlib.Path(root)
     if source == "working copy":
-        p = root / path
-        return norm_nl(p.read_text(encoding="utf-8")) if p.is_file() else None
-    m = re.match(r"^branch (\S+) @ ([0-9a-f]{7,40})$", source)
-    if m:
-        out = git(root, "show", "%s:%s" % (m.group(2), path))
-        return None if out is None else norm_nl(out)
+        safe_p, err = inspect_workspace_path(root, path, expect_dir=False)
+        if safe_p is None or err is not None:
+            return None
+        return norm_nl(safe_p.read_text(encoding="utf-8"))
+    rev = commit if re.fullmatch(r"[0-9a-f]{40}", commit or "") else ""
+    if not rev:
+        m = re.match(r"^branch (\S+) @ ([0-9a-f]{7,40})$", source or "")
+        if m:
+            rev = m.group(2)
+    if rev:
+        raw = git_raw(root, "show", "%s:%s" % (rev, path))
+        if raw is None:
+            return None
+        try:
+            return norm_nl(raw.decode("utf-8"))
+        except UnicodeDecodeError:
+            return None
     return None
 
 
-def find_product_log(root):
+def find_product_log(root, security_errors=None):
     """(text, source) of the product log: from the working copy when present, else from the newest branch holding it."""
     root = pathlib.Path(root)
-    in_copy = root / PRODUCT_LOG
-    if in_copy.is_file():
+    _, scrum_err = inspect_workspace_path(root, "scrum", expect_dir=True)
+    if scrum_err:
+        if security_errors is not None:
+            security_errors.append(scrum_err)
+        return None, None
+    in_copy, err = inspect_workspace_path(root, PRODUCT_LOG, expect_dir=False)
+    if err:
+        if security_errors is not None:
+            security_errors.append(err)
+        return None, None
+    if in_copy is not None:
         return norm_nl(in_copy.read_text(encoding="utf-8")), "working copy"
     if (root / ".git").exists():
         best = None
-        for branch in (git(root, "for-each-ref", "--sort=refname", "--format=%(refname:short)", "refs/heads") or "").split():
-            if not (git(root, "ls-tree", "--name-only", branch, "--", PRODUCT_LOG) or "").strip():
+        want_bytes = PRODUCT_LOG.encode("utf-8")
+        for branch in _git_branches(root):
+            sha = (git(root, "rev-parse", "--verify", "refs/heads/" + branch) or "").strip()
+            if not re.fullmatch(r"[0-9a-f]{40}", sha):
                 continue
-            sha = (git(root, "rev-parse", branch) or "").strip()
-            stamp = int((git(root, "log", "-1", "--format=%ct", branch) or "0").strip() or 0)
+            tree_raw = git_raw(root, "ls-tree", "--name-only", "-z", sha, "--", PRODUCT_LOG)
+            if want_bytes not in (tree_raw or b"").split(b"\0"):
+                continue
+            stamp = int((git(root, "log", "-1", "--format=%ct", sha) or "0").strip() or 0)
             if best is None or stamp > best[0] or (stamp == best[0] and branch < best[1]):
                 best = (stamp, branch, sha)
         if best:
             source = "branch %s @ %s" % (best[1], best[2][:7])
-            return read_log(root, PRODUCT_LOG, source), source
+            return read_log(root, PRODUCT_LOG, source, commit=best[2]), source
     return None, None
+
+
+def _fence_open(line):
+    m = re.match(r"^ {0,3}(`{3,})([^`]*)$", line)
+    if m:
+        return "`", len(m.group(1)), m.group(2)
+    m = re.match(r"^ {0,3}(~{3,})(.*)$", line)
+    if m:
+        return "~", len(m.group(1)), m.group(2)
+    return "", 0, ""
+
+
+def _fence_close(line, ch, flen):
+    stripped = re.sub(r"^ {0,3}", "", line).rstrip(" \t")
+    if len(stripped) < flen:
+        return False
+    return (ch == "`" and stripped == "`" * len(stripped)) or (ch == "~" and stripped == "~" * len(stripped))
+
+
+def iter_unfenced(text):
+    """Yield each line outside CommonMark fenced code blocks (``` or ~~~, 3+ chars, 0-3 leading spaces), or None inside fences."""
+    fch, flen = "", 0
+    for line in text.split("\n"):
+        if flen > 0:
+            if _fence_close(line, fch, flen):
+                fch, flen = "", 0
+            yield None
+            continue
+        ch, ln, _ = _fence_open(line)
+        if ln > 0:
+            fch, flen = ch, ln
+            yield None
+            continue
+        yield line
+
+
+def is_table_sep_row(cells, ncols):
+    return bool(cells) and len(cells) == ncols and all(re.fullmatch(r":?-+:?", c) for c in cells)
+
+
+def is_valid_table(rows):
+    return len(rows) >= 2 and len(rows[0]) >= 1 and is_table_sep_row(rows[1], len(rows[0]))
 
 
 def commitments(text):
     """{kind: exact text} from one-row Commitment/承诺 tables; nearest heading selects product/product_goal/sprint_goal."""
     out, head = {}, ""
-    for line in text.split("\n"):
+    for line in iter_unfenced(text):
+        if line is None:
+            continue
         if line.startswith("#"):
             head = line.lstrip("# ").strip()
         m = re.match(r"^\|\s*(?:Commitment|承诺)\s*\|\s*(.*?)\s*\|\s*$", line)
@@ -148,24 +336,52 @@ def commitments(text):
 
 
 def now_line(text):
-    m = re.search(r"^> Now:\s*(.*)$", text, re.M)
-    return m.group(1).strip() if m else ""
+    for line in iter_unfenced(text):
+        if line is None:
+            continue
+        if re.match(r"^##\s+", line):
+            break
+        m = re.match(r"^>[ \t]*Now:[ \t]*(.*)$", line)
+        if m:
+            return m.group(1).strip()
+    return ""
 
 
 def split_header_segments(body):
-    """Split a header `>` line at top-level `|` characters outside inline backticks where the next segment starts an ASCII metadata key (or a malformed full-width Question/For/Now key so it can be warned)."""
+    """Split a header `>` line at top-level unescaped `|` characters outside equal-length inline backtick code spans
+    where the next segment starts an allowed metadata key (or a malformed full-width Question/For/Now key so it can be warned)."""
     segs = []
-    in_tick = False
     start = 0
     i = 0
     n = len(body)
     while i < n:
         ch = body[i]
+        if ch == "\\" and i + 1 < n and body[i + 1] in ("\\", "|", "`"):
+            i += 2
+            continue
         if ch == "`":
-            in_tick = not in_tick
-        elif ch == "|" and not in_tick:
+            j = i + 1
+            while j < n and body[j] == "`":
+                j += 1
+            k = j - i
+            close_end = -1
+            p = j
+            while p < n:
+                if body[p] == "`":
+                    q = p + 1
+                    while q < n and body[q] == "`":
+                        q += 1
+                    if q - p == k:
+                        close_end = q
+                        break
+                    p = q
+                else:
+                    p += 1
+            i = close_end if close_end > 0 else j
+            continue
+        if ch == "|":
             rest = body[i + 1:].lstrip()
-            if META_KEY_RE.match(rest) or FULLWIDTH_HEADER_KEY_RE.match(rest):
+            if HEADER_META_KEY_RE.match(rest) or FULLWIDTH_HEADER_KEY_RE.match(rest):
                 segs.append(body[start:i].strip())
                 start = i + 1
         i += 1
@@ -178,12 +394,8 @@ def ideo_header(text):
     out = {"question": "", "for": "", "now": "", "warnings": []}
     seen = set()
     fw_seen = set()
-    in_fence = False
-    for line in text.split("\n"):
-        if re.match(r"^\s*```", line):
-            in_fence = not in_fence
-            continue
-        if in_fence:
+    for line in iter_unfenced(text):
+        if line is None:
             continue
         if re.match(r"^##\s+", line):
             break
@@ -240,24 +452,27 @@ def parse_table_rows(block_lines):
 
 
 def table_after(text, heading_re):
-    lines = text.split("\n")
-    for i, line in enumerate(lines):
-        if re.match(heading_re, line):
+    unfenced = list(iter_unfenced(text))
+    for i, line in enumerate(unfenced):
+        if line is not None and re.match(heading_re, line):
             rows = []
-            in_fence = False
-            for nxt in lines[i + 1:]:
-                if re.match(r"^\s*```", nxt):
-                    in_fence = not in_fence
-                    continue
-                if in_fence:
+            for nxt in unfenced[i + 1:]:
+                if nxt is None:
+                    if rows:
+                        if is_valid_table(rows):
+                            return rows[2:]
+                        rows = []
                     continue
                 if nxt.startswith("|"):
                     rows.append(split_table_row(nxt))
-                elif rows:
-                    break
-                elif nxt.startswith("#"):
-                    break
-            return rows[2:]
+                else:
+                    if rows:
+                        if is_valid_table(rows):
+                            return rows[2:]
+                        rows = []
+                    if nxt.startswith("#"):
+                        break
+            return rows[2:] if is_valid_table(rows) else []
     return []
 
 
@@ -267,25 +482,20 @@ def work_item_table(text):
     Scans all Markdown tables inside `## 3.` up to the next `## ` heading (ignoring fenced code blocks). Returns
     `[(n, title, done_bool), ...]` for the matching 4+ column table, or `[]` if chapter 3 has no work-item table.
     """
-    lines = text.split("\n")
+    unfenced = list(iter_unfenced(text))
     start_idx = None
-    for i, line in enumerate(lines):
-        if re.match(r"^##\s*3\.", line):
+    for i, line in enumerate(unfenced):
+        if line is not None and re.match(r"^##\s*3\.", line):
             start_idx = i + 1
             break
     if start_idx is None:
         return []
 
     section_lines = []
-    in_fence = False
-    for line in lines[start_idx:]:
-        if re.match(r"^\s*```", line):
-            in_fence = not in_fence
-            section_lines.append("")
-            continue
-        if not in_fence and re.match(r"^#{1,2}\s+", line):
+    for line in unfenced[start_idx:]:
+        if line is not None and re.match(r"^#{1,2}\s+", line):
             break
-        section_lines.append("" if in_fence else line)
+        section_lines.append("" if line is None else line)
 
     tables = []
     cur = []
@@ -300,15 +510,15 @@ def work_item_table(text):
 
     for tbl in tables:
         rows = parse_table_rows(tbl)
-        if len(rows) < 2:
+        if not is_valid_table(rows):
             continue
         header = rows[0]
         if len(header) < 4:
             continue
-        if any(WORK_ITEM_COL_RE.search(c) for c in header) and any(DONE_WHEN_COL_RE.search(c) for c in header):
+        if any(WORK_ITEM_COL_RE.fullmatch(c) for c in header) and any(DONE_WHEN_COL_RE.fullmatch(c) for c in header):
             id_idx = next((idx for idx, c in enumerate(header) if c.strip() == "#"), 0)
-            wi_idx = next((idx for idx, c in enumerate(header) if WORK_ITEM_COL_RE.search(c)), 1)
-            dw_idx = next((idx for idx, c in enumerate(header) if DONE_WHEN_COL_RE.search(c)), 3)
+            wi_idx = next((idx for idx, c in enumerate(header) if WORK_ITEM_COL_RE.fullmatch(c)), 1)
+            dw_idx = next((idx for idx, c in enumerate(header) if DONE_WHEN_COL_RE.fullmatch(c)), 3)
             out = []
             for r in rows[2:]:
                 if len(r) > id_idx and r[id_idx]:
@@ -322,20 +532,31 @@ def work_item_table(text):
 def map_labels(text, heading_re):
     """The node labels of the first Mermaid block under the heading: text right after [ ( or { and a quotation mark."""
     lines = text.split("\n")
-    for i, line in enumerate(lines):
-        if re.match(heading_re, line):
-            block, inside = [], False
-            for nxt in lines[i + 1:]:
-                if nxt.startswith("```mermaid"):
-                    inside = True
-                elif inside and nxt.startswith("```"):
-                    break
-                elif inside:
-                    block.append(nxt)
-                elif nxt.startswith("#") and not inside:
-                    break
-            return [m for m in re.findall(r'(?<=[\[\(\{])"([^"]*)"', "\n".join(block))]
-    return []
+    fch, flen = "", 0
+    in_section = False
+    in_mermaid = False
+    block = []
+    for line in lines:
+        if flen > 0:
+            if _fence_close(line, fch, flen):
+                fch, flen = "", 0
+                if in_mermaid:
+                    return [m for m in re.findall(r'(?<=[\[\(\{])"([^"]*)"', "\n".join(block))]
+            elif in_mermaid:
+                block.append(line)
+            continue
+        ch, ln, info = _fence_open(line)
+        if ln > 0:
+            fch, flen = ch, ln
+            if in_section and re.match(r"^[ \t]*mermaid(?:$|[ \t])", info, re.I):
+                in_mermaid = True
+            continue
+        if not in_section:
+            if re.match(heading_re, line):
+                in_section = True
+        elif line.startswith("#"):
+            break
+    return [m for m in re.findall(r'(?<=[\[\(\{])"([^"]*)"', "\n".join(block))] if in_mermaid else []
 
 
 def squash(s):
@@ -346,22 +567,24 @@ def squash(s):
 
 def read_project(root):
     root = pathlib.Path(root)
-    P = {"product": None, "sprints": {}, "ideos": {}}
-    text, product_source = find_product_log(root)
+    sec_errors = []
+    P = {"product": None, "sprints": {}, "ideos": {}, "security_errors": sec_errors}
+    text, product_source = find_product_log(root, security_errors=sec_errors)
     if text is None:
+        discover(root, security_errors=sec_errors)
         return P
     c = commitments(text)
-    items = [(r[0], r[1], r[4] if len(r) > 4 else "", r[5] if len(r) > 5 else "")
+    items = [(r[0], r[1] if len(r) > 1 else "", r[4] if len(r) > 4 else "", r[5] if len(r) > 5 else "")
              for r in table_after(text, r"^#{2,3}\s*3\.1\b") if r and r[0]]
     P["product"] = {"statement": c.get("product", ""), "goal": c.get("product_goal", ""), "items": items,
                     "closed": len([r for r in table_after(text, r"^#{2,3}\s*3\.2\b") if r and r[0]]),
                     "map_labels": map_labels(text, r"^#{2,3}\s*2\.2\b"), "source": product_source}
-    found = discover(root)
+    found = discover(root, security_errors=sec_errors)
     for (kind, ident) in sorted(found):
         if kind != "sprint":
             continue
         info = found[(kind, ident)]
-        body = read_log(root, info["path"], info["source"])
+        body = read_log(root, info["path"], info["source"], info.get("commit", ""))
         if body is None:
             continue
         P["sprints"][ident] = {
@@ -373,7 +596,7 @@ def read_project(root):
         if kind != "ideo":
             continue
         info = found[(kind, ident)]
-        body = read_log(root, info["path"], info["source"])
+        body = read_log(root, info["path"], info["source"], info.get("commit", ""))
         if body is None:
             continue
         hdr = ideo_header(body)
@@ -407,14 +630,20 @@ def check_page(page, project, template_text=None):
     elif "<" in raw:
         warnings.append("the data block holds a raw <; convention 15 asks for backslash-u003c")
     try:
-        D = json.loads(raw)
+        D = json.loads(raw, parse_constant=_reject_json_constant)
     except ValueError as e:
         return errors + ["the data block is not valid JSON: %s" % e], warnings
-    if template_text is not None:
+    if not isinstance(template_text, str) or not template_text:
+        errors.append("missing board template")
+    else:
         _, tshell = split_page(norm_nl(template_text))
-        if tshell is not None and tshell != shell:
+        if tshell is None:
+            errors.append("invalid board template: no board-data block")
+        elif tshell != shell:
             errors.append("the page differs from the template outside the data block (a character was lost or changed)")
     P = read_project(project)
+    if P.get("security_errors"):
+        errors.extend(P["security_errors"])
     if P["product"] is None:
         return errors + ["no scrum/ProductBacklog.md in the project"], warnings
     check_data(D, P, errors, warnings)
@@ -424,6 +653,14 @@ def check_page(page, project, template_text=None):
 def eq(errors, label, got, want):
     if got != want:
         errors.append("%s: the page has %r, the log has %r" % (label, got, want))
+
+
+def expected_item_group(ident, status, in_sprint_ids):
+    if ident in in_sprint_ids:
+        return "sprint"
+    if LATER_STATUS_RE.search(status or ""):
+        return "later"
+    return "next"
 
 
 def in_map(text, labels):
@@ -453,8 +690,9 @@ def check_data(D, P, errors, warnings):
         return
     if D.get("lang") not in ("zh", "en"):
         errors.append("lang must be zh or en, not %r" % D.get("lang"))
-    if not re.match(r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$", str(D.get("generated", ""))):
-        errors.append("generated must be YYYY-MM-DD HH:MM, not %r" % D.get("generated"))
+    gen = D.get("generated")
+    if not isinstance(gen, str) or not re.match(r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$", gen):
+        errors.append("generated must be YYYY-MM-DD HH:MM, not %r" % gen)
     for key in ("items", "sprints", "ideos"):
         if not isinstance(D.get(key), list):
             errors.append("%s must be a list" % key)
@@ -465,14 +703,38 @@ def check_data(D, P, errors, warnings):
         return
     eq(errors, "product.statement", prod.get("statement"), pp["statement"])
     eq(errors, "product.goal", prod.get("goal"), pp["goal"])
-    if not prod.get("name") or str(prod["name"]) not in pp["statement"]:
-        errors.append("product.name %r is not found in the Product commitment" % prod.get("name"))
+    pname = prod.get("name")
+    if not isinstance(pname, str) or not pname.strip() or pname not in pp["statement"]:
+        errors.append("product.name %r is not found in the Product commitment" % pname)
     eq(errors, "product.source", prod.get("source"), pp["source"])
-    eq(errors, "product.closed", prod.get("closed"), pp["closed"])
+    closed_val = prod.get("closed")
+    if isinstance(closed_val, bool) or not isinstance(closed_val, int) or closed_val < 0:
+        errors.append("product.closed must be a non-negative integer, got %r" % closed_val)
+    else:
+        eq(errors, "product.closed", closed_val, pp["closed"])
 
-    # items: the same rows, in the same order
+    # items: unique IDs in log and page, strict string fields, exact rows/order, and full sprint/later/next group rules
+    seen_log_ids = set()
+    for i in pp["items"]:
+        if i[0] in seen_log_ids:
+            errors.append("product log section 3.1 has duplicate item id %r" % i[0])
+        seen_log_ids.add(i[0])
     want = [{"id": i[0], "title": i[1], "status": i[2], "size": i[3]} for i in pp["items"]]
-    got = [{k: it.get(k) for k in ("id", "title", "status", "size")} for it in D["items"] if isinstance(it, dict)]
+    got = []
+    seen_page_ids = set()
+    for idx, it in enumerate(D["items"]):
+        if not isinstance(it, dict):
+            errors.append("items contains a non-object entry at index %d" % idx)
+            continue
+        for fk in ("id", "title", "status", "size", "group"):
+            if not isinstance(it.get(fk), str):
+                errors.append("items[%d].%s must be a string, got %r" % (idx, fk, it.get(fk)))
+        ident = it.get("id")
+        if isinstance(ident, str):
+            if ident in seen_page_ids:
+                errors.append("items: duplicate id %r" % ident)
+            seen_page_ids.add(ident)
+        got.append({k: it.get(k) for k in ("id", "title", "status", "size")})
     if got != want:
         gid, wid = [g["id"] for g in got], [w["id"] for w in want]
         if gid != wid:
@@ -480,16 +742,29 @@ def check_data(D, P, errors, warnings):
         for g, w in zip(got, want):
             if g["id"] == w["id"] and g != w:
                 errors.append("items %s: the page has %r, the log has %r" % (w["id"], g, w))
-    in_sprint = {i for s in D["sprints"] if isinstance(s, dict) for i in (s.get("items") or [])}
+    in_sprint = set()
+    for s in D["sprints"]:
+        if isinstance(s, dict) and isinstance(s.get("items"), list):
+            for elem in s["items"]:
+                if isinstance(elem, str):
+                    in_sprint.add(elem)
+    log_status_by_id = {i[0]: i[2] for i in pp["items"]}
     for it in D["items"]:
         if not isinstance(it, dict):
-            errors.append("items contains a non-object entry")
             continue
         g, ident = it.get("group"), it.get("id")
+        if not isinstance(ident, str):
+            continue
         if g not in GROUPS:
             errors.append("item %s: group %r is not one of %s" % (ident, g, "/".join(GROUPS)))
-        elif (g == "sprint") != (ident in in_sprint):
-            errors.append("item %s: group %r does not match the Sprints (in a Sprint's items: %s)" % (ident, g, ident in in_sprint))
+        else:
+            status_text = log_status_by_id.get(ident, it.get("status") if isinstance(it.get("status"), str) else "")
+            want_g = expected_item_group(ident, status_text, in_sprint)
+            if g != want_g:
+                if g == "sprint" or want_g == "sprint":
+                    errors.append("item %s: group %r does not match the Sprints (in a Sprint's items: %s)" % (ident, g, ident in in_sprint))
+                else:
+                    errors.append("item %s: group is %r, expected %r for status %r" % (ident, g, want_g, status_text))
 
     # the map of the product
     stops = prod.get("map") if isinstance(prod.get("map"), list) else []
@@ -497,21 +772,32 @@ def check_data(D, P, errors, warnings):
         errors.append("product.map must be a list")
     if stops and not 2 <= len(stops) <= 10:
         warnings.append("product.map has %d stops; five to eight is meant" % len(stops))
-    ids = {s.get("id") for s in D["sprints"] if isinstance(s, dict)}
+    ids = {s.get("id") for s in D["sprints"] if isinstance(s, dict) and isinstance(s.get("id"), str)}
     for i, stop in enumerate(stops):
-        if not isinstance(stop, dict) or not str(stop.get("text", "")).strip():
+        if not isinstance(stop, dict) or not isinstance(stop.get("text"), str) or not stop["text"].strip():
             errors.append("product.map[%d] needs a text" % i)
             continue
         if not in_map(stop["text"], pp["map_labels"]):
             errors.append("product.map[%d] %r is not found in the product log's map" % (i, stop["text"]))
-        for w in stop_warnings(str(stop["text"])):
+        for w in stop_warnings(stop["text"]):
             warnings.append("product.map[%d] %s" % (i, w))
-        for num in re.findall(r"\d+", str(stop.get("note", ""))):
-            if not any(num in l for l in pp["map_labels"]):
-                errors.append("product.map[%d] note %r: %s is not in the map" % (i, stop.get("note"), num))
-        for h in stop.get("here") or []:
-            if h not in ids:
-                errors.append("product.map[%d] here %r is not an open Sprint" % (i, h))
+        note_val = stop.get("note")
+        if note_val is not None and not isinstance(note_val, str):
+            errors.append("product.map[%d].note must be a string, got %r" % (i, note_val))
+        else:
+            for num in re.findall(r"\d+", note_val or ""):
+                if not any(num in l for l in pp["map_labels"]):
+                    errors.append("product.map[%d] note %r: %s is not in the map" % (i, note_val, num))
+        if "branch" in stop and stop["branch"] is not None and not isinstance(stop["branch"], bool):
+            errors.append("product.map[%d].branch must be a boolean, got %r" % (i, stop["branch"]))
+        here_val = stop.get("here")
+        if here_val is not None:
+            if not isinstance(here_val, list) or not all(isinstance(h, str) for h in here_val):
+                errors.append("product.map[%d].here must be a list of strings, got %r" % (i, here_val))
+            else:
+                for h in here_val:
+                    if h not in ids:
+                        errors.append("product.map[%d] here %r is not an open Sprint" % (i, h))
 
     # Sprints
     sdata = {}
@@ -529,19 +815,40 @@ def check_data(D, P, errors, warnings):
     if set(sdata) != set(P["sprints"]):
         errors.append("sprints: the page has %s, the open Sprint logs are %s" % (sorted(sdata), sorted(P["sprints"])))
     for ident, s in sdata.items():
+        s_items = s.get("items")
+        items_ok = isinstance(s_items, list) and all(isinstance(x, str) for x in s_items)
+        if not items_ok:
+            errors.append("sprint %s items must be a list of strings, got %r" % (ident, s_items))
+        raw_blocks = s.get("blocks")
+        blocks = []
+        blocks_ok = isinstance(raw_blocks, list)
+        if not blocks_ok:
+            errors.append("sprint %s blocks must be a list, got %r" % (ident, raw_blocks))
+        else:
+            for bi, b in enumerate(raw_blocks):
+                if (not isinstance(b, dict)
+                        or not isinstance(b.get("n"), str)
+                        or not isinstance(b.get("title"), str)
+                        or not isinstance(b.get("done"), bool)):
+                    errors.append("sprint %s blocks[%d] must have string n/title and boolean done, got %r" % (ident, bi, b))
+                    blocks_ok = False
+                else:
+                    blocks.append((b["n"], b["title"], b["done"]))
         w = P["sprints"].get(ident)
         if not w:
             continue
         eq(errors, "sprint %s goal" % ident, s.get("goal"), w["goal"])
         eq(errors, "sprint %s now" % ident, s.get("now"), w["now"])
-        eq(errors, "sprint %s items" % ident, s.get("items"), w["items"])
+        if items_ok:
+            eq(errors, "sprint %s items" % ident, s_items, w["items"])
         eq(errors, "sprint %s source" % ident, s.get("source"), w["source"])
-        blocks = [(b.get("n"), b.get("title"), b.get("done")) for b in s.get("blocks") or [] if isinstance(b, dict)]
-        eq(errors, "sprint %s blocks" % ident, blocks, w["blocks"])
+        if blocks_ok:
+            eq(errors, "sprint %s blocks" % ident, blocks, w["blocks"])
         known = {i[0] for i in pp["items"]}
-        for i in s.get("items") or []:
-            if i not in known:
-                warnings.append("sprint %s: item %s is not an item that is not done" % (ident, i))
+        if items_ok:
+            for i in s_items:
+                if i not in known:
+                    warnings.append("sprint %s: item %s is not an item that is not done" % (ident, i))
 
     # IDEO discovery logs
     idata = {}
@@ -556,6 +863,9 @@ def check_data(D, P, errors, warnings):
         if iid in idata:
             errors.append("ideos: duplicate id %r" % iid)
         idata[iid] = x
+        for fk in ("question", "for", "now", "target", "source"):
+            if not isinstance(x.get(fk), str):
+                errors.append("ideo %s %s must be a string, got %r" % (iid, fk, x.get(fk)))
     if set(idata) != set(P["ideos"]):
         errors.append("ideos: the page has %s, the open IDEO logs are %s" % (sorted(idata), sorted(P["ideos"])))
     for ident in sorted(P["ideos"]):
@@ -575,7 +885,7 @@ def render_counts(page_path):
     exe = next((b for b in BROWSERS if os.path.isfile(b)), None)
     if not exe:
         return None
-    r = subprocess.run([exe, "--headless", "--disable-gpu", "--allow-file-access-from-files", "--virtual-time-budget=5000",
+    r = subprocess.run([exe, "--headless", "--disable-gpu", "--virtual-time-budget=5000",
                         "--dump-dom", pathlib.Path(page_path).resolve().as_uri()], capture_output=True, timeout=120)
     dom = r.stdout.decode("utf-8", "replace")
     return {"pbi": len(re.findall(r'class="pbi[ "]', dom)),
@@ -589,11 +899,13 @@ def render_counts(page_path):
 
 def reference_data(root, summ):
     P = read_project(root)
+    if P.get("security_errors"):
+        raise ValueError("; ".join(P["security_errors"]))
     pp = P["product"]
+    in_sprint_ids = {i for s in P["sprints"].values() for i in s["items"]}
     items = []
     for i in pp["items"]:
-        in_s = any(i[0] in s["items"] for s in P["sprints"].values())
-        grp = "sprint" if in_s else "later" if re.search(r"以后|later", i[2], re.I) else "next"
+        grp = expected_item_group(i[0], i[2], in_sprint_ids)
         items.append({"id": i[0], "title": i[1], "status": i[2], "size": i[3], "group": grp})
     name = pp["statement"].split("：")[0].split(": ")[0]
     sprints = [{"id": k, "goal": v["goal"], "now": v["now"], "items": v["items"], "source": v["source"],
@@ -733,17 +1045,21 @@ const ovPbis = collect(els.ov, e => /\bpbi\b/.test(e.className)).map(b => ({
 }));
 const spNodes = collect(els.ov, e => /\bnode sprint\b/.test(e.className)).map(a => ({
   href: a.href,
-  goals: a.children.filter(c => c.className === 'g').map(textOf)
+  goals: a.children.filter(c => c.className === 'g').map(textOf),
+  chips: collect(a, x => x.tagName === 'I').map(i => ({ num: textOf(i), full: i.className === 'full' }))
 }));
 const routeItems = collect(els.cards, e => e.className === 'pn').map(p => ({
   id: textOf(p.children.find(c => c.tagName === 'B')),
   short: textOf(p.children.find(c => c.className === 't')),
-  title: p.title
+  title: p.title,
+  progress: textOf(p.children.find(c => c.tagName === 'SMALL')),
+  fillWidth: (collect(p, x => x.tagName === 'I')[0] || { style: {} }).style.width || ''
 }));
 const prodIdeos = collect(els.ov, e => e.className === 'prod-ideos');
 const sprintIdeos = collect(els.ov, e => e.className === 'sprint-ideos');
 const ideoPills = collect(els.ov, e => /\bideo-pill\b/.test(e.className)).map(a => ({
   href: a.href,
+  title: a.title,
   tag: textOf(a.children.find(c => c.className === 'itag')),
   name: textOf(a.children.find(c => c.tagName === 'B')),
   now: textOf(a.children.find(c => c.className === 'inow')),
@@ -751,6 +1067,7 @@ const ideoPills = collect(els.ov, e => /\bideo-pill\b/.test(e.className)).map(a 
 }));
 const ideoRows = collect(els.cards, e => e.className === 'ideo-row').map(a => ({
   href: a.href,
+  title: a.title,
   name: textOf(a.children.find(c => c.tagName === 'B')),
   tag: textOf(a.children.find(c => c.className === 'itag')),
   q: textOf(a.children.find(c => c.className === 'iq'))
@@ -1235,7 +1552,257 @@ def selftest():
                     or not any(l["href"] == "#product" for l in vc["links"])
                     or not any(l["href"] == want_rel for l in vc["links"])):
                 failures.append("Chinese IDEO card 4-item content / safe relative link mismatch: %r" % vc)
+
+        # Sprint 33 (PBI-118 M7-M12 & L6-L8) regressions:
+        # 1. M7: URLs separated by `|`, English `Option B:`, equal-length ``... | For: ...`` backticks, and escaped `\|`.
+        m7_proj = build_fixture("acme", pathlib.Path(tmp) / "m7case")
+        (m7_proj / "scrum/ideo-m7").mkdir(parents=True)
+        want_m7_q = (
+            r"Compare https://a.example/x | https://b.example/y | Option B: bottom drawer | "
+            r"``a | b ` c | For: ../sprint-01-alpha/SprintBacklog.md`` | Escaped \| For: ../fake"
+        )
+        (m7_proj / "scrum/ideo-m7/IdeoBacklog.md").write_text(
+            "# IDEO — M7\n\n"
+            "> Question: %s | For: ../ProductBacklog.md | Branch: ideo-m7\n"
+            "> Now: Ideate | Variant B: card view\n" % want_m7_q,
+            encoding="utf-8",
+        )
+        m7_ref = reference_data(m7_proj, ACME_SUMM)
+        im7 = ideo_data(m7_ref, "ideo-m7")
+        cases += 1
+        if im7["question"] != want_m7_q or im7["now"] != "Ideate | Variant B: card view" or im7["target"] != "product":
+            failures.append("M7 header splitting failed: %r" % im7)
+        check("M7 URL/Option B/double-backtick/escaped-pipe header passes", m7_ref, project=m7_proj, forbid_warning=True)
+
+        # 2. M8: `~~~` & 4-backtick fences, empty `> Now:` before `> Waiting for PO:`, `Work item count` / `Done whenever` & missing separator.
+        m8_proj = build_fixture("acme", pathlib.Path(tmp) / "m8case")
+        m8_s1 = m8_proj / "scrum/sprint-01-alpha/SprintBacklog.md"
+        m8_s1.write_text(
+            "# Sprint Backlog — Sprint 01 (alpha)\n\n"
+            "> Started: 2026-11-13 | Branch: sprint-01-alpha\n"
+            "> Now:\n"
+            "> Waiting for PO: 选择结账配色\n\n"
+            "~~~markdown\n"
+            "> Now: fenced-tilde-now\n"
+            "### 1.1 Sprint Goal\n"
+            "| 承诺 | 围栏里的假目标 |\n"
+            "| --- | --- |\n"
+            "### 2.1 Map\n"
+            "| 编号 | 地图落点 |\n"
+            "| --- | --- |\n"
+            "| PBI-99 | 假步骤 |\n"
+            "## 3. How\n"
+            "| # | Work item | Output | Done when |\n"
+            "| --- | --- | --- | --- |\n"
+            "| 88 | 围栏假工作项 | 假 | ✓ |\n"
+            "~~~\n\n"
+            "## 1. Why\n\n### 1.1 Sprint Goal\n\n| 承诺 | 订单一眼看清：列表上直接看到每笔订单的状态。 |\n| --- | --- |\n\n"
+            "## 2. What\n\n### 2.1 Map\n\n| 编号 | 地图落点 |\n| --- | --- |\n| PBI-1 | 步骤 1 |\n\n"
+            "## 3. How\n\n"
+            "| # | Work item count | Output | Done whenever |\n"
+            "| --- | --- | --- | --- |\n"
+            "| 77 | 列名子串干扰表 | 无 | ✓ |\n\n"
+            "| # | Work item | Output | Done when |\n"
+            "| 66 | 缺少分隔行的伪表 | 无 | ✓ |\n\n"
+            "| # | Work item | Output | Done when |\n"
+            "| --- | --- | --- | --- |\n"
+            "| W1 | PBI-1 真工作项 | 页面 | ✓ 2026-11-13 |\n\n"
+            "## 4. Increment notes\n\n> Now: 第四章引用不应被当作头部 Now\n",
+            encoding="utf-8",
+        )
+        m8_ref = reference_data(m8_proj, ACME_SUMM)
+        m8_sp1 = card_data(m8_ref, "sprint-01-alpha")
+        cases += 1
+        if (m8_sp1["now"] != ""
+                or m8_sp1["goal"] != "订单一眼看清：列表上直接看到每笔订单的状态。"
+                or m8_sp1["items"] != ["PBI-1"]
+                or m8_sp1["blocks"] != [{"n": "W1", "title": "PBI-1 真工作项", "done": True}]):
+            failures.append("M8 tilde-fence / empty Now / exact column header check failed: %r" % m8_sp1)
+        check("M8 tilde-fence, empty Now, and exact work-item headers pass", m8_ref, project=m8_proj)
+
+        # 3. M9: Non-ASCII / Chinese log path present ONLY on another git branch (`git ls-tree -z` + 40-char SHA).
+        m9_proj = build_fixture("acme", pathlib.Path(tmp) / "m9zhbranch")
+
+        def git_m9(*a):
+            subprocess.run(["git", "-C", str(m9_proj), *a], check=True, capture_output=True)
+
+        git_m9("init", "-q", "-b", "main")
+        git_m9("config", "user.email", "t@t")
+        git_m9("config", "user.name", "t")
+        git_m9("config", "core.quotepath", "true")
+        git_m9("add", ".")
+        git_m9("commit", "-qm", "base")
+        git_m9("checkout", "-qb", "ideo-zh-branch", "main")
+        (m9_proj / "scrum/ideo-调研").mkdir(parents=True)
+        (m9_proj / "scrum/ideo-调研/IdeoBacklog.md").write_text(
+            "# IDEO — 调研\n\n> Question: 非当前分支的中文目录能否被 git ls-tree -z 正常收录？\n> For: ../ProductBacklog.md\n> Now: Empathize\n",
+            encoding="utf-8",
+        )
+        git_m9("add", ".")
+        git_m9("commit", "-qm", "add chinese ideo on branch")
+        zh_branch_sha = subprocess.run(["git", "-C", str(m9_proj), "rev-parse", "refs/heads/ideo-zh-branch"],
+                                       check=True, capture_output=True, text=True).stdout.strip()
+        git_m9("checkout", "-q", "main")
+        m9_ref = reference_data(m9_proj, ACME_SUMM)
+        cases += 1
+        izh_br = next((x for x in m9_ref["ideos"] if x["id"] == "ideo-调研"), None)
+        if (not izh_br
+                or izh_br["source"] != "branch ideo-zh-branch @ " + zh_branch_sha[:7]
+                or "git ls-tree -z" not in izh_br["question"]):
+            failures.append("M9 Chinese branch path discovery/read failed: %r" % izh_br)
+        check("M9 Chinese branch IDEO path passes check_page", m9_ref, project=m9_proj, forbid_warning=True)
+
+        # 4. M10 + nit-4: Symlink / NTFS junction rejection before reading, without false-flagging cloud reparse tags.
+        class _FakeStat:
+            def __init__(self, mode, tag=0):
+                self.st_mode = mode
+                self.st_reparse_tag = tag
+
+        cases += 1
+        if (not _is_link_or_junction("x", _FakeStat(stat.S_IFLNK | 0o777, 0))
+                or not _is_link_or_junction("x", _FakeStat(stat.S_IFDIR | 0o755, 0xA000000C))
+                or not _is_link_or_junction("x", _FakeStat(stat.S_IFDIR | 0o755, 0xA0000003))
+                or _is_link_or_junction("x", _FakeStat(stat.S_IFREG | 0o644, 0x9000601A))):
+            failures.append("M10/nit-4 _is_link_or_junction tag classification mismatch")
+
+        ext_dir = pathlib.Path(tmp) / "outside-secret-dir"
+        ext_dir.mkdir(parents=True)
+        (ext_dir / "IdeoBacklog.md").write_text(
+            "# SECRET\n\n> Question: OUTSIDE_SECRET_LEAK\n> For: ../ProductBacklog.md\n> Now: Leak\n",
+            encoding="utf-8",
+        )
+        m10_proj = build_fixture("acme", pathlib.Path(tmp) / "m10link")
+        link_path = m10_proj / "scrum/ideo-outside"
+        linked_ok = False
+        if os.name == "nt":
+            jr = subprocess.run(["cmd", "/c", "mklink", "/J", str(link_path), str(ext_dir)], capture_output=True)
+            linked_ok = jr.returncode == 0
+        if not linked_ok:
+            try:
+                os.symlink(str(ext_dir), str(link_path), target_is_directory=True)
+                linked_ok = True
+            except OSError:
+                linked_ok = False
+        cases += 1
+        if not linked_ok:
+            failures.append("M10 selftest could not create junction or symlink for verification")
+        else:
+            P_m10 = read_project(m10_proj)
+            if "ideo-outside" in P_m10["ideos"] or not any("unsafe symlink or junction" in e for e in P_m10["security_errors"]):
+                failures.append("M10 outside link/junction was not blocked: %r" % P_m10)
+            check("M10 outside link/junction rejected by check_page", ref, project=m10_proj,
+                  want_ok=False, expect="unsafe symlink or junction")
+
+        # 5. M11: Missing template rejected, no `--allow-file-access-from-files`, and `--render` skipped when check_page has errors.
+        cases += 3
+        errs_notpl, _ = check_page(good, acme, None)
+        if not any("missing board template" in e for e in errs_notpl):
+            failures.append("M11 missing template_text was not rejected: %r" % errs_notpl)
+        tampered_path = pathlib.Path(tmp) / "tampered-board.html"
+        tampered_path.write_text(good.replace("flex-wrap:wrap", "flex-wrp:wrap", 1), encoding="utf-8")
+        cli_r = subprocess.run(
+            [sys.executable, "-X", "utf8", "-I", str(pathlib.Path(__file__).resolve()),
+             "check", "--project", str(acme), "--page", str(tampered_path), "--render"],
+            capture_output=True, text=True, encoding="utf-8",
+        )
+        cli_json = json.loads(cli_r.stdout)
+        if cli_r.returncode == 0 or cli_json.get("ok") is not False or cli_json.get("render") is not None:
+            failures.append("M11 --render did not skip browser on tampered shell: rc=%r out=%r" % (cli_r.returncode, cli_json))
+        cli_notpl = subprocess.run(
+            [sys.executable, "-X", "utf8", "-I", str(pathlib.Path(__file__).resolve()),
+             "check", "--project", str(acme), "--page", str(tampered_path),
+             "--template", str(pathlib.Path(tmp) / "no-such-tpl.html"), "--render"],
+            capture_output=True, text=True, encoding="utf-8",
+        )
+        if cli_notpl.returncode == 0 or "no template" not in cli_notpl.stdout:
+            failures.append("M11 missing --template CLI check did not fail closed: %r" % cli_notpl.stdout)
+
+        # 6. M12: Reject NaN/Infinity, malformed field types (no uncaught TypeError), duplicate PBI IDs, and later/next misgrouping.
+        check("M12 NaN in JSON rejected", page=good.replace('"closed": 1', '"closed": NaN', 1),
+              project=acme, want_ok=False, expect="not valid JSON")
+        check("M12 Infinity in JSON rejected", page=good.replace('"closed": 1', '"closed": Infinity', 1),
+              project=acme, want_ok=False, expect="not valid JSON")
+        mutate("M12 boolean closed rejected", lambda d: d["product"].update(closed=True), "product.closed")
+        mutate("M12 dict inside sprints[0].items rejected cleanly",
+               lambda d: d["sprints"][0].update(items=[{"bad": 1}]), "items must be a list of strings")
+        mutate("M12 int done in sprint block rejected",
+               lambda d: d["sprints"][0]["blocks"][0].update(done=1), "boolean done")
+        mutate("M12 string here in product.map rejected",
+               lambda d: d["product"]["map"][0].update(here="sprint-01-alpha"), "here must be a list of strings")
+        mutate("M12 duplicate PBI ID in page items rejected",
+               lambda d: d["items"].append(copy.deepcopy(d["items"][0])), "duplicate id")
+        mutate("M12 later item mislabeled next rejected",
+               lambda d: next(x for x in d["items"] if x["id"] == "PBI-4").update(group="next"),
+               "expected 'later'")
+        mutate("M12 next item mislabeled later rejected",
+               lambda d: next(x for x in d["items"] if x["id"] == "PBI-3").update(group="later"),
+               "expected 'next'")
+        dup_log_proj = build_fixture("acme", pathlib.Path(tmp) / "m12duplog")
+        dlp = dup_log_proj / "scrum/ProductBacklog.md"
+        dlp.write_text(
+            dlp.read_text(encoding="utf-8").replace(
+                "\n\n## 3.2 ",
+                "\n| PBI-1 | 重复项 | 故事 | ① | 待选 | S | 重复 |\n\n## 3.2 ",
+                1,
+            ),
+            encoding="utf-8",
+        )
+        check("M12 duplicate PBI ID in ProductBacklog §3.1 rejected", ref, project=dup_log_proj,
+              want_ok=False, expect="duplicate item id")
+
+        # 7. L6, L7, L8 (+ nit-5): Prototype-key safety (#toString / constructor), long IDEO wrapping & title, PBI-1 vs PBI-10/ISSUE-1/AC-118-1.
+        cases += 2
+        if not re.search(r"\.ideo-pill\s*\{[^}]*flex-wrap\s*:\s*wrap", tpl) or not re.search(r"\.ideo-row\s*\{[^}]*flex-wrap\s*:\s*wrap", tpl):
+            failures.append("L7: .ideo-pill and .ideo-row must allow flex-wrap:wrap")
+        if not re.search(r"\.ideo-pill b\s*\{[^}]*overflow-wrap\s*:\s*anywhere", tpl) or not re.search(r"\.ideo-row b\s*\{[^}]*overflow-wrap\s*:\s*anywhere", tpl):
+            failures.append("L7: .ideo-pill b and .ideo-row b must set overflow-wrap:anywhere")
+
+        l68_data = copy.deepcopy(zh_ref)
+        l68_data["items"] = [
+            {"id": "PBI-1", "title": "订单列表徽章", "status": "在 Sprint 01", "size": "S", "group": "sprint"},
+            {"id": "PBI-10", "title": "订单分页导出", "status": "在 Sprint 01", "size": "M", "group": "sprint"},
+        ]
+        l68_data["sprints"] = [{
+            "id": "sprint-01-alpha",
+            "goal": "精确归属：PBI-1 与 PBI-10 不串计数。",
+            "now": "施工中",
+            "items": ["PBI-1", "PBI-10"],
+            "blocks": [
+                {"n": "1", "title": "完成 PBI-10 导出与 AC-118-1 核验", "done": True},
+                {"n": "2", "title": "整理 ISSUE-1 外部单号记录", "done": True},
+                {"n": "3", "title": "补 PBI-1 列表徽章", "done": False},
+            ],
+            "source": "working copy",
+        }]
+        l68_data["ideos"] = [{
+            "id": "ideo-very-long-unbroken-exploration-slug-for-narrow-screen-check",
+            "question": "原型键 constructor 与超长短名是否安全？",
+            "for": "constructor",
+            "target": "constructor",
+            "now": "Prototype：验证中",
+            "source": "working copy",
+        }]
+        l68_dom, _ = run_node_dom(tpl, l68_data, initial_hash="#toString", next_hash="#constructor")
+        cases += 4
+        vis_l68 = [c for c in l68_dom["cards"] if not c["hidden"]]
+        if l68_dom["view"] != "ov" or len(vis_l68) != 1 or "Sprint 01" not in vis_l68[0]["typ"]:
+            failures.append("L6 #toString / #constructor hash did not fall back to default card: view=%r cards=%r" % (l68_dom["view"], vis_l68))
+        if (len(l68_dom["ideoPills"]) != 1
+                or "未挂靠" not in l68_dom["ideoPills"][0]["tag"]
+                or not l68_dom["ideoRows"]
+                or not l68_dom["ideoRows"][0]["title"].startswith("very-long-unbroken-exploration-slug-for-narrow-screen-check · ")):
+            failures.append("L6/L7 constructor target fallback or .ideo-row title failed: pills=%r rows=%r" % (l68_dom["ideoPills"], l68_dom["ideoRows"]))
+        rt_prog = {x["id"]: (x["progress"], x["fillWidth"]) for x in l68_dom["routeItems"]}
+        sp_chips = {x["num"]: x["full"] for x in l68_dom["spNodes"][0]["chips"]}
+        if rt_prog.get("PBI-10") != ("✓ 1 / 1 块", "100%") or rt_prog.get("PBI-1") != ("✓ 0 / 1 块", "0%"):
+            failures.append("L8/nit-5 route per-item counts leaked PBI-10/AC-118-1/ISSUE-1 into PBI-1: %r" % rt_prog)
+        if sp_chips != {"1": False, "10": True}:
+            failures.append("L8/nit-5 overview chip completion mismatch: %r" % sp_chips)
     finally:
+        if os.name == "nt":
+            jpath = pathlib.Path(tmp) / "m10link/scrum/ideo-outside"
+            if jpath.exists() or os.path.lexists(jpath):
+                subprocess.run(["cmd", "/c", "rmdir", str(jpath)], capture_output=True)
         shutil.rmtree(tmp, ignore_errors=True)
     print(json.dumps({"selftest": "ok" if not failures else "FAILED", "cases": cases, "failures": failures}, ensure_ascii=False, indent=1))
     return 0 if not failures else 1
@@ -1260,7 +1827,7 @@ def main():
     if a.cmd == "selftest":
         return selftest()
     if a.cmd == "ref":
-        summ = json.loads(pathlib.Path(a.summaries).read_text(encoding="utf-8"))
+        summ = json.loads(pathlib.Path(a.summaries).read_text(encoding="utf-8"), parse_constant=_reject_json_constant)
         try:
             data = reference_data(a.project, summ)
         except ValueError as e:
@@ -1272,31 +1839,38 @@ def main():
     if not page.is_file():
         print(json.dumps({"ok": False, "errors": ["no page at %s" % page]}))
         return 1
-    tpl = pathlib.Path(a.template).read_text(encoding="utf-8") if a.template and pathlib.Path(a.template).is_file() else None
+    tpl_path = pathlib.Path(a.template) if a.template else None
+    if not tpl_path or not tpl_path.is_file():
+        print(json.dumps({"ok": False, "errors": ["no template at %s" % a.template], "warnings": []}, ensure_ascii=False, indent=1))
+        return 1
+    tpl = tpl_path.read_text(encoding="utf-8")
     errors, warnings = check_page(page.read_text(encoding="utf-8"), a.project, tpl)
     out = {"ok": not errors, "errors": errors, "warnings": warnings}
     if a.render:
-        counts = render_counts(page)
-        out["render"] = counts
-        if counts is None:
-            out["warnings"].append("no browser found, the page was not opened")
-        elif counts["fail"] or not counts["cards"]:
-            out["errors"].append("the page opened but shows a message instead of the board: %s" % counts)
-            out["ok"] = False
+        if errors:
+            out["render"] = None
         else:
-            try:
-                raw, _ = split_page(norm_nl(page.read_text(encoding="utf-8")))
-                D = json.loads(raw)
-                ideos_list = D.get("ideos") if isinstance(D.get("ideos"), list) else []
-                drawn = {"pbi": len(D["items"]), "nodes": len(D["sprints"]),
-                         "ideo_pills": len(ideos_list),
-                         "cards": 1 + len(D["sprints"]) + len(ideos_list)}
-                for key, want in drawn.items():
-                    if counts[key] != want:
-                        out["errors"].append("the page drew %r %s, the data has %r" % (counts[key], key, want))
-                        out["ok"] = False
-            except (ValueError, KeyError, TypeError):
-                pass  # the data errors are already reported above
+            counts = render_counts(page)
+            out["render"] = counts
+            if counts is None:
+                out["warnings"].append("no browser found, the page was not opened")
+            elif counts["fail"] or not counts["cards"]:
+                out["errors"].append("the page opened but shows a message instead of the board: %s" % counts)
+                out["ok"] = False
+            else:
+                try:
+                    raw, _ = split_page(norm_nl(page.read_text(encoding="utf-8")))
+                    D = json.loads(raw, parse_constant=_reject_json_constant)
+                    ideos_list = D.get("ideos") if isinstance(D.get("ideos"), list) else []
+                    drawn = {"pbi": len(D["items"]), "nodes": len(D["sprints"]),
+                             "ideo_pills": len(ideos_list),
+                             "cards": 1 + len(D["sprints"]) + len(ideos_list)}
+                    for key, want in drawn.items():
+                        if counts[key] != want:
+                            out["errors"].append("the page drew %r %s, the data has %r" % (counts[key], key, want))
+                            out["ok"] = False
+                except (ValueError, KeyError, TypeError):
+                    pass  # the data errors are already reported above
     print(json.dumps(out, ensure_ascii=False, indent=1))
     return 0 if out["ok"] else 1
 
