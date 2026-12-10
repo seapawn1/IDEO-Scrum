@@ -1,8 +1,8 @@
 # Sprint Backlog — Sprint 35 (core-skills-rewrite)
 
 > Started: 2026-12-10 | Branch: sprint-35-core-skills-rewrite | PO: SeaPawn | SM: # [master]-[main]-[manage sprint] | Dev: Sprint 35 Developer
-> Now: What（§2.2 薄版 Refinement 已由 SM 按 PO 委派定稿提交；等待 PO 一句确认结束 What 并放行进入 §3 How 与 Developer 结对）
-> Waiting for PO: 确认结束 What、放行进入 §3 How（后由 PO 按 `po-as-developer` 直接与 Developer 结对定分批与共创）
+> Now: How（PO 于 2026-12-10 19:19+08:00 放行结束 What、进入 §3 How；由 PO 按 `po-as-developer` 直接与 Developer 结对起草分批切片与方案，未授权施工）
+> Waiting for PO: 前往 Sprint 35 Developer 会话结对定 §3 How 分批方案，定妥后给出施工 Go-ahead
 
 ## 1. Why
 
@@ -64,6 +64,8 @@ flowchart TD
 - **DoD 与 Test 校验线**：完整适用 `../ProductBacklog.md#13-definition-of-done`；因 PO 亲自下场共创实现，**收官由非施工者（SM 主审 + 必要时独立只读子代理）执行正式 `Sprint Test`**。必跑门禁：`claude plugin validate --strict plugins/ideo-scrum`、`plugin-dev:plugin-validator`（`model: haiku`，0 阻塞）、`node --test scripts/check_dsh.mjs`（含 CC `1024` / DSH `500` & `< 8192` cp / SGEP 摘录逐字节一致）、`npm pack --dry-run --json --ignore-scripts`、`python -X utf8 -I scripts/check_docs.py` 及 `--selftest`、全部 7 篇原创 MIT 方法 `≤ 50` LF 行、只读 `0 B` diff 与脱敏扫描，外加 3–5 个口语场景静态对照抽检新版 `Trigger` / `Use Before`（默认不跑无头 CLI）。
 
 `What` 阶段记录（`2026-12-10 19:15+08:00`）：PO SeaPawn 委派 SM 定稿薄版 `§2.2 Refinement` 并声明亲自加入 Developer 结对做 `How` 与 `Increment`（原话：「你定稿吧。按照你的理解来做吧，来说明吧。我真的懒得去审这几个角色了。因为我作为 PO，其实我到正式做的时候，我是要加入 Developer 的，包括说 How。因为我这次要亲自下场。」）；当时 `§1.1` Sprint Goal 快照：「科班且边界清晰的核心技能与命令：以各方法论原作者的原典要求为准绳，重点重写 3 个核心内核 Skill（深做 ideo-kernel 及方法触发描述），并过渡理顺 4 个角色命令边界与 3 份模板配合，让核心引导忠实科班、优雅且能被准确唤起。」**阶段门状态**：`§2.2` 薄版精化已落盘，待 PO 显式确认结束 `What` 并放行进入 `## 3. How`（未在 Developer 侧擅自代写 `How`）。
+
+`What → How` 阶段门授权（`2026-12-10 19:19+08:00`）：PO SeaPawn 回复引用 `「结束 What，放行进 How」` 明确答复原话「可以。」——**正式结束 `What`，授权进入 `## 3. How`**（由 PO 按 `po-as-developer` 亲自与 Developer 结对制定分批切片与方案；**未授权**进入 `## 4. Increment` 施工、改源码、合并、打标或推送）。当时 `§1.1` Sprint Goal 快照：「科班且边界清晰的核心技能与命令：以各方法论原作者的原典要求为准绳，重点重写 3 个核心内核 Skill（深做 ideo-kernel 及方法触发描述），并过渡理顺 4 个角色命令边界与 3 份模板配合，让核心引导忠实科班、优雅且能被准确唤起。」
 
 ## 3. How
 
