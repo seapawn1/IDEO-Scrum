@@ -9,7 +9,7 @@
 | 承诺 | IDEO-Scrum——面向单人与 AI 协同的跨宿主方法论插件，以 Scrum Sprint 为唯一交付主轨、IDEO 五模式为按需探索工具箱，引导人与多 AI 会话把项目从想法推进到可验收增量。 |
 | --- | --- |
 
-> **形态与边界**：当前作为 Claude Code 插件与 DeepSeek Harness（DSH）bundle 分发、共用同一份方法论正文；只提供方法论引导、流程规约与轻量化辅助工具（角色入口、技能与 Memory 规约、日志模板、承诺注入 hook、只读看板），不做项目管理软件或团队协同平台（不接 JIRA / Linear，不另存任务状态），也不做通用大模型执行或编排底座。所有事实与状态只留在项目的 Markdown 日志与 Git 历史中。
+> **形态与边界**：当前作为 Claude Code 插件与 DeepSeek Harness（DSH）bundle 分发、共用同一份方法论正文；只提供方法论引导、流程规约与轻量化辅助工具（角色入口、三核心内核 Skill 与可开关的 Memory 规约层、日志模板、承诺／护栏／风险双端注入、只读离线看板），不做项目管理软件或团队协同平台（不接 JIRA / Linear，不另存任务状态），也不做通用大模型执行或编排底座。所有事实与状态只留在项目的 Markdown 日志与 Git 历史中。
 
 ### 1.2 Product Goal
 
@@ -53,8 +53,8 @@
 | **熟手**（重度 solo 开发者） | 跨项目、跨宿主（CC / DSH）流程自动跟着插件走，不用反复口述规矩，断线或压缩后能接上 | 可看全部：插件、产品日志、冲刺日志、实战反馈 | Sprint Review 看增量；改规约、模板或 hook 前验顺手度（.claude/agents/veteran-user.md） |
 | **陌生人**（首次安装者） | 装上就知道第一句说什么、术语清楚，不问作者也能走完首个冲刺 | 仅看插件、`README` 及其直链文档（不看本仓内部日志与作者记忆） | 体验测试；Review 涉及入口、快速上手、术语或安装迁移时（.claude/agents/first-time-user.md） |
 | **读者**（公开分享受众） | 不装插件也能读懂并套用 solo + AI 的 Scrum 与设计思维做法 | 仅看公开发布的文章、网页或视频，或本次召唤明确交付评审的待发布分享草稿（不看本仓其他内部日志与作者记忆） | 公开方法论分享草稿评审（PBI-12）（.claude/agents/public-reader.md） |
-| **Supporter**（常驻 AI 秘书） | 交代的事说得清、有出处，账面与实际一致，待 PO 问题一次收齐不漏 | 负责整理产品日志、写看板、汇总进度、原话传话；**不负责**排序、定目标、拍板、审阅、改插件源码，也不得未经授权代确认权限/配置/`AGENTS.md`/推送 | 登记 PBI、刷新看板、汇总进度、归集 `Waiting for PO` 与跨会话传话 |
-| **下游项目 AI 会话**（SM / Dev / 子代理） | 入口顺序明确、原文按需直达、描述与正文不被关键截断、上下文可控 | 仅靠插件技能、Memory 与所在项目日志运作，不依赖作者私人配置 | 无头回归、触发测试、跨宿主加载与长会话上下文验证 |
+| **Supporter**（常驻 AI 秘书） | 交代的事说得清、有出处，账面与实际一致，待 PO 问题一次收齐不漏 | 按 PO 或 SM 要求整理产品日志（仅登记／更新已敲定事项）、刷新看板、汇总进度、原话传话；**不负责**排序、定目标、拍板、审阅或改插件源码，冲刺与 IDEO 日志由各自会话维护，范围／条目变更与放行决定须经 SM 转交与记录；权限／配置／`CLAUDE.md`／`AGENTS.md`／推送／发版仅在 PO 授权后原话转达（宿主确认仍在执行会话完成） | 登记 PBI、刷新看板、汇总进度、归集 `Waiting for PO` 与跨会话传话 |
+| **下游项目 AI 会话**（SM / Dev / 子代理） | 入口顺序明确、原文按需直达、描述与正文不被关键截断、上下文可控 | 仅靠插件核心内核、可开关的 Memory 规约层（`IDEO_SCRUM_RULES=off` 或 DSH `config.rules = "off"` 时跳过）与所在项目日志运作，不依赖作者私人配置 | 无头回归、触发测试、跨宿主加载与长会话上下文验证 |
 | **AI 宿主平台**（CC / DSH，非人） | 清单、frontmatter、hook（POSIX `sh`）、bundle 入口及描述/上下文预算符合宿主契约 | Claude Code marketplace 规范与 DeepSeek Harness bundle 规范 | 改结构/清单/hook、改分发适配、宿主版本升级前后 |
 
 ### 2.2 Architecture
@@ -66,7 +66,7 @@ flowchart TD
     SP["Supporter（常驻支持）"]
 
     H["① 安装与宿主入口（Claude Code 插件 / DSH bundle，共用正文）"]
-    R["② 召唤角色并按序加载（ideo / scrum / sprint 内核 + Memory）"]
+    R["② 召唤角色加载内核（ideo → scrum → CC主角色/按需 sprint → 可选 Memory）"]
     PB["③ 产品日志（Product · Goal · DoD · Context · PBI）"]
     IDEO["IDEO 五模式工具箱（共情 · 定义 · 构思 · 原型 · 测试；多轮开 IdeoBacklog）"]
     PL["④ Sprint Planning（Why → What 精化 → How 方案计划）"]
@@ -75,7 +75,7 @@ flowchart TD
     TST["⑦ Test 与独立审阅（核验 DoD 与验收条件）"]
     REV["⑧ Sprint Review（归档冲刺/IDEO 日志 · 保鲜产品日志）"]
     RET["⑨ Retrospective（可复用教训分条写入记忆）"]
-    OBS["态势与防漂移（承诺注入 hook · 只读离线看板）"]
+    OBS["态势与防漂移（承诺／护栏／风险注入 · 规则开关 · 只读离线看板）"]
 
     E(["交付达标增量，持续推进 Product Goal"])
 
@@ -87,13 +87,13 @@ flowchart TD
 
     PB --> PL
     IDEO -. "白纸或目标不清：Empathize / Define" .-> PB
-    IDEO -. "精化与多方案发散：Define / Ideate" .-> PL
+    IDEO -. "Why/What/How：Empathize / Define / 按需 Ideate" .-> PL
     PL --> GA
     PO -. "阶段门禁授权" .-> GA
     GA --> INC
     IDEO -. "假设验证：低保真原型" .-> INC
     INC --> TST
-    IDEO -. "用户测试并留证" .-> TST
+    IDEO -. "学习型用户测试（区分于 DoD 验收）" .-> TST
     TST --> REV
     IDEO -. "已收尾日志归档至 documents/ideo/" .-> REV
     REV --> PB
@@ -102,7 +102,8 @@ flowchart TD
     REV --> E
 
     PB -. "只读" .-> OBS
-    PL -. "只读" .-> OBS
+    PL -. "只读（活冲刺日志）" .-> OBS
+    IDEO -. "只读（若开 IdeoBacklog，仅看板）" .-> OBS
     OBS -.-> PO
     OBS -.-> AI
 ```
@@ -111,11 +112,12 @@ flowchart TD
 
 | 层 | 仓库位置 | 职责 | 宿主覆盖 |
 | --- | --- | --- | --- |
-| 方法论正文与共享规约 | `plugins/ideo-scrum/skills/` | `ideo-kernel`、`scrum-kernel`、`sprint-kernel` 与 `memory`（规则清单 + `details/`） | CC & DSH 共用 |
-| 角色入口 | `plugins/ideo-scrum/commands/`、`dsh/` | `scrum-master`、`developer`、`stakeholder`、`supporter` 四角色入口与加载顺序 | CC & DSH 各自适配 |
-| 日志模板与只读看板 | `plugins/ideo-scrum/template/`、`plugins/ideo-scrum/board/` | 产品 / 冲刺 / IDEO 三类日志模板，与只读离线 HTML 看板及 `skills/memory/details/board.md` | CC & DSH 共用 |
-| 承诺与风险注入 | `plugins/ideo-scrum/hooks/commitments.sh`、`dsh/commitments.js` | 会话启动、压缩恢复或内容变更时将承诺、DoD 护栏与单冲刺本期风险注入上下文 | CC & DSH 各自适配 |
-| 外部文档与校验 | `README*.md`、`docs/`、`scripts/` | 快速上手、词汇表、跨宿主维护说明、`check_dsh.mjs` 与看板检查脚本 | 仓库级 |
+| 核心方法论内核 | `plugins/ideo-scrum/skills/{ideo-kernel,scrum-kernel,sprint-kernel}/` | 单向被依赖（零 `memory`／`rules-layer` 反向引用）：`ideo-kernel`（开放触发，单一 `## Use Protocol`，`modes/` 5 篇 + `methods/` 45 篇含 38 篇 Bootleg 2018 与 7 篇原创 MIT，5 列方法表）、`scrum-kernel`（召唤触发，SG2020／SGEP v2026.1 与 4 份工件摘录）、`sprint-kernel`（召唤触发，5 份事件摘录与五阶段按需 IDEO 映射） | CC & DSH 共用 |
+| 可开关规约层（Memory） | `plugins/ideo-scrum/skills/memory/` | 单向引用三核心内核，承载全角色共享规则清单与 `details/` 细则（含起草必读细则、模板映射与 `details/board.md`）；默认启用，可用 `IDEO_SCRUM_RULES=off` 或 DSH `config.rules = "off"` 关闭（预留 `wiki` 槽位） | CC & DSH 共用 |
+| 角色入口与 DSH 适配 | `plugins/ideo-scrum/commands/`、`dsh/`、`cordis.patch.yml` | `scrum-master`、`developer`、`stakeholder`、`supporter` 四角色入口；CC 中 SM／Dev 按序加载三核 + 可选 Memory，`stakeholder`／`supporter` 加载 `ideo`／`scrum` + 可选 Memory；DSH 预载 `ideo`／`scrum` + 可选 Memory（`sprint-kernel` 按需加载），并由 `dsh/chunks.js` 承担 ≤500 字符短描述与 <8,192 码点分片、`dsh/index.js` 承担挂载期规约层开关与压缩重装提示（含 `dsh/locale/{en,zh}.json`） | 正文共用；入口与预算各自适配 |
+| 日志模板与只读看板 | `plugins/ideo-scrum/template/`、`plugins/ideo-scrum/board/` | 产品／冲刺／IDEO 三份日志模板，与 `board/scrum-board-template.html` 单页只读离线看板（看板约定在 `skills/memory/details/board.md`） | CC & DSH 共用 |
+| 承诺与风险注入 | `plugins/ideo-scrum/hooks/`（`hooks.json`、`commitments.sh`）、`dsh/commitments.js` | 注入 `Product`、`Product Goal`、`§1.3` DoD 护栏（仅认 `Guardrail`／`护栏`）与单开冲刺 `Sprint Goal` 及 `§1.2` 本期风险（`Risk`／`风险`首列）；可用 `IDEO_SCRUM_COMMITMENTS=off` 关闭。CC 挂在 `SessionStart` 与 `UserPromptSubmit`（并传递非默认 `IDEO_SCRUM_RULES` 状态）；DSH 通过命名上下文 `ideo-scrum:commitments` 每轮重读工作区 | CC & DSH 各自适配 |
+| 清单、文档与校验 | `.claude-plugin/marketplace.json`、`plugins/ideo-scrum/.claude-plugin/plugin.json`、`package.json`、`ATTRIBUTION.md`、`CHANGELOG.md`、`README*.md`、`docs/`、`scripts/`、`.claude/agents/` | CC 市场／插件清单与 DSH 包配置；授权署名、更新记录、中英 README、`docs/`（`quick-start*.md`、`maintaining*.md`、`glossary.md`）；校验脚本（`check_dsh.mjs`、`check_docs.py`、`board_check/check.py`、`stranger_test/`）；`.claude/agents/` 三张角色卡仅本仓自用，不随插件分发 | 仓库级 |
 
 ## 3. Product Backlog Items
 
@@ -126,16 +128,16 @@ flowchart TD
 | 编号 | 标题 | 用户故事 | 架构定位 | 当前状态 | 规模 | 精化 |
 | --- | --- | --- | --- | --- | --- | --- |
 | PBI-12 | 方法论分享——公开系列 | 作为读者，我想要一套公开的方法论分享（系列文章、网页或视频），讲清 solo + AI 怎么用 Scrum 和设计思维，以便不装插件也能学会、用到自己的项目里 | 产品之外：分享线 | 以后 | L | 置顶 #1（PO 2026-12-09 指定放首行，暂不选）：尚未成熟，预计结合 SuperAgent 理论再构思；公开发布前须核 d.school 非商业授权并经 PO 确认。素材：[ExpertNotes.md](documents/ExpertNotes.md)、`git show 3f43476:scrum/documents/five-stage-mapping.svg`（旧三段图，用前需改）。来源：2026-10-24 PO 改为方法论分享。 |
-| PBI-100 | DSH 深度原生插件重构 | 作为用 DSH 的熟手，我想把 DSH 重构为深度原生插件（含自定义模式与 Web UI，同时共用核心方法论正文），以便摆脱组合式分发限制、发挥 DSH 原生能力 | 分发：DSH（①② 入口与宿主适配） | 以后 | L | 置顶 #2（PO 2026-12-09 指定放 `PBI-12` 后，远期做；原第一步「现行薄壳原型解耦与截断修复」已全部归入 `PBI-112`）。本条聚焦深度原生 Cordis 插件重构：自定义 Web UI、专属 `IDEO-Scrum` 模式、原生配置与钩子。**底线**：核心方法论正文继续单源共用，不分裂两套规则；涉及大量 tradeoff 待后续细聊。 |
+| PBI-100 | DSH 深度原生插件重构 | 作为用 DSH 的熟手，我想把 DSH 重构为深度原生插件（含自定义模式与 Web UI，同时共用核心方法论正文），以便摆脱组合式分发限制、发挥 DSH 原生能力 | 分发：DSH（①② 入口与宿主适配） | 以后 | L | 置顶 #2（PO 2026-12-09 指定放 `PBI-12` 后，远期做；原第一步「现行薄壳原型解耦与截断修复」已于 Sprint 32 / `PBI-112` 完成）。本条聚焦深度原生 Cordis 插件重构：自定义 Web UI、专属 `IDEO-Scrum` 模式、原生配置与钩子。**底线**：核心方法论正文继续单源共用，不分裂两套规则；涉及大量 tradeoff 待后续细聊。 |
 | PBI-111 | 可选自动做梦／自演化机制 | 作为 PO，我想有一个可开关的自动「做梦」机制，定期扫描本地项目记录并提出或执行对插件自身的改进，以便插件能随真实使用持续自演化 | 插件：自演化扩展（DSH 优先／CC 待研） | 以后 | L | 置顶 #3（PO 2026-12-09 指定放 `PBI-12`、`PBI-100` 下，远期做；来源 `FB-007` LLM-Wiki 机制）。与 `PBI-109`（静态互链 Wiki，不做梦）并列独立，作为额外可选开关；DSH 侧较易落地，Claude Code 侧难度较高，需评估安全与人工确认边界。 |
 | PBI-124 | 看板系统重新设计（维护方式与整体模板） | 作为 PO，我想重新设计整个看板系统（包含维护方式与整体 HTML 模板），以便看板在视觉与日常维护体验上更简洁顺手 | 插件：`plugins/ideo-scrum/board/`、看板约定与 `scripts/board_check/` | 以后 | 待估 | 来源：2026-12-10 PO 提出，放「以后」组末尾（排 `PBI-12`、`PBI-100`、`PBI-111` 之后）。整体重做看板维护机制与 HTML 模板，届时拟借助 Claude Design 设计。 |
-| PBI-109 | 方法论 Wiki 重构：以互链维基百科替代纯 Memory | 作为 PO，我想把现行 Memory 规则集重构为按块互链的方法论维基百科（去掉旧 Memory），以便沉淀更系统、逻辑完整的方法论理解并支持精准引用 | 插件：Memory（② 方法论正文） | 待选 | L | 来源：`FB-005`（2026-11-29 互链方法论维基百科），并承接 PO 2026-12-09 对原 `PBI-101` 的意图（「Memory 已定型，重新设计即做成 Wiki」）。另并入 `SP-2`（`product-log-changes` 变更历史改留 Git 与归档日志，活产品日志只留当前目标，PO 2026-12-09 确认归入本条）。不含自动做梦（已拆入 `PBI-111`）；需 PO 深度主导理论沉淀。**重点纳入（PO 2026-12-10）**：① **奥卡姆剃刀**式大刀精简重构归入本条，并结合 SuperAgent 一并完成 4 个角色命令与 3 份日志模板的终态定稿（Sprint 35 仅做过渡联动、不锁终稿）；② 有独立 Developer 时应在 Refinement 前召齐全部角色，避免闭门二传失真（并把角色权责与宿主 worktree 隔离限制解耦）；无独立 Developer、由 Master 直接完成时无需重 Refinement 仪式（见记忆 `refinement-summon-all-roles`）；③ **必须详细说明整个 `scrum/` 文件夹的目录架构**（各子目录、活日志、归档与看板的职责及关系）。**前置与联动（PO 2026-12-09）**：须先通看／学习 SuperAgent，再与 `PBI-116` 一起推进设计 Wiki；通过 `PBI-108` 开关平滑切换。 |
-| PBI-116 | 全过程角色与 SuperAgent 编排约束（融入 Wiki 设计） | 作为 PO，我想从全过程视角梳理各角色与 SuperAgent 架构的分工约束（worktree、会话、子代理谁来建与管），以便后续写入逻辑完整的 Wiki 与智能体团队体系 | 插件：角色入口／Wiki（`PBI-109`） | 待选 | 待估 | PO 2026-12-09 新增抽象构想（向 SuperAgent / DSH 团队方向靠拢，**与 `PBI-109` 同批联动推进；前置：PO 先通看／学习 SuperAgent**）。一并收纳：① `FB-001`（Super-agent 底座扩展构想）；② `FB-006`（Master 保护上下文——不单列 PBI：**Master 必须维护冲刺日志与产品日志**，但明确不写代码、不做大段多轮外部检索/源码通读，调研交 Dev/子代理、审阅交 Stakeholder）；③ `FB-002`（Refinement 一般归 Master 因上下文最全，但不绝对，视情况可归 Developer）；④ `SP-4`（动手类冲刺 Why 后可即建 Developer 拉进 What，但视情况也可由 Master 主对话代劳；探索期称呼辨识度）；⑤ `SP-3`（总控层允许多条独立小冲刺并行并配 WIP 护栏，如主线并发 ≤ 2，废哪条只关哪条）。 |
+| PBI-109 | 方法论 Wiki 重构：以互链维基百科替代纯 Memory | 作为 PO，我想把现行 Memory 规则集重构为按块互链的方法论维基百科（去掉旧 Memory），以便沉淀更系统、逻辑完整的方法论理解并支持精准引用 | 插件：`skills/memory/`（联动 `commands/`、`template/` 与 `scrum/`） | 待选 | L | 来源：`FB-005`（2026-11-29 互链方法论维基百科），并承接 PO 2026-12-09 对原 `PBI-101` 的意图（「Memory 已定型，重新设计即做成 Wiki」）。另并入 `SP-2`（`product-log-changes` 变更历史改留 Git 与归档日志，活产品日志只留当前目标，PO 2026-12-09 确认归入本条）。不含自动做梦（已拆入 `PBI-111`）；需 PO 深度主导理论沉淀。**重点纳入（PO 2026-12-10）**：① **奥卡姆剃刀**式大刀精简重构归入本条，并结合 SuperAgent 一并完成 4 个角色命令与 3 份日志模板的终态定稿（Sprint 35 已完成过渡联动、不锁终稿）；② 有独立 Developer 时应在 Refinement 前召齐全部角色，避免闭门二传失真（并把角色权责与宿主 worktree 隔离限制解耦）；无独立 Developer、由 Master 直接完成时无需重 Refinement 仪式（见记忆 `refinement-summon-all-roles`）；③ **必须详细说明整个 `scrum/` 文件夹的目录架构**（各子目录、活日志、归档与看板的职责及关系）。**前置与联动（PO 2026-12-09）**：须先通看／学习 SuperAgent，再与 `PBI-116` 一起推进设计 Wiki；通过既有 `PBI-108` 开关平滑切换，并联动 `PBI-125` 规约层双端真开关。 |
+| PBI-116 | 全过程角色与 SuperAgent 编排约束（融入 Wiki 设计） | 作为 PO，我想从全过程视角梳理各角色与 SuperAgent 架构的分工约束（worktree、会话、子代理谁来建与管），以便后续写入逻辑完整的 Wiki 与智能体团队体系 | 插件：角色入口／Wiki（`PBI-109`） | 待选 | 待估 | PO 2026-12-09 新增抽象构想（向 SuperAgent / DSH 团队方向靠拢，**与 `PBI-109` 同批联动推进，并联动 `PBI-125` 只读 Stakeholder Agent；前置：PO 先通看／学习 SuperAgent**）。一并收纳：① `FB-001`（Super-agent 底座扩展构想）；② `FB-006`（Master 保护上下文——不单列 PBI：**Master 必须维护冲刺日志与产品日志**，但明确不写代码、不做大段多轮外部检索/源码通读，调研交 Dev/子代理、审阅交 Stakeholder）；③ `FB-002`（Refinement 一般归 Master 因上下文最全，但不绝对，视情况可归 Developer）；④ `SP-4`（动手类冲刺 Why 后可即建 Developer 拉进 What，但视情况也可由 Master 主对话代劳；探索期称呼辨识度）；⑤ `SP-3`（总控层允许多条独立小冲刺并行并配 WIP 护栏，如主线并发 ≤ 2，废哪条只关哪条）。 |
 | PBI-125 | 规约层双端可配真开关与通用只读 Stakeholder Agent | 作为 PO，我想在桌面端直接开关规约层（Memory／未来 Wiki）且关闭后彻底不出现在 `/` 菜单与技能列表里，并在双端以可配置方式提供通用只读 Stakeholder 子代理，以便按需减载且把外部视角的隔离与只读要求从口述升级为宿主硬约束 | 插件／分发：双端配置、`marketplace.json`、`dsh/` 与 `agents/stakeholder.md` | 待选 | 待估 | 来源：2026-12-10 PO 提出，待后续细聊设计与是否拆分（与 `PBI-109`、`PBI-116` 联动）。包含两块：① **规约层（Memory／未来 Wiki）双端可视化真开关**：DSH 侧在 `dsh/index.js` 为已有 `config.rules` 补导出 Cordis `export const Config` schema（挂载期真卸载）；Claude Code 侧实测 `plugin.json` `userConfig` 在 Desktop Code 标签页的表单渲染，并**解决单插件静态扫描导致关闭 Memory 后 `ideo-scrum:memory` 仍留在 `/` 菜单与模型技能列表的问题**（重点备选：趁三核心内核已完成单向依赖解耦，依托 `.claude-plugin/marketplace.json` 多插件数组拆出独立伴生插件 `ideo-scrum-memory` 及未来 `ideo-scrum-wiki`，直接复用宿主启用／禁用按钮实现零残留真卸载，并评估将跨插件相对路径 `../ideo-kernel/...` 改为 `ideo-scrum:<kernel>` 技能名引用；另比对 `user-invocable: false` 静态隐藏的取舍）。② **通用只读 `stakeholder` 独立 Agent（双端可配）**：将外部视角「必须新开新鲜上下文 + 只读（`Read/Grep/Glob/Skill`，禁写／禁 Bash／禁再委派）」升级为宿主硬约束——CC 侧提供 `plugins/ideo-scrum/agents/stakeholder.md`，DSH 侧一并设计可操作的对等配置／注册方案（避免因 DSH 不读取 `agents/*.md` 而长期不对称，保持正文同源）。待细聊点：双端对等配置机制；通用空壳调用时如何强制在 `prompt` 贴入 `ProductBacklog.md §2.1` 角色卡（项目已有专用 `.claude/agents/*.md` 时优先专用卡）；与 `commands/stakeholder.md`（整会话入口／显式命令）的职责分工。 |
 
 ### 3.2 已完成 / 已关闭的 PBI
 
-> 每个冲刺一行，列出条目编号，细节见出处与 git 历史（PO 2026-11-13：条目多了按条列读不完，偏离 product-log 第 17 条的每条一行）。Sprint 08 起，出处是 `scrum/documents/` 里归档的冲刺日志。
+> 每个冲刺一行，列出条目编号，细节见出处与 git 历史（PO 2026-11-13：条目多了按条列读不完，偏离原 product-log「每条一行」约定）。Sprint 08 起，出处是 `scrum/documents/` 里归档的冲刺日志。
 
 | 冲刺 | 条目 | 结果 | 出处 |
 | --- | --- | --- | --- |
