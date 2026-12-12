@@ -58,7 +58,7 @@
 
 - 按 Sprint Goal 收官；冲刺日志不写截止日；发版照常记进当期日志。
 - 计划外工作先登记 PBI，再由 PO 定进不进当前 Sprint；没做完的回产品日志。
-- Review 与 Retro 是收官时的动作，日志里不设章；流程见伴生插件 Wiki 的 `close-the-sprint`、`retro-in-memory`（细则在 `plugins/ideo-scrum-wiki/skills/wiki/details/closing.md`）。
+- Review 与 Retro 是收官时的动作，日志里不设章；流程见伴生插件 Wiki 的 `close-the-sprint`、`retro-in-memory`（细则在 `plugins/ideo-scrum-wiki/skills/wiki/workflows/sprint-close-and-retro.md`）。
 - Retro 只写记忆：`S:\SeaPawn-Memory\memory\IDEO-Scrum\`，Master 列候选、PO 挑要点，一条一个记忆文件；不写按冲刺打包的记忆档。
 - 收官：合入 main，关分支与 worktree；Review 与 Retro 只出一个提交。
 - worktree 用原生方式建（`--worktree` 或 Claude 建，落在 `.claude/worktrees/`），不裸跑 `git worktree add`；`.worktreeinclude` 决定带过去的文件。
