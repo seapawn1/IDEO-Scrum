@@ -8,13 +8,13 @@ updated: "2026-12-12"
 
 # Independent `## 5. Test` Verification and Three-Ledger Evidence
 
-`## 5. Test` separates builder and verifier (`reviewer-required`): after Dev leaves `## 5. Test` blank, SM checks frozen `§2.2` bars and logs Output Done, Outcome Done, and `§1.2` risk answers before `Gate (Test -> Close)`.
+`## 5. Test` separates builder and verifier (`reviewer-required`): Dev stops with `## 5. Test` blank, and SM checks frozen `§2.2` bars across three ledgers.
 
 ## Non-Builder Review Orchestration (`reviewer-required`)
 
 - Once `Gate (Increment -> Test)` opens `## 5. Test` (was an ungated `4. Increment -> 5. Test` handoff until 2026-12-12, [source: RAW-08 §1.1, RAW-08 §1.4 | as-of: 2026-12-12]; [[stage-gates]], [[lightweight-how-and-build]]), builders (including `po-as-developer`) leave `## 5. Test` untouched with zero `Test` subagents and never self-review (`reviewer-required`, [[departures]]), keeping Sprint `Test` distinct from formative IDEO `Test` ([[ideo-discovery-and-prototypes]]). [source: RAW-04 §1.2, RAW-05 §1.3, RAW-06 §1.1, RAW-07 §1.1, RAW-08 §1.1, RAW-08 §1.4, S35, S36, S37 | as-of: 2026-12-12]
 - Default `## 5. Test` to SM ([[context-protection]]), combining commitment checks, suite/validator subagents, zero-bias `review` subagents (large diffs + 1–2 file SM edits), runtime probes, and `stakeholder` critiques ([[stakeholder-review]]: literal AC pass != automatic green light — check holistic UX, cross-file regressions, and stakeholder satisfaction gaps), logging adopt/deviation/PBI dispositions. [source: RAW-02 §1.2, RAW-04 §1.2, RAW-06 §1.1, RAW-08 §1.4, RAW-08 §1.5, S28, S29, S32, S36 | as-of: 2026-12-12]
-- Run cross-model CLI reviewers *after* deterministic checks before Review (one pass on `origin/main..HEAD` minus `scrum/sprint/`, serial follow-ups) as read-only no-daemon Code Reviewers (not [[stakeholder-review]]): check clean `git status`/0 processes, log model IDs, and verify `file:line` leads before fixes. [source: RAW-02 §1.2, RAW-06 §1.1, RAW-06 §2.2, RAW-08 §1.4, S28, S33, S36 | as-of: 2026-12-12]
+- On major changes or PO request, run cross-model CLI reviewers *after* deterministic checks before Review (one pass on `origin/main..HEAD` minus `scrum/sprint/`, serial follow-ups) as read-only no-daemon Code Reviewers (not [[stakeholder-review]]): check clean `git status`/0 processes, log model IDs, and verify `file:line` leads before fixes. [source: RAW-02 §1.2, RAW-06 §1.1, RAW-06 §2.2, RAW-08 §1.4, S28, S33, S36 | as-of: 2026-12-12]
 
 ## Frozen Criteria and Check-Script Calibration (`tests-criteria-first`)
 

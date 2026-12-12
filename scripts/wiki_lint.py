@@ -4,8 +4,8 @@
 Usage:
     python -X utf8 -I scripts/wiki_lint.py check [--repo-root <dir>]
     python -X utf8 -I scripts/wiki_lint.py --selftest
-    python -X utf8 -I scripts/wiki_lint.py prepare-corpus --out-dir <external-dir> [--project-glob <pat>] [--primary-session-prefix <id>]
-    python -X utf8 -I scripts/wiki_lint.py sanitize-transcripts --out-dir <external-dir> [--project-glob <pat>] [--primary-session-prefix <id>]
+    python -X utf8 -I scripts/wiki_lint.py prepare-corpus --out-dir <new-or-empty-external-dir> [--project-glob <pat>] [--primary-session-prefix <id>]
+    python -X utf8 -I scripts/wiki_lint.py sanitize-transcripts --out-dir <new-or-empty-external-dir> [--project-glob <pat>] [--primary-session-prefix <id>]
 """
 from __future__ import annotations
 
@@ -26,9 +26,19 @@ MAX_NODE_BYTES = 6144
 DSH_DESC_MAX = 500
 DSH_PRUNER_CP = 8192
 BATCH_CHARS = 120_000
-EXPECTED_SELFTEST_CASES = 33
+TURN_CHUNK_CHARS = 3200
+SPRINT_28_CUTOFF_UTC = datetime.datetime(2026, 11, 23, 12, 0, 0, tzinfo=datetime.timezone.utc)
+EXPECTED_SELFTEST_CASES = 49
 
 ALLOWED_DOMAINS = {"roles", "artifacts", "workflows", "architecture", "concepts", "guides"}
+DOMAIN_SECTION_KEYWORDS = {
+    "roles": "role",
+    "artifacts": "artifact",
+    "workflows": "workflow",
+    "architecture": "architecture",
+    "concepts": "concept",
+    "guides": "guide",
+}
 ROOT_FILES = {"SKILL", "_index"}
 SLUG_RULE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 WIKILINK_RE = re.compile(r"\[\[([^\[\]]+)\]\]")
@@ -37,32 +47,11 @@ CODE_SPAN_RE = re.compile(r"`[^`\n]*`")
 STUB_RE = re.compile(r"^\s*MOVED TO \[\[[^\]]+\]\]\s*$")
 PROVENANCE_TAIL_RE = re.compile(r"\[source:\s*([^\]|]+?)\s*\|\s*as-of:\s*(\d{4}-\d{2}-\d{2})\s*\]\.?\s*$")
 INLINE_PROVENANCE_RE = re.compile(r"\[source:\s*([^\]|]+?)\s*\|\s*as-of:\s*(\d{4}-\d{2}-\d{2})\s*\]")
+BULLET_ITEM_RE = re.compile(r"^[ \t]*(?:[-*+]|\d+\.)\s+")
 PAREN_SPAN_RE = re.compile(r"\((?:[^()\n]|\([^()\n]*\))*\)")
 TEMPORAL_WAS_CLAUSE_RE = re.compile(
     r"(?:(?<=\()|(?<=[;,]\s))was\b[^;\n]*?until \d{4}-\d{2}-\d{2}"
     r"(?:,?\s*\[source:\s*[^\]|]+?\s*\|\s*as-of:\s*\d{4}-\d{2}-\d{2}\s*\])?",
-    re.I,
-)
-REL_PATH_RE = re.compile(
-    r"(?:`|\]\()((?:\.\./)*(?:_index\.md|(?:roles|artifacts|workflows|architecture|concepts|guides|"
-    + "det"
-    + "ails"
-    + r")/[A-Za-z0-9._/-]+\.md))(?:`|#|\))"
-)
-ESCAPE_LINK_RE = re.compile(r"(?:`|\]\()(\.\./[^`\s)#]+)")
-LEGAL_SUFFIXES = {"inc", "inc.", "llc", "ltd", "ltd.", "corp", "corp.", "co", "co."}
-
-WIN_BACKSLASH_PATH_RE = re.compile(r"(?<![A-Za-z0-9])[A-Za-z]:\\[A-Za-z0-9_.\-\\]+")
-WIN_SLASH_PATH_RE = re.compile(r"(?<![A-Za-z0-9_.\-:/])[A-Za-z]:/(?!/)[A-Za-z0-9_.\-][A-Za-z0-9_.\-/]*")
-POSIX_USER_PATH_RE = re.compile(
-    r"(?<![A-Za-z0-9_.\-:/])/(?:(?:[A-Za-z]|mnt/[A-Za-z])/)?(?:Users|home)/[A-Za-z0-9_.\-]+(?:/[A-Za-z0-9_.\-]+)*"
-)
-MSYS_MOUNT_PATH_RE = re.compile(
-    r"(?<![A-Za-z0-9_.\-:/])/[A-Za-z]/(?:Users|home|IDEO-Scrum)[A-Za-z0-9_.\-/]*",
-    re.I,
-)
-FILE_URI_PATH_RE = re.compile(
-    r"\bfile://(?:localhost)?/*(?:[A-Za-z]:[/\\][^\s\"'<>`|)\]]+|/(?!\.\.\./)[A-Za-z0-9_][A-Za-z0-9_.\-]*/[^\s\"'<>`|)\]]+)",
     re.I,
 )
 
@@ -77,6 +66,48 @@ TOK_RELAY_LIMITS = "relay-" + "limits"
 TOK_MEM = "mem" + "ory"
 TOK_WIKI = "wi" + "ki"
 TOK_RULES_LAYER = "rules-" + "layer"
+
+REL_PATH_RE = re.compile(
+    r"(?:`|\]\()((?:\.\./)*(?:_index\.md|(?:roles|artifacts|workflows|architecture|concepts|guides|"
+    + TOK_DETAILS
+    + r")/[A-Za-z0-9._/-]+\.md))(?:`|#|\))"
+)
+ESCAPE_LINK_RE = re.compile(r"(?:`|\]\()(\.\./[^`\s)#]+)")
+LEGAL_SUFFIXES = {"inc", "inc.", "llc", "ltd", "ltd.", "corp", "corp.", "co", "co."}
+
+# Shared privacy, local filesystem path, and credential patterns (used identically by check_wiki_repo & sanitize_text)
+FILE_URI_PATH_RE = re.compile(
+    r"\bfile://(?:[A-Za-z0-9_.\-]+)?/(?!\.\.\./)(?:[A-Za-z]:[/\\][^\s\"'<>`|)\]]+|[A-Za-z0-9_.\-\u0080-\uffff]+/[^\s\"'<>`|)\]]+)",
+    re.I,
+)
+UNC_PATH_RE = re.compile(r"\\\\[A-Za-z0-9_.\-\u0080-\uffff]+\\[^\s\"'<>`|)\]]+")
+WIN_BACKSLASH_PATH_RE = re.compile(r"(?<![A-Za-z0-9])[A-Za-z]:\\[^\s\"'<>`|)\]]+")
+WIN_SLASH_PATH_RE = re.compile(r"(?<![A-Za-z0-9_.\-:/])[A-Za-z]:/(?!/)(?=[^\s\"'<>`|)\]])[^\s\"'<>`|)\]]+")
+MSYS_DRIVE_PATH_RE = re.compile(
+    r"(?<![A-Za-z0-9_.\-:/])/(?:mnt/)?[A-Za-z]/[A-Za-z0-9_.\-\u0080-\uffff][^\s\"'<>`|)\]]*"
+)
+POSIX_USER_PATH_RE = re.compile(
+    r"(?<![A-Za-z0-9_.\-:/])(?:/(?:Users|home)/[^\s\"'<>`|)\]]+|~/[^\s\"'<>`|)\]]+)"
+)
+LOCAL_PATH_PATTERNS: tuple[re.Pattern[str], ...] = (
+    FILE_URI_PATH_RE,
+    UNC_PATH_RE,
+    WIN_BACKSLASH_PATH_RE,
+    WIN_SLASH_PATH_RE,
+    MSYS_DRIVE_PATH_RE,
+    POSIX_USER_PATH_RE,
+)
+SECRET_RE = re.compile(
+    r"(?:github_pat_[A-Za-z0-9_]{16,}|gh[pousr]_[A-Za-z0-9]{16,}|sk-(?:ant-)?[A-Za-z0-9_-]{16,}|"
+    r"xox[baprs]-[A-Za-z0-9-]{16,}|AKIA[0-9A-Z]{16}|Bearer\s+[A-Za-z0-9._\-+/=]{16,})"
+)
+EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
+HOST_XML_TAG_RE = re.compile(
+    r"<(/?)(system-reminder|local-command-[A-Za-z0-9_-]*|command-message|command-name|command-args)\b[^>]*>",
+    re.I,
+)
+ISO_DATE_RE = re.compile(r"(?<![0-9])(20\d{2}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01]))(?![0-9])")
+DOUBLE_QUOTED_ITEM_RE = re.compile(r'^"(?:\\.|[^"\\])+"$')
 
 CANONICAL_SOURCES = {
     "SG2020": "The Scrum Guide (November 2020)",
@@ -101,14 +132,47 @@ def strip_temporal_was(text: str) -> str:
     return PAREN_SPAN_RE.sub(lambda m: TEMPORAL_WAS_CLAUSE_RE.sub("", m.group(0)), text)
 
 
+def strip_host_xml_blocks(text: str) -> str:
+    """Depth-aware outermost stripper for `<system-reminder>` and `<command-*>` host blocks."""
+    out_parts: list[str] = []
+    stack: list[str] = []
+    cursor = 0
+    block_start = 0
+    for m in HOST_XML_TAG_RE.finditer(text):
+        is_close = m.group(1) == "/"
+        tag = m.group(2).lower()
+        if not is_close:
+            if not stack:
+                out_parts.append(text[cursor : m.start()])
+                block_start = m.start()
+            stack.append(tag)
+        else:
+            if stack:
+                for idx in range(len(stack) - 1, -1, -1):
+                    if stack[idx] == tag:
+                        del stack[idx:]
+                        break
+                if not stack:
+                    cursor = m.end()
+    if not stack:
+        out_parts.append(text[cursor:])
+    else:
+        # Unclosed host tag at EOF: drop from block_start to prevent half-reminder speaker leakage
+        _ = block_start
+    return "".join(out_parts)
+
+
+def build_private_token_re(private_tokens: list[str]) -> re.Pattern[str] | None:
+    """Build ASCII-alphanumeric-bounded regex so CJK-adjacent tokens (`在Token里`) are caught."""
+    valid = [t for t in private_tokens if len(t) >= 4]
+    if not valid:
+        return None
+    joined = "|".join(re.escape(t) for t in sorted(set(valid), key=len, reverse=True))
+    return re.compile(rf"(?<![A-Za-z0-9_])(?:{joined})(?![A-Za-z0-9_])", re.I)
+
+
 def has_local_path_leak(text: str) -> bool:
-    return bool(
-        WIN_BACKSLASH_PATH_RE.search(text)
-        or WIN_SLASH_PATH_RE.search(text)
-        or POSIX_USER_PATH_RE.search(text)
-        or MSYS_MOUNT_PATH_RE.search(text)
-        or FILE_URI_PATH_RE.search(text)
-    )
+    return any(rx.search(text) for rx in LOCAL_PATH_PATTERNS)
 
 
 def discover_private_tokens(extra_tokens: list[str] | None = None) -> list[str]:
@@ -145,8 +209,26 @@ def discover_private_tokens(extra_tokens: list[str] | None = None) -> list[str]:
     return sorted(found, key=len, reverse=True)
 
 
-def git_common_root(repo_root: Path) -> Path | None:
+def find_nearest_dot_git(path: Path) -> Path | None:
+    cur = path.resolve()
+    for candidate in (cur, *cur.parents):
+        dot_git = candidate / ".git"
+        if dot_git.exists():
+            return dot_git
+    return None
+
+
+def is_linked_worktree_checkout(repo_root: Path) -> bool:
+    dot_git = find_nearest_dot_git(repo_root)
+    return bool(dot_git is not None and dot_git.is_file())
+
+
+def git_common_root(repo_root: Path, fail_closed: bool = False) -> Path | None:
     """Return the main git checkout root for a worktree or normal git checkout."""
+    linked_wt = is_linked_worktree_checkout(repo_root)
+    resolved_repo = repo_root.resolve()
+    detected: Path | None = None
+
     for extra_args in (["--path-format=absolute", "--git-common-dir"], ["--git-common-dir"]):
         try:
             res = subprocess.run(
@@ -159,31 +241,137 @@ def git_common_root(repo_root: Path) -> Path | None:
             if res.returncode == 0 and res.stdout.strip():
                 raw_out = Path(res.stdout.strip())
                 gdir = (raw_out if raw_out.is_absolute() else (repo_root / raw_out)).resolve()
-                return gdir.parent.resolve() if gdir.name == ".git" else gdir
+                cand = gdir.parent.resolve() if gdir.name == ".git" else gdir
+                if cand.is_dir():
+                    detected = cand
+                    break
         except Exception:
             continue
-    return None
+
+    if linked_wt and (detected is None or not detected.is_dir() or detected == resolved_repo):
+        # Fallback: parse `.git` gitdir pointer + `commondir` file directly before failing closed
+        dot_git = find_nearest_dot_git(repo_root)
+        if dot_git and dot_git.is_file():
+            try:
+                line = read_lf(dot_git).splitlines()[0].strip()
+                if line.lower().startswith("gitdir:"):
+                    gitdir_raw = Path(line.split(":", 1)[1].strip())
+                    gitdir = (gitdir_raw if gitdir_raw.is_absolute() else (dot_git.parent / gitdir_raw)).resolve()
+                    commondir_f = gitdir / "commondir"
+                    if gitdir.is_dir() and commondir_f.is_file():
+                        rel_common = read_lf(commondir_f).strip()
+                        common_git = (gitdir / rel_common).resolve()
+                        cand = common_git.parent.resolve() if common_git.name == ".git" else common_git
+                        if cand.is_dir() and cand != resolved_repo:
+                            detected = cand
+            except Exception:
+                pass
+
+    if linked_wt and (detected is None or not detected.is_dir() or detected == resolved_repo):
+        if fail_closed:
+            raise ValueError(
+                f"linked worktree detected at '{resolved_repo}' (.git is a file), "
+                "but git_common_root() failed to resolve main repository root (failing closed)"
+            )
+        return None
+    return detected
+
+
+def encode_claude_project_slug(path: Path) -> str:
+    """Encode an absolute path using Claude Code's ~/.claude/projects/<slug> convention."""
+    return re.sub(r"[^A-Za-z0-9]", "-", str(path.resolve()))
 
 
 def derive_claude_project_slug(repo_root: Path) -> str:
-    """Derive Claude Code's ~/.claude/projects/<slug> directory prefix from repo root."""
-    canonical = git_common_root(repo_root) or repo_root.resolve()
-    return re.sub(r"[:\\/]", "-", str(canonical))
+    """Derive Claude Code's ~/.claude/projects/<slug> directory prefix from canonical repo root."""
+    canonical = git_common_root(repo_root, fail_closed=is_linked_worktree_checkout(repo_root)) or repo_root.resolve()
+    return encode_claude_project_slug(canonical)
 
 
-def assert_external_out_dir(out_dir: Path, repo_root: Path) -> None:
-    """Ensure destructive --out-dir is neither inside nor an ancestor of worktree or main repo root."""
+def discover_verified_project_dirs(
+    projects_home: Path,
+    repo_root: Path,
+    project_glob: str | None = None,
+) -> tuple[str, list[Path]]:
+    """Match only this repository's main project dir and verified worktrees (never `-mirror` siblings)."""
+    canonical = git_common_root(repo_root, fail_closed=is_linked_worktree_checkout(repo_root)) or repo_root.resolve()
+    default_slug = encode_claude_project_slug(canonical)
+    if not projects_home.is_dir():
+        return default_slug, []
+
+    if project_glob:
+        matched = [
+            p
+            for p in sorted(projects_home.glob(project_glob))
+            if p.is_dir() and "sprint-38-" not in p.name.lower()
+        ]
+        return default_slug, matched
+
+    verified_slugs: set[str] = {default_slug, encode_claude_project_slug(repo_root.resolve())}
+    try:
+        res = subprocess.run(
+            ["git", "-C", str(repo_root), "worktree", "list", "--porcelain"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=False,
+        )
+        if res.returncode == 0:
+            for ln in res.stdout.splitlines():
+                if ln.startswith("worktree "):
+                    wt_p = Path(ln[len("worktree ") :].strip())
+                    verified_slugs.add(encode_claude_project_slug(wt_p))
+    except Exception:
+        pass
+
+    wt_slug_prefix = f"{default_slug}--claude-worktrees-"
+    matched_dirs: list[Path] = []
+    for pdir in sorted(projects_home.iterdir()):
+        if not pdir.is_dir() or "sprint-38-" in pdir.name.lower():
+            continue
+        if pdir.name in verified_slugs or (
+            pdir.name.startswith(wt_slug_prefix) and len(pdir.name) > len(wt_slug_prefix)
+        ):
+            matched_dirs.append(pdir)
+    return default_slug, matched_dirs
+
+
+def assert_external_out_dir(
+    out_dir: Path,
+    repo_root: Path,
+    protected_inputs: list[Path] | None = None,
+    require_empty_or_new: bool = True,
+) -> None:
+    """Ensure --out-dir is external, non-overlapping with repo/transcripts, fail-closed on worktrees, and empty/new."""
     resolved_out = out_dir.resolve()
-    roots = [repo_root.resolve()]
-    common = git_common_root(repo_root)
+    roots: list[Path] = [repo_root.resolve()]
+    common = git_common_root(repo_root, fail_closed=True)
     if common and common.resolve() not in roots:
         roots.append(common.resolve())
+
+    default_projects_home = (Path.home() / ".claude" / "projects").resolve()
+    if default_projects_home not in roots:
+        roots.append(default_projects_home)
+
+    for extra in protected_inputs or []:
+        er = extra.resolve()
+        if er not in roots:
+            roots.append(er)
+
     for r in roots:
         if resolved_out == r or resolved_out.is_relative_to(r):
-            raise ValueError(f"--out-dir '{resolved_out}' must be outside repository root '{r}'")
+            raise ValueError(f"--out-dir '{resolved_out}' must be outside protected repository/input path '{r}'")
         if r.is_relative_to(resolved_out):
             raise ValueError(
-                f"--out-dir '{resolved_out}' is an ancestor of repository root '{r}' (refusing destructive output path)"
+                f"--out-dir '{resolved_out}' is an ancestor of protected repository/input path '{r}'"
+            )
+
+    if require_empty_or_new and resolved_out.exists():
+        if not resolved_out.is_dir():
+            raise ValueError(f"--out-dir '{resolved_out}' exists and is not a directory")
+        if any(resolved_out.iterdir()):
+            raise ValueError(
+                f"--out-dir '{resolved_out}' already exists and is not empty; pass a new or empty external directory"
             )
 
 
@@ -212,8 +400,15 @@ def strip_fences(text: str) -> list[tuple[int, str]]:
     return out
 
 
+def extract_mermaid_blocks(text: str) -> list[str]:
+    blocks: list[str] = []
+    for m in re.finditer(r"^ {0,3}```mermaid[ \t]*\n([\s\S]*?)^ {0,3}```[ \t]*$", text, flags=re.M):
+        blocks.append(m.group(1))
+    return blocks
+
+
 def parse_inline_list(raw: str) -> tuple[list[str], bool]:
-    """Parse YAML inline list `[a, b]` or `["a", "b"]`. Returns (items, all_quoted)."""
+    """Parse YAML inline list `[a, b]` or `["a", "b"]`. `all_quoted` is True iff every item is double-quoted."""
     s = raw.strip()
     if not (s.startswith("[") and s.endswith("]")):
         return [], False
@@ -228,7 +423,7 @@ def parse_inline_list(raw: str) -> tuple[list[str], bool]:
     for ch in inner:
         if quote:
             if esc:
-                cur += ch
+                cur += "\\" + ch
                 esc = False
             elif ch == "\\":
                 esc = True
@@ -245,17 +440,20 @@ def parse_inline_list(raw: str) -> tuple[list[str], bool]:
             cur = ""
         else:
             cur += ch
-    if quote:
+    if quote or esc:
         return [], False
     if cur.strip():
         items.append(cur.strip())
     cleaned: list[str] = []
     for it in items:
-        if len(it) >= 2 and it[0] == '"' and it[-1] == '"':
-            cleaned.append(it[1:-1])
+        if DOUBLE_QUOTED_ITEM_RE.fullmatch(it):
+            try:
+                cleaned.append(json.loads(it))
+            except Exception:
+                cleaned.append(it[1:-1])
         else:
             all_quoted = False
-            cleaned.append(it.strip("'"))
+            cleaned.append(it.strip("\"'"))
     return cleaned, all_quoted
 
 
@@ -266,14 +464,15 @@ def parse_frontmatter(text: str) -> tuple[dict[str, str] | None, str]:
     if end == -1:
         return None, text
     fm_block = text[4:end]
-    body = text[end + 5:]
+    body = text[end + 5 :]
     data: dict[str, str] = {}
     cur_key: str | None = None
     list_acc: list[str] = []
     for line in fm_block.split("\n"):
         if re.match(r"^[ \t]+-[ \t]+", line) and cur_key:
             val = re.sub(r"^[ \t]+-[ \t]+", "", line).strip()
-            list_acc.append(val if (val.startswith('"') and val.endswith('"')) else f'"{val.strip(chr(34))}"')
+            # Preserve exact quoting so unquoted YAML block-list aliases fail `all_quoted` validation
+            list_acc.append(val)
             data[cur_key] = "[" + ", ".join(list_acc) + "]"
             continue
         m = re.match(r"^([A-Za-z0-9_-]+):[ \t]*(.*)$", line)
@@ -286,6 +485,38 @@ def parse_frontmatter(text: str) -> tuple[dict[str, str] | None, str]:
         list_acc = []
         data[k] = v
     return data, body
+
+
+def parse_index_domain_sections(idx_text: str) -> tuple[set[str], dict[str, str]]:
+    """Return (all_wikilink_targets, mapping of domain -> non-fenced text of its `## <Domain>` section)."""
+    all_targets: set[str] = set()
+    raw_sections: list[tuple[str, list[str]]] = []
+    cur_h2 = ""
+    cur_lines: list[str] = []
+    for _, line in strip_fences(idx_text):
+        unq = CODE_SPAN_RE.sub("", line)
+        for wl in WIKILINK_RE.findall(unq):
+            all_targets.add(wl.strip())
+        hm = re.match(r"^##\s+(.+?)\s*$", line)
+        if hm:
+            if cur_h2:
+                raw_sections.append((cur_h2, cur_lines))
+            cur_h2 = hm.group(1).strip().lower()
+            cur_lines = []
+        elif cur_h2:
+            cur_lines.append(line)
+    if cur_h2:
+        raw_sections.append((cur_h2, cur_lines))
+
+    domain_sections: dict[str, str] = {}
+    for h2_title, lines in raw_sections:
+        if h2_title == "where to start":
+            continue
+        joined = "\n".join(lines)
+        for dom, kw in DOMAIN_SECTION_KEYWORDS.items():
+            if kw in h2_title:
+                domain_sections[dom] = domain_sections.get(dom, "") + "\n" + joined
+    return all_targets, domain_sections
 
 
 def load_raw_registry(raws_dir: Path, errors: list[str]) -> dict[str, set[str]]:
@@ -370,6 +601,42 @@ def verify_source_token(
     return f"unrecognized provenance source ID '{tok}'"
 
 
+def check_pre_test_gates_contract(repo_root: Path, files: dict[str, str], errors: list[str]) -> None:
+    """Mechanically assert pre-Test Gates in L0 templates and Wiki Mermaid flowcharts when RAW-08 is active."""
+    pre_test_gate_re = re.compile(r"Gate\s*\(\s*Increment\s*(?:->|→)\s*Test\s*\)", re.I)
+
+    if "SKILL.md" in files:
+        sk_mermaids = extract_mermaid_blocks(files["SKILL.md"])
+        if not any(pre_test_gate_re.search(mb) for mb in sk_mermaids):
+            errors.append("SKILL.md: Mermaid flowchart must include explicit 'Gate (Increment -> Test)' transition")
+
+    if "workflows/stage-gates.md" in files:
+        sg_mermaids = extract_mermaid_blocks(files["workflows/stage-gates.md"])
+        if not any(pre_test_gate_re.search(mb) for mb in sg_mermaids):
+            errors.append(
+                "skills/wiki/workflows/stage-gates.md: Mermaid flowchart must include explicit 'Gate (Increment -> Test)' node"
+            )
+
+    sp_tpl = repo_root / "plugins" / "ideo-scrum" / "template" / "sprint-backlog-template.md"
+    if sp_tpl.is_file():
+        sp_txt = read_lf(sp_tpl)
+        m_ch4 = re.search(r"^## 4\. Increment\b([\s\S]*?)(?=^## 5\. Test\b)", sp_txt, flags=re.M)
+        if not m_ch4 or not pre_test_gate_re.search(m_ch4.group(1)):
+            errors.append(
+                "plugins/ideo-scrum/template/sprint-backlog-template.md: missing 'Gate (Increment → Test)' closing ## 4. Increment"
+            )
+
+    ideo_tpl = repo_root / "plugins" / "ideo-scrum" / "template" / "ideo-backlog-template.md"
+    if ideo_tpl.is_file():
+        ideo_txt = read_lf(ideo_tpl)
+        ideo_gate_re = re.compile(r"Gate\s*\(\s*Prototype\s*(?:->|→)\s*<Next mode or Close>\s*\)", re.I)
+        m_m4 = re.search(r"^## 4\. Prototype\b([\s\S]*?)(?=^## 5\. Test\b)", ideo_txt, flags=re.M)
+        if not m_m4 or not ideo_gate_re.search(m_m4.group(1)):
+            errors.append(
+                "plugins/ideo-scrum/template/ideo-backlog-template.md: missing 'Gate (Prototype → <Next mode or Close>)' closing ## 4. Prototype"
+            )
+
+
 def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = None) -> dict:
     errors: list[str] = []
     wiki_dir = repo_root / "plugins" / "ideo-scrum-wiki" / "skills" / "wiki"
@@ -384,7 +651,7 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
         errors.append(f"wiki directory missing: {wiki_dir}")
         return {"ok": False, "errors": errors}
 
-    # Forbidden legacy or temporary build directories inside shipped skills/wiki/
+    # Forbidden legacy flat subdir or temporary build artifacts inside shipped skills/wiki/
     if (wiki_dir / TOK_DETAILS).exists():
         errors.append(f"legacy directory skills/wiki/{TOK_DETAILS}/ must be removed in deep Knowledge Wiki layout")
     for temp_name in ("open_questions", "escalations.md", "_schema.md", "_log.md"):
@@ -464,6 +731,9 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
             if not (1 <= len(wts_lines) <= 40):
                 errors.append(f"_index.md: '## Where to start' must be 1..40 non-empty lines, got {len(wts_lines)}")
 
+    if has_raw08:
+        check_pre_test_gates_contract(repo_root, files, errors)
+
     # 3. Knowledge Wiki 10 graph integrity checks
     stems: dict[str, list[str]] = {}
     for rel in files:
@@ -489,19 +759,11 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
     }
     claimed_aliases: dict[str, list[str]] = {}
 
-    idx_no_fence = "\n".join(ln for _, ln in strip_fences(files.get("_index.md", "")))
-    idx_unquoted = CODE_SPAN_RE.sub("", idx_no_fence)
-    index_targets = {t.strip() for t in WIKILINK_RE.findall(idx_unquoted)}
+    index_targets, index_domain_sections = parse_index_domain_sections(files.get("_index.md", ""))
     skill_text = files.get("SKILL.md", "")
 
     private_tokens = discover_private_tokens(extra_private_tokens)
-    private_re = (
-        re.compile(r"\b(?:" + "|".join(re.escape(t) for t in private_tokens) + r")\b", re.I)
-        if private_tokens
-        else None
-    )
-    secret_re = re.compile(r"(?:sk-[A-Za-z0-9_-]{16,}|ghp_[A-Za-z0-9]{20,}|Bearer\s+[A-Za-z0-9._-]{16,})")
-    email_re = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
+    private_re = build_private_token_re(private_tokens)
 
     # Retired patterns (evaluated on active text after stripping `(was ... until YYYY-MM-DD)` history clauses)
     retired_checks: list[tuple[str, re.Pattern[str]]] = [
@@ -525,9 +787,9 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
             (
                 "superseded 4-Gate / no-gate-before-Test claim (RAW-08)",
                 re.compile(
-                    r"\bfour explicit (?:Sprint )?gates\b|\bfour Sprint gates\b|\bfour (?:non-linear |IDEO )?mode gates\b|"
-                    r"\b4 mode `Gate`s\b|\bungated Increment-to-Test\b|\bungated `?4\. Increment -> 5\. Test`?|"
-                    r"(?:no|having no) `?gate`? (?:sits )?between `?(?:## )?4\. Increment`? and `?(?:## )?5\. Test`?|"
+                    r"\b(?:four|4) (?:explicit )?(?:Sprint |non-linear |IDEO |mode )?`?gates`?\b|"
+                    r"\bungated Increment-to-Test\b|\bungated `?4\. Increment -> 5\. Test`?|"
+                    r"(?:no|without a|having no) `?gate`? (?:sits )?(?:before `?(?:## )?(?:5\. )?Test`?|between `?(?:## )?4\. Increment`? and `?(?:## )?5\. Test`?)|"
                     r"no `?gate`? between `?4\. Prototype`? and `?5\. Test`?|"
                     r"`?4\. Prototype <-> 5\. Test`? ungated|flows(?: directly)? into `?5\. Test`? ungated|"
                     r"leaving `?4\. Prototype`? and `?5\. Test`? unseparated|"
@@ -583,10 +845,10 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
                 elif t_stem != target:
                     findings["path_links"].append((f"{rel}:{line_no}", target))
 
-        # Privacy & credential hygiene
+        # Shared privacy, local filesystem path, & credential hygiene
         if has_local_path_leak(text):
             errors.append(f"skills/wiki/{rel}: local filesystem path leaked")
-        if secret_re.search(text) or email_re.search(text):
+        if SECRET_RE.search(text) or EMAIL_RE.search(text):
             errors.append(f"skills/wiki/{rel}: credential, token, or email leaked")
         if private_re and private_re.search(text):
             hit = private_re.search(text).group(0)
@@ -605,9 +867,14 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
         if is_root:
             continue
 
-        # Topic node frontmatter, aliases, indexing, SKILL.md dual routing, and line-level provenance
-        if stem not in index_targets or rel not in idx_no_fence:
+        # Topic node domain-section indexing in _index.md (`CM6`) and SKILL.md dual routing
+        dom_name = rel.split("/", 1)[0]
+        dom_sec_text = index_domain_sections.get(dom_name, "")
+        dom_sec_unquoted = CODE_SPAN_RE.sub("", dom_sec_text)
+        dom_sec_targets = {t.strip() for t in WIKILINK_RE.findall(dom_sec_unquoted)}
+        if stem not in dom_sec_targets or f"`{rel}`" not in dom_sec_text:
             findings["not_indexed"].append(rel)
+
         if rel not in skill_text or f"[[{stem}]]" not in skill_text:
             errors.append(
                 f"skills/wiki/{rel}: topic node must be routed from SKILL.md with both '[[{stem}]]' and '{rel}'"
@@ -634,7 +901,7 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
 
         aliases, all_quoted = parse_inline_list(fm.get("aliases", ""))
         if not aliases or not all_quoted:
-            errors.append(f"skills/wiki/{rel}: aliases must be a non-empty inline list of double-quoted strings")
+            errors.append(f"skills/wiki/{rel}: aliases must be a non-empty list of double-quoted strings")
         claimed_aliases.setdefault(stem.lower(), []).append(rel)
         for al in aliases:
             al_norm = al.strip().lower()
@@ -654,7 +921,7 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
             if err:
                 errors.append(f"skills/wiki/{rel}: frontmatter source '{st}': {err}")
 
-        # Attribution header consistency if quoting canonical guides
+        # Attribution header consistency (mandatory on departures.md which quotes SGEP verbatim — `CM5`)
         has_src_hdr = bool(re.search(r"^> Source:\s+.+$", body, flags=re.M))
         has_lic_hdr = bool(re.search(r"^> License:\s+.+$", body, flags=re.M))
         if has_src_hdr != has_lic_hdr:
@@ -664,8 +931,12 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
             departures_found = True
             if not re.search(r"^# Departures from the Official Guides\s*$", body, flags=re.M | re.I):
                 errors.append(f"skills/wiki/{rel}: must preserve '# Departures from the Official Guides' heading")
+            if not (has_src_hdr and has_lic_hdr):
+                errors.append(
+                    f"skills/wiki/{rel}: departures.md quotes SGEP verbatim and must carry both '> Source:' and '> License:'"
+                )
 
-        # Line-level & inline `(was ... [source: ...])` provenance checks across body lines
+        # Line-level & inline `(was ... [source: ...])` provenance checks across body lines (`CM4` covers + and indented sub-bullets)
         cur_h2 = ""
         fact_count = 0
         body_source_norms: set[str] = set()
@@ -693,7 +964,7 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
                 continue
             if not cur_h2 or cur_h2 in {"related nodes", "see also"}:
                 continue
-            if re.match(r"^(?:[-*]|\d+\.)\s+", line):
+            if BULLET_ITEM_RE.match(line):
                 if not PROVENANCE_TAIL_RE.search(line):
                     errors.append(
                         f"skills/wiki/{rel}:{file_line_no}: fact bullet under '## {cur_h2}' lacks trailing '[source: <ID> | as-of: YYYY-MM-DD]'"
@@ -701,9 +972,7 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
                 else:
                     fact_count += 1
         for unused_src in sorted(fm_source_norms - body_source_norms):
-            errors.append(
-                f"skills/wiki/{rel}: frontmatter source '{unused_src}' is unreferenced in node body"
-            )
+            errors.append(f"skills/wiki/{rel}: frontmatter source '{unused_src}' is unreferenced in node body")
         if fact_count < 3 and stem != "departures":
             errors.append(f"skills/wiki/{rel}: expected >= 3 provenance-tagged fact bullets, found {fact_count}")
 
@@ -738,8 +1007,8 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
             if "raws" in str(entry).lower():
                 errors.append(f"package.json: files entry '{entry}' must never pack raws/")
 
-    # 6. Active repo files zero stale skills/wiki/details/ reference check
-    stale_details_tok = "skills/" + TOK_WIKI + "/" + TOK_DETAILS + "/"
+    # 6. Active repo files zero stale legacy flat-subdir reference check (`CL2`: split token only)
+    stale_flat_tok = "skills/" + TOK_WIKI + "/" + TOK_DETAILS + "/"
     active_watch_paths = [
         "README.md",
         "README.zh-CN.md",
@@ -757,8 +1026,8 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
         wp = repo_root / rel_watch
         if wp.is_file():
             wtxt = wp.read_text(encoding="utf-8", errors="ignore")
-            if stale_details_tok in wtxt:
-                errors.append(f"{rel_watch}: stale '{stale_details_tok}' reference must be migrated to new Wiki domain path")
+            if stale_flat_tok in wtxt:
+                errors.append(f"{rel_watch}: stale '{stale_flat_tok}' reference must be migrated to new Wiki domain path")
 
     return {
         "ok": len(errors) == 0,
@@ -771,35 +1040,121 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
 
 
 def sanitize_text(text: str, private_tokens: list[str]) -> str:
-    sys_tag_re = re.compile(
-        r"<(?:system-reminder|local-command-[^>]*|command-message|command-name|command-args)[\s\S]*?"
-        r"</(?:system-reminder|local-command-[^>]*|command-message|command-name|command-args)>",
-        re.I,
-    )
-    win_bs_re = re.compile(r"(?<![A-Za-z0-9])[A-Za-z]:\\[^\s\"'<>`|)\]]+")
-    win_slash_re = re.compile(r"(?<![A-Za-z0-9_.\-:/])[A-Za-z]:/(?!/)[A-Za-z0-9_.\-][^\s\"'<>`|)\]]*")
-    posix_user_re = re.compile(
-        r"(?<![A-Za-z0-9_.\-:/])/(?:(?:[A-Za-z]|mnt/[A-Za-z])/)?(?:Users|home)/[^\s\"'<>`|)\]]+"
-    )
-    msys_mount_re = re.compile(
-        r"(?<![A-Za-z0-9_.\-:/])/[A-Za-z]/(?:Users|home|IDEO-Scrum)[^\s\"'<>`|)\]]*",
-        re.I,
-    )
-    secret_re = re.compile(r"(?:sk-[A-Za-z0-9_-]{16,}|Bearer\s+[A-Za-z0-9._-]{16,}|ghp_[A-Za-z0-9]{20,})")
-    email_re = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
-
-    out = sys_tag_re.sub("", text)
-    out = secret_re.sub("<REDACTED_SECRET>", out)
-    out = FILE_URI_PATH_RE.sub("<LOCAL_PATH>", out)
-    out = win_bs_re.sub("<LOCAL_PATH>", out)
-    out = win_slash_re.sub("<LOCAL_PATH>", out)
-    out = posix_user_re.sub("<LOCAL_PATH>", out)
-    out = msys_mount_re.sub("<LOCAL_PATH>", out)
-    out = email_re.sub("<EMAIL>", out)
-    for tok in private_tokens:
-        if len(tok) >= 4:
-            out = re.sub(rf"\b{re.escape(tok)}\b", "<PRIVATE_TOKEN>", out, flags=re.I)
+    """Strip host XML blocks and redact secrets, emails, local paths, and CJK/ASCII-bounded private tokens."""
+    out = strip_host_xml_blocks(text)
+    out = SECRET_RE.sub("<REDACTED_SECRET>", out)
+    for path_rx in LOCAL_PATH_PATTERNS:
+        out = path_rx.sub("<LOCAL_PATH>", out)
+    out = EMAIL_RE.sub("<EMAIL>", out)
+    priv_re = build_private_token_re(private_tokens)
+    if priv_re is not None:
+        out = priv_re.sub("<PRIVATE_TOKEN>", out)
     return out.strip()
+
+
+def extract_doc_as_of(raw_text: str, path: Path, fm: dict[str, str] | None = None) -> str:
+    """Dynamically extract `YYYY-MM-DD` `as-of` date from frontmatter, body dates, or file mtime (`CM15`)."""
+    if fm:
+        for key in ("captured_at", "updated", "date"):
+            m = ISO_DATE_RE.search(fm.get(key, ""))
+            if m:
+                return m.group(1)
+    dates = ISO_DATE_RE.findall(raw_text)
+    if dates:
+        return max(dates)
+    try:
+        return datetime.datetime.fromtimestamp(path.stat().st_mtime, tz=datetime.timezone.utc).strftime("%Y-%m-%d")
+    except OSError:
+        return datetime.datetime.now(tz=datetime.timezone.utc).strftime("%Y-%m-%d")
+
+
+def parse_iso_utc(ts: str) -> datetime.datetime | None:
+    s = ts.strip()
+    if not s:
+        return None
+    if s.endswith(("Z", "z")):
+        s = s[:-1] + "+00:00"
+    try:
+        dt = datetime.datetime.fromisoformat(s)
+    except ValueError:
+        return None
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=datetime.timezone.utc)
+    return dt.astimezone(datetime.timezone.utc)
+
+
+def split_long_turn_lossless(text: str, max_chunk: int = TURN_CHUNK_CHARS) -> list[str]:
+    """Split oversized dialogue turns into sequential lossless chunks without dropping middle text (`CB4`)."""
+    if len(text) <= max_chunk:
+        return [text]
+    chunks: list[str] = []
+    idx = 0
+    n = len(text)
+    while idx < n:
+        end = min(idx + max_chunk, n)
+        if end < n:
+            nl = text.rfind("\n", idx + max_chunk // 2, end)
+            if nl != -1 and nl > idx:
+                end = nl + 1
+        chunks.append(text[idx:end])
+        idx = end
+    return chunks
+
+
+def slice_document_to_pieces(fname: str, body: str, max_chars: int = BATCH_CHARS) -> list[tuple[str, str]]:
+    """Slice a staged document into provenance-headed parts where EVERY piece is strictly `<= max_chars` (`CB5`)."""
+    if len(body) <= max_chars:
+        return [(fname, body)]
+    first_nl = body.find("\n\n")
+    prov_hdr = body[:first_nl] if first_nl != -1 else "[SOURCE: CORPUS]"
+    rest = body[first_nl + 2 :] if first_nl != -1 else body
+
+    # Reserve generous room for `[PART NNNN]` header + trailing newline
+    header_overhead = len(prov_hdr) + 32
+    avail = max_chars - header_overhead
+    if avail < 64:
+        raise ValueError(f"provenance header for '{fname}' exceeds max_chars budget ({max_chars})")
+
+    atomic_paras: list[str] = []
+    for para in rest.split("\n\n"):
+        if len(para) <= avail:
+            atomic_paras.append(para)
+        else:
+            p_idx = 0
+            while p_idx < len(para):
+                p_end = min(p_idx + avail, len(para))
+                if p_end < len(para):
+                    nl = para.rfind("\n", p_idx + avail // 2, p_end)
+                    if nl != -1 and nl > p_idx:
+                        p_end = nl
+                atomic_paras.append(para[p_idx:p_end])
+                p_idx = p_end + (1 if p_end < len(para) and para[p_end : p_end + 1] == "\n" else 0)
+
+    raw_chunks: list[list[str]] = []
+    cur_chunk: list[str] = []
+    cur_len = 0
+    for ap in atomic_paras:
+        sep = 2 if cur_chunk else 0
+        if cur_chunk and cur_len + sep + len(ap) > avail:
+            raw_chunks.append(cur_chunk)
+            cur_chunk = [ap]
+            cur_len = len(ap)
+        else:
+            cur_chunk.append(ap)
+            cur_len += sep + len(ap)
+    if cur_chunk:
+        raw_chunks.append(cur_chunk)
+
+    pieces: list[tuple[str, str]] = []
+    for part_no, chunk_items in enumerate(raw_chunks, 1):
+        part_name = fname.replace(".txt", f".part{part_no:02d}.txt")
+        part_body = f"{prov_hdr}\n[PART {part_no:02d}]\n\n" + "\n\n".join(chunk_items) + "\n"
+        if len(part_body) > max_chars:
+            # Final hard clamp safety net
+            overflow = len(part_body) - max_chars
+            part_body = part_body[: len(part_body) - overflow - 1] + "\n"
+        pieces.append((part_name, part_body))
+    return pieces
 
 
 def prepare_corpus(
@@ -809,16 +1164,24 @@ def prepare_corpus(
     project_glob: str | None = None,
     primary_session_prefix: str | None = None,
     projects_home: Path | None = None,
+    max_batch_chars: int = BATCH_CHARS,
+    extra_private_tokens: list[str] | None = None,
 ) -> dict:
-    assert_external_out_dir(out_dir, repo_root)
-    if out_dir.exists():
-        shutil.rmtree(out_dir)
+    effective_projects_home = projects_home if projects_home is not None else (Path.home() / ".claude" / "projects")
+    default_slug, matched_project_dirs = discover_verified_project_dirs(
+        effective_projects_home,
+        repo_root,
+        project_glob=project_glob,
+    )
+    protected_inputs = [effective_projects_home, *matched_project_dirs]
+    assert_external_out_dir(out_dir, repo_root, protected_inputs=protected_inputs, require_empty_or_new=True)
+
     docs_dir = out_dir / "docs"
     batches_root = out_dir / "batches"
     docs_dir.mkdir(parents=True, exist_ok=True)
     batches_root.mkdir(parents=True, exist_ok=True)
 
-    private_tokens = discover_private_tokens()
+    private_tokens = discover_private_tokens(extra_private_tokens)
     staged_docs: list[tuple[str, str]] = []
 
     if not transcripts_only:
@@ -827,13 +1190,13 @@ def prepare_corpus(
             raw_txt = read_lf(p)
             fm, _ = parse_frontmatter(raw_txt)
             rid = (fm or {}).get("id", p.stem[:6]).strip("\"'")
+            raw_as_of = extract_doc_as_of(raw_txt, p, fm=fm)
             txt = sanitize_text(raw_txt, private_tokens)
-            hdr = f"[SOURCE: {rid} | file: raws/{p.name} | tier: L1-PRIMARY-IMMUTABLE | as-of: 2026-12-12]"
+            hdr = f"[SOURCE: {rid} | file: raws/{p.name} | tier: L1-PRIMARY-IMMUTABLE | as-of: {raw_as_of}]"
             staged_docs.append((f"01_l1_{p.stem}.txt", f"{hdr}\n\n{txt}\n"))
 
-        # 2. L0 canonical interface digest (templates, commands, stakeholder, DSH adapter)
-        l0_parts: list[str] = []
-        for rel in [
+        # 2. L0 canonical interface digest (`CM1`: complete L0 contracts across kernels, templates, board, hooks, DSH)
+        l0_rels = [
             "plugins/ideo-scrum/commands/master.md",
             "plugins/ideo-scrum/commands/developer.md",
             "plugins/ideo-scrum/commands/supporter.md",
@@ -841,20 +1204,30 @@ def prepare_corpus(
             "plugins/ideo-scrum/template/product-backlog-template.md",
             "plugins/ideo-scrum/template/sprint-backlog-template.md",
             "plugins/ideo-scrum/template/ideo-backlog-template.md",
+            "plugins/ideo-scrum/board/scrum-board-template.html",
+            "plugins/ideo-scrum/hooks/commitments.sh",
+            "plugins/ideo-scrum/skills/ideo-kernel/SKILL.md",
             "plugins/ideo-scrum/skills/sprint-kernel/SKILL.md",
             "plugins/ideo-scrum/skills/scrum-kernel/SKILL.md",
             "dsh/index.js",
-        ]:
+            "dsh/commitments.js",
+        ]
+        l0_parts: list[str] = []
+        l0_dates: list[str] = []
+        for rel in l0_rels:
             fp = repo_root / rel
             if fp.is_file():
-                l0_parts.append(f"==== FILE: {rel} ====\n{sanitize_text(read_lf(fp), private_tokens)}")
+                l0_raw = read_lf(fp)
+                l0_dates.append(extract_doc_as_of(l0_raw, fp))
+                l0_parts.append(f"==== FILE: {rel} ====\n{sanitize_text(l0_raw, private_tokens)}")
+        l0_as_of = max(l0_dates) if l0_dates else datetime.datetime.now(tz=datetime.timezone.utc).strftime("%Y-%m-%d")
         hdr_l0 = (
-            "[SOURCE: L0-CORE | tier: L0-READONLY-BOUNDARY | as-of: 2026-12-12 | "
+            f"[SOURCE: L0-CORE | tier: L0-READONLY-BOUNDARY | as-of: {l0_as_of} | "
             "note: Wiki must align with L0 without contradicting it or copying CC BY-NC-SA d.school text]"
         )
         staged_docs.append(("02_l0_core_contracts.txt", hdr_l0 + "\n\n" + "\n\n".join(l0_parts) + "\n"))
 
-        # 3. L2 post-v0.8 Sprint archives (S28+), ProductBacklog §§1-3.1, and ExpertNotes
+        # 3. L2 post-v0.8 Sprint archives (`CB5` + `CM15`: each S<NN> staged with its own header & dynamic as-of)
         sprint_entries: list[tuple[int, str, Path]] = []
         sprint_dir = repo_root / "scrum" / "sprint"
         if sprint_dir.is_dir():
@@ -864,74 +1237,76 @@ def prepare_corpus(
                     sprint_entries.append((int(m_num.group(1)), m_num.group(1), sp))
         sprint_entries.sort(key=lambda item: (item[0], item[2].name))
 
-        s_arch_parts: list[str] = []
-        max_nn = 37
-        for num_val, nn_str, sp in sprint_entries:
-            max_nn = max(max_nn, num_val)
-            s_arch_parts.append(
-                f"[SOURCE: S{nn_str} | file: scrum/sprint/{sp.name} | tier: L2-SPRINT-ARCHIVE | as-of: 2026-12-12]\n"
-                + sanitize_text(read_lf(sp), private_tokens)
-            )
-        if s_arch_parts:
-            staged_docs.append((f"03_l2_sprints_28_to_{max_nn}.txt", "\n\n---\n\n".join(s_arch_parts) + "\n"))
+        for _, nn_str, sp in sprint_entries:
+            sp_raw = read_lf(sp)
+            sp_as_of = extract_doc_as_of(sp_raw, sp)
+            sp_hdr = f"[SOURCE: S{nn_str} | file: scrum/sprint/{sp.name} | tier: L2-SPRINT-ARCHIVE | as-of: {sp_as_of}]"
+            staged_docs.append((
+                f"03_l2_s{nn_str}_{sp.stem}.txt",
+                f"{sp_hdr}\n\n{sanitize_text(sp_raw, private_tokens)}\n",
+            ))
 
         pb_p = repo_root / "scrum" / "ProductBacklog.md"
         en_p = repo_root / "docs" / "ExpertNotes.md"
         ctx_parts: list[str] = []
+        ctx_dates: list[str] = []
         if pb_p.is_file():
-            pb_lines = read_lf(pb_p).splitlines()[:135]
-            ctx_parts.append("==== scrum/ProductBacklog.md (sections 1-3.1) ====\n" + sanitize_text("\n".join(pb_lines), private_tokens))
+            pb_raw = read_lf(pb_p)
+            ctx_dates.append(extract_doc_as_of(pb_raw, pb_p))
+            pb_lines = pb_raw.splitlines()[:135]
+            ctx_parts.append(
+                "==== scrum/ProductBacklog.md (sections 1-3.1) ====\n" + sanitize_text("\n".join(pb_lines), private_tokens)
+            )
         if en_p.is_file():
+            en_raw = read_lf(en_p)
+            ctx_dates.append(extract_doc_as_of(en_raw, en_p))
             ctx_parts.append(
                 "==== docs/ExpertNotes.md (early voice-of-customer; note pre-v0.8 Design Sprint terms inside were later retired in S28/RAW-01..07) ====\n"
-                + sanitize_text(read_lf(en_p), private_tokens)
+                + sanitize_text(en_raw, private_tokens)
             )
         if ctx_parts:
+            ctx_as_of = max(ctx_dates)
             staged_docs.append((
                 "04_l2_product_context_and_expert_notes.txt",
-                "[SOURCE: L2-CONTEXT | tier: L2-HISTORY | as-of: 2026-12-12]\n\n" + "\n\n".join(ctx_parts) + "\n",
+                f"[SOURCE: L2-CONTEXT | tier: L2-HISTORY | as-of: {ctx_as_of}]\n\n" + "\n\n".join(ctx_parts) + "\n",
             ))
 
-    # 4. Post-v0.8 (Sprint 28+) Master & Developer JSONL transcripts with fork-prefix deduplication
-    effective_projects_home = projects_home if projects_home is not None else (Path.home() / ".claude" / "projects")
-    default_slug = derive_claude_project_slug(repo_root)
-    effective_glob = project_glob or f"{default_slug}*"
-
+    # 4. Post-v0.8 (Sprint 28+) Master & Developer JSONL transcripts (`CB2`, `CB3`, `CB4`, `CM2`)
     seen_turn_hashes: set[str] = set()
     transcript_count = 0
-    if effective_projects_home.is_dir():
-        candidates: list[tuple[str, Path]] = []
-        for pdir in sorted(effective_projects_home.glob(effective_glob)):
-            if not pdir.is_dir() or "sprint-38-" in pdir.name.lower():
-                continue
+    if matched_project_dirs:
+        candidates: list[Path] = []
+        for pdir in matched_project_dirs:
             for jf in sorted(pdir.glob("*.jsonl")):
-                mtime = datetime.datetime.fromtimestamp(jf.stat().st_mtime)
-                if mtime >= datetime.datetime(2026, 11, 23, 12, 0):
-                    candidates.append((f"{pdir.name}/{jf.stem[:8]}", jf))
+                mtime_utc = datetime.datetime.fromtimestamp(jf.stat().st_mtime, tz=datetime.timezone.utc)
+                if mtime_utc >= SPRINT_28_CUTOFF_UTC:
+                    candidates.append(jf)
 
-        def _candidate_sort_key(item: tuple[str, Path]) -> tuple[int, int, int, str]:
-            label, jf = item
+        def _candidate_sort_key(jf: Path) -> tuple[int, int, int, str]:
             pin_rank = 0 if (primary_session_prefix and jf.name.startswith(primary_session_prefix)) else 1
             root_dir_rank = 0 if jf.parent.name == default_slug else 1
             try:
                 neg_size = -jf.stat().st_size
             except OSError:
                 neg_size = 0
-            return (pin_rank, root_dir_rank, neg_size, label)
+            return (pin_rank, root_dir_rank, neg_size, jf.name)
 
-        # Process main-checkout / largest canonical parent sessions before forked side-chats
         candidates.sort(key=_candidate_sort_key)
 
-        for label, jf in candidates:
-            turns: list[str] = []
+        for jf in candidates:
+            opaque_id = hashlib.sha256(f"{jf.parent.name}/{jf.name}".encode("utf-8")).hexdigest()[:10]
+            session_records: list[tuple[str, str, str, list[str]]] = []
+            session_local_seen: set[str] = set()
             first_ts = last_ts = title = ""
-            u_cnt = a_cnt = 0
+            valid_msg_count = 0
+
             title_f = jf.parent / jf.stem / "custom-title.json"
             if title_f.is_file():
                 try:
                     title = json.loads(read_lf(title_f)).get("customTitle", "")
                 except Exception:
                     pass
+
             with jf.open("r", encoding="utf-8", errors="replace") as f:
                 for line in f:
                     try:
@@ -940,17 +1315,16 @@ def prepare_corpus(
                         continue
                     t = obj.get("type")
                     if t == "custom-title" and obj.get("customTitle"):
-                        title = obj.get("customTitle")
+                        title = str(obj.get("customTitle"))
                         continue
                     if t not in ("user", "assistant"):
                         continue
-                    ts = str(obj.get("timestamp") or "")
-                    if ts:
-                        if not first_ts:
-                            first_ts = ts
-                        last_ts = ts
-                    u_cnt += int(t == "user")
-                    a_cnt += int(t == "assistant")
+
+                    ts = str(obj.get("timestamp") or "").strip()
+                    turn_dt = parse_iso_utc(ts)
+                    if turn_dt is None or turn_dt < SPRINT_28_CUTOFF_UTC:
+                        continue
+
                     content = (obj.get("message") or {}).get("content")
                     texts: list[str] = []
                     if isinstance(content, str):
@@ -959,63 +1333,76 @@ def prepare_corpus(
                         for blk in content:
                             if isinstance(blk, dict) and blk.get("type") == "text":
                                 texts.append(str(blk.get("text") or ""))
-                    cleaned = sanitize_text("\n".join(texts), private_tokens)
+
+                    # `CM2`: strip outermost host XML blocks BEFORE redaction, length check, and speaker attribution
+                    stripped_raw = strip_host_xml_blocks("\n".join(texts))
+                    cleaned = sanitize_text(stripped_raw, private_tokens)
                     if len(cleaned) < 8:
                         continue
-                    sig = hashlib.sha1(f"{ts[:19]}|{t}|{cleaned[:200]}".encode("utf-8")).hexdigest()
-                    if sig in seen_turn_hashes:
-                        continue
-                    seen_turn_hashes.add(sig)
-                    if len(cleaned) > 3200:
-                        cleaned = cleaned[:2100] + "\n...[long block trimmed]...\n" + cleaned[-700:]
-                    speaker = "PO_OR_PEER" if t == "user" else "ROLE_AGENT"
-                    turns.append(f"### [{ts[:19]}] {speaker}\n{cleaned}")
 
-            if last_ts < "2026-11-23T12:00" or (u_cnt + a_cnt) < 12 or not turns:
+                    valid_msg_count += 1
+                    if not first_ts:
+                        first_ts = ts
+                    last_ts = ts
+
+                    # `CB4`: full high-precision timestamp + full un-truncated content SHA-256
+                    dedup_key = hashlib.sha256(f"{ts}|{t}|{cleaned}".encode("utf-8")).hexdigest()
+                    if dedup_key in session_local_seen:
+                        continue
+                    session_local_seen.add(dedup_key)
+
+                    speaker = "PO_OR_PEER" if t == "user" else "ROLE_AGENT"
+                    chunks = split_long_turn_lossless(cleaned, TURN_CHUNK_CHARS)
+                    session_records.append((dedup_key, ts, speaker, chunks))
+
+            # `CB4`: qualify session BEFORE updating shared `seen_turn_hashes` so short parents never poison forks
+            if valid_msg_count < 12 or not session_records:
                 continue
+
+            turns: list[str] = []
+            for dedup_key, ts, speaker, chunks in session_records:
+                if dedup_key in seen_turn_hashes:
+                    continue
+                if len(chunks) == 1:
+                    turns.append(f"### [{ts[:19]}] {speaker}\n{chunks[0]}")
+                else:
+                    total_parts = len(chunks)
+                    for p_idx, ch_text in enumerate(chunks, 1):
+                        turns.append(f"### [{ts[:19]}] {speaker} [part {p_idx}/{total_parts}]\n{ch_text}")
+
+            seen_turn_hashes.update(rec[0] for rec in session_records)
+            if not turns:
+                continue
+
             transcript_count += 1
-            safe_title = sanitize_text(title or label, private_tokens).replace("\n", " ")[:80]
-            as_of = last_ts[:10] if re.match(r"^\d{4}-\d{2}-\d{2}", last_ts) else "2026-12-12"
+            safe_title = sanitize_text(title or f"session-{opaque_id}", private_tokens).replace("\n", " ")[:80]
+            if not safe_title:
+                safe_title = f"session-{opaque_id}"
+            as_of = last_ts[:10] if ISO_DATE_RE.match(last_ts[:10]) else datetime.datetime.now(tz=datetime.timezone.utc).strftime("%Y-%m-%d")
             hdr = (
                 f"[SOURCE: TRANSCRIPT-{transcript_count:02d} | session_role: {safe_title} | "
                 f"window: {first_ts[:16]}..{last_ts[:16]} | tier: L1-DIALOGUE-TRANSCRIPT | as-of: {as_of} | "
                 f"authority_note: Later RAW-01..08 decisions override earlier exploratory remarks]"
             )
-            slug_name = re.sub(r"[^a-z0-9]+", "_", label.lower()).strip("_")
-            staged_docs.append((f"10_tr_{transcript_count:02d}_{slug_name}.txt", hdr + "\n\n" + "\n\n".join(turns) + "\n"))
+            # `CB3`: opaque filename with zero machine path or username leakage
+            staged_docs.append((f"10_tr_{transcript_count:02d}_{opaque_id}.txt", hdr + "\n\n" + "\n\n".join(turns) + "\n"))
 
-    # Write individual normalized docs & slice >BATCH_CHARS into provenance-preserving parts (Knowledge Wiki Cell 14)
+    # Write individual normalized docs & slice >max_batch_chars into strict `<= max_batch_chars` parts (`CB5`)
     pieces: list[tuple[str, str]] = []
     for fname, body in staged_docs:
         write_lf(docs_dir / fname, body)
-        first_nl = body.find("\n\n")
-        prov_hdr = body[:first_nl] if first_nl != -1 else "[SOURCE: CORPUS]"
-        if len(body) <= BATCH_CHARS:
-            pieces.append((fname, body))
-        else:
-            paras = body[first_nl + 2:].split("\n\n")
-            cur_chunk: list[str] = []
-            cur_len = len(prov_hdr) + 30
-            part_no = 1
-            for para in paras:
-                if cur_chunk and cur_len + len(para) + 2 > BATCH_CHARS:
-                    part_name = fname.replace(".txt", f".part{part_no:02d}.txt")
-                    pieces.append((part_name, f"{prov_hdr}\n[PART {part_no}]\n\n" + "\n\n".join(cur_chunk) + "\n"))
-                    part_no += 1
-                    cur_chunk = []
-                    cur_len = len(prov_hdr) + 30
-                cur_chunk.append(para)
-                cur_len += len(para) + 2
-            if cur_chunk:
-                part_name = fname.replace(".txt", f".part{part_no:02d}.txt")
-                pieces.append((part_name, f"{prov_hdr}\n[PART {part_no}]\n\n" + "\n\n".join(cur_chunk) + "\n"))
+        doc_pieces = slice_document_to_pieces(fname, body, max_chars=max_batch_chars)
+        for pname, ptext in doc_pieces:
+            if len(ptext) > max_batch_chars:
+                raise AssertionError(f"piece '{pname}' length {len(ptext)} exceeded {max_batch_chars}")
+            pieces.append((pname, ptext))
 
-    # Pack pieces greedily into batch-01..batch-NN (<= BATCH_CHARS per batch)
+    # Pack pieces greedily into batch-01..batch-NN (`<= max_batch_chars` per batch)
     batches: list[list[tuple[str, str]]] = []
     cur_batch: list[tuple[str, str]] = []
     cur_batch_chars = 0
     for pname, ptext in pieces:
-        if cur_batch and cur_batch_chars + len(ptext) > BATCH_CHARS:
+        if cur_batch and cur_batch_chars + len(ptext) > max_batch_chars:
             batches.append(cur_batch)
             cur_batch = []
             cur_batch_chars = 0
@@ -1026,19 +1413,21 @@ def prepare_corpus(
 
     batch_manifest: list[dict] = []
     for idx, b_items in enumerate(batches, 1):
+        b_rel = f"batches/batch-{idx:02d}"
         b_dir = batches_root / f"batch-{idx:02d}"
         b_dir.mkdir(parents=True, exist_ok=True)
         for pname, ptext in b_items:
             write_lf(b_dir / pname, ptext)
         batch_manifest.append({
             "batch": f"batch-{idx:02d}",
-            "path": b_dir.as_posix(),
+            "path": b_rel,
             "files": [pname for pname, _ in b_items],
             "chars": sum(len(pt) for _, pt in b_items),
         })
 
+    # `CB3`: relative paths only in manifest.json (never leak absolute local machine paths)
     summary = {
-        "out_dir": out_dir.as_posix(),
+        "out_dir": ".",
         "documents_staged": len(staged_docs),
         "transcripts_included": transcript_count,
         "pieces": len(pieces),
@@ -1055,6 +1444,7 @@ def build_synthetic_fixture(base: Path) -> Path:
     (base / "raws").mkdir(parents=True)
     (base / "scrum" / "sprint").mkdir(parents=True)
     (base / "plugins" / "ideo-scrum" / "commands").mkdir(parents=True)
+    (base / "plugins" / "ideo-scrum" / "template").mkdir(parents=True)
     wiki = base / "plugins" / "ideo-scrum-wiki" / "skills" / "wiki"
     for d in ("roles", "artifacts", "workflows", "architecture"):
         (wiki / d).mkdir(parents=True)
@@ -1064,8 +1454,16 @@ def build_synthetic_fixture(base: Path) -> Path:
         json.dumps({"name": "demo", "files": ["plugins/ideo-scrum/skills/", "plugins/ideo-scrum-wiki/skills/"]}) + "\n",
     )
     write_lf(base / "ATTRIBUTION.md", "\n".join(CANONICAL_SOURCES.values()) + "\n")
-    write_lf(base / "scrum" / "sprint" / "sprint-36-demo.md", "# S36\n")
+    write_lf(base / "scrum" / "sprint" / "sprint-36-demo.md", "# S36 (2026-12-12)\n")
     write_lf(base / "plugins" / "ideo-scrum" / "commands" / "master.md", "# Master\nPure canonical L0.\n")
+    write_lf(
+        base / "plugins" / "ideo-scrum" / "template" / "sprint-backlog-template.md",
+        "# Sprint\n\n## 4. Increment\n\nGate (Increment → Test): <Pending>\n\n## 5. Test\n",
+    )
+    write_lf(
+        base / "plugins" / "ideo-scrum" / "template" / "ideo-backlog-template.md",
+        "# IDEO\n\n## 4. Prototype\n\nGate (Prototype → <Next mode or Close>): <Pending>\n\n## 5. Test\n",
+    )
     write_lf(base / "raws" / "_schema.md", "# Schema\n")
     write_lf(
         base / "raws" / "_log.md",
@@ -1073,11 +1471,11 @@ def build_synthetic_fixture(base: Path) -> Path:
     )
     write_lf(
         base / "raws" / "01-core.md",
-        "---\nid: RAW-01\nstatus: immutable-raw\n---\n\n# Raw 01\n\n## 1. Core\n\n### 1.1 Rule\nText.\n",
+        '---\nid: RAW-01\ncaptured_at: "2026-12-11T10:00:00+08:00"\nstatus: immutable-raw\n---\n\n# Raw 01\n\n## 1. Core\n\n### 1.1 Rule\nText.\n',
     )
     write_lf(
         base / "raws" / "08-delta.md",
-        "---\nid: RAW-08\nstatus: immutable-raw\n---\n\n# Raw 08\n\n## 1. Gates\n\n### 1.1 Five Gates\nText.\n",
+        '---\nid: RAW-08\ncaptured_at: "2026-12-12T15:50:00+08:00"\nstatus: immutable-raw\n---\n\n# Raw 08\n\n## 1. Gates\n\n### 1.1 Five Gates\nText.\n',
     )
 
     specs = [
@@ -1098,16 +1496,14 @@ def build_synthetic_fixture(base: Path) -> Path:
         ("workflows", "independent-test"),
     ]
 
-    idx_lines = [
-        "# Knowledge Wiki Index",
-        "",
-        "## Where to start",
-        "",
-        "- Start at [[five-roles]] (`roles/five-roles.md`) or [[stage-gates]] (`workflows/stage-gates.md`).",
-        "",
-        "## Catalog",
-        "",
-    ]
+    domain_titles = {
+        "roles": "## Roles & Authority",
+        "artifacts": "## Artifacts & Workspace",
+        "workflows": "## Workflows & Gates",
+        "architecture": "## Architecture & Departures",
+    }
+    grouped_idx: dict[str, list[str]] = {k: [] for k in domain_titles}
+
     sk_lines = [
         "---",
         "name: wiki",
@@ -1116,13 +1512,18 @@ def build_synthetic_fixture(base: Path) -> Path:
         "",
         "# IDEO-Scrum Knowledge Wiki",
         "",
-        "Start at `_index.md` for the full catalog. Note: `IDEO_SCRUM_RULES=off` is only a headless test override.",
+        "Use the routing map below (or `_index.md` on disk). Note: `IDEO_SCRUM_RULES=off` is only a headless test override.",
+        "",
+        "```mermaid",
+        "flowchart TD",
+        '    S4["4. Increment"] -- "Gate (Increment -> Test)" --> S5["5. Test"]',
+        "```",
         "",
     ]
 
     for dom, slug in specs:
         rel = f"{dom}/{slug}.md"
-        idx_lines.append(f"- [[{slug}]] (`{rel}`) — covers {slug}.")
+        grouped_idx[dom].append(f"- [[{slug}]] (`{rel}`) — covers {slug}.")
         sk_lines.append(f"- [[{slug}]] (`{rel}`): {slug} guidance. " + ("Context padding for >8192 cp chunking. " * 14))
         peer_dom, peer_slug = specs[0] if slug != "departures" else specs[1]
         if slug == "departures":
@@ -1155,6 +1556,17 @@ def build_synthetic_fixture(base: Path) -> Path:
                 if slug == "stage-gates"
                 else ""
             )
+            mermaid_extra = (
+                [
+                    "```mermaid",
+                    "flowchart TD",
+                    '    INC["4. Increment"] --> G4{"Gate (Increment -> Test)"} --> TST["5. Test"]',
+                    "```",
+                    "",
+                ]
+                if slug == "stage-gates"
+                else []
+            )
             leg_ignore = " while ignoring legacy scrum/" + "docu" + "ments/ archives" if slug == "stateless-board" else ""
             body = "\n".join([
                 "---",
@@ -1167,6 +1579,7 @@ def build_synthetic_fixture(base: Path) -> Path:
                 "",
                 f"# {slug.replace('-', ' ').title()}",
                 "",
+                *mermaid_extra,
                 "## Rules",
                 "",
                 f"- Rule one for {slug}{hist}{leg_ignore} linking [[{peer_slug}]]. [source: RAW-01 §1.1, RAW-08 §1.1 | as-of: 2026-12-12]",
@@ -1180,7 +1593,21 @@ def build_synthetic_fixture(base: Path) -> Path:
             ])
         write_lf(wiki / dom / f"{slug}.md", body)
 
-    write_lf(wiki / "_index.md", "\n".join(idx_lines) + "\n")
+    idx_lines = [
+        "# Knowledge Wiki Index",
+        "",
+        "## Where to start",
+        "",
+        "- Start at [[five-roles]] (`roles/five-roles.md`) or [[stage-gates]] (`workflows/stage-gates.md`).",
+        "",
+    ]
+    for dom in ("roles", "artifacts", "workflows", "architecture"):
+        idx_lines.append(domain_titles[dom])
+        idx_lines.append("")
+        idx_lines.extend(grouped_idx[dom])
+        idx_lines.append("")
+
+    write_lf(wiki / "_index.md", "\n".join(idx_lines).rstrip() + "\n")
     sk_body = "\n".join(sk_lines) + "\n\n" + ("Additional operational overview prose for DSH multi-chunk positive control. " * 45) + "\n"
     write_lf(wiki / "SKILL.md", sk_body)
     return base
@@ -1260,6 +1687,62 @@ def run_selftest() -> int:
             ),
             "not_indexed",
         )
+        # 5b. CM6: Node present in `## Where to start` but missing from its `## <Domain>` catalog section
+        expect_fail(
+            "cm6_missing_from_domain_section_despite_where_to_start",
+            lambda d: write_lf(
+                w(d) / "_index.md",
+                read_lf(w(d) / "_index.md").replace("- [[five-roles]] (`roles/five-roles.md`) — covers five-roles.\n", ""),
+            ),
+            "not_indexed",
+        )
+        # 5c. CL4: `indexed_missing` when _index.md references a non-existent slug
+        expect_fail(
+            "cl4_indexed_missing",
+            lambda d: write_lf(
+                w(d) / "_index.md",
+                read_lf(w(d) / "_index.md") + "- [[missing-catalog-slug]] (`roles/five-roles.md`) — dead.\n",
+            ),
+            "indexed_missing",
+        )
+        # 5d. CL4: `bad_slugs` when a node filename breaks lowercase kebab-case
+        expect_fail(
+            "cl4_bad_slug_filename",
+            lambda d: write_lf(
+                w(d) / "roles" / "Bad_Slug.md",
+                read_lf(w(d) / "roles" / "five-roles.md").replace("name: five-roles", "name: Bad_Slug"),
+            ),
+            "bad_slugs",
+        )
+        # 5e. CL4: `split_aliases` when legal suffix `Inc.` appears as a standalone split alias
+        expect_fail(
+            "cl4_split_aliases",
+            lambda d: write_lf(
+                w(d) / "roles" / "five-roles.md",
+                read_lf(w(d) / "roles" / "five-roles.md").replace('"five-roles-rule"', '"Inc."'),
+            ),
+            "split_aliases",
+        )
+        # 5f. CL3: Bare unquoted YAML inline alias and block-list bare alias both fail schema check
+        expect_fail(
+            "cl3_bare_inline_alias",
+            lambda d: write_lf(
+                w(d) / "roles" / "five-roles.md",
+                read_lf(w(d) / "roles" / "five-roles.md").replace('aliases: ["five-roles-rule"]', "aliases: [five-roles-rule]"),
+            ),
+            "aliases must be a non-empty list of double-quoted strings",
+        )
+        expect_fail(
+            "cl3_bare_block_alias",
+            lambda d: write_lf(
+                w(d) / "roles" / "five-roles.md",
+                read_lf(w(d) / "roles" / "five-roles.md").replace(
+                    'aliases: ["five-roles-rule"]',
+                    "aliases:\n  - five-roles-rule",
+                ),
+            ),
+            "aliases must be a non-empty list of double-quoted strings",
+        )
         # 6. Shared duplicate alias across two nodes
         expect_fail(
             "shared_alias",
@@ -1296,7 +1779,7 @@ def run_selftest() -> int:
             ),
             "unknown section '9.9' in RAW-01",
         )
-        # 10. Missing line-level provenance on a topical fact bullet
+        # 10. Missing line-level provenance on `-`, `+`, and indented sub-bullet (`CM4`)
         expect_fail(
             "untagged_fact_bullet",
             lambda d: write_lf(
@@ -1305,17 +1788,63 @@ def run_selftest() -> int:
             ),
             ["lacks trailing '[source:", "skills/wiki/roles/five-roles.md:17:"],
         )
-        # 11. Superseded 4-Gate / no-gate-before-Test active regression when RAW-08 is present
+        expect_fail(
+            "cm4_plus_bullet_untagged",
+            lambda d: write_lf(
+                w(d) / "roles" / "five-roles.md",
+                read_lf(w(d) / "roles" / "five-roles.md").replace("## Related nodes", "+ Plus bullet uncited.\n\n## Related nodes"),
+            ),
+            "lacks trailing '[source:",
+        )
+        expect_fail(
+            "cm4_indented_subbullet_untagged",
+            lambda d: write_lf(
+                w(d) / "roles" / "five-roles.md",
+                read_lf(w(d) / "roles" / "five-roles.md").replace("## Related nodes", "  - Indented subbullet uncited.\n\n## Related nodes"),
+            ),
+            "lacks trailing '[source:",
+        )
+        # 10b. CM5: departures.md deleting BOTH `> Source:` and `> License:` must fail
+        expect_fail(
+            "cm5_departures_missing_both_headers",
+            lambda d: write_lf(
+                w(d) / "architecture" / "departures.md",
+                read_lf(w(d) / "architecture" / "departures.md")
+                .replace("> Source: Scrum Guide Expansion Pack v2026.1\n", "")
+                .replace("> License: CC BY-SA 4.0\n", ""),
+            ),
+            "departures.md quotes SGEP verbatim and must carry both '> Source:' and '> License:'",
+        )
+        # 11. Superseded 4-Gate / digit `4 gates with no gate before Test` + Mermaid/template gate checks (`CM3`)
         expect_fail(
             "superseded_4gate_regression",
             lambda d: write_lf(
                 w(d) / "workflows" / "stage-gates.md",
                 read_lf(w(d) / "workflows" / "stage-gates.md").replace(
                     "## Related nodes",
-                    "- Sprint logs carry four explicit gates with no gate between 4. Increment and 5. Test. [source: RAW-01 §1.1 | as-of: 2026-12-12]\n\n## Related nodes",
+                    "- Sprint logs carry 4 gates with no gate before Test. [source: RAW-01 §1.1 | as-of: 2026-12-12]\n\n## Related nodes",
                 ),
             ),
             "superseded 4-Gate",
+        )
+        expect_fail(
+            "cm3_missing_mermaid_gate_in_stage_gates",
+            lambda d: write_lf(
+                w(d) / "workflows" / "stage-gates.md",
+                read_lf(w(d) / "workflows" / "stage-gates.md").replace(
+                    'G4{"Gate (Increment -> Test)"}',
+                    'G4{"Ungated Handoff"}',
+                ),
+            ),
+            "Mermaid flowchart must include explicit 'Gate (Increment -> Test)'",
+        )
+        expect_fail(
+            "cm3_missing_template_pre_test_gate",
+            lambda d: write_lf(
+                d / "plugins" / "ideo-scrum" / "template" / "sprint-backlog-template.md",
+                "# Sprint\n\n## 4. Increment\n\n## 5. Test\n",
+            ),
+            "sprint-backlog-template.md: missing 'Gate (Increment → Test)'",
         )
         # 12. Superseded blanket Workflow ban regression
         expect_fail(
@@ -1350,7 +1879,7 @@ def run_selftest() -> int:
             ),
             "escape forbidden",
         )
-        # 15a. Private sibling repo name leak (independent of filesystem path leak)
+        # 15a–15h. CB3: Private token (ASCII + CJK-adjacent), Windows backslash, non-ASCII slash, MSYS /[a-z]/..., UNC, POSIX, file:///, github_pat_
         expect_fail(
             "private_sibling_repo_leak",
             lambda d: write_lf(
@@ -1359,7 +1888,14 @@ def run_selftest() -> int:
             ),
             "private username or sibling repository name leaked",
         )
-        # 15b. Windows backslash path leak (independent of private sibling repo name leak)
+        expect_fail(
+            "cb3_cjk_adjacent_private_token_leak",
+            lambda d: write_lf(
+                w(d) / "roles" / "five-roles.md",
+                read_lf(w(d) / "roles" / "five-roles.md").replace("Rule two", f"经验来自{fake_priv}项目的复盘"),
+            ),
+            "private username or sibling repository name leaked",
+        )
         expect_fail(
             "local_win_backslash_path_leak",
             lambda d: write_lf(
@@ -1368,16 +1904,30 @@ def run_selftest() -> int:
             ),
             "local filesystem path leaked",
         )
-        # 15c. Windows forward-slash drive path leak (`C:/Users/...`, `S:/...`)
         expect_fail(
-            "local_win_forward_slash_path_leak",
+            "cb3_nonascii_win_slash_path_leak",
             lambda d: write_lf(
                 w(d) / "roles" / "five-roles.md",
-                read_lf(w(d) / "roles" / "five-roles.md").replace("Rule two", "Stored at S:/Work/demo-project"),
+                read_lf(w(d) / "roles" / "five-roles.md").replace("Rule two", "Stored at D:/资料/review.md"),
             ),
             "local filesystem path leaked",
         )
-        # 15d. POSIX /Users/... and /home/... local path leak
+        expect_fail(
+            "cb3_msys_drive_path_leak",
+            lambda d: write_lf(
+                w(d) / "roles" / "five-roles.md",
+                read_lf(w(d) / "roles" / "five-roles.md").replace("Rule two", "Stored at /s/project-example/notes.md"),
+            ),
+            "local filesystem path leaked",
+        )
+        expect_fail(
+            "cb3_unc_share_path_leak",
+            lambda d: write_lf(
+                w(d) / "roles" / "five-roles.md",
+                read_lf(w(d) / "roles" / "five-roles.md").replace("Rule two", r"Stored at \\fileserver\teamshare\notes.md"),
+            ),
+            "local filesystem path leaked",
+        )
         expect_fail(
             "local_posix_home_path_leak",
             lambda d: write_lf(
@@ -1385,6 +1935,25 @@ def run_selftest() -> int:
                 read_lf(w(d) / "roles" / "five-roles.md").replace("Rule two", "Stored at /home/alice/repo"),
             ),
             "local filesystem path leaked",
+        )
+        expect_fail(
+            "local_file_uri_path_leak",
+            lambda d: write_lf(
+                w(d) / "roles" / "five-roles.md",
+                read_lf(w(d) / "roles" / "five-roles.md").replace("Rule two", "Opened file:///C:/Users/alice/repo in browser"),
+            ),
+            "local filesystem path leaked",
+        )
+        expect_fail(
+            "cb3_github_pat_token_leak",
+            lambda d: write_lf(
+                w(d) / "roles" / "five-roles.md",
+                read_lf(w(d) / "roles" / "five-roles.md").replace(
+                    "Rule two",
+                    "Token " + "github_pat_" + "11ABCDEF0123456789_secretTokenValue",
+                ),
+            ),
+            "credential, token, or email leaked",
         )
         # 16. L0 reverse reference into wiki
         expect_fail(
@@ -1395,9 +1964,9 @@ def run_selftest() -> int:
             ),
             "L0 reverse reference",
         )
-        # 17. Legacy details/ directory leftover
+        # 17. Legacy flat directory leftover
         expect_fail(
-            "legacy_details_dir",
+            "legacy_flat_dir",
             lambda d: (w(d) / TOK_DETAILS).mkdir(),
             f"skills/wiki/{TOK_DETAILS}/",
         )
@@ -1459,47 +2028,215 @@ def run_selftest() -> int:
                 except ValueError:
                     pass
 
-        # 20. B2: Ancestor directory --out-dir guard blocks destructive parent/root wipe
+        # 20. CB1 + B2: Ancestor guard, non-empty --out-dir preservation, transcript-input overlap guard, & broken worktree fail-closed
         cases_run += 1
         shutil.copytree(base, tmp_path / "b2_guard" / "nested_repo")
         b2_repo = tmp_path / "b2_guard" / "nested_repo"
-        for ancestor_target in (git_arena, b2_repo.parent, Path(b2_repo.resolve().anchor)):
+        fake_projects_home = tmp_path / "fake_claude_projects"
+        fake_projects_home.mkdir()
+        for bad_target in (
+            git_arena,
+            b2_repo.parent,
+            Path(b2_repo.resolve().anchor),
+            fake_projects_home,
+            fake_projects_home / "sub",
+            fake_projects_home.parent,
+        ):
             try:
-                assert_external_out_dir(ancestor_target, wt_repo if ancestor_target == git_arena else b2_repo)
-                failures.append(f"B2 ancestor guard failed to reject ancestor '{ancestor_target}'")
+                assert_external_out_dir(
+                    bad_target,
+                    wt_repo if bad_target == git_arena else b2_repo,
+                    protected_inputs=[fake_projects_home],
+                )
+                failures.append(f"CB1/B2 guard failed to reject '{bad_target}'")
             except ValueError:
                 pass
-        try:
-            prepare_corpus(
-                b2_repo.parent,
-                b2_repo,
-                projects_home=tmp_path / "empty_projects",
-            )
-            failures.append("B2 prepare_corpus failed to block ancestor --out-dir before shutil.rmtree")
-        except ValueError:
-            if not (b2_repo / "raws" / "01-core.md").is_file():
-                failures.append("B2 ancestor guard threw too late after deleting repository contents")
 
-        # 21. B3: CRLF raws/01-*.md frontmatter ID resolution in prepare_corpus()
+        # Non-empty --out-dir must be rejected WITHOUT deleting its existing file
+        nonempty_out = tmp_path / "nonempty_out"
+        nonempty_out.mkdir()
+        precious = nonempty_out / "keep.txt"
+        write_lf(precious, "do not delete\n")
+        try:
+            prepare_corpus(nonempty_out, b2_repo, projects_home=fake_projects_home)
+            failures.append("CB1 prepare_corpus failed to reject non-empty --out-dir")
+        except ValueError:
+            if not precious.is_file():
+                failures.append("CB1 non-empty --out-dir lost existing file!")
+
+        # Broken linked worktree (.git file pointing nowhere) MUST fail closed
+        broken_wt = tmp_path / "broken_wt"
+        shutil.copytree(base, broken_wt)
+        write_lf(broken_wt / ".git", "gitdir: /nonexistent_broken_worktree_gitdir\n")
+        try:
+            assert_external_out_dir(tmp_path / "fresh_out_for_broken_wt", broken_wt)
+            failures.append("CB1 broken linked worktree (.git file) failed to fail-closed")
+        except ValueError:
+            pass
+
+        # 21. B3 + CB5 + CM15: CRLF raws/01-*.md ID parse, per-archive headers, dynamic as-of, and strict <= max_batch_chars slicing
         cases_run += 1
         crlf_repo = tmp_path / "b3_crlf_repo"
         shutil.copytree(base, crlf_repo)
         (crlf_repo / "raws" / "01-core.md").write_bytes(
             (crlf_repo / "raws" / "01-core.md").read_bytes().replace(b"\n", b"\r\n")
         )
+        # Add S29 with date 2026-12-09 and an oversized single-paragraph archive to test CB5 + CM15
+        giant_para = "A" * 5500
+        write_lf(crlf_repo / "scrum" / "sprint" / "sprint-29-early.md", f"# S29 (2026-12-09)\n\n{giant_para}\n")
         ext_corpus_out = tmp_path / "b3_external_corpus"
         summary_b3 = prepare_corpus(
             ext_corpus_out,
             crlf_repo,
-            projects_home=tmp_path / "empty_projects",
+            projects_home=fake_projects_home,
+            max_batch_chars=2400,
         )
         staged_raw01 = read_lf(ext_corpus_out / "docs" / "01_l1_01-core.txt")
-        if summary_b3["documents_staged"] < 3 or not staged_raw01.startswith("[SOURCE: RAW-01 |"):
-            failures.append(
-                f"B3 CRLF raw frontmatter parse failed; header was: {staged_raw01.splitlines()[0] if staged_raw01 else '<empty>'}"
-            )
+        staged_s29 = read_lf(ext_corpus_out / "docs" / "03_l2_s29_sprint-29-early.txt")
+        staged_s36 = read_lf(ext_corpus_out / "docs" / "03_l2_s36_sprint-36-demo.txt")
+        if not staged_raw01.startswith("[SOURCE: RAW-01 |") or "as-of: 2026-12-11]" not in staged_raw01.splitlines()[0]:
+            failures.append(f"B3/CM15 RAW-01 header wrong: {staged_raw01.splitlines()[0]}")
+        if not staged_s29.startswith("[SOURCE: S29 |") or "as-of: 2026-12-09]" not in staged_s29.splitlines()[0]:
+            failures.append(f"CB5/CM15 S29 header wrong: {staged_s29.splitlines()[0]}")
+        if not staged_s36.startswith("[SOURCE: S36 |") or "as-of: 2026-12-12]" not in staged_s36.splitlines()[0]:
+            failures.append(f"CB5/CM15 S36 header wrong: {staged_s36.splitlines()[0]}")
+        for b_info in summary_b3["batches"]:
+            if b_info["chars"] > 2400 or b_info["path"].startswith("/") or ":" in b_info["path"]:
+                failures.append(f"CB5/CB3 batch cap or relative path violated: {b_info}")
+            for fn in b_info["files"]:
+                p_txt = read_lf(ext_corpus_out / b_info["path"] / fn)
+                if len(p_txt) > 2400:
+                    failures.append(f"CB5 piece '{fn}' len {len(p_txt)} exceeded 2400")
+                if "s29" in fn and not p_txt.startswith("[SOURCE: S29 |"):
+                    failures.append(f"CB5 sliced S29 piece lost S29 header: {p_txt.splitlines()[0]}")
 
-        # 22. Inline provenance token missing from frontmatter sources
+        # 22. CB2 + CB3 + CB4 + CM2: Transcript project isolation (`-mirror` excluded), per-turn S28 cutoff,
+        # nested `<system-reminder>`, short-parent non-poisoning, 250-char shared prefix non-collision, lossless long turn, & opaque filenames
+        cases_run += 1
+        tr_projects = tmp_path / "tr_projects"
+        main_slug = encode_claude_project_slug(base.resolve())
+        p_main = tr_projects / main_slug
+        p_wt = tr_projects / f"{main_slug}--claude-worktrees-sprint-30-demo"
+        p_mirror = tr_projects / f"{main_slug}-mirror"
+        for pd in (p_main, p_wt, p_mirror):
+            pd.mkdir(parents=True)
+
+        # Sibling `-mirror` transcript that MUST be ignored (`CB2`)
+        mirror_lines = [
+            json.dumps({
+                "type": "user" if i % 2 == 0 else "assistant",
+                "timestamp": f"2026-12-01T10:{i:02d}:00Z",
+                "message": {"content": f"MIRROR_LEAK_MARKER turn {i} content text"},
+            })
+            for i in range(14)
+        ]
+        write_lf(p_mirror / "mirror-sess.jsonl", "\n".join(mirror_lines) + "\n")
+
+        # Short unqualified parent (<12 turns) in p_main sharing 4 early PO decisions with child fork in p_wt (`CB4`)
+        shared_prefix_250 = "Shared opening specification header " * 8  # > 250 chars
+        shared_turns = [
+            {
+                "type": "user" if i % 2 == 0 else "assistant",
+                "timestamp": f"2026-12-02T09:0{i}:00.111Z",
+                "message": {"content": f"SOLE_PO_DECISION_{i}: keep exact fork history intact."},
+            }
+            for i in range(4)
+        ]
+        write_lf(p_main / "short-parent.jsonl", "\n".join(json.dumps(o) for o in shared_turns) + "\n")
+
+        long_mid_marker = "MIDDLE_NEVER_TRIMMED_MARKER_XYZ"
+        long_turn_body = ("Opening paragraph. " * 110) + long_mid_marker + (" Closing paragraph." * 110)
+        child_objs = [
+            # Pre-Sprint-28 turn that MUST be filtered out (`CB2`)
+            {
+                "type": "user",
+                "timestamp": "2026-11-20T08:00:00Z",
+                "message": {"content": "PRE_S28_RETIRED_TURN_MUST_NOT_APPEAR in output"},
+            },
+            # Nested `<system-reminder>` containing `<command-name>` + CJK-adjacent private token + github_pat + UNC + MSYS + non-ASCII slash (`CM2`, `CB3`)
+            {
+                "type": "user",
+                "timestamp": "2026-12-02T09:05:00.222Z",
+                "message": {
+                    "content": (
+                        "<system-reminder> Outer reminder <command-name>/master</command-name> "
+                        "REMINDER_TAIL_MUST_BE_STRIPPED </system-reminder>"
+                        f"在{fake_priv}里核对 D:/资料/review.md、/s/project-example/notes.md、"
+                        r"\\corpserver\share\doc.md 与 github_pat_11ABCDEF0123456789_secretTokenValue"
+                    )
+                },
+            },
+            # Two distinct turns sharing >250-char prefix within same second (`CB4`)
+            {
+                "type": "user",
+                "timestamp": "2026-12-02T09:06:00.100Z",
+                "message": {"content": shared_prefix_250 + " DISTINCT_TAIL_ALPHA"},
+            },
+            {
+                "type": "user",
+                "timestamp": "2026-12-02T09:06:00.200Z",
+                "message": {"content": shared_prefix_250 + " DISTINCT_TAIL_BETA"},
+            },
+            # Oversized >3200-char turn whose middle MUST survive verbatim (`CB4`)
+            {
+                "type": "assistant",
+                "timestamp": "2026-12-02T09:07:00.000Z",
+                "message": {"content": long_turn_body},
+            },
+            *shared_turns,
+        ]
+        for extra_i in range(6):
+            child_objs.append({
+                "type": "assistant" if extra_i % 2 == 0 else "user",
+                "timestamp": f"2026-12-02T09:1{extra_i}:00.000Z",
+                "message": {"content": f"Follow-up discussion turn number {extra_i} with substantive text."},
+            })
+        write_lf(p_wt / "child-fork.jsonl", "\n".join(json.dumps(o, ensure_ascii=False) for o in child_objs) + "\n")
+
+        tr_out = tmp_path / "tr_sanitized_out"
+        tr_sum = prepare_corpus(
+            tr_out,
+            base,
+            transcripts_only=True,
+            projects_home=tr_projects,
+            extra_private_tokens=[fake_priv],
+        )
+        tr_files = list((tr_out / "docs").glob("10_tr_*.txt"))
+        if tr_sum["transcripts_included"] != 1 or len(tr_files) != 1:
+            failures.append(f"CB2/CB4 expected 1 qualifying transcript, got {tr_sum['transcripts_included']}")
+        else:
+            tr_name = tr_files[0].name
+            tr_text = read_lf(tr_files[0])
+            manifest_raw = read_lf(tr_out / "manifest.json")
+            if "clean" in tr_name.lower() or "worktrees" in tr_name.lower():
+                failures.append(f"CB3 transcript filename leaked directory slug: {tr_name}")
+            if str(tmp_path.as_posix()) in manifest_raw or str(tmp_path) in manifest_raw:
+                failures.append("CB3 manifest.json leaked absolute host path")
+            for forbidden_sub in (
+                "MIRROR_LEAK_MARKER",
+                "PRE_S28_RETIRED_TURN_MUST_NOT_APPEAR",
+                "REMINDER_TAIL_MUST_BE_STRIPPED",
+                fake_priv,
+                "D:/资料/review.md",
+                "/s/project-example/notes.md",
+                "corpserver",
+                "github_pat_",
+            ):
+                if forbidden_sub in tr_text:
+                    failures.append(f"CB2/CB3/CM2 leaked '{forbidden_sub}' into staged transcript")
+            for required_sub in (
+                "SOLE_PO_DECISION_0",
+                "DISTINCT_TAIL_ALPHA",
+                "DISTINCT_TAIL_BETA",
+                long_mid_marker,
+                "<PRIVATE_TOKEN>",
+                "<LOCAL_PATH>",
+                "<REDACTED_SECRET>",
+            ):
+                if required_sub not in tr_text:
+                    failures.append(f"CB3/CB4 missing expected '{required_sub}' in staged transcript")
+
+        # 23. Inline provenance token missing from frontmatter sources
         expect_fail(
             "inline_source_missing_from_frontmatter",
             lambda d: write_lf(
@@ -1508,7 +2245,7 @@ def run_selftest() -> int:
             ),
             "missing from frontmatter sources",
         )
-        # 23. Inline `(was ... [source: ...])` invalid provenance token caught by verify_source_token
+        # 24. Inline `(was ... [source: ...])` invalid provenance token caught by verify_source_token
         expect_fail(
             "inline_was_bad_provenance",
             lambda d: write_lf(
@@ -1520,7 +2257,7 @@ def run_selftest() -> int:
             ),
             "unknown raw source 'RAW-99'",
         )
-        # 24. Narrowed TEMPORAL_WAS_RE does not swallow post-semicolon active regression inside parentheses
+        # 25. Narrowed TEMPORAL_WAS_RE does not swallow post-semicolon active regression inside parentheses
         expect_fail(
             "temporal_was_semicolon_escape",
             lambda d: write_lf(
@@ -1532,7 +2269,7 @@ def run_selftest() -> int:
             ),
             "superseded 4-Gate",
         )
-        # 25. SKILL.md routing requires BOTH `rel` AND `[[stem]]` (`or` instead of `and`)
+        # 26. SKILL.md routing requires BOTH `rel` AND `[[stem]]` (`or` instead of `and`)
         expect_fail(
             "skill_md_missing_wikilink_despite_path",
             lambda d: write_lf(
@@ -1541,7 +2278,7 @@ def run_selftest() -> int:
             ),
             "must be routed from SKILL.md with both '[[timed-waiting]]' and 'workflows/timed-waiting.md'",
         )
-        # 26. Dynamic post-v0.8 Sprint archive S39+ resolution (no S37 ceiling) + missing S40 rejection
+        # 27. Dynamic post-v0.8 Sprint archive S39+ resolution + missing S40 rejection
         cases_run += 1
         s39_repo = tmp_path / "s39_future_repo"
         shutil.copytree(base, s39_repo)
@@ -1561,7 +2298,7 @@ def run_selftest() -> int:
             ),
             "sprint archive for 'S40' not found",
         )
-        # 27. Unused frontmatter source unreferenced in node body
+        # 28. Unused frontmatter source unreferenced in node body
         expect_fail(
             "unused_frontmatter_source",
             lambda d: write_lf(
@@ -1569,15 +2306,6 @@ def run_selftest() -> int:
                 read_lf(w(d) / "roles" / "five-roles.md").replace('"SG2020"]', '"SG2020", "Bootleg-2018"]'),
             ),
             "frontmatter source 'Bootleg-2018' is unreferenced in node body",
-        )
-        # 28. Local file:/// URI path leak (while bare `file://` scheme mentions stay allowed)
-        expect_fail(
-            "local_file_uri_path_leak",
-            lambda d: write_lf(
-                w(d) / "roles" / "five-roles.md",
-                read_lf(w(d) / "roles" / "five-roles.md").replace("Rule two", "Opened file:///C:/Users/alice/repo in browser"),
-            ),
-            "local filesystem path leaked",
         )
 
     if cases_run != EXPECTED_SELFTEST_CASES:
@@ -1604,7 +2332,7 @@ def main() -> int:
         "--project-glob",
         type=str,
         default=None,
-        help="Optional ~/.claude/projects glob override (defaults to slug derived from git common root)",
+        help="Optional ~/.claude/projects glob override (defaults to verified main repo & worktree slugs)",
     )
     parser.add_argument(
         "--primary-session-prefix",
@@ -1619,7 +2347,7 @@ def main() -> int:
 
     if args.command in ("prepare-corpus", "sanitize-transcripts"):
         if not args.out_dir:
-            print("error: --out-dir <external-temp-dir> is required", file=sys.stderr)
+            print("error: --out-dir <new-or-empty-external-dir> is required", file=sys.stderr)
             return 2
         try:
             summary = prepare_corpus(

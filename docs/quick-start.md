@@ -75,7 +75,7 @@ When `Test` passes and `Gate (Test → Close)` is signed, Review compresses the 
 
 ## Delegating to the Master
 
-Once you trust the direction, you can delegate authority to the Master in writing (or enable opt-in 5-minute timed-waiting mode): the Master's authority ceiling matches yours across gates, scope, commitments, and closeout (excluding irreversible outward actions from automatic timeout advance), while final value accountability stays yours. Record the delegation in the log, for example:
+Once you trust the direction, you can delegate authority to the Master in writing: the Master's decision ceiling then matches yours across Gates, scope, commitments, and closeout (with `git push` and public release still waiting unless explicitly authorized), while final value accountability stays yours. Separately, you can enable opt-in 5-minute timed-waiting mode, where the Master states a recommended default before waiting and auto-advances only that stated default after 5 minutes if no override arrives (never auto-executing `git push`, public releases, destructive deletes, or external writes). Record the delegation in the log, for example:
 
 ```text
 Delegation, 2026-12-12: the Product Owner delegates stage Gates and scope/plan decisions for Sprint 01 to the Master; git push and public release wait for explicit Product Owner confirmation.

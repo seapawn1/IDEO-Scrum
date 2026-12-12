@@ -13,7 +13,7 @@ sources:
   - "Sprint 37 归档与提交 47c14b4 / 0cc33e2"
   - "跨项目实战复盘通用方法论原则（全脱敏蒸馏）"
 supersedes_or_tensions:
-  - "覆盖 RAW-04 §1.2 与 §2 中『全冲刺 4 道 Gate、Increment 与 Test 之间不设 Gate』：sprint-backlog-template.md 在 ## 4. Increment 末尾正式增设第 5 道 Gate (Increment → Test)，全冲刺统一为 5 道显式 Gate"
+  - "覆盖 RAW-01 §2（总览流图 Increment → Test 无门标注）以及 RAW-04 §1.2 与 §2 中『全冲刺 4 道 Gate、Increment 与 Test 之间不设 Gate』：sprint-backlog-template.md 在 ## 4. Increment 末尾正式增设第 5 道 Gate (Increment → Test)，全冲刺统一为 5 道显式 Gate"
   - "覆盖 RAW-05 §1.2 与 §2 中『IDEO 4 道模式 Gate、4. Prototype 与 5. Test 之间不设门』：ideo-backlog-template.md 在 ## 4. Prototype 末尾正式增设第 5 道 Gate (Prototype → <Next mode or Close>)，IDEO 五模式统一为 5 道非线性显式模式 Gate"
   - "废止并覆盖 RAW-02 §1.2 第 34 行『明确任务范围时禁开多视角 Workflow』的错误外推限制：改为按任务复杂度与上下文负载主动编排多智能体 Workflow（大语料扫描、Knowledge Wiki 四阶段编译与增量归并、多维对抗核查主动用 Workflow；仅机械微改免开）"
   - "废止早期 Sprint 31 以会话数（S=1–2、M=3–5、L=>5 会话）折算 PBI Size 的试行口径：Developer 评估 Size 仅反映改动耦合度与验证复杂度，绝不用会话数作单位"

@@ -8,7 +8,7 @@ updated: "2026-12-12"
 
 # Lightweight Emergent `How` and `Increment` Execution
 
-In `## 3. How`, Developers draft a table-free emergent plan (`Ideate` only on tradeoffs). In `## 4. Increment`, builders honor Git bounds, hand back extra scope, keep prototypes out, and stop hard before `Gate (Increment -> Test)`.
+Developers draft a table-free emergent `## 3. How` (`Ideate` on tradeoffs) and build `## 4. Increment` within Git bounds, keeping prototypes out and stopping hard before `Gate (Increment -> Test)`.
 
 ## Lightweight Emergent `How` (`lightweight-how`)
 
@@ -21,7 +21,7 @@ In `## 3. How`, Developers draft a table-free emergent plan (`Ideate` only on tr
 
 - Preflight isolated builds: verify tools (`TOOL_UNMOUNTED` stop) and worktree `cwd`/branch/`HEAD` (ff local `main`), halting at `0 B` diff on mismatch (`change_directory` only with SM auth + re-check) or turn-end `cwd` switches without `main` edits/home-dir reads. [source: RAW-02 §1.1, RAW-02 §1.3, RAW-02 §2, S29, S30, S31, S32, S33 | as-of: 2026-12-12]
 - Honor scope, `Gate (How -> Increment)` Git bounds ([[stage-gates]]), and [[sprint-setup-and-splitting]] shared-file barriers (merging `main` and re-locating by ID/heading post-upstream), staging per file (`per-file git staging`, `git add <file>`, never `ScrumBoard.html`) with zero mid-build verifiers ([[context-protection]]). [source: RAW-02 §1.2, RAW-02 §2, RAW-04 §1.1, RAW-04 §1.2, S29, S30, S31, S34 | as-of: 2026-12-12]
-- Absorb tiny `Sprint Goal` tweaks mid-build, but hand back new items to SM/PO for `ProductBacklog.md` ([[product-log]]) before re-scoping (`0 B` out-of-bounds diff). [source: RAW-02 §2, RAW-04 §1.1, RAW-04 §2, S32, S36 | as-of: 2026-12-12]
+- Under a fixed `Sprint Goal`, absorb tiny in-scope plan tweaks mid-build, handing new items back to SM/PO for `ProductBacklog.md` ([[product-log]]) before re-scoping (`0 B` out-of-bounds diff). [source: RAW-02 §2, RAW-04 §1.1, RAW-04 §2, S32, S36 | as-of: 2026-12-12]
 - On template/hook/board-parser edits, keep `SprintBacklog.md` on the installed schema through `How`, migrating active logs atomically in `## 4. Increment` (`0 B` diff on other `ProductBacklog.md` rows). [source: RAW-01 §1.3, RAW-04 §1.2, S34 | as-of: 2026-12-12]
 - Probe assumptions via disposable `Prototype <-> Test` outside Increments, deleting Sprint prototypes at close ([[ideo-discovery-and-prototypes]], [[sprint-close-and-retro]]). [source: RAW-02 §2, RAW-05 §1.1, RAW-05 §1.3 | as-of: 2026-12-12]
 - Log edits, self-checks, pivots, and deviations in `## 4. Increment` ([[session-handoff]], [[terms-and-templates]]), separating `scrum/` log commits from product commits (`separate log and product commits`). [source: RAW-01 §1.1, RAW-04 §1.2, RAW-04 §1.3, RAW-08 §1.5, S35, S36 | as-of: 2026-12-12]
