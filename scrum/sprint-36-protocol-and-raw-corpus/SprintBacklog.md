@@ -1,8 +1,8 @@
 # Sprint Backlog — Sprint 36 (protocol-and-raw-corpus)
 
 > Started: 2026-12-12 | Branch: sprint-36-protocol-and-raw-corpus | PO: SeaPawn | SM: # [master]-[main]-[manage sprint] | Dev: SeaPawn + Sprint 36 Developer
-> Now: PO 已于 2026-12-12T10:53:38+08:00 放行进入 ## 4. Increment（授权本分支施工期本地 commit），正在开启第 1 棒 raws/ 结对深聊（已备齐中文对照 references/ideo-scrum-memory-zh/）
-> Waiting for PO: 在 Sprint 36 Developer 会话中开展第 1 棒 Memory 逐块深聊并落盘仓根 raws/
+> Now: ## 4. Increment 结对施工中——7 份核心协议原件（3 纯格式骨架模板 + 3 原典角色命令 master/developer/supporter + 单源只读 stakeholder Agent）与仓根 raws/ 初版（README + 01–07）已全部落盘提交，正在由 PO 对照现行 Memory 逐条过筛修订 raws/
+> Waiting for PO: 对照现行 Memory 逐条过筛修订 raws/ 初版（定稿后交 AI Dev 同步 main 并独立完成第 3 棒双插件与工程收口）
 
 ## 1. Why
 
@@ -131,7 +131,18 @@ flowchart TD
 
 ## 4. Increment
 
-<!-- 施工期间运行记录、认知修订、跨会话交接状态与阶段门决策。 -->
+### 4.1 结对认知修订与 7 份核心协议原件 + `raws/` 初版落盘（`2026-12-12T11:02–12:06+08:00[Asia/Shanghai]`）
+
+1. **核心架构边界提纯（PO SeaPawn 结对拍板）**：
+   - **主插件 `ideo-scrum` 彻底去个人私货化**：3 份日志模板（`plugins/ideo-scrum/template/{product,sprint,ideo}-backlog-template.md`）清空全部 `<!-- ... -->` 指导备注与 `ProductBacklog` 顶部无解析依赖的 `> Product Owner | Started` 行，仅保留纯格式骨架；3 个角色命令与 1 个只读 `stakeholder` Agent 亦剥离全部自写流派细则（`Memory` 引用、旧 4 列工作项表、转达微格式、SuperAgent 派单细则与第 2 段强制子代理背三大内核规定），统一为「首段核心内核加载 + `# Identity`（1 句入场 + SG2020 / SGEP 2026.1 原典角色正文）+（`master` / `developer` 专设 `# Guard the Pillars and the Values`）+ 精炼 `# Code of Conduct`」，对 `memory / wiki / rules-layer` 保持 **0 字节引用**。剥离出的全部自写规约与 SuperAgent 编排全量转入仓根 `raws/` 供 Wiki 编译。
+   - **命令改名与模板／门禁微调定案**：
+     - `commands/scrum-master.md` 改名为 **`commands/master.md`**（消除 `/ideo-scrum:scrum-master` 双重 `scrum` 前缀，正文保留 `Scrum Master` 学名）；`commands/developer.md` `# Identity` 升级为 SGEP 2026.1 `Product Developer` 原典权责（去人类限制后与 `master` 篇幅 1:1 均衡）；删除 `commands/stakeholder.md`，新增 `plugins/ideo-scrum/agents/stakeholder.md`（硬件级只读 + 加载 `ideo → scrum`）。
+     - `sprint-backlog-template.md`：`§2.1 Map` 仅留纯图格式（零 HMW），`§2.2 Refinement` 彻底留白（不设固定表，第 3 棒同步放宽 `board_check/check.py` 兼容自由精化排版），**砍掉 `Increment → Test` 之间的冗余门禁**（施工完毕转独立 `Test` 属职责交接而非向 PO 讨许可），全冲刺固化为 **4 道 `Gate`**（`Why → What`、`What → How`、`How → Increment`、`Test → Close`，均支持书面移交下 Master 代签）。
+     - `ideo-backlog-template.md`：`## 2. Define` 固化 `### 2.1 Point of View`（三要素表 + Bootleg 四段加粗填空句式，第 3 棒同步 `main` 后补入 `ATTRIBUTION.md §3.2`）与 `### 2.2 How Might We` 表，**砍掉 `Prototype → Test` 之间的门禁**（守护 d.school *Design in tandem* 连体实验），全日志固化为 **4 道非线性模式 `Gate`**。
+   - **伴生插件精准唤起定案**：CC 侧 `plugins/ideo-scrum-wiki` 采用 `wiki` `description` + `hooks/hooks.json` 的 `PostToolUse`（`matcher: "Skill"`，仅在加载 `scrum-kernel` / `sprint-kernel` 时经 `hookSpecificOutput.additionalContext` 注入提示，配 `SessionStart` `compact`）双保险，平时 0 噪声、禁用 0 残留。
+2. **`raws/` 初版全量落盘与阶段自检**：
+   - 已建立 `raws/README.md` 与 `raws/01–07` 共 8 份结构化原料档（标 `status: draft-v1-awaiting-po-review`，完整收纳原 `Memory` 6 章 83 条 + 14 份 `details/*.md`、剥离自模板与命令的全部规约、SuperAgent 编排及 `20261212-0903` 冲刺切分反馈）。
+   - 自检：`claude plugin validate --strict plugins/ideo-scrum` **PASS**（识别 `commands: developer, master, supporter` + `agents: stakeholder`）；全部新增／修改文件 UTF-8 无 BOM、全 LF（`CR=0`）。
 
 ## 5. Test
 
