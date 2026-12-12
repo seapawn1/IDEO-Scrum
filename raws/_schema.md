@@ -28,8 +28,8 @@ When sources disagree, higher tiers and newer recorded Product Owner decisions s
 ## 3. Store Layout & Slug Rules (Relative to `skills/wiki/`)
 
 ```text
-_index.md                  Catalog opened first: <= 40-line "## Where to start" routing map, then one line per node grouped under ## <Domain> headings. (<= 6,144 B)
-SKILL.md                   Cross-host skill entry: 2-key frontmatter (name: wiki, description <= 500 chars), how to read this wiki (provenance, temporal history, CONFLICT marks, intentional departures), top-level flowchart TD, and full domain routing table. (> 8,192 cp; auto-split into < 8,192 cp DSH chunks)
+_index.md                  Single complete 21-node catalog opened on demand from SKILL.md: <= 40-line "## Where to start" routing map, then one line per node grouped under ## <Domain> headings. (<= 6,144 B)
+SKILL.md                   Slim native LLM-Wiki cross-host skill entry: 2-key frontmatter (name: wiki, description <= 500 chars), how to read this wiki (provenance, temporal history, CONFLICT marks, intentional departures), top-level 5-Gate flowchart TD, and explicit routing to _index.md as the single complete catalog. (<= 6,144 B; single-chunk < 7,200 cp / < 8,192 cp rendered in DSH)
 roles/<slug>.md            Actor identities, authority ceiling, Master context protection, SuperAgent dispatch, Supporter pure relay, read-only Stakeholder review.
 artifacts/<slug>.md        Clean scrum/ workspace topology, fixed commitments & hook table contracts, ProductBacklog.md invariants, stateless ScrumBoard.html, core terms & template boundaries.
 workflows/<slug>.md        Stage Gates, opt-in 5-minute timed-waiting mode, Sprint setup & splitting, pre-What team/worktree spin-up & free-form Refinement, lightweight emergent How & disposable prototypes, independent Test & red-light mutation gates, Sprint closeout/archival & atomic Retro memory, parallel IDEO discovery & zero-archive closeout, cross-session log handoff.
@@ -37,7 +37,7 @@ architecture/<slug>.md     Dual-plugin unidirectional decoupling & dual-host phy
 ```
 
 - **Slug Rule**: every node filename stem under `roles/`, `artifacts/`, `workflows/`, and `architecture/` uses lowercase ASCII letters, digits, and single hyphens only (`^[a-z0-9]+(?:-[a-z0-9]+)*$`), unique across the entire store (no two directories may share a filename stem).
-- **Hard Page Size Ceiling**: `_index.md` and every `<domain>/<slug>.md` node **must be `<= 6,144 B` (`6 KB`)**, UTF-8 without BOM, pure LF (`\n`). Any node growing past `6,144 B` must be split by the Organizer into two focused, cross-linked nodes.
+- **Hard Page Size Ceiling**: `SKILL.md`, `_index.md`, and every `<domain>/<slug>.md` node **must be `<= 6,144 B` (`6 KB`)**, UTF-8 without BOM, pure LF (`\n`). Any topic node growing past `6,144 B` must be trimmed or split by the Organizer into two focused, cross-linked nodes; keeping `SKILL.md <= 6,144 B` guarantees single-read visibility and single-chunk `< 7,200 cp` (`< 8,192 cp` rendered) loading on DSH.
 - **Zero Escape Rule**: never write `../` links escaping `skills/wiki/`; when naming components in the core plugin `ideo-scrum`, name them plainly in prose/code spans (e.g., `` `ideo-scrum`'s `sprint-backlog-template.md` ``).
 
 ## 4. Agent Knowledge Node Format, Links, Reading Cost, and Provenance

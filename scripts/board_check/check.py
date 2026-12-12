@@ -1539,6 +1539,21 @@ def selftest():
             failures.append("PBI-106 chapter 3 without work-item table expected [], got %r" % s2_blocks)
         check("PBI-106 solution tables in How pass", href, project=how_proj)
 
+        # PBI-128: minimal 2-column `| Slice | Actionable Plan |` table in Chapter 3 safely returns blocks: [] even with PBI IDs and checkmarks in cells.
+        slice_proj = build_fixture("acme", pathlib.Path(tmp) / "slicecase")
+        sl1_path = slice_proj / "scrum/sprint-01-alpha/SprintBacklog.md"
+        sl1_path.write_text(re.sub(
+            r"## 3\. How[\s\S]*?(?=## 4\.)",
+            "## 3. How\n\n| Slice | Actionable Plan |\n| --- | --- |\n| L0 template | Update sprint-backlog-template.md (PBI-1) |\n| Board regression | Verify ✓ cells stay ignored in blocks |\n\nGate (How → Increment): 2026-12-13 — Approved\n\n",
+            sl1_path.read_text(encoding="utf-8"),
+        ), encoding="utf-8")
+        slref = reference_data(slice_proj, ACME_SUMM)
+        cases += 1
+        sl1_blocks = card_data(slref, "sprint-01-alpha")["blocks"]
+        if sl1_blocks != []:
+            failures.append("PBI-128 2-column Slice | Actionable Plan table expected blocks [], got %r" % sl1_blocks)
+        check("PBI-128 2-column Slice | Actionable Plan table in How passes", slref, project=slice_proj)
+
         # Codex review regressions: escaped pipe \| in cells, non-default column order, and ### 3. subheading interference.
         edge_proj = build_fixture("acme", pathlib.Path(tmp) / "edgecase")
         ep_path = edge_proj / "scrum/ProductBacklog.md"

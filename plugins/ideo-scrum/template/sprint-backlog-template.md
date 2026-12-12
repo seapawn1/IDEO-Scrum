@@ -33,6 +33,9 @@ Gate (What → How): <Pending, or timestamp — decision>
 
 ## 3. How
 
+| Slice | Actionable Plan |
+| --- | --- |
+
 Gate (How → Increment): <Pending, or timestamp — decision and git scope>
 
 ## 4. Increment

@@ -1,6 +1,6 @@
 # IDEO-Scrum Knowledge Wiki Index
 
-Catalog of working conventions for `ideo-scrum-wiki`. Read the matching `<domain>/<slug>.md` node from this skill's base directory before acting on its topic.
+Single complete catalog of working conventions for `ideo-scrum-wiki`. Read the matching `<domain>/<slug>.md` node from this skill's base directory before acting on its topic.
 
 ## Where to start
 
@@ -14,7 +14,7 @@ Catalog of working conventions for `ideo-scrum-wiki`. Read the matching `<domain
 - [[five-roles]] (`roles/five-roles.md`) — Five role identities, ordered kernel loading on entry, single-Master project scope, and Developer execution bounds.
 - [[context-protection]] (`roles/context-protection.md`) — Scrum Master context protection, `<= 30`-word dispatch, complexity-tiered `Workflow` orchestration, candor-over-sycophancy, and five-mode verification.
 - [[delegation-and-authority]] (`roles/delegation-and-authority.md`) — 100% parity between the Master's delegable ceiling and the Product Owner, written handovers, and outward guards.
-- [[supporter-relay]] (`roles/supporter-relay.md`) — Zero-decision Supporter rules for non-source chores, Master question routing, and verbatim `PO (via Supporter)` relay.
+- [[supporter-relay]] (`roles/supporter-relay.md`) — Zero-decision PO's secretary Supporter rules for non-source chores, Master question routing, and verbatim PO relay.
 - [[stakeholder-review]] (`roles/stakeholder-review.md`) — Read-only Stakeholder subagent isolation, `ProductBacklog.md §2.1` role-card boundaries, and Review summoning.
 
 ## Artifacts & Workspace
@@ -31,7 +31,7 @@ Catalog of working conventions for `ideo-scrum-wiki`. Read the matching `<domain
 - [[timed-waiting]] (`workflows/timed-waiting.md`) — Opt-in 5-minute `CronCreate` soft-gate mode, `+1m` jitter shift, `CronDelete` cancellation, and irreversible circuit-breaker.
 - [[sprint-setup-and-splitting]] (`workflows/sprint-setup-and-splitting.md`) — 1-to-1 Sprint-to-branch binding, compact small Sprints, no calendar end date, and empirical Sprint splitting.
 - [[team-and-refinement]] (`workflows/team-and-refinement.md`) — Pre-`What` team/worktree spin-up by the Master, optional pure `§2.1 Map`, and free-form `§2.2 Refinement` with complexity-based PBI `Size` (never session count).
-- [[lightweight-how-and-build]] (`workflows/lightweight-how-and-build.md`) — Table-free emergent `## 3. How`, proof-boundary checkpoints, separate log/product commits, scoped `## 4. Increment`, and hard stop before `Gate (Increment -> Test)`.
+- [[lightweight-how-and-build]] (`workflows/lightweight-how-and-build.md`) — Minimal 2-col `| Slice | Actionable Plan |` `## 3. How`, proof checkpoints, split commits, scoped `## 4. Increment`, and pre-Test hard stop.
 - [[session-handoff]] (`workflows/session-handoff.md`) — Disk logs as sole handoff ledger, live `Now`/`Waiting for PO`, staggered writes, targeted `/compact`, zero busy-session pings, and ad-hoc Daily Scrums.
 - [[independent-test]] (`workflows/independent-test.md`) — Non-builder `## 5. Test` after `Gate (Increment -> Test)`, shrink-not-skip probes, red-light mutation gates, beyond-literal AC review, and three-ledger evidence.
 - [[sprint-close-and-retro]] (`workflows/sprint-close-and-retro.md`) — Sprint Review compression into `scrum/sprint/`, `ProductBacklog.md` refresh, project-memory Retro, and single closing commit.

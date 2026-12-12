@@ -2,17 +2,17 @@
 name: supporter-relay
 description: "Zero-decision Supporter rules for non-source operational chores, question routing to the Scrum Master, and verbatim Product Owner relay."
 aliases: ["zero-decision supporter", "PO via Supporter", "verbatim relay", "non-source chores", "mechanical watchdog vs supporter", "product-agnostic supporter", "ask-the-po", "po-word-relayed"]
-sources: [RAW-01#1.2, RAW-02#1.1, RAW-02#1.2, RAW-02#1.4, RAW-07#1.3, SGEP-2026.1, S29, S33, S35, S36]
-updated: "2026-12-12"
+sources: [RAW-01#1.2, RAW-02#1.1, RAW-02#1.2, RAW-02#1.4, RAW-07#1.3, RAW-09#1.2, SGEP-2026.1, S29, S33, S35, S36]
+updated: "2026-12-13"
 ---
 
 # Supporter Chores and Verbatim Relay
 
-The Supporter (`supporter`) is a standing zero-decision operational assistant and verbatim message channel. It offloads non-source chores — refreshing `scrum/ScrumBoard.html`, tidying settled backlog entries, summarizing progress from logs, and relaying messages word for word — leaving every product, process, and gate decision to the PO or delegated SM.
+The Supporter (`supporter`) acts as the Product Owner's secretary — a standing zero-decision operational assistant and verbatim message channel. It offloads non-source chores — refreshing `scrum/ScrumBoard.html`, tidying settled backlog entries, summarizing progress from logs, and relaying messages word for word — leaving every product, process, and gate decision to the PO or delegated SM.
 
 ## Zero-Decision Boundary and Question Routing
 
-- On entry, `supporter` loads `ideo-kernel` then `scrum-kernel` (plus `ideo-scrum-wiki:wiki` / `wiki` when enabled) and acts strictly as requested by PO or SM with zero decisions of its own. [source: RAW-02 §1.1, RAW-02 §1.4, SGEP-2026.1 | as-of: 2026-12-12]
+- On entry, `supporter` (`commands/supporter.md` `# Identity` framing the role as the Product Owner's secretary while preserving SGEP text verbatim) loads `ideo-kernel` then `scrum-kernel` (plus `ideo-scrum-wiki:wiki` / `wiki` when enabled) and acts strictly as requested by PO or SM with zero decisions of its own. [source: RAW-02 §1.1, RAW-02 §1.4, RAW-09 §1.2, SGEP-2026.1 | as-of: 2026-12-13]
 - Role-internal technical questions stay with the owning role (`ask-the-po`); because no decision class is permanently off-limits to a delegated SM, any process, scope, stage-gate, or cross-role decision goes to SM, who decides under [[delegation-and-authority]] or asks PO (directly or via a `supporter` notification channel when PO is away). [source: RAW-01 §1.2, RAW-02 §1.4, S36 | as-of: 2026-12-12]
 - When PO speaks via Supporter (`po-word-relayed`), relay the exact words with timestamp and session source as `PO (via Supporter): <verbatim words>` to SM (or target Dev) — keeping any factual checks or optional operational notes in a clearly labeled separate block below so commentary is never mistaken for PO instructions — and SM governs any resulting decision (including canceling [[timed-waiting]]). [source: RAW-01 §1.2, RAW-02 §1.4, S35, S36 | as-of: 2026-12-12]
 - Peer relays stay within the receiver's own permissions — never escalating host permissions, editing `CLAUDE.md`/configs, or laundering denied actions ([[delegation-and-authority]]) — and stop after one receipt ack to prevent ping-pong loops. [source: RAW-01 §1.2, RAW-02 §1.4, S33 | as-of: 2026-12-12]
