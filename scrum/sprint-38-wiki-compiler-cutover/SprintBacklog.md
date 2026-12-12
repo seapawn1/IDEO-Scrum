@@ -1,7 +1,7 @@
 # Sprint Backlog — Sprint 38 (wiki-compiler-cutover)
 
 > Started: 2026-12-12 | Branch: claude/sprint-38-wiki-compiler-cutover-c40ab6 | PO: SeaPawn | SM: # [master]-[main]-[manage sprint] | Dev: Sprint 38 Developer
-> Now: SM 已逐行复核新版 2. What 与 3. How（ebaf264），补入 PO 15:47:48「## 5. Test 纳入 Codex 独立只读异构审阅」要求并依 PO 书面授权重签 Gate (What → How) 与 Gate (How → Increment)，Dev 正在执行 4. Increment（Knowledge Wiki 四阶段 Workflow 深度重构、双模板 5-Gate 与 RAW-08 增量闭环）
+> Now: Dev 已完成 4. Increment 全部四批交付（2146684 随期尾项 -> 23f2ca8 四阶段 Knowledge Wiki 基线 Commit A -> 5474eaf 双模板 5-Gate + RAW-08 增量闭环 Commit B + 仓外临时语料物理清理 + 第 4 章自检账单），已在 Gate (Increment → Test) 前硬停手交回 SM 签门并执行独立 ## 5. Test
 > Waiting for PO: None（PO 于 2026-12-12T15:15:27+08:00 书面全权委托 SM，并于 15:26–15:47 补充 timed-waiting、第 5 道 Gate、Knowledge Wiki 原生深度重构与 Test 阶段 Codex 异构只读审阅；当前 Dev 执行 4. Increment，SM 完成独立 ## 5. Test 后严格停在 Gate Test → Close / Sprint Review 前向 PO 整批汇报）
 
 ## 1. Why
@@ -138,6 +138,73 @@ Gate (How → Increment): `2026-12-12T15:50:00+08:00[Asia/Shanghai]` — SM `# [
 - **放行当时 `§1.1` Sprint Goal 原文快照**：「可自演进且有据可查的方法论 Wiki：用遵循 LLM-Wiki 与 Knowledge Wiki 溯源规范的互链维基百科正式替换伴生插件里的过渡规约，每条核心规约都能追到不可变原料或原典出处、单页紧凑易读且跨宿主校验全过，并跑通「新反馈入原料库 → AI 增量编译与 Lint 查矛盾 → diff 审阅」的长期维护闭环——照着就能在日常多项目里按图索骥调用全部方法论，也能随实战经验持续增量演进而不失真。」
 
 ## 4. Increment
+
+### 4.1 四批交付提交链（`separate log and product commits`）
+
+| 批次 | 提交 SHA | 交付范围与核验状态 |
+| --- | --- | --- |
+| **Batch 1** | `2146684` | 收口 4 处随期小尾项：`plugins/ideo-scrum/skills/ideo-kernel/SKILL.md:8-9,21-22,56`（内联 Bootleg URL 与 `ATTRIBUTION.md`、中性化测试证据措辞、5 道显式模式 `Gate`、`target Sprint experience flow`）、`methods/cross-domain-reference-scan.md:42`（`docs/`、`scrum/sprint/`，48 LF 行）、`scripts/check_dsh.mjs`（收口 `N1`/`N6`，扩展 `relRefRe` 覆盖 `_index.md` 与新语义域并保留旧 `details/` 断链拦截，新增双端 Test 11 三形态 `scrum/sprint/` 归档隔离负例，`13/13` PASS） |
+| **Batch 2（基线 Commit A）** | `23f2ca8` | 落盘仓根维护面 `raws/_schema.md`、`raws/_log.md`、`.gitattributes`（锁定 Wiki 与 `_schema.md`/`_log.md` 跨平台纯 LF 检出）与 `scripts/wiki_lint.py`（含 10 项 Agent Knowledge 图健康度、frontmatter `sources` 对行级 `[source]` 全覆盖断言、双根仓外路径强守卫与 **21 项正负变异 `--selftest`**）；按四阶段 `Workflow` 重编 `plugins/ideo-scrum-wiki/skills/wiki/`（彻底删除 `details/` 13 篇，建成 `_index.md` + `SKILL.md` + 四大域 **21 篇原子互链节点**），同步迁移全仓 11 处 `skills/wiki/details/` 外链，独立通过全套校验 |
+| **Batch 3（增量 Commit B）** | `5474eaf` | 补齐双模板第 5 道 `Test` 前门禁（`sprint-backlog-template.md` 增 `Gate (Increment → Test)`，`ideo-backlog-template.md` 增 `Gate (Prototype → <Next mode or Close>)`）；封板不可变 `raws/08-five-gates-workflow-and-field-lessons.md`（`RAW-08`，`raws/01..07` 保持 `0 B`）并登记 `raws/README.md`；执行 5-agent 增量编译与双透镜对抗审查 `Workflow` 更新 `_index.md`、`SKILL.md` 与 12 篇受影响节点、追加 `raws/_log.md` 三阶段账目、同步全仓 5-Gate 文档与夹具，独立通过全套 11 项门禁 |
+| **Batch 4（清场与交接）** | *本提交* | 物理删净仓外临时脱敏语料目录，写入本 `## 4. Increment` 转型销账单、四阶段 `Workflow` 对账、增量 `diff` 证据与自检汇总，严格在 `Gate (Increment → Test)` 前硬停手交回 SM |
+
+### 4.2 旧 14 份过渡文件 → 新 23 份 Knowledge Wiki 图谱转型销账单
+
+旧 `plugins/ideo-scrum-wiki/skills/wiki/details/`（13 篇）已物理删除，全仓活跃受管文件（`plugins/`、`docs/`、`README*.md`、`ATTRIBUTION.md`、`.gitignore`、`scripts/`）旧 `skills/wiki/details/` 引用归零：
+
+| 新路径（纯英文 UTF-8 无 BOM 纯 LF） | 终态体积 | 转型处置（`split / merged / reshaped / newly distilled`）与承接的旧文件／新原料 |
+| --- | --- | --- |
+| `_index.md` | `5,984 B` | **newly distilled**：Knowledge Wiki 标准总目录（顶部 `## Where to start` 按场景导览 + 四大语义域 21 节点完整单行索引） |
+| `SKILL.md` | `14,012 B`（`13,481` body cp） | **reshaped**（自旧 `SKILL.md`）：2 键 frontmatter（`description` `385` 字符 `<= 500`）+ 溯源／历史／偏离使用协议 + 5-Gate 全局 `flowchart TD` + 全域路由（DSH `expandModelSkill` 切分为 `wiki` `7,264 cp` 与 `wiki-2` `6,356 cp`，均 `< 8,192 cp`） |
+| `architecture/departures.md` | `4,371 B` | **reshaped**（自旧 `details/departures.md`）：保留 `# Departures from the Official Guides`、`> Source:`/`> License:`（SGEP v2026.1 & SG2020 `CC BY-SA 4.0`）及与 `README.md` 逐字一致的 `only-po-human` 单行偏离表，并补齐 5 项回归常规实践说明 |
+| `architecture/dual-host-architecture.md` | `6,080 B` | **newly distilled**（自 `RAW-01/02/07` + Sprint 28–37 转录）：双插件单向零耦合、CC `/plugin` 与 DSH `Config.rules` 物理真开关、500 字／8,192 cp 分片与 `npm pack` 排除 `raws/` 边界 |
+| `artifacts/scrum-workspace.md` | `5,780 B` | **reshaped**（自旧 `details/folders.md`）：极简 `scrum/` 拓扑、常驻归档夹 `scrum/sprint/` 钩子隔离、顶层并列 `sprint-NN-*/` 与 `ideo-*/`、仓根 `docs/` 与 `raws/` 边界 |
+| `artifacts/commitments-and-dod.md` | `5,880 B` | **split & reshaped**（自旧 `details/goal-fixed.md`）：固定承诺、起草前原典必读、失败假设反转 `§1.2` 风险对、双表 `Guardrail` DoD 与双端零推理 `commitments` 注入契约 |
+| `artifacts/product-log.md` | `6,142 B` | **reshaped**（自旧 `details/product-log.md` + `RAW-08 §1.5`）：`blank-page` 共情先行、`no-tbd`、`listen-first product log`、`§2.1` 角色卡、`§2.2` 人机体验图与 7 列 PBI 状态／编号铁律 |
+| `artifacts/stateless-board.md` | `6,084 B` | **reshaped**（自旧 `details/board.md`）：`scrum/ScrumBoard.html` 无状态派生、自由 `§2.2` PBI 提取、忽略 `scrum/sprint/`、`For:` 挂靠与 `<` JSON 安全规则 |
+| `artifacts/terms-and-templates.md` | `6,094 B` | **split & reshaped**（自旧 `details/names.md` + `RAW-08 §§1.1,1.3`）：零备注纯骨架 5-Gate 模板、标准日志术语、工作约定有意偏离留痕、`file-first review`、定稿引文冻结与 7 篇洁净室 MIT 方法规范 |
+| `roles/five-roles.md` | `6,133 B` | **split & reshaped**（自旧 `details/roles.md` + `details/names.md` + `RAW-08 §1.4`）：五方角色拓扑、按序加载核心内核（严禁裸读文件冒充、工具子代理免载内核）、`one-master`、`po-as-developer` 与 Developer 在 `Gate (Increment → Test)` 前硬停手边界 |
+| `roles/context-protection.md` | `6,128 B` | **split & newly distilled**（自旧 `details/roles.md` + `RAW-02` + `RAW-08 §§1.2,1.4,1.5`）：`master-context-first`、`artifact-led handoff`、**废止一刀切禁 `Workflow` 旧误并确立按复杂度分层 `Workflow` 编排**、`candor-over-sycophancy` 与五手段分层审阅路由 |
+| `roles/delegation-and-authority.md` | `5,916 B` | **split & newly distilled**（自旧 `details/gates.md` + `details/roles.md` + `RAW-01 §1.2`）：`master-full-delegate` 100% 权力上限对等（废除旧 6 项永久死禁区）、书面授权留痕、全权下核对点保留与对外不可逆动作硬确认 |
+| `roles/supporter-relay.md` | `4,821 B` | **split & reshaped**（自旧 `details/roles.md` + `RAW-02 §1.4`）：0 决策纯传话 `supporter`（废除 `relay-limits`）、`PO (via Supporter): <words>` 原话效力、问题分流与无源码杂务边界 |
+| `roles/stakeholder-review.md` | `5,786 B` | **split & newly distilled**（自旧 `details/roles.md` + `details/names.md` + `RAW-02/06`）：硬件级只读 `stakeholder` 子代理、`§2.1` / `.claude/agents/` 角色卡、信息可见性边界与 Review 仅限 PO/SM 召唤铁律 |
+| `workflows/stage-gates.md` | `6,080 B` | **split & reshaped**（自旧 `details/gates.md` + `RAW-04/05` + `RAW-08 §§1.1,1.4,2`）：**5 道显式冲刺 `Gate`（含 `Gate (Increment → Test)`）与 5 道非线性 IDEO 模式 `Gate`（含 `Gate (Prototype → <Next mode or Close>)`）**、`read-the-goal`、规划期零源码 diff 与 `Gate (How → Increment)` 内联 git 授权 |
+| `workflows/timed-waiting.md` | `5,773 B` | **split & newly distilled**（自旧 `details/gates.md` + `RAW-01 §1.2`）：显式开启的 5 分钟单发 `CronCreate(recurring: false)` 软门禁（避开 `:00`/`:30` 提前抖动、默认推荐方案先行、`CronDelete` 抢占撤销、不可逆对外动作永不自动放行） |
+| `workflows/sprint-setup-and-splitting.md` | `5,820 B` | **split & reshaped**（自旧 `details/sprint.md`）：1:1 分支与 `scrum/sprint-NN-<suffix>/` 绑定、无日历截止日、小冲刺保留门禁、按实机试跑依赖与验证复杂度切分冲刺及双线并行共用文件先交屏障 |
+| `workflows/team-and-refinement.md` | `6,059 B` | **reshaped**（自旧 `details/refinement.md` + `RAW-02/04` + `RAW-08 §§1.3,1.5`）：`What` 前由 SM 拉齐团队与 `.claude/worktrees/`（追平本地 `main`）、`§2.1` 纯体验 Map（零冲刺 HMW，`sprint-kernel/methods/` 3 篇 MIT 方法）、`§2.2` 自由精化与**按耦合度／验证复杂度评估 `Size`（废除会话数单位）** |
+| `workflows/lightweight-how-and-build.md` | `6,130 B` | **split & reshaped**（自旧 `details/sprint.md` + `RAW-04` + `RAW-08 §§1.1,1.4,1.5`）：无表格轻量涌现 `How`（废除 4 列工作项与 `mark-done`）、重定义证明语义路线先过 PO 检查点、按文件 `git add`、日志与产物提交分离、超范围退单及在 `Gate (Increment → Test)` 前硬停手 |
+| `workflows/independent-test.md` | `6,130 B` | **split & newly distilled**（自旧 `details/closing.md` + `details/roles.md` + `RAW-06` + `RAW-08 §§1.1,1.4,1.5`）：`Gate (Increment → Test)` 后的非施工方 `## 5. Test`、`§2.2` 判据冻结与非考试集预演、校验脚本反例红灯自测与盲区声明、只缩样本不跳真检、字面 AC 全过 ≠ 自动绿灯与三账分记 |
+| `workflows/sprint-close-and-retro.md` | `6,026 B` | **split & reshaped**（自旧 `details/closing.md`）：`Gate (Test → Close)` 后无第 6/7 章的 Review（压缩入 `scrum/sprint/sprint-NN-<suffix>.md`、删活跃夹、刷新 `ProductBacklog.md`）+ Retro 单条项目记忆 + 单收官提交（退 worktree → ff 合入 `main` → 附注 Tag → 删 worktree/分支 → 刷看板） |
+| `workflows/ideo-discovery-and-prototypes.md` | `6,107 B` | **reshaped**（自旧 `details/ideo-ending.md` + `RAW-05` + `RAW-08 §§1.1,1.3`）：42+3 方法双核分工、顶层并列 `scrum/ideo-<suffix>/`（分支弹性与未落地长驻）、`Define` 双轨 `POV + HMW`、5 道显式模式 `Gate`、空白子代理隔离发散与品味碰撞（不主动诱导投票）、一次性原型禁入增量及零归档文件收口 |
+| `workflows/session-handoff.md` | `6,004 B` | **reshaped**（自旧 `details/handoff.md` + `RAW-04` + `RAW-08 §1.5`）：磁盘日志唯一交接单、顶部三行实时头、跨目录错峰写日志、定向 `/compact` 与压缩后重读原件、禁催促在忙／结对会话、合并人工确认点、第 4 章自检留痕与检查点配同步站会 |
+
+### 4.3 四阶段 Knowledge Wiki `Workflow` 运行统计、`Check what ran` 对账与真实增量闭环证据
+
+1. **仓外脱敏切批与基线四阶段 `Workflow` + `Check what ran` `18/18` 对账**：
+   - `scripts/wiki_lint.py prepare-corpus`（双根仓外路径守卫已实测拦截工作树内与主仓 `main` 内输出路径）在仓外临时目录抽取并脱敏 `RAW-01..07`、L0 核心契约、`sprint-28..37` 归档、`ProductBacklog.md`、`docs/ExpertNotes.md` 及 **17 份 Sprint 28–37 Master / Developer `.jsonl` 会话文件（覆盖全部 15 条独立/分叉主线会话）**，共 **27 份文档 / 37 个切片 / 18 个批次（`batch-01..18`，总计 `1,803,167` 字符，单批 `<= 115K` 字符）**，100% 剥除本机路径、用户名、兄弟私有仓名与环境令牌。
+   - 基线四阶段工作流 `wf_00d5e4ca-def`（38 子代理：`Extract` 18 + `Resolve` 1 + `Analyze` 18 + `Organize` 1）完成 37/38；按 `§3.2` 第 5 项 `Check what ran` 铁律核查 `journal.jsonl` 定位唯一因宿主服务瞬时重启未返回 `StructuredOutput` 的 `Analyze batch-01`（`RAW-01..07 + L0`），随即补跑 `wf_67190c8d-1b6`（1 `sonnet` `high` Analyzer，`183,157` tokens）达成 **`18/18` 批次 100% 反向对账闭环**，并将检出的 7 项细粒度溯源／细则对齐点（含 frontmatter `sources` 对行内 `[source]` 超集机械校验）全部落入 Commit A（`23f2ca8`）。
+2. **`RAW-08` 真实增量编译闭环证据（`git diff 23f2ca8..5474eaf`）**：
+   - **Step 1（Ingest & 红灯实证）**：在不触碰 `raws/01..07-*.md`（`0 B` diff）的前提下封板 `raws/08-five-gates-workflow-and-field-lessons.md`（`RAW-08`）并补齐双模板第 5 道 `Gate`；运行 `python -X utf8 -I scripts/wiki_lint.py check`（自动切换 `has_raw08: true`）当场对 Commit A 中 7 份仍含旧 4-Gate / 无门直交 / 一刀切禁 `Workflow` 表述的文件准确亮出红灯（`ok: false`，7 条违规命中）。
+   - **Step 2（增量 Extract/Merge → Organize → 双透镜对抗审计 `Workflow`）**：运行 `wf_92c100c2-1d5`（5 `sonnet` 子代理：`2 medium` 分域增量提取归并 → `1 high` 索引重组与 Lint → `2 high` 并行只读对抗完备性 & 图谱隐私挑刺，`5/5` 完成，`772,176` tokens；途中按 SM 提醒立即 `TaskStop` 终止误因 1 字符差异重排的重复任务 `wmgsnz3gf`，并在完工后逐行复核 `git diff 23f2ca8` 全部 518 行差异，确认零重复段落、零丢行、零并发冲突残留）。
+   - **Step 3（对抗发现收口与增量 `diff` 审阅）**：双透镜对抗挑刺精准抓出 `README.md:37` 与 `README.zh-CN.md:37` 会话示例残留「完工直接交接第 5 章 Test」旧句、`session-handoff.md:25` 未点名 `Gate (Increment → Test)`、`sprint-close-and-retro.md:15` Mermaid `G4` 编号残留及 `scrum-workspace.md` / `RAW-08` Mermaid `<...>` 标签在 `htmlLabels: true` 下被 DOMPurify 剥离的隐患；逐条修齐并追加 `raws/_log.md` 的 `ingest` / `compile` / `lint` 三条时间序记录后，`git diff 23f2ca8..5474eaf` 仅涉 **25 个文件（`+236 / -124` 行）**，干净呈现含 `(was 4 gates with no gate before Test until 2026-12-12, [source: RAW-08 §1.1 | as-of: 2026-12-12])` 等历史演进标注的真实增量维护闭环。
+
+### 4.4 开发者自检汇总与机械门禁盲区说明（留在第 4 章，严禁跨入第 5 章）
+
+- **11 项确定性自检（在 Commit B `5474eaf` 上全部通过）**：
+  1. `python -X utf8 -I scripts/wiki_lint.py check` → **`ok: true`**（`topic_nodes: 21`，`has_raw08: true`，10 项 Agent Knowledge 图指标全 `0`，全部 21 节点与 `_index.md` `4,371–6,142 B <= 6,144 B` 纯 LF，frontmatter `sources` 100% 覆盖行级 `[source]`，0 隐私／路径／兄弟仓名／旧词残留，L0 零反向引用）；
+  2. `python -X utf8 -I scripts/wiki_lint.py --selftest` → **`PASSED`（`cases_verified: 21`）**；
+  3. `claude plugin validate --strict plugins/ideo-scrum`、`plugins/ideo-scrum-wiki`、`.` → **3/3 `Validation passed`**；
+  4. `node --test scripts/check_dsh.mjs` → **`13/13` PASS**（含新语义域子文档相对路径递归实存断言、`wiki` 双分片 `< 8,192 cp` 与双端 Test 11 三形态归档隔离负例）；
+  5. `npm pack --dry-run --json --ignore-scripts` → **`107` 文件，`raws/` 命中 = `0`，`plugins/ideo-scrum-wiki/` 打包 = `23` 文件**；
+  6. `python -X utf8 -I scripts/check_docs.py` & `--selftest` → **`204` 链接 `0` 错，19 项 selftest `ok`**（含 `README.md` 与 `architecture/departures.md` 偏离表逐字一致及中英结构对等）；
+  7. `python -X utf8 -I scripts/board_check/check.py selftest` → **`117` 项 `ok`**；
+  8. `python -X utf8 -I scripts/stranger_test/driver.py selftest` → **`ok`（`0` failures）**；
+  9. `sh -n plugins/ideo-scrum/hooks/commitments.sh` & `sh -n plugins/ideo-scrum-wiki/hooks/wiki-trigger.sh` → **退出码 `0`**；
+  10. 只读红线 `0 B` 审计（相对分支合并基线 `037639f`）→ **`33` 份冻结文件（`AGENTS.md`、`CLAUDE.md`、`dsh/chunks.js`、`scrum/ProductBacklog.md`、`raws/01..07-*.md`、3 份 `plugin.json`/`package.json` 版本号 `0.8.2`、SG2020/SGEP/5 篇 `modes/*.md` 等）与 `38` 篇 Bootleg `## Cleaned Transcription` 全部 `0 B` diff**；
+  11. 仓外临时脱敏语料目录已物理删除并复核不存在，工作树无任何 `open_questions/`、`escalations.md` 或 `MOVED TO` 残留。
+- **机械校验盲区与收官随手提醒（遵循 `RAW-08 §1.5` 明示盲区原则）**：
+  - `wiki_lint.py` 能机械保证图连通性、字节上限、符号出处实存、L0 零反向引用与已知淘汰词/隐私模式零回流，但**不替代对英文规则摘要语义准确度及真实角色会话检索顺手度的主观审读**（交由 SM 在 `## 5. Test` 结合 Codex 异构只读审阅与 `veteran-user` 外部视角独立检验）。
+  - 因 `Gate (How → Increment)` 锁定 `AGENTS.md` 为 `0 B` 禁改红线，`AGENTS.md:61` 括号内仍有一处旧路径说明 `plugins/ideo-scrum-wiki/skills/wiki/details/closing.md`（及 `scrum/ProductBacklog.md` 中的旧 `details/` 与 4-Gate 描述），留待 SM 在收官／Review 阶段获权统一刷新。
 
 Gate (Increment → Test): 待定
 
