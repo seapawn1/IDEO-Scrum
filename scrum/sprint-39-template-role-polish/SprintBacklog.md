@@ -1,7 +1,7 @@
 # Sprint Backlog — Sprint 39 (template-role-polish)
 
 > Started: 2026-12-13 | Branch: claude/ecstatic-rhodes-2bebab | PO: SeaPawn | SM: Master (main) | Dev: Sprint 39 Developer
-> Now: 4. Increment（PO 于 2026-12-13T01:46:45+08:00 书面全权委托至 v0.9.1 推送并升级本机插件；已签行 Gate (How → Increment)，Developer 施工中）
+> Now: 4. Increment（Developer 已完成 PBI-128 全部 5 切片本地提交与离线自检，停待签行 Gate (Increment → Test) 并启动独立 5. Test）
 > Waiting for PO: None
 
 ## 1. Why
@@ -89,6 +89,42 @@ Gate (How → Increment): 2026-12-13T01:46:45+08:00 — SM 依 PO 同刻书面�
 - **时间**：`2026-12-13T01:46:45+08:00`（`Asia/Shanghai`）
 - **PO 原话**：「现在我开始授权。我现在授权给你，最后带领团队完成整个插件的。推送。版本可以设成0.9.1。推送完之后，更新本机的插件。全部授权给你。」
 - **授权范围与底线**：SM 在全权模式下享有 100% 代理决策权直至完成 Sprint 39 施工、独立 `## 5. Test`、Review/Retro 收官归档合入 `main`、独立提交 `v0.9.1` 发版推送（`origin/main` 撞号与脱敏前置核查不省）及升级本机双端插件并读回版本核验；全程保留全部机械门禁与独立/只读审阅，不因全权省掉任何核对点。
+
+### 施工变更与提交链（先红后绿，源码与日志分提交）
+
+- **Commit 1（先红基线）`2c8ac86`** — `feat(l0,raws,lint): 落地 How 两列表与角色薄核、封板 RAW-09 并启用 wiki_lint 先红门禁 (PBI-128)`（12 文件 `+203/-36`）：
+  - `plugins/ideo-scrum/template/sprint-backlog-template.md`：`## 3. How` 补纯骨架 2 行表头 `| Slice | Actionable Plan |` + `| --- | --- |`（零占位行、零编号/复选框/状态列/HTML 备注）；
+  - `scripts/board_check/check.py`：`selftest` 新增 PBI-128 2 列 `Slice | Actionable Plan` 回归用例（含 `PBI-1` 与 `✓` 单元格，断言安全返回 `blocks: []`）；
+  - `plugins/ideo-scrum/commands/supporter.md:9` 补「Product Owner's secretary」定位小注（`:2` 与 `:11-13` SGEP 原文 `0 B`），同步对齐英文公开文档 5 处（`README.md:15,93,143`、`docs/quick-start.md:87`、`docs/glossary.md:31`）；
+  - `plugins/ideo-scrum/commands/master.md:2,54-55` 按 SG2020 精准区分 PO 明确委托排序（问责归 PO）与经 PO 约定以 Developer 身份施工（不代其他 Developer 定 `How`），`:11-36` SG2020 原文 `0 B`；
+  - 更新 `raws/_schema.md`（`:31-32,40`），封板不可变 `raws/09-template-role-wiki-entry-polish.md`（`status: immutable-raw`，`RAW-01..08` `0 B`），登记 `raws/README.md` 并追加 `raws/_log.md` `ingest` 记录；
+  - 更新 `scripts/wiki_lint.py`（强制 `SKILL.md <= 6,144 B` 且 `< 7,200 cp` 并路由 `_index.md`、保留 `_index.md` 21 节点分域覆盖、增 `has_raw09` 防回归门禁、动态 `:1385` RAW 范围、更新合成夹具与 53 项变异自测）。
+- **Commit 2（增量编译转绿）`a962bca`** — `feat(wiki,dsh,docs): 完成 RAW-09 增量编译与单分片 SKILL.md 瘦身并全量转绿 (PBI-128)`（12 文件 `+85/-85`）：
+  - 瘦身 `plugins/ideo-scrum-wiki/skills/wiki/SKILL.md`（`14,206 B / 13,670 body cp` → `4,023 B / 3,600 body cp`，保留核心规则、含 `Gate (Increment -> Test)` 且去 `table-free` 的总览 Mermaid 与 `_index.md` 入口），更新 `_index.md`（`5,972 B`，唯一 21 节点目录）及 6 篇受影响节点（`workflows/lightweight-how-and-build.md`、`artifacts/stateless-board.md`、`artifacts/terms-and-templates.md`、`roles/five-roles.md`、`roles/delegation-and-authority.md`、`roles/supporter-relay.md`），等量紧缩保全部 `<= 6,144 B` 纯 LF 且双向溯源 1:1 相等；`architecture/dual-host-architecture.md`（`6,142 B`）经核无矛盾保 `0 B`；
+  - 同步 `scripts/check_dsh.mjs`（`:215-238` 与 `:611` 拆出 `wiki` 断言 1-chunk / `!skills.has('wiki-2')` / `simulatePruner === null`，3 核心内核保 `>= 2` 分片与剪枝正例）与中英 `docs/maintaining*.md:16`（`dsh/index.js:193` 保持泛化措辞 `0 B`）；追加 `raws/_log.md` `compile`/`lint` 记录。
+- **`v0.9.0` 首跑实测摩擦记录（供 Review / Retro 参考）**：
+  1. 原 `14,206 B` `SKILL.md` 在加载时即被 `~10 KB` 桥接截断，瘦身至 `4,023 B` + `_index.md` `5,972 B` 后双入口均可单次完整读取；
+  2. 多篇近天花板节点（`lightweight-how-and-build` 仅剩 `16 B`、`terms-and-templates` 仅剩 `19 B`、`five-roles` 仅剩 `21 B`）在增量加注 `RAW-09` 溯源与 `(was ... until ...)` 时极易触顶 `6,144 B`，须先精炼再补注；
+  3. Windows 宿主 `Edit` 可能给未列入 `.gitattributes` 强制 LF 的 Markdown 文件带入 CRLF，修改 `raws/` 与 `skills/wiki/` 后须归一化纯 LF。
+
+### 开发者离线自检汇总（基于 `a962bca`；非正式 `## 5. Test`）
+
+- **先红后绿实证**：
+  - 编译前（`2c8ac86`）：`python -X utf8 -I scripts/wiki_lint.py check` 返回 `EXIT_CODE=1`（`ok: false`, `has_raw09: true`），精准报 **8 错**（`SKILL.md` `13,670 cp >= 7,200 cp`、`14,206 B` oversized、Mermaid 及正文 `table-free`、`skip reading _index.md`，以及 `_index.md` / `stateless-board.md` / `lightweight-how-and-build.md` 的 `table-free`）；同期 `--selftest` **53/53 PASSED**。
+  - 编译后（`a962bca`）：`python -X utf8 -I scripts/wiki_lint.py check` 转绿（`ok: true`, `has_raw08: true`, `has_raw09: true`, `topic_nodes: 21`, 10 项图指标全 `0`, `errors: []`），`--selftest` **53/53 PASSED**。
+- **跨宿主、文档、看板与打包自检**：
+  - `node --test scripts/check_dsh.mjs`：**13/13 pass**（`wiki` 单分片无 `wiki-2`、`simulatePruner === null`，3 核心内核 `>= 2` 分片与剪枝正例保持）；
+  - `python -X utf8 -I scripts/check_docs.py`：**222 链 0 错**，`--selftest` **19/19 ok**；
+  - `python -X utf8 -I scripts/board_check/check.py selftest`：**119/119 ok**（含新增 PBI-128 2 列 `Slice | Actionable Plan` 回归）；
+  - `claude plugin validate --strict`：`plugins/ideo-scrum`、`plugins/ideo-scrum-wiki`、`.` **3/3 Validation passed**；
+  - `npm pack --dry-run --json --ignore-scripts`：**107 文件**，`raws_in_pack: []`；
+  - `sh -n`（`commitments.sh` & `wiki-trigger.sh`）通过；`scripts/stranger_test/driver.py selftest` **ok**；`66375bb..a962bca` 密钥与本机路径扫查 **0 命中**。
+- **`0 B` 红线与 L0 零回引复核**：
+  - `check_dsh.mjs` 13 份 L0 解耦文件整词 `\b(memory|wiki|rules-layer)\b` **0 命中**，`plugins/ideo-scrum/**` 全量逆向引用正则 **0 命中**；
+  - 对照 `60657e2` 核实：`scrum/ProductBacklog.md`、`raws/01..08-*.md`、`plugins/ideo-scrum/skills/`、各版本清单、`dsh/{index,chunks}.js`、`dual-host-architecture.md`、`supporter.md:11-13`、`master.md:11-36` 全部 **`0 B` diff**。
+- **Wiki 23 文件字节数与余量（纯 LF，全员 `<= 6,144 B`）**：
+  - 修改文件：`SKILL.md` **`4,023 B`**（`3,600 body cp`，`+2,121 B`）、`_index.md` **`5,972 B`**（`+172 B`）、`roles/supporter-relay.md` **`5,011 B`**（`+1,133 B`）、`workflows/lightweight-how-and-build.md` **`6,094 B`**（`+50 B`）、`roles/five-roles.md` **`6,097 B`**（`+47 B`）、`roles/delegation-and-authority.md` **`6,099 B`**（`+45 B`）、`artifacts/terms-and-templates.md` **`6,129 B`**（`+15 B`）、`artifacts/stateless-board.md` **`6,135 B`**（`+9 B`）。
+  - 未改 15 篇均保持 `4,371–6,142 B`（最小余量 `architecture/dual-host-architecture.md` `6,142 B` / `+2 B`），全量无超限。
 
 Gate (Increment → Test): Pending
 
