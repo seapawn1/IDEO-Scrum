@@ -126,6 +126,18 @@ Gate (How → Increment): 2026-12-13T01:46:45+08:00 — SM 依 PO 同刻书面�
   - 修改文件：`SKILL.md` **`4,023 B`**（`3,600 body cp`，`+2,121 B`）、`_index.md` **`5,972 B`**（`+172 B`）、`roles/supporter-relay.md` **`5,011 B`**（`+1,133 B`）、`workflows/lightweight-how-and-build.md` **`6,094 B`**（`+50 B`）、`roles/five-roles.md` **`6,097 B`**（`+47 B`）、`roles/delegation-and-authority.md` **`6,099 B`**（`+45 B`）、`artifacts/terms-and-templates.md` **`6,129 B`**（`+15 B`）、`artifacts/stateless-board.md` **`6,135 B`**（`+9 B`）。
   - 未改 15 篇均保持 `4,371–6,142 B`（最小余量 `architecture/dual-host-architecture.md` `6,142 B` / `+2 B`），全量无超限。
 
+### 独立 Test 审阅白名单返工记录（`7f2124f`）
+
+- **源码单提交 `7f2124f`** — `fix(master,wiki,lint,docs): 闭环独立 Test 审阅白名单 7 项问题 (B1/M1/M3/N1-N3/veteran-user #1)`（严格限定白名单 8 文件 `+99/-26`，`SKILL.md:43`、`supporter.md:2`、`raws/01..09` 与 `master.md:11-36` 保 `0 B`）：
+  1. `plugins/ideo-scrum/commands/master.md:55`（B1）：按审阅定稿改写 `Never implement for other Developers`，修正 `unless` 挂接位置；
+  2. `scripts/wiki_lint.py`（M1 + N1）：锚定 `| Slice | Actionable Plan |` 第 2 行 `[ \t]*$` 并禁止其下直跟数据/占位行；Mermaid `table-free` 扫描扩展至全部 Wiki 文件；`SKILL.md` `_index.md` 路由改在 `strip_temporal_was(strip_fences(sk_body))` 上校验；清理不可达 `DSH_PRUNER_CP` 分支、放宽 `skip (?:reading )?_index.md`、将 `raws` glob 提到循环外，并新增 5 项变异用例（case 33–37，`EXPECTED_SELFTEST_CASES = 58`）；
+  3. `plugins/ideo-scrum-wiki/skills/wiki/roles/five-roles.md:29`（M3）：补回 `minus human-only clauses`（**`6,122 B`** / `+22 B`）；
+  4. `plugins/ideo-scrum-wiki/skills/wiki/artifacts/terms-and-templates.md:33`（M3）：补回 `step names`（**`6,121 B`** / `+23 B`）；
+  5. `plugins/ideo-scrum-wiki/skills/wiki/workflows/lightweight-how-and-build.md:15`（`veteran-user` #1）：明确严格 2 列与 `1–2 concise sentences/cell`（**`6,121 B`** / `+23 B`）；
+  6. `docs/maintaining.md:16` 与 `docs/maintaining.zh-CN.md:16`（N2）：对齐 `7,200` 码点分片预算使渲染正文 `< 8,192` 码点；
+  7. `raws/_log.md`（N3）：修正 `:45` `check_dsh.mjs` 过时行号为测试项描述，并追加本次返工 `lint` 记录。
+- **返工后串行离线自检（基于 `7f2124f`）**：`wiki_lint.py check` `ok: true`（21 节点全 `<= 6,144 B` 纯 LF，10 项图指标全 0）、`wiki_lint.py --selftest` **58/58 PASSED**、`check_dsh.mjs` **13/13 pass**、`check_docs.py` **222 链 0 错** / `--selftest` **19/19 ok**、`board_check/check.py selftest` **119/119 ok**、`claude plugin validate --strict` **3/3 passed**、`npm pack --dry-run` **107 文件（0 `raws/`）**；`## 5. Test` 保持原样空白。
+
 Gate (Increment → Test): 2026-12-13T02:01:00+08:00 — SM 核验 Developer 第 4 章交接（`2c8ac86 → a962bca → 323563a`）工作树干净、`## 5. Test` 完全留空、未越章派审查，重读 `§1.1 Sprint Goal` 后依 PO `2026-12-13T01:46:45+08:00` 书面全权授权代理签行放行，冻结分支进入独立 `## 5. Test`。
 
 ## 5. Test
