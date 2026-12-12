@@ -1,8 +1,8 @@
 # Sprint Backlog — Sprint 36 (protocol-and-raw-corpus)
 
 > Started: 2026-12-12 | Branch: sprint-36-protocol-and-raw-corpus | PO: SeaPawn | SM: # [master]-[main]-[manage sprint] | Dev: SeaPawn + Sprint 36 Developer
-> Now: 已按 PO 2026-12-12T10:41 终态定案重组 ## 2. What（保留 §2.1 Map 纯体验流 + §2.2 Refinement，彻底删除冲刺 HMW 与 PBI 耦合），放行 Sprint 36 Developer 按纯 Scrum 轻量要求重写 ## 3. How
-> Waiting for PO: 待 Sprint 36 Developer 重写完成 ## 3. How 后汇总呈报，由 PO 审定并决定 How → Increment 放行
+> Now: ## 3. How 已按纯 Scrum 轻量终态重写完成（复核确认 Size M/M/L、无 Map/HMW/旧 4 列表、锁定三棒结对节奏与 Sprint 37 零冲突边界），停在阶段门（How → Increment）待 PO 放行
+> Waiting for PO: 审定重写后的轻量 ## 3. How 并显式放行进入 ## 4. Increment（含授权本分支施工期本地 commit），随即开启第 1 棒 raws/ 深聊
 
 ## 1. Why
 
@@ -58,11 +58,11 @@ flowchart TD
 
 #### 本期选中条目、Outcome Criteria 与 Acceptance Criteria（Forecast，来源 `../ProductBacklog.md` `§3.1` @ `666bc9a`）
 
-| PBI | 主题 | Size（待 Dev 复核） | Outcome Criteria（价值意图） | Acceptance Criteria（条目级产出标准，不重复产品级 DoD） |
+| PBI | 主题 | Size（Dev 估） | Outcome Criteria（价值意图） | Acceptance Criteria（条目级产出标准，不重复产品级 DoD） |
 | --- | --- | --- | --- | --- |
-| `PBI-116` | 全过程角色与 SuperAgent 编排约束（3 命令终态定稿） | M（待复核） | 日常多会话协作按 3 条极简命令即可守清职责边界、免闭门二传失真，关闭规约层时依然能跑通基本协作 | 主插件角色命令收敛为 `scrum-master`、`developer`、`supporter` 3 个（删 `commands/stakeholder.md`）并按 SuperAgent 薄核思路定稿（清晰边界、原始引用 + `≤ 30` 词短便签派单、不可变授权、超范围退单、Master 护上下文、有独立 Dev 时 Refinement 前召齐角色且解耦 worktree 限制、并行小冲刺 WIP 护栏）；关闭伴生规约插件时 3 命令配合三核心内核、3 模板与承诺注入仍可维持最小闭环运作 |
-| `PBI-125` | 规约层双端真开关（独立伴生插件骨架）与通用只读 Stakeholder Agent | M（待复核） | 用户在双宿主桌面端可一键真正关闭个人规约层（不留菜单／上下文噪声），外部视角审阅的隔离与只读要求从口述升级为宿主硬约束 | 依托 `.claude-plugin/marketplace.json` 拆出独立伴生插件 **`ideo-scrum-wiki`**（`./plugins/ideo-scrum-wiki`，内设技能 **`wiki`**，CC 调用 `ideo-scrum-wiki:wiki`），CC 禁用后从 `/` 菜单与模型技能列表彻底零残留，启用时跨插件唤起可用（本期平移微调过渡旧规约并消解硬冲突，正式 Wiki 正文留 Sprint 38 `PBI-109`）；DSH `dsh/index.js` 补导出 `export const Config` schema（默认 `'wiki'` 兼容 `'memory'` 别名与 `'off'`）实现挂载期真卸载；双端落地单源通用只读 `stakeholder` Agent（CC `agents/stakeholder.md` + DSH 对等可配方案，新鲜上下文、禁写／禁 `Bash`／禁再委派、调用时带入 `ProductBacklog.md §2.1` 角色卡且优先项目专用卡、Sprint Review 仅 PO／SM 唤起） |
-| `PBI-126` | 3 模板与阶段门禁定型、`scrum/` 目录架构定案及持久 `raws/` 原料库采集 | L（待复核） | 新模板与阶段门禁可立即升级用于 Sprint 38 真机试跑（不滑向瀑布详设、权责清晰、无冲刺 HMW 八股），且高保真个人方法论原料库成体系落盘，让下期 Wiki 编译有据可循 | ① 3 份日志模板终态定稿：`SprintBacklog.md` 保留 `§2.1 Map`（纯目标态体验图、按需）与 `§2.2 Refinement`，**彻底删除冲刺中所有 `HMW` 与 `\| HMW \| PBI \|` 耦合**（`HMW` 留守 `ideo-kernel` 纯按需调用）；`## 3. How` 回归纯 Scrum 轻量方案（「够开工即止 + 执行中可改」、删旧固定 4 列 `Work item` 表与孤立 `Go-ahead:`，不含 `Map` 与 `HMW`）；冲刺与 IDEO 日志各执行章末统一显式阶段门禁（默认 PO 拍板，仅 PO 书面授权后 Master 代理并留据；产品日志不设），同步校准 `departures`；② `scripts/board_check/check.py` 适配新锚点（扫 `## 2.` 首张含 `PBI` 列表 + 行内 `Selected PBIs:` 兜底，100% 向后兼容）且 `selftest` 全绿；③ 定案完整 `scrum/` 目录架构；④ PO 与 Developer 逐主题深聊沉淀结构化、带出处元信息的持久仓根 **`raws/`** 原料库，严格排除在 `docs/` 与双端发布包外 |
+| `PBI-116` | 全过程角色与 SuperAgent 编排约束（3 命令终态定稿） | M | 日常多会话协作按 3 条极简命令即可守清职责边界、免闭门二传失真，关闭规约层时依然能跑通基本协作 | 主插件角色命令收敛为 `scrum-master`、`developer`、`supporter` 3 个（删 `commands/stakeholder.md`）并按 SuperAgent 薄核思路定稿（清晰边界、原始引用 + `≤ 30` 词短便签派单、不可变授权、超范围退单、Master 护上下文、有独立 Dev 时 Refinement 前召齐角色且解耦 worktree 限制、并行小冲刺 WIP 护栏）；关闭伴生规约插件时 3 命令配合三核心内核、3 模板与承诺注入仍可维持最小闭环运作 |
+| `PBI-125` | 规约层双端真开关（独立伴生插件骨架）与通用只读 Stakeholder Agent | M | 用户在双宿主桌面端可一键真正关闭个人规约层（不留菜单／上下文噪声），外部视角审阅的隔离与只读要求从口述升级为宿主硬约束 | 依托 `.claude-plugin/marketplace.json` 拆出独立伴生插件 **`ideo-scrum-wiki`**（`./plugins/ideo-scrum-wiki`，内设技能 **`wiki`**，CC 调用 `ideo-scrum-wiki:wiki`），CC 禁用后从 `/` 菜单与模型技能列表彻底零残留，启用时跨插件唤起可用（本期平移微调过渡旧规约并消解硬冲突，正式 Wiki 正文留 Sprint 38 `PBI-109`）；DSH `dsh/index.js` 补导出 `export const Config` schema（默认 `'wiki'` 兼容 `'memory'` 别名与 `'off'`）实现挂载期真卸载；双端落地单源通用只读 `stakeholder` Agent（CC `agents/stakeholder.md` + DSH 对等可配方案，新鲜上下文、禁写／禁 `Bash`／禁再委派、调用时带入 `ProductBacklog.md §2.1` 角色卡且优先项目专用卡、Sprint Review 仅 PO／SM 唤起） |
+| `PBI-126` | 3 模板与阶段门禁定型、`scrum/` 目录架构定案及持久 `raws/` 原料库采集 | L | 新模板与阶段门禁可立即升级用于 Sprint 38 真机试跑（不滑向瀑布详设、权责清晰、无冲刺 HMW 八股），且高保真个人方法论原料库成体系落盘，让下期 Wiki 编译有据可循 | ① 3 份日志模板终态定稿：`SprintBacklog.md` 保留 `§2.1 Map`（纯目标态体验图、按需）与 `§2.2 Refinement`，**彻底删除冲刺中所有 `HMW` 与 `\| HMW \| PBI \|` 耦合**（`HMW` 留守 `ideo-kernel` 纯按需调用）；`## 3. How` 回归纯 Scrum 轻量方案（「够开工即止 + 执行中可改」、删旧固定 4 列 `Work item` 表与孤立 `Go-ahead:`，不含 `Map` 与 `HMW`）；冲刺与 IDEO 日志各执行章末统一显式阶段门禁（默认 PO 拍板，仅 PO 书面授权后 Master 代理并留据；产品日志不设），同步校准 `departures`；② `scripts/board_check/check.py` 适配新锚点（扫 `## 2.` 首张含 `PBI` 列表 + 行内 `Selected PBIs:` 兜底，100% 向后兼容）且 `selftest` 全绿；③ 定案完整 `scrum/` 目录架构；④ PO 与 Developer 逐主题深聊沉淀结构化、带出处元信息的持久仓根 **`raws/`** 原料库，严格排除在 `docs/` 与双端发布包外 |
 
 #### 已定协议口径与交由 Developer 在 `## 3. How` 重写确认的边界
 
@@ -94,10 +94,40 @@ flowchart TD
 
 ## 3. How
 
-<!-- 已由 PO 于 2026-12-12T10:41:02+08:00[Asia/Shanghai] 放行按最新定案重写 ## 3. How（纯 Scrum 轻量方案）：
-     - 本节不再放 Map 与 HMW（Map 已归 §2.1，冲刺 HMW 已彻底删除），不再沿用旧 4 列 Work item 固定表；
-     - 复核 Forecast 表 3 条 PBI 的 Size，保留并精修 PO 已确认的三棒推进节奏（第 1 棒 raws/ 深聊 → 第 2 棒 3 命令 + 1 Agent + 3 模板定稿 → 第 3 棒同步 Sprint 37 main 基线后 AI 独立工程收口）、核心技术取舍（ideo-scrum-wiki:wiki、DSH Config 与只读 stakeholder 探路原型、check.py 新锚点、raws/ 规范）与并行 Sprint 37 零冲突边界（绝不碰 sprint-map.md / how-might-we-questions.md / 三核 SKILL.md）；
-     - 完成后仅提交 SprintBacklog.md，停在阶段门（How → Increment）向 SM 回报呈 PO。 -->
+<!-- 纯 Scrum 轻量方案（够开工即止，执行中随新认知动态调整；不含 Map、HMW、旧 4 列 Work item 固定表及孤立 Go-ahead 行）。 -->
+
+### 1. 范围与 `Size` 复核
+
+- **复核结论（无歧义、不过载、不退单）**：`PBI-116 = M`、`PBI-125 = M`、`PBI-126 = L`。全部方法文件与三核心内核 `SKILL.md` 的冲刺去 `HMW` 改动已划归并行 Sprint 37（`PBI-127`）独占完成，本期工程面更纯粹，主要结对带宽留给 `raws/` 逐块深聊与 7 份核心协议原件定稿。
+
+### 2. 三棒结对推进顺序与分工（`po-as-developer`）
+
+> **核心节奏**：先把 `Memory` 每一个点与方法论意志聊透落盘 `raws/`，再在完全对齐的基础上一起把 3 命令 + 1 Agent + 3 模板全文定死，最后全部拆包、宿主适配与校验脚本由 AI 独立全权收口（避免先写原件再推倒返工，并天然错开并行 Sprint 37）。
+
+| 棒次 | 范围与交付物 | 结对分工 |
+| --- | --- | --- |
+| **第 1 棒（思想与规约先行）** | 以现行 `skills/memory/SKILL.md`（6 大章 73 条 + 14 份 `details/*.md`）+ SuperAgent 编排为核对底表，分 **5 块**逐条过筛（留／改／砍／扩充「为什么」）：<br/>① 角色、权责、阶段门与 SuperAgent 编排 → `01-philosophy-and-commitments.md`、`02-roles-and-superagent-orchestration.md`<br/>② 产品日志与 `scrum/` 四层目录全貌 → `03-product-log-and-scrum-architecture.md`<br/>③ 冲刺流转、统一阶段门、轻量 `How` 与收官 → `04-sprint-flow-gates-and-lightweight-how.md`、`06-closing-review-retro-and-release.md`<br/>④ IDEO 五模式工具箱、IDEO 日志门禁与一次性原型 → `05-ideo-toolbox-and-disposable-prototypes.md`<br/>⑤ 只读看板、指南偏离与双宿主边界 → `07-board-departures-and-dual-host-boundary.md`<br/>同步建立 `raws/README.md` 并锁定第 3 棒过渡规约微调清单 | **人类 Dev 深度介入（主讲意志与取舍）** + AI Dev 摆现行条目对照、追问盲区、核历史出处并成文落盘 |
+| **第 2 棒（7 份核心协议原件定死）** | 承接第 1 棒敲死口径，逐份起草并全文锁版：<br/>• **3 个薄核命令**：`plugins/ideo-scrum/commands/{scrum-master,developer,supporter}.md`（删 `commands/stakeholder.md`）<br/>• **1 个单源只读 Agent**：`plugins/ideo-scrum/agents/stakeholder.md`<br/>• **3 份日志模板**：`plugins/ideo-scrum/template/{product,sprint,ideo}-backlog-template.md` | **人类 Dev 深度介入（逐字把关结构与措辞定稿）** + AI Dev 起草全文供圈阅修订，确认即锁版 |
+| **第 3 棒（工程底座独立收口）** | 同步并行 Sprint 37 `refs/heads/main` 基线；完成隔离临时 DSH profile 冒烟探路（验毕即删，不入增量）、拆出 `plugins/ideo-scrum-wiki/`（`ideo-scrum-wiki:wiki`，平移微调过渡规约并清零跨插件死链）、更新 `.claude-plugin/marketplace.json`、DSH `dsh/index.js` `export const Config` + `cordis.patch.yml` 只读 `stakeholder` 挂载 + `package.json`、`commitments.sh`、`scripts/board_check/check.py` 新锚点、本仓 `.claude/agents/*.md`、公开文档（`README*.md` / `docs/*` / `ATTRIBUTION.md`）及全套校验（`--strict`、`check_dsh.mjs`、`npm pack`、`check_docs.py`、`check.py selftest`、`stranger_test selftest`） | **AI Dev 独立全权收口**（不占用人类注意力，全部跑绿后移交主会话 SM 开启独立 `## 5. Test`） |
+
+### 3. 核心工程取舍与并行同步边界
+
+1. **模板、统一阶段门与 3 命令薄核（`PBI-116` / `PBI-126`）**：
+   - `sprint-backlog-template.md` 保留 `### 2.1 Map`（纯目标态体验 `flowchart TD`，按需使用，**零 HMW**）+ `### 2.2 Refinement`，`## 3. How` 仅留纯 Scrum 轻量引导（删除固定 4 列 `Work item` 表与孤立 `Go-ahead:`）；`sprint-backlog-template.md` 与 `ideo-backlog-template.md` 各实际执行章末统一落显式门禁行 `Gate (<Stage> → <Next / Close>): ...`（中文 `阶段门（…）：…`，默认 PO 拍板，仅在 PO 书面移交覆盖该跃迁时由 SM 代理并注明出处；`How → Increment` 门禁一并写清 git 授权范围；`product-backlog-template.md` 不设门禁）。同步校准 `details/departures.md` 第 3 条及 `README*.md` `How it differs` 镜像表（`docs/glossary.md` 保留 35 词白名单并更新释义）。
+   - 3 命令按 `dsh-superagent-prototype` 薄核定稿（Master 护上下文、原始引用 + `≤ 30` 词短便签派单、不可变书面移交、有独立 Dev 时 Refinement 前召齐角色并解耦 worktree、并行小冲刺控 WIP；Dev 自主掌 `How` 与一次性低保真探路原型、超范围显式退单 `handback`；Supporter 常驻无决策杂务与带时间出处逐字转达 `PO (via Supporter)`）；关闭伴生插件时 3 命令自带核心加载顺序、模板定位与阶段门底线，维持独立最小闭环。
+   - `scrum/` 四层目录定案：`ProductBacklog.md`（唯一活账本与 PBI 状态源）、`ScrumBoard.html`（纯派生无状态视图）、`sprint-NN-*/` 与 `ideo-*/`（活工作夹，原型收官前清理、测试证据留存）、`documents/{sprint,ideo,feedback}/`（历史归档与一次性反馈收件箱），与仓根不可变方法论原料库 `raws/` 及外部用户公开手册 `docs/` 正交分离。
+2. **CC 双插件真开关与跨插件去死链（`PBI-125`）**：
+   - `.claude-plugin/marketplace.json` 登记 `ideo-scrum`（`./plugins/ideo-scrum`）与 `ideo-scrum-wiki`（`./plugins/ideo-scrum-wiki`，技能 `skills/wiki/SKILL.md` → `ideo-scrum-wiki:wiki`，版本 `0.8.2`）。伴生规约内所有原指向主插件的跨目录相对链接全改为组件名文字引用（防 CC 独立缓存树断链，同步更新 `check_docs.py` `DEPARTURES_FILE`）；3 命令仅在当前会话技能表存在 `ideo-scrum-wiki:wiki`（且未标 `rules-layer: off`）时加载，CC 禁用 `ideo-scrum-wiki` 后 `/` 菜单与技能表零残留且不报错。`commitments.sh` 砍掉跨插件文件探测，仅保留极简 `IDEO_SCRUM_RULES=off` 单向无头测试覆盖。
+3. **DSH `export const Config` 真卸载与双端单源只读 `stakeholder`（`PBI-125`）**：
+   - 依 DSH `0.2.3-alpha.4` `@deepseek-ai/dsh-settings` 源码契约，`dsh/index.js` 以顶层 `await import('@deepseek-ai/schemastery').catch(...)`（配无 `node_modules` 单测同构轻量桩）导出非 volatile `Config`（`rules: 'wiki' | 'memory' | 'off'`，默认 `'wiki'`，`'memory'` 为向后兼容别名，`'off'` 触发重挂载真卸载）；`package.json` `files` 纳入 `"plugins/ideo-scrum/agents/"` 与 `"plugins/ideo-scrum-wiki/skills/"` 并物理排除 `raws/`。
+   - 以 `plugins/ideo-scrum/agents/stakeholder.md` 为双端唯一真源：CC 侧锁 `tools: Read, Grep, Glob, Skill` + `disallowedTools: Write, Edit, NotebookEdit, Bash, Agent`（强制传入 `ProductBacklog.md §2.1` 角色卡、优先项目专用卡、Sprint Review 禁施工者自唤）；DSH 侧在 `cordis.patch.yml` 挂只读 `preset-stakeholder`（`!!js` 单源读取 `agents/stakeholder.md` 正文，`tool-fs` 设 `write: false, edit: false`，仅配 `tool-fs-search` 与 `tool-skill`，零 Shell 零 Workflow）+ `spawn` 后端 `toolName: stakeholder`（`maxDepth: 1` 禁再委派）。**探路点**：第 3 棒起步先在临时 DSH profile 冒烟验证该挂载组合；若 Host 层 `tool-subagent` 作用域受限，则切备选由 `dsh/index.js` 基于 `ctx.tools` + `ctx.subagents` 直接封装同名只读工具。
+4. **`scripts/board_check/check.py` 新锚点与 `raws/` 元信息规范（`PBI-126`）**：
+   - `sprint_selected_items()` 扩为扫描整个 `## 2.` 章：① 优先取首张含 `PBI` 列的合法表（原生命中 `§2.2` Forecast 表并 100% 兼容历史日志）；② 无表时兜底匹配显式行 `Selected PBIs: ...` / `选中条目：...`（保留多号切分、`—` 跳过与 `NEW` warning）；`work_item_table()` 在 `## 3.` 无旧 4 列表时原样返回 `[]`。
+   - 仓根 `raws/<NN>-<topic-slug>.md` 统一采用 YAML frontmatter（`id`、`title`、`captured_at` `+08:00[Asia/Shanghai]`、`participants`、`status: immutable-raw`、`sources` 精确锚点、`supersedes_or_tensions`）+ 正文三段保真体（PO 核心判断与原话理由 / 机制边界与豁免 / 主张→出处对照表）。
+5. **与并行 Sprint 37（`PBI-127`）一刀切零冲突卡点**：
+   - 本冲刺**绝不触碰** `sprint-map.md`、`how-might-we-questions.md`、`end-state-goal.md`、`risk-questions.md` 及 `{ideo,scrum,sprint}-kernel/SKILL.md`；第 1、2 棒与 Sprint 37 零文件交集，第 3 棒执行 `skills/memory/ → plugins/ideo-scrum-wiki/skills/wiki/` 搬迁、改 `ATTRIBUTION.md` 与 `scripts/check_dsh.mjs` 前先对齐 `refs/heads/main`。
+
+阶段门（How → Increment）：Pending — 待 PO SeaPawn 审定本轻量 `## 3. How` 后显式放行进入 `## 4. Increment`（及明确本分支施工期本地 `commit` 授权边界）。
 
 ## 4. Increment
 
