@@ -744,7 +744,7 @@ def check_page(page, project, template_text=None):
     if re.search(r"</script|<!--", raw, re.I):
         errors.append("the data block holds a raw </script or <!--; every < must be written as backslash-u003c")
     elif "<" in raw:
-        warnings.append("the data block holds a raw <; details/board.md asks for backslash-u003c")
+        warnings.append("the data block holds a raw <; artifacts/stateless-board.md asks for backslash-u003c")
     try:
         D = json.loads(raw, parse_constant=_reject_json_constant)
     except ValueError as e:
@@ -789,7 +789,7 @@ def in_map(text, labels):
 
 
 def stop_warnings(text):
-    """A map stop is a few words (ideo-scrum-wiki details/board.md): flag a label copied whole."""
+    """A map stop is a few words (ideo-scrum-wiki artifacts/stateless-board.md): flag a label copied whole."""
     out = []
     if len(text) > 30:
         out.append("is %d characters long; cut it to a few words" % len(text))
@@ -1307,7 +1307,7 @@ def selftest():
             "| `PBI-3` | 导出报表 | M | AC-3 |\n\n"
             "Gate (What → How): 2026-12-12 — PO\n\n"
             "## 3. How\n\n轻量方案，无固定 4 列表。\n\nGate (How → Increment): 2026-12-12 — PO (local commit)\n\n"
-            "## 4. Increment\n\n## 5. Test\n",
+            "## 4. Increment\n\nGate (Increment → Test): Pending\n\n## 5. Test\n\nGate (Test → Close): Pending\n",
             encoding="utf-8",
         )
         (s36_proj / "scrum/sprint-02-beta/SprintBacklog.md").write_text(

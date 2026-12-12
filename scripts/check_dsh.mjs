@@ -28,6 +28,7 @@ const kernels = ['ideo-kernel', 'scrum-kernel', 'sprint-kernel']
 const legacyMemToken = 'mem' + 'ory'
 const legacySmRole = 'scrum-' + 'master'
 const legacyDocsDir = 'docu' + 'ments'
+const legacyDetailsDir = 'det' + 'ails'
 
 function skillFile(baseName) {
   return baseName === 'wiki'
@@ -37,6 +38,13 @@ function skillFile(baseName) {
 
 function skillDirOf(baseName) {
   return dirname(skillFile(baseName))
+}
+
+function walkMd(dir) {
+  return readdirSync(dir, { withFileTypes: true }).flatMap(ent => {
+    const full = join(dir, ent.name)
+    return ent.isDirectory() ? walkMd(full) : ent.isFile() && ent.name.endsWith('.md') ? [full] : []
+  })
 }
 
 function mount(config) {
@@ -249,14 +257,13 @@ test('register the three role bodies, three kernels, and companion wiki with res
   }
 
   // Every chunk of every model-invocable skill resolves all concrete relative .md/.html links in <=2 parent hops
-  const relRefRe = /(?:`|\]\()((?:\.\.\/)*(?:methods|references|modes|events|details|assets|template|board|[a-z]+-kernel)\/[A-Za-z0-9._/-]+\.(?:md|html))(?:`|#|\))/g
+  const relRefRe = new RegExp(`(?:\`|\\]\\()((?:\\.\\.\\/)*(?:_index\\.md|(?:methods|references|modes|IDEO-modes|events|${legacyDetailsDir}|roles|artifacts|workflows|architecture|concepts|guides|${legacyMemToken}|design-kernel|assets|template|board|[a-z]+-kernel)\\/[A-Za-z0-9._/-]+\\.(?:md|html)))(?:\`|#|\\))`, 'g')
   let verifiedLinkCount = 0
   for (const baseName of [...kernels, 'wiki']) {
     for (const part of collectParts(skills, baseName)) {
       for (const m of part.content.matchAll(relRefRe)) {
         const rel = m[1]
-        if (rel.includes('<')) continue
-        const parentHops = (rel.match(/^\.\.\//) ? rel.split('/').filter(seg => seg === '..').length : 0)
+        const parentHops = rel.split('/').filter(seg => seg === '..').length
         assert.ok(parentHops <= 2, `${part.name} relative link ${rel} exceeds 2 parent hops`)
         assert.equal(existsSync(join(part.resourceBase.path, rel)), true, `${part.name} relative link ${rel} must exist`)
         verifiedLinkCount++
@@ -266,10 +273,6 @@ test('register the three role bodies, three kernels, and companion wiki with res
   assert.ok(verifiedLinkCount >= 90, `expected >=90 concrete relative links across chunks, got ${verifiedLinkCount}`)
 
   // Every sub-document under skills/<skill>/**/*.md resolves concrete relative links against its skill Base directory
-  const walkMd = dir => readdirSync(dir, { withFileTypes: true }).flatMap(ent => {
-    const full = join(dir, ent.name)
-    return ent.isDirectory() ? walkMd(full) : ent.isFile() && ent.name.endsWith('.md') ? [full] : []
-  })
   let verifiedSubdocLinkCount = 0
   for (const baseName of [...kernels, 'wiki']) {
     const skillDir = skillDirOf(baseName)
@@ -278,8 +281,7 @@ test('register the three role bodies, three kernels, and companion wiki with res
       const text = readFileSync(mdPath, 'utf8')
       for (const m of text.matchAll(relRefRe)) {
         const rel = m[1]
-        if (rel.includes('<')) continue
-        const parentHops = (rel.match(/^\.\.\//) ? rel.split('/').filter(seg => seg === '..').length : 0)
+        const parentHops = rel.split('/').filter(seg => seg === '..').length
         assert.ok(parentHops <= 2, `${mdPath} relative link ${rel} exceeds 2 parent hops`)
         assert.equal(existsSync(join(skillDir, rel)), true, `${mdPath} relative link ${rel} must exist relative to ${skillDir}`)
         verifiedSubdocLinkCount++
@@ -377,10 +379,33 @@ test('the log templates and the board files sit in template/ and board/, are pur
       assert.ok(existsSync(join(root, rel)), `${rel} must exist`)
       assert.ok(packed(rel), `${rel} must be listed in the package files`)
       if (folder === 'template') {
-        const tplText = readFileSync(join(root, rel), 'utf8')
+        const tplText = readFileSync(join(root, rel), 'utf8').replaceAll('\r\n', '\n')
         assert.doesNotMatch(tplText, /<!--/, `${rel} must carry zero HTML guidance comments`)
+        if (name === 'sprint-backlog-template.md') {
+          assert.match(
+            tplText,
+            /^## 4\. Increment\b[\s\S]*?^Gate \(Increment (?:→|->) Test\):[\s\S]*?^## 5\. Test\b/m,
+            'sprint-backlog-template.md must close ## 4. Increment with Gate (Increment → Test) before ## 5. Test',
+          )
+        }
+        if (name === 'ideo-backlog-template.md') {
+          assert.match(
+            tplText,
+            /^## 4\. Prototype\b[\s\S]*?^Gate \(Prototype (?:→|->) <Next mode or Close>\):[\s\S]*?^## 5\. Test\b/m,
+            'ideo-backlog-template.md must close ## 4. Prototype with Gate (Prototype → <Next mode or Close>) before ## 5. Test',
+          )
+        }
       }
     }
+  }
+
+  for (const mermaidRel of ['SKILL.md', 'workflows/stage-gates.md']) {
+    const wfText = readFileSync(join(skillDirOf('wiki'), mermaidRel), 'utf8').replaceAll('\r\n', '\n')
+    const mermaidBlocks = [...wfText.matchAll(/^```mermaid\n([\s\S]*?)^```$/gm)].map(m => m[1])
+    assert.ok(
+      mermaidBlocks.some(b => /Gate\s*\(\s*Increment\s*(?:->|→)\s*Test\s*\)/.test(b)),
+      `wiki/${mermaidRel} Mermaid flowchart must explicitly include Gate (Increment -> Test)`,
+    )
   }
 
   // Main plugin commands, agents, templates, board, hooks, and kernel SKILL.md entries have zero rules-layer coupling
@@ -399,12 +424,24 @@ test('the log templates and the board files sit in template/ and board/, are pur
   }
 
   const written = []
-  const oldPlacesRe = new RegExp(['conventions/', 'overview\\.md', 'board-' + 'log\\.md', 'design-kernel', 'DesignBacklog', 'design-backlog', 'flow-maps\\.md'].join('|'))
+  const oldPlacesRe = new RegExp([
+    'conventions/',
+    `skills/wiki/${legacyDetailsDir}/`,
+    'overview\\.md',
+    'board-' + 'log\\.md',
+    'design-' + 'kernel',
+    'Design' + 'Backlog',
+    'design-' + 'backlog',
+    'flow-maps\\.md',
+  ].join('|'))
   for (const baseName of [...kernels, 'wiki']) {
     const base = skillDirOf(baseName)
-    const details = join(base, 'details')
-    const files = [join(base, 'SKILL.md'), ...(existsSync(details) ? readdirSync(details).map(name => join(details, name)) : [])]
-    for (const file of files.filter(f => f.endsWith('.md'))) {
+    const files = walkMd(base)
+    if (baseName === 'wiki') {
+      assert.equal(existsSync(join(base, legacyDetailsDir)), false, `legacy wiki/${legacyDetailsDir} directory must not exist`)
+      assert.ok(files.length >= 23, `expected >=23 Markdown files in deep Knowledge Wiki, got ${files.length}`)
+    }
+    for (const file of files) {
       const text = readFileSync(file, 'utf8')
       assert.doesNotMatch(text, oldPlacesRe, `${file} still names a removed or old file`)
       if (baseName === 'wiki') {
@@ -800,6 +837,61 @@ test('PBI-113 & PBI-125: commitments.sh and dsh/commitments.js extract §1.3 DoD
 
   // IDEO_SCRUM_COMMITMENTS=off suppresses commitments on both hosts
   assert.equal(runHook(dir, 'SessionStart', { CLAUDE_PLUGIN_DATA: stateBase, IDEO_SCRUM_COMMITMENTS: 'off' }, 'off-c'), '')
+
+  // 3-shape scrum/sprint/ archive negative test: flat closed .md, stray SprintBacklog.md, and nested sprint-99-dir/SprintBacklog.md
+  // must neither leak archived goals/risks nor falsely trigger multi-sprint suppression when 1 real sprint-* folder is active
+  const archiveFix = fixture(t)
+  archiveFix.put('scrum/ProductBacklog.md', [
+    '## 1. Product',
+    '### 1.1 Product',
+    '| Commitment | Archive Guard Product. |',
+    '| --- | --- |',
+    '### 1.2 Product Goal',
+    '| Commitment | Zero archive bleed across hosts. |',
+    '| --- | --- |',
+    '### 1.3 Definition of Done',
+    '#### Output Done',
+    '| Guardrail | Standard |',
+    '| --- | --- |',
+    '| Clean archive boundary | scrum/sprint never leaks into hooks |',
+  ].join('\n'))
+  // Pure product-log baseline BEFORE adding any scrum/sprint/ archive shapes (`CM8`)
+  const pureProductBaselineJs = readCommitments(archiveFix.dir)
+  const pureProductBaselineSh = runHook(archiveFix.dir, 'SessionStart', { CLAUDE_PLUGIN_DATA: stateBase }, 'arch-pure-baseline')
+  assert.equal(pureProductBaselineSh, pureProductBaselineJs)
+  assert.equal(pureProductBaselineJs, [
+    "Commitments from this project's logs (verbatim):",
+    'Product: Archive Guard Product.',
+    'Product Goal: Zero archive bleed across hosts.',
+    'Output Done: Clean archive boundary',
+    '(See scrum/ProductBacklog.md §1.3 for full DoD guardrail signals and standards.)',
+  ].join('\n'))
+
+  archiveFix.put('scrum/sprint/sprint-00-closed.md', '## 1. Why\n### 1.1 Sprint Goal\n| Commitment | ARCHIVED_FLAT_GOAL |\n| --- | --- |\n### 1.2 Risk & Fear Questions\n| Risk | Question |\n| --- | --- |\n| ARCHIVED_FLAT_RISK | Leak? |\n')
+  archiveFix.put('scrum/sprint/SprintBacklog.md', '## 1. Why\n### 1.1 Sprint Goal\n| Commitment | ARCHIVED_ROOT_GOAL |\n| --- | --- |\n### 1.2 Risk & Fear Questions\n| Risk | Question |\n| --- | --- |\n| ARCHIVED_ROOT_RISK | Leak? |\n')
+  archiveFix.put('scrum/sprint/sprint-99-dir/SprintBacklog.md', '## 1. Why\n### 1.1 Sprint Goal\n| Commitment | ARCHIVED_NESTED_GOAL |\n| --- | --- |\n### 1.2 Risk & Fear Questions\n| Risk | Question |\n| --- | --- |\n| ARCHIVED_NESTED_RISK | Leak? |\n')
+
+  const archOnlyJs = readCommitments(archiveFix.dir)
+  const archOnlySh = runHook(archiveFix.dir, 'SessionStart', { CLAUDE_PLUGIN_DATA: stateBase }, 'arch-only')
+  assert.equal(archOnlyJs, pureProductBaselineJs)
+  assert.equal(archOnlySh, pureProductBaselineJs)
+
+  archiveFix.put('scrum/sprint-38-live/SprintBacklog.md', [
+    '## 1. Why',
+    '### 1.1 Sprint Goal',
+    '| Commitment | Live Wiki compiler cutover. |',
+    '| --- | --- |',
+    '### 1.2 Risk & Fear Questions',
+    '| Risk | Question |',
+    '| --- | --- |',
+    '| Archive isolation holds | Do all three scrum/sprint shapes stay ignored? |',
+  ].join('\n'))
+  const archPlusLiveJs = readCommitments(archiveFix.dir)
+  const archPlusLiveSh = runHook(archiveFix.dir, 'SessionStart', { CLAUDE_PLUGIN_DATA: stateBase }, 'arch-plus-live')
+  assert.equal(archPlusLiveSh, archPlusLiveJs)
+  assert.match(archPlusLiveJs, /Sprint Goal \(sprint-38-live\): Live Wiki compiler cutover\./)
+  assert.match(archPlusLiveJs, /Sprint Risks \(sprint-38-live\): Archive isolation holds/)
+  assert.doesNotMatch(archPlusLiveJs, /ARCHIVED_/)
 
   // Companion wiki-trigger.sh PostToolUse(Skill) & SessionStart behavior
   assert.equal(runWikiHook({ hook_event_name: 'PostToolUse', tool_input: { skill: 'ideo-scrum:ideo-kernel' } }), '')

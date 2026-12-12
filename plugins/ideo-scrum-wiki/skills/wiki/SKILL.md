@@ -3,90 +3,70 @@ name: wiki
 description: "Use when working as an ideo-scrum role (master, developer, supporter) after loading scrum-kernel or sprint-kernel, when creating or editing ProductBacklog.md, SprintBacklog.md, IdeoBacklog.md, or ScrumBoard.html, or when the user asks for the IDEO-Scrum Wiki (working conventions). Invoke this skill before acting; general Scrum or design questions without ideo-scrum do not summon it."
 ---
 
-# IDEO-Scrum Wiki
+# IDEO-Scrum Knowledge Wiki
 
-> Working conventions shared across IDEO-Scrum roles. A line ending in `Read details/<file>.md first.` has its full rules in that file: read it before acting on that topic. Follow what fits; when a convention does not fit the case at hand, depart from it intentionally and record what you did and why in chapter 4 (`Increment`) of `SprintBacklog.md` or the active chapter of `IdeoBacklog.md`.
+Shared working conventions for IDEO-Scrum roles (`master`, `developer`, `supporter`, read-only `stakeholder`). Core methodology and zero-comment templates live in `ideo-scrum`; `ideo-scrum-wiki` layers orchestration, delegation, 5-Gate workflows, `scrum/` layout, verification, and board rules with zero reverse coupling.
+
+## How to Use This Knowledge Wiki
+
+- **Use the routing map below (or `_index.md` when browsing from disk), then `Read` before acting**: Open the matching `<domain>/<slug>.md` (relative to `Base directory`, `<= 6,144` B, ending in `## Related nodes`); skip reading `_index.md` when `SKILL.md` is already loaded.
+- **Provenance & conflicts**: `L0` `ideo-scrum` > `L1` `RAW-01`..`RAW-08` `§X.Y` > `L2` `S28`..`S37`. Bullets cite `[source: <ID> | as-of: YYYY-MM-DD]`; `(was X until YYYY-MM-DD)` marks retired rules; `CONFLICT:` awaits PO ruling.
+- **Intentional departures**: When a rule does not fit, depart intentionally and log what and why in `SprintBacklog.md ## 4. Increment` or the active `IdeoBacklog.md` mode.
+- **Host toggles**: Toggle via Claude `/plugin` (`ideo-scrum-wiki`) or DSH `config: { "rules": "off" }`; `IDEO_SCRUM_RULES=off` is headless control-arm only.
 
 ```mermaid
 flowchart TD
     PO(["Product Owner (only required human)"])
-    SM["Master (orchestration, context protection, full delegate when authorized, review routing)"]
-    DEV["Developer (sizing, lightweight How, disposable prototypes, Increment)"]
-    SH["Stakeholder (fresh read-only agent: role-card satisfaction gaps)"]
-    SU["Supporter (standing 0-decision relay & log/board chores)"]
-    IDEO["Shared toolbox: IDEO five modes (1-2 methods inline, multi-step in scrum/ideo-*/)"]
+    SM["Master (main orchestration, context guard, 100% delegable parity, Test routing)"]
+    DEV["Developer (worktree sizing, lightweight How, prototypes, Increment)"]
+    SH["Stakeholder (fresh read-only subagent with one 2.1 role card)"]
+    SU["Supporter (standing 0-decision verbatim relay & board/log chores)"]
+    IDEO["Shared toolbox: IDEO 5 modes & 5 mode Gates (1-2 inline, multi-step in scrum/ideo-*/)"]
 
     PO <--> SM
-    PO -. "verbatim relay" .-> SU -. "hands to Master to decide" .-> SM
-    SM --> PB["scrum/ProductBacklog.md (Product, Product Goal, DoD, 7-column PBIs)"]
-    PB -- "1:1 branch & scrum/sprint-NN-*/" --> S1["1. Why: Sprint Goal & Risk | Question"]
-    S1 -- "Gate (Why -> What) + Master opens team & worktrees" --> S2["2. What: on-demand Map + free-form Scrum Refinement"]
-    S2 -- "Gate (What -> How)" --> S3["3. How: lightweight emergent plan"]
-    S3 -- "Gate (How -> Increment, with git reach)" --> S4["4. Increment: build, prototype outside Increment, Ch 4 notes"]
-    DEV --> S2
-    DEV --> S3
-    DEV --> S4
-    S4 -- "direct role handoff (no gate)" --> S5["5. Test: Master routes review (direct, review subagent, or stakeholder)"]
-    SH -. "outside critique" .-> S5
-    S5 -- "Gate (Test -> Close)" --> CL["Close: Review archives to scrum/sprint/ + refresh ProductBacklog + Retro to memory + 1 commit & tag"]
-    IDEO -. "on-demand discovery" .-> PB
-    IDEO -. "on-demand discovery" .-> S1
-    IDEO -. "on-demand discovery" .-> S3
+    PO -. "verbatim" .-> SU -. "PO (via Supporter)" .-> SM
+    SM --> PB["scrum/ProductBacklog.md (Product, Goal, 1.3 DoD, 2.1 cards, 2.2 map, 3.1 PBIs)"]
+    PB -- "1:1 branch & sprint-NN-*/" --> S1["1. Why: Sprint Goal & 2-5 Risk | Question"]
+    S1 -- "Gate (Why -> What) + team/worktrees" --> S2["2. What: optional 2.1 Map + free-form 2.2 Refinement"]
+    S2 -- "Gate (What -> How)" --> S3["3. How: lightweight table-free emergent plan"]
+    S3 -- "Gate (How -> Increment, git reach)" --> S4["4. Increment: build, Ch 4 notes, Dev stops hard"]
+    DEV --> S2 & S3 & S4
+    S4 -- "Gate (Increment -> Test)" --> S5["5. Test: Master routes independent checks & 3 ledgers"]
+    SH -. "critique" .-> S5
+    S5 -- "Gate (Test -> Close)" --> CL["Close: Review to scrum/sprint/ + refresh backlog + Retro memory + 1 commit/tag"]
+    CL -. "derived HTML" .-> BD["scrum/ScrumBoard.html (active logs, ignoring scrum/sprint/)"]
+    IDEO -. "on-demand" .-> PB & S1 & S3
 ```
 
-## Who does what, and who decides
+## Roles & Authority (`roles/`)
 
-- **role-entry** On a role command (`master`, `developer`, `supporter`), load that role's core kernels in order and then this `wiki` skill before starting work; utility subagents (`Explore`, validators, option sketchers) are not forced to preload the methodology kernels. Read `details/roles.md` first.
-- **only-po-human** Only the Product Owner must be human; the Scrum Master, Product Developers, Supporter, and Stakeholders may all be AI (our single intentional departure from SGEP). Read `details/departures.md` first.
-- **master-context-first** The Master is the orchestrator session and must guard its own context window above all — delegate deep codebase tours, multi-file builds, and heavy reviews instead of bloating the main context, and dispatch Developers with raw log pointers plus a brief note (`<= 30` words) without inventing implementation plans for them. Read `details/roles.md` first.
-- **master-full-delegate** The Master's authority ceiling equals the Product Owner's with zero permanent off-limits zones: ask and wait at decision points by default, and once the Product Owner delegates authority ("handle the rest"), decide and execute across gates, scope, commitments, instruction files, and releases while recording the basis. Read `details/roles.md` first.
-- **timed-waiting** When the Product Owner explicitly enables timed-waiting mode, state a concrete recommended default and schedule a one-shot 5-minute wakeup (`CronCreate` with `recurring: false`, cancelling via `CronDelete` on early reply) before ending a `Waiting for PO` turn; auto-advance on timeout except for irreversible or outward actions (`git push`, releases, deleting unmerged work, external writes). Read `details/gates.md` first.
-- **po-as-developer** When the Product Owner builds directly, they participate as a co-Developer and `How` is shaped together.
-- **stage-gates** Cross or return through a `Gate` only on explicit stage permission from the Product Owner, an authorized Master, or an active timed-waiting expiry; approving an output alone is not stage permission. Read `details/gates.md` first.
-- **one-master** One Master session per project orchestrates its roles; any cross-project umbrella session only summarizes while facts stay in each project's `scrum/` logs.
-- **who-gets-which-work** The Master owns orchestration and review — routing large or self-built diffs to clean-context `review` subagents and UX critiques to the read-only `stakeholder` agent, while `supporter` keeps the board and a Developer never reviews its own formal `Test`. Read `details/roles.md` first.
-- **supporter-relay** The Supporter makes zero decisions: it performs requested non-source chores and passes the Product Owner's verbatim words (`PO (via Supporter): <words>` with date and session source) to the Master or Developer, with all decisions handled by the Master or Product Owner. Read `details/roles.md` first.
-- **goal-fixed** Commitments (`Product`, `Product Goal`, `Definition of Done`, `Sprint Goal`) stay fixed unless empirical evidence justifies changing them; read the required `scrum-kernel` and `sprint-kernel` sources in full before drafting any Goal even in chat. Read `details/goal-fixed.md` first.
-- **commitment-table** Keep each `Product`, `Product Goal`, and `Sprint Goal` in its single-row `Commitment` (`承诺`) table, `1.3` DoD guardrails in `Guardrail | Signal` and `Guardrail | Standard` tables, and `1.2` Sprint risks in `Risk | Question` so dual-host hooks inject them verbatim. Read `details/goal-fixed.md` first.
+- [[five-roles]] (`roles/five-roles.md`) — **Five roles & loading**: Human PO owns value/rank; AI plays `master`, `developer`, `supporter`, read-only `stakeholder` (load `ideo-kernel` first; utility subagents skip kernels). One SM per project (`one-master`, ch 1, 2, 5, Gates); Devs own ch 3–4, check worktree `cwd`, keep `ProductBacklog.md` `0 B` diff, stop hard before `Gate (Increment -> Test)` with `## 5. Test` blank, and co-shape `How` (`po-as-developer`).
+- [[context-protection]] (`roles/context-protection.md`) — **Context guard & tiered Workflows**: Protect SM's window on `main` (`master-context-first`) by delegating reads, builds, suites, and reviews; brief Devs via log anchors + `<= 30`-word notes (`artifact-led handoff`) and locked shared files. Run complexity-tiered `Workflow` pipelines (fast sweeps, strong Analyze/Organize/judges, memory-safe waves; skip trivial 1–2 file edits; builder Workflows never cross into `## 5. Test`), apply `candor-over-sycophancy`, and audit SM self-edits across five modes (`who-gets-which-work`).
+- [[delegation-and-authority]] (`roles/delegation-and-authority.md`) — **100% delegable ceiling**: SM's ceiling equals PO's 100% (`master-full-delegate`, zero permanent off-limits zones). Pause at Gates by default; when delegated, log verbatim dated words in `SprintBacklog.md ## 4. Increment` or `IdeoBacklog.md` (`written handover`) and keep all checks. `git push`/releases/deletes/external writes need explicit consent (`outward-needs-po`).
+- [[supporter-relay]] (`roles/supporter-relay.md`) — **Zero-decision Supporter**: Makes zero ranking, sizing, Gate, or review calls and touches no Product source; handles chores (`ScrumBoard.html`, settled `ProductBacklog.md` edits, `Waiting for PO` batches, summaries) and relays PO words verbatim as `PO (via Supporter): <words>`.
+- [[stakeholder-review]] (`roles/stakeholder-review.md`) — **Read-only Stakeholder**: Fresh read-only subagent (`Read, Grep, Glob, Skill`; DSH `write: false, edit: false, maxDepth: 1`) embodying one `ProductBacklog.md §2.1` or `.claude/agents/<name>.md` card; any role summons mid-build, only PO or SM at `## 5. Test` or Review.
 
-## The product log
+## Artifacts & Workspace (`artifacts/`)
 
-- **one-product-log** Start every project, new or existing, from one `scrum/ProductBacklog.md` built with `ideo-scrum`'s `product-backlog-template.md` (no top metadata `>` line and no stage gates; leave past history to Git).
-- **blank-page** If the Product statement or first Product Goal cannot yet be stated clearly, use `ideo-kernel` (`Empathize` and `Define`) rather than writing `TBD` (`no-tbd`). Read `details/product-log.md` first.
-- **facts-then-questions** Look up repository facts yourself first; batch genuine questions in one numbered message, each with a recommended answer.
-- **dod-in-product-log** Keep product-wide `Outcome Done` and `Output Done` standards in `1.3` of `ProductBacklog.md` (item-specific checks belong in acceptance criteria); each Sprint links `1.3` in `2.2` and names verification focus without weakening any guardrail.
-- **stakeholder-table** Maintain stakeholder role cards in `2.1` (`Who | What they want | When to summon`) so the read-only `stakeholder` agent (or project-specific `.claude/agents/` cards) can inhabit one row per review; ask if empty.
-- **architecture-map** Keep a top-level `flowchart TD` map in `2.2` including both human and AI actors; keep module/interface technical design out of `ProductBacklog.md` (`no-technical-design`).
-- **numbers-not-ranks** `PBI-xxx` IDs only enumerate items uniquely and never encode priority; the Product Owner (or authorized Master) orders items, Developers estimate `Size`, and item `Status` lives exclusively in `ProductBacklog.md` `3.1` (`status-lives-here`). Read `details/product-log.md` first.
-- **refine-in-sprint** Keep brief origins and draft criteria in `ProductBacklog.md` `Refinement`, finish refinement in `SprintBacklog.md` `2.2` without repeating criteria already written (`acceptance-written-once`), and place large lasting reference docs under repo-root `docs/` rather than inside `scrum/`.
-- **fresh-at-review** At every Sprint Review move done items to `3.2` (linking `scrum/sprint/sprint-NN-<suffix>.md`), return unfinished ones to `3.1`, and delete stale prose (leaving change history to Git). Read `details/closing.md` first.
+- [[scrum-workspace]] (`artifacts/scrum-workspace.md`) — **Clean `scrum/` topology**: Tracked `scrum/ProductBacklog.md`, gitignored `scrum/ScrumBoard.html`, archive `scrum/sprint/sprint-NN-<suffix>.md` (`scrum/sprint-*/` isolates hooks/boards while ignoring legacy `scrum/documents/`), 1-to-1 active `scrum/sprint-NN-<suffix>/`, peer `scrum/ideo-<suffix>/` deleted at close; lasting docs in `docs/`, provenance in `raws/`, Retro in memory.
+- [[commitments-and-dod]] (`artifacts/commitments-and-dod.md`) — **Commitments & dual-DoD hooks**: Keep `Product`, `Product Goal`, dual `DoD`, and `Sprint Goal` fixed per cycle (`goal-fixed`), reading canonical `scrum-kernel` files and `end-state-goal.md`/`risk-questions.md` first. Use one-row `Commitment` (`承诺`), `§1.3` `Guardrail | Signal`/`Standard` (`护栏 | 信号`/`标准`), and `§1.2` `Risk | Question` (`风险 | 验证问题`) tables (`IDEO_SCRUM_COMMITMENTS=off` disables).
+- [[product-log]] (`artifacts/product-log.md`) — **`ProductBacklog.md` invariants**: From `product-backlog-template.md` (no `>` header or Gates). Listen to PO intent first (`listen-first product log`), check repo/Git facts (`facts-then-questions`), batch open calls with defaults, never write `TBD` (`no-tbd`; run `Empathize` + `Define`), keep `§2.1` cards + `§2.2` actor `flowchart TD`, non-rank `PBI-xxx` IDs, sole `§3.1` `Status`, and `§3.2` closed links.
+- [[stateless-board]] (`artifacts/stateless-board.md`) — **Stateless `ScrumBoard.html`**: Copy `scrum-board-template.html` verbatim to gitignored `scrum/ScrumBoard.html` and inject backslash+`u003c`-escaped `board-data` JSON (`board-owns-nothing`, offline `file://`) from active workspace and local `refs/heads/` logs (ignoring `scrum/sprint/` and ignoring legacy `scrum/documents/`), reading `What` PBIs from a `PBI` table or `Selected PBIs:` (`选中条目：`).
+- [[terms-and-templates]] (`artifacts/terms-and-templates.md`) — **Pure 5-Gate templates & review**: Zero-comment L0 templates (`pure-skeleton templates`) with 5 explicit Gates on both `sprint-backlog-template.md` and `ideo-backlog-template.md`, plain names (*product log*, *sprint log*, *IDEO log*), 3-line `>` headers, portable frontmatter, zero `#heading-hash` links. Draft to disk (`file-first review`), hold PO quotes `0 B` diff, 7 clean-room MIT methods (`4` `ideo-kernel`, `3` `sprint-kernel`, `<= 50` LF lines), nodes `<= 6,144` B.
 
-## Running a Sprint
+## Workflows & Gates (`workflows/`)
 
-- **sprint-folder** Bind each active Sprint 1-to-1 with its Git branch and `scrum/sprint-NN-<suffix>/SprintBacklog.md` (from `ideo-scrum`'s `sprint-backlog-template.md`); only one active Sprint folder exists on a branch, and the closing Git tag uses the same `sprint-NN-<suffix>` name. Read `details/sprint.md` first.
-- **sprint-splitting** Split Sprints by serial trial-run contracts, verification complexity, and anti-chaos boundaries — never by human two-week fatigue habits; Sprints carry no calendar end date (`no-end-date`), and even half-hour changes use a brief Sprint (`small-sprint`). Read `details/sprint.md` first.
-- **sprint-goal** Frame one observable end-state value `Sprint Goal` in `1.1` and `2-5` checkable `Risk | Question` pairs in `1.2` after reading the required `sprint-kernel` planning and method sources in full, then sign `Gate (Why → What)`. Read `details/sprint.md` first.
-- **team-before-what** Whenever independent role sessions or isolated git worktrees are needed, the Master spins up the full team and their worktrees right after `Gate (Why → What)` and before opening `2. What`. Read `details/refinement.md` first.
-- **sprint-what** In `2.1 Map`, draw a pure target-state experience `flowchart TD` only when needed (tagging `(PBI-xxx)` on affected steps, with zero Sprint `HMW`); in `2.2 Refinement`, freely record selected PBIs, Developer `Size`, scope redlines, `1.3` DoD verification focus, and frozen `Test` pass lines (`tests-criteria-first`) before `Gate (What → How)`. Read `details/refinement.md` first.
-- **lightweight-how** In `3. How`, the Developer shapes a lightweight emergent plan sufficient to start building (diverging via `ideo-kernel` `Ideate` only when real multi-route tradeoffs exist, with no fixed work-item table), and builds within the git/action reach recorded at `Gate (How → Increment)`. Read `details/sprint.md` first.
-- **increment-notes** Keep `4. Increment` (plus header `Now` and `Waiting for PO`) complete enough for a fresh session to resume from the log alone (`log-is-the-handoff`); keep developer self-checks in chapter 4, leave `## 5. Test` blank and stop at the end of chapter 4 to hand back to the Master, and explicitly `handback` out-of-scope discoveries to register as new PBIs first (`new-work-registered`). Read `details/handoff.md` first.
-- **checkpoints** Inspect against the `Sprint Goal` at gates, when asked, or when stuck — and pull a live sync troubleshooting huddle (Daily Scrum style) whenever interactive unblocking helps. Read `details/sprint.md` first.
-- **direct-file-review** Lasting documents and drafts may be written directly to disk files first so reviewers inspect and iterate on actual files, while preserving approved verbatim Product Owner words and third-party excerpts unchanged. Read `details/sprint.md` first.
-- **reviewer-required** Having no gate between `4. Increment` and `5. Test` means the Master starts verification without pausing for permission — never that the Developer may cross into chapter 5 or self-dispatch formal `Test`; the Master protects its context by combining test/validator runners, clean-context code-review/adversarial subagents, live runtime/sandbox/browser probes, and read-only `stakeholder` critiques, recording fresh `Output Done` & AC evidence, `Outcome Done` signals, and `1.2` risk answers (`yes` / `no` / `not yet observed`; `check-script-misses`) before `Gate (Test → Close)`. Read `details/sprint.md` first.
-- **close-the-sprint** At `Gate (Test → Close)`, compress the sprint log into `scrum/sprint/sprint-NN-<suffix>.md`, delete `scrum/sprint-NN-<suffix>/`, refresh `ProductBacklog.md`, save only high-leverage reusable Retro lessons as standalone memory entries (`retro-in-memory`, `disputed-points`), land Review + Retro in one closing commit, tag, fast-forward merge to `main`, and keep `git push` / releases behind explicit authorization (`outward-needs-consent`). Read `details/closing.md` first.
+- [[stage-gates]] (`workflows/stage-gates.md`) — **Five Sprint & IDEO Gates**: Pause with `Waiting for PO` at each `Gate` until PO, delegated SM (`master-full-delegate`), or timed waiting grants entry (draft approval never crosses a Gate). Reread `§1.1 Sprint Goal` (`read-the-goal`) and canonical sources first; hold source at `0 B` diff through `How` until `Gate (How -> Increment)` locks Git reach, then enforce all five Sprint Gates (including `Gate (Increment -> Test)`) and five non-linear IDEO mode Gates (`Gate (Prototype -> <Next mode or Close>)`).
+- [[timed-waiting]] (`workflows/timed-waiting.md`) — **Opt-in 5-minute Timed Waiting**: Off unless PO opts in on the active session. At a reversible `Waiting for PO` pause, state a default + trigger time and arm single-shot `CronCreate` (`recurring: false`, `+5m`, `+1m` off `:00`/`:30`; skip without wake timers or while workers run). Call `CronDelete` first on early reply; never auto-advance `git push`, releases, deletes, or external writes.
+- [[sprint-setup-and-splitting]] (`workflows/sprint-setup-and-splitting.md`) — **Branch binding & splitting**: Bind each Sprint 1-to-1 to branch `sprint-NN-<suffix>` and `scrum/sprint-NN-<suffix>/SprintBacklog.md` (30-min tasks use a `small Sprint`), with no end date (`no-end-date`) and zero mid-Sprint `§1.1` Goal rewrites; check PBI origins first and split sequentially only for live trial-run merges, `Test` clarity, or collisions.
+- [[team-and-refinement]] (`workflows/team-and-refinement.md`) — **Pre-`What` worktrees, `Map` & complexity sizing**: After `Gate (Why -> What)`, SM stays on `main` and opens Dev `.claude/worktrees/` (`--worktree`/`EnterWorktree`, fast-forwarding local `main` and checking `cwd`/branch/`HEAD`). Commit PO+SM `Why`+`What` on the idle worktree, use `sprint-kernel`'s 3 MIT methods (`end-state-goal`, `risk-questions`, optional `§2.1 Map` `flowchart TD` tagged `(PBI-xxx)`, zero Sprint `HMW`), and refine freely in `§2.2` (PBIs, complexity-based `Size` — never session count — non-copied AC, focal `§1.3` DoD, frozen `Test` bars).
+- [[lightweight-how-and-build]] (`workflows/lightweight-how-and-build.md`) — **Lightweight `How` & pre-Gate stop**: Write `## 3. How` as a table-free emergent plan, pulling `ideo-kernel` `Ideate` on tradeoffs and checking with PO before technical routes that redefine proof semantics or user-visible value boundaries. In `## 4. Increment`, preflight tools/`cwd`, stage per file (separating `scrum/` log and product commits), hand back new scope to `ProductBacklog.md`, keep prototypes out of Increments, and stop hard before `Gate (Increment -> Test)` leaving it pending and `## 5. Test` blank.
+- [[session-handoff]] (`workflows/session-handoff.md`) — **Log handoff, `/compact` & Daily Scrums**: Disk logs are the sole cross-session ledger (`log-is-the-handoff`). Keep `Now`, `Waiting for PO`, and `## 4. Increment` notes complete for cold resumption; serialize cross-directory `SprintBacklog.md` writes while Devs are `idle` (`staggered log writes`), use targeted `/compact` with retention focus (rereading disk files afterward), never ping `working` or PO-pairing siblings, batch human confirmations with defaults, and pair `checkpoints` with ad-hoc Daily Scrums.
+- [[independent-test]] (`workflows/independent-test.md`) — **Post-Gate non-builder `## 5. Test`**: Open `## 5. Test` only after `Gate (Increment -> Test)`; builders never write or self-dispatch it (`reviewer-required`). SM checks frozen `§2.2` bars (`tests-criteria-first`; pilot on baseline first, shrink sample scope rather than skipping real execution) via deterministic gates (`red-light gate self-test` + stated blind spots), clean-context `review`/CLI Code Reviewers on frozen SHAs, runtime/DOM/log probes, and `stakeholder` critiques beyond literal AC pass — logging `Output Done`/AC, `Outcome Done`, and `§1.2` risk (`Yes`/`No`/`Not yet observed`) ledgers.
+- [[sprint-close-and-retro]] (`workflows/sprint-close-and-retro.md`) — **Review archival, Retro & close**: After `Gate (Test -> Close)` (no ch 6/7), compress the Sprint log (verbatim commitments/Gates) to `scrum/sprint/sprint-NN-<suffix>.md`, delete `scrum/sprint-NN-<suffix>/` and temp prototypes, refresh `ProductBacklog.md` (`fresh-at-review`), triage `disputed-points`, save reusable Retro lessons as standalone project-memory files (`retro-in-memory`), and land Review + Retro in one closing commit before merge, tag, cleanup, and board refresh.
+- [[ideo-discovery-and-prototypes]] (`workflows/ideo-discovery-and-prototypes.md`) — **Five-mode discovery & 5 mode Gates**: Pull `ideo-kernel`'s 42 methods (38 *Bootleg* `CC BY-NC-SA 4.0` + 4 `MIT`, self-sufficient license header) on open questions — 1–2 inline or in peer `scrum/ideo-<suffix>/IdeoBacklog.md` (`For: ../ProductBacklog.md` or `For: ../sprint-NN-<suffix>/SprintBacklog.md`). Frame `§2.1 POV` + `§2.2 HMW`, diverge via `>= 2` methods in brief-only subagents colliding options with PO taste, run `Prototype <-> Test` outside Increments with five explicit non-linear mode Gates (including `Gate (Prototype -> <Next mode or Close>)`), and delete `scrum/ideo-<suffix>/` on close (zero IDEO archive file).
 
-## The five modes and the IDEO log
+## Architecture & Departures (`architecture/`)
 
-- **open-ideo-log** Pull in `ideo-kernel` modes whenever user needs or quality criteria lack ready answers (observing concrete episodes first and asking the Product Owner naturally on blind spots): record 1–2 methods inline in the served log, or open `scrum/ideo-<suffix>/IdeoBacklog.md` (from `ideo-scrum`'s `ideo-backlog-template.md`) in parallel with Sprints at the top of `scrum/`, governed by 4 mode `Gate`s with no gate interrupting the `Prototype ↔ Test` tandem loop. Read `details/ideo-ending.md` first.
-- **define-pov-and-hmw** In `IdeoBacklog.md` `2. Define`, capture both the `User | Need | Insight` table and four-part Point of View statement (`2.1`) plus `How Might We` launchpads (`2.2`). Read `details/ideo-ending.md` first.
-- **diverge-first** Diverge with at least two methods (including an `ideo-kernel` `Ideate` method) when exploring competing concepts; isolate wide option sketches in fresh subagents and collide concrete shapes with the Product Owner's taste without inducing artificial voting. Read `details/ideo-ending.md` first.
-- **prototype-and-ideo-close** Keep prototypes rough, quick, and strictly out of formal code Increments; an unlanded `scrum/ideo-<suffix>/` with prototypes stays at `scrum/ideo-<suffix>/` for as long as needed, and once landed or discarded closes via Review action (updating backlogs, leaving no archived IDEO doc) + Retro into project memory + deleting `scrum/ideo-<suffix>/` completely (no Git tag). Read `details/ideo-ending.md` first.
-
-## The Scrum board
-
-- **stateless-board** `scrum/ScrumBoard.html` is a stateless read-only view copied from `ideo-scrum`'s `scrum-board-template.html` and populated mechanically from live logs (`ProductBacklog.md`, `scrum/sprint-*/SprintBacklog.md`, `scrum/ideo-*/IdeoBacklog.md`, ignoring archived `scrum/sprint/`) by a cheap model or `supporter`. Read `details/board.md` first.
-
-## About these rules
-
-- **scrum-layout** `scrum/` holds only `ProductBacklog.md`, `ScrumBoard.html`, permanent Sprint archive folder `scrum/sprint/`, branch-bound active `scrum/sprint-NN-<suffix>/`, and parallel active `scrum/ideo-<suffix>/`; lasting large reference documents belong in repo-root `docs/`. Read `details/folders.md` first.
-- **names-and-subagents** Use canonical terms (`product log`, `sprint log`, `IDEO log`, `PBI`, `role card`, `Gate`), ensure a `fresh-subagent` starts from its brief alone (not a fork), and consult `details/names.md` and `details/departures.md` when explaining terms or our single intentional departure from SGEP.
+- [[dual-host-architecture]] (`architecture/dual-host-architecture.md`) — **Unidirectional boundary & toggles**: Core `ideo-scrum` holds zero reverse references to `ideo-scrum-wiki`, `skills/wiki`, `skills/memory`, or `rules-layer`, isolates `CC BY-NC-SA` in `ideo-kernel` (except `ideo-backlog-template.md`'s `§2.1` four-part *We met…* POV prompt), anchors subdoc links to `Base directory`, and excludes `raws/` from bundles. Claude Code toggles via `/plugin`; DSH toggles `Config.rules`, maps `<= 480`-unit descriptions, preloads unsplit kernels + `wiki` turn 1, and splits `> 8,192` cp skills into `< 8,192` cp chunks.
+- [[departures]] (`architecture/departures.md`) — **Single departure (`only-po-human`)**: Preserves `# Departures from the Official Guides`, `> Source:`/`> License:` (`SGEP v2026.1`/`SG2020`, `CC BY-SA 4.0`), and the `Here | Official guide | Why | See` table matching `README.md` word for word (`Only the Product Owner must be human` / `One person works with AI, and keeps the value decisions`), detailing why delegation, Gates, non-builder `Test`, checkpoints, no end date, and taste collision fit official Scrum.

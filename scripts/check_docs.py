@@ -9,7 +9,7 @@ the same commands in the `sh` blocks (typed in a terminal) and in the `text` blo
 `/` (role entries in Claude Code or DSH); a trailing `# comment` is ignored; the same links.
 For every document, glossary included: every relative link and image resolves, and every #fragment names a heading
 in its target. Also: each README's version is the plugin's version; the English README's "How it differs"
-table repeats the Departures table of details/departures.md word for word (the Here and Why columns); every row of the
+table repeats the Departures table of architecture/departures.md word for word (the Here and Why columns); every row of the
 glossary has five filled cells, and the glossary has every term of the approved list (GLOSSARY_TERMS).
 
 Prints one JSON object and exits 1 when there are errors. It checks shape, not meaning: whether a sentence says
@@ -41,7 +41,7 @@ GLOSSARY_TERMS = [
     "commitments hook", "Definition of Outcome Done / Output Done", "the five modes",
     "Empathize", "Define", "Ideate", "Prototype", "Test", "Point of View", "How Might We",
 ]
-DEPARTURES_FILE = "plugins/ideo-scrum-wiki/skills/wiki/details/departures.md"
+DEPARTURES_FILE = "plugins/ideo-scrum-wiki/skills/wiki/architecture/departures.md"
 DEPARTURES = "Departures from the official guides"
 DIFFERS = "How it differs from textbook Scrum"
 PLUGIN_JSON = "plugins/ideo-scrum/.claude-plugin/plugin.json"
@@ -191,7 +191,7 @@ def check(root: Path) -> dict:
             if found != [version]:
                 errors.append(f"{name}: version {found} is not the plugin's {version}")
 
-    # the "How it differs" table repeats the Departures table of details/departures.md
+    # the "How it differs" table repeats the Departures table of architecture/departures.md
     departures = []
     for sec in parse(read(root / DEPARTURES_FILE))["sections"]:
         if sec["title"].lower() == DEPARTURES.lower():
@@ -213,7 +213,7 @@ def check(root: Path) -> dict:
             if len(got) != len(departures):
                 errors.append(f"README.md: {len(got)} rows, the Departures table has {len(departures)}")
             elif not unknown and not dups and got != departures:
-                errors.append("README.md: Departures rows are out of order compared to details/departures.md")
+                errors.append("README.md: Departures rows are out of order compared to architecture/departures.md")
 
     # the glossary: five filled cells in every row, and every approved term
     if GLOSSARY in docs:
@@ -240,7 +240,7 @@ STUB_ZH = "# 桩\n\n## 部分\n\n- 一\n- 二\n\n| 甲 | 乙 |\n| --- | --- |\n|
 
 
 def build_copy(dest: Path) -> None:
-    """A copy of what the check reads: the real documents (a stub for one that is not written yet), details/departures.md
+    """A copy of what the check reads: the real documents (a stub for one that is not written yet), architecture/departures.md
     and plugin.json, and an empty file at every other link target."""
     names = [n for pair in PAIRS for n in pair] + SINGLES
     for name in names + [DEPARTURES_FILE, PLUGIN_JSON]:

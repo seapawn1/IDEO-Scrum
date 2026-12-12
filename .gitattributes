@@ -1,3 +1,8 @@
 # The plugin's shell scripts run under sh on every platform: keep LF line endings even where
 # core.autocrlf would write CRLF into the working copy (a CR in a sh script is a syntax error).
 *.sh text eol=lf
+
+# Knowledge Wiki nodes and maintenance schema/log enforce deterministic LF byte budgets across Windows/POSIX.
+plugins/ideo-scrum-wiki/skills/wiki/** text eol=lf
+raws/_schema.md text eol=lf
+raws/_log.md text eol=lf

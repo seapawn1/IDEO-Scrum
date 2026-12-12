@@ -15,7 +15,7 @@
 
 - **角色、内核与 Wiki 注册（`dsh/index.js`、`dsh/chunks.js`、`cordis.patch.yml`）**：剥离 YAML frontmatter（要求单行双引号 JSON 兼容的 `description`，且 `SKILL.md` 的 `name` 与目录名一致），导出非 volatile Schemastery `Config`（`rules: "wiki" | "memory" | "off"`，默认 `"wiki"`），注册三个核心内核加（`rules` 非 `"off"` 时的）`wiki` 与三个用户可调用角色（`/master`、`/developer`、`/supporter`），在每个角色正文前**未切分**按序预载 `ideo-kernel`、`scrum-kernel` 与激活的 `wiki`（`sprint-kernel` 按需加载），并从唯一真源 [`stakeholder.md`](../plugins/ideo-scrum/agents/stakeholder.md) 挂载只读 `stakeholder` 预设与工具（`write: false, edit: false, maxDepth: 1`）。为在不改动 `plugins/ideo-scrum/` 的前提下吸收 DSH 的 500 字符 `<available_skills>` 清单截断与 8192 码点 `ToolResultPruner` 剪枝（Claude Code 侧继续受自身 1024 字符上限约束），`dsh/chunks.js` 为超 500 字的模型可调用内核映射 `≤ 480` 字紧凑描述（`DSH_COMPACT_DESCRIPTIONS`），并将模型可调用正文拆分为 `<name>`、`<name>-2`、`<name>-3` 续片（恒小于 8192 渲染码点）。压缩后，命名上下文 `ideo-scrum:wiki` 提示按序重载缺失的 `wiki` 与 `sprint-kernel` 续片；将 `Config.rules` 或 `IDEO_SCRUM_RULES` 设为 `"off"` 则在重启／挂载期卸载 `wiki` 并输出 `ideo-scrum:rules`。Claude Code 中，`ideo-scrum-wiki` 由 `wiki` 的 `description` 加 `PostToolUse`（`matcher: "Skill"` 精准拦截 `scrum-kernel`／`sprint-kernel`）与 `SessionStart(compact)` 零噪声唤起，在 `/plugin` 禁用后彻底零残留卸载。
 - **打包白名单（`package.json`）**：`files` 只列 `cordis.patch.yml`、`dsh/`、`ATTRIBUTION.md`、`plugins/ideo-scrum/agents/`、`plugins/ideo-scrum/commands/`、`plugins/ideo-scrum/skills/`、`plugins/ideo-scrum/template/`、`plugins/ideo-scrum/board/`、`plugins/ideo-scrum/icon.png` 与 `plugins/ideo-scrum-wiki/skills/`（物理排除 `raws/`、`hooks/` 与 `.claude-plugin/`），不带 `dependencies` 或 `scripts`，且 `engines.dsh` 写为 `>=0.2.2-rc.5 <0.3.0`。
-- **承诺适配（`dsh/commitments.js`）**：在最近的 `.git` 边界内读取对应标题下的单行 `Commitment`（`承诺`）表、1.3 节完成的定义的 `Guardrail`（`护栏`）列，以及单冲刺在 `scrum/sprint-*/` 开着时（忽略常驻归档夹 `scrum/sprint/`）冲刺日志 1.2 节的 `Risk`（`风险`）列（[Wiki](../plugins/ideo-scrum-wiki/skills/wiki/SKILL.md) 的 `goal-fixed`、`commitment-table`），跳过软链接的 `scrum/` 目录，多冲刺并存时只报数量，并遵循 `IDEO_SCRUM_COMMITMENTS=off`；压缩后补入依赖 DSH 对命名 `runtime-context` 的处理，在 DSH `0.2.2-rc.5` 配 `0.6.3` 上已实机验证（2026-11-21）：压缩后 `runtime-context` 快照逐字携带同样 3 条承诺。
+- **承诺适配（`dsh/commitments.js`）**：在最近的 `.git` 边界内读取对应标题下的单行 `Commitment`（`承诺`）表、1.3 节完成的定义的 `Guardrail`（`护栏`）列，以及单冲刺在 `scrum/sprint-*/` 开着时（忽略常驻归档夹 `scrum/sprint/`）冲刺日志 1.2 节的 `Risk`（`风险`）列（[artifacts/commitments-and-dod.md](../plugins/ideo-scrum-wiki/skills/wiki/artifacts/commitments-and-dod.md)），跳过软链接的 `scrum/` 目录，多冲刺并存时只报数量，并遵循 `IDEO_SCRUM_COMMITMENTS=off`；压缩后补入依赖 DSH 对命名 `runtime-context` 的处理，在 DSH `0.2.2-rc.5` 配 `0.6.3` 上已实机验证（2026-11-21）：压缩后 `runtime-context` 快照逐字携带同样 3 条承诺。
 
 ## 仓库规则从哪里读
 
@@ -50,6 +50,8 @@ claude plugin validate --strict plugins/ideo-scrum
 claude plugin validate --strict plugins/ideo-scrum-wiki
 node --test scripts/check_dsh.mjs
 npm pack --dry-run --json --ignore-scripts
+python -X utf8 -I scripts/wiki_lint.py check
+python -X utf8 -I scripts/wiki_lint.py --selftest
 python -X utf8 -I scripts/check_docs.py
 python -X utf8 -I scripts/check_docs.py --selftest
 python -X utf8 -I scripts/board_check/check.py selftest
@@ -58,4 +60,4 @@ python -X utf8 -I scripts/board_check/check.py selftest
 - **静态与打包检查不代替实机测试**：`claude plugin validate --strict`、[`check_dsh.mjs`](../scripts/check_dsh.mjs)、`npm pack --dry-run`、`check_docs.py` 与 [`board_check/check.py`](../scripts/board_check/check.py) 只核验清单、适配器注册、打包白名单、双语结构对等与看板脚本，不能证明实机安装、降号迁移或宿主运行时行为。[`check_docs.py`](../scripts/check_docs.py) 也把本页及其中文对页纳入与 README、快速上手相同的标题、命令与链接检查。
 - **实机隔离要求（仅 PO 点名实测时启用，见 [`AGENTS.md`](../AGENTS.md)）**：测试放在上级目录无任何指令文件的中性目录（Claude Code 用 `/context all` 核实），使用互不复用的 `CLAUDE_CONFIG_DIR`、`DSH_HOME` 与 `DSH_AGENTS_HOME`（[`home-paths`](https://github.com/deepseek-ai/deepseek-harness/blob/9c2670d3bce5275e0d1610272958121af87787bb/packages/util/home-paths/src/index.ts#L127-L152)），Claude Code 走经过版本缓存的 Git 市场夹具（迁移不用 `--plugin-dir` 或本地目录市场），DSH 走持久目录的 Web 安装加 Standard 会话（不用 `dsh --profile headless` 冒充 Web／Standard）；原始会话日志放仓库外，严禁泄露或提交凭据与提供方配置。
 - **实机取证门槛**：记录宿主版本、实际加载的缓存或链接路径、角色调用、原生 hook／`skill-invocation`／`runtime-context`（`ideo-scrum:commitments`）事件、清晰的 `AGENTS.md` 标记加载证据以及未变动的项目日志；不把模型复述、文件在盘上或入口出现在列表里算作注入证明。
-- **相关维护资料**：[`AGENTS.md`](../AGENTS.md)（仓库共用规则）、[Wiki](../plugins/ideo-scrum-wiki/skills/wiki/SKILL.md)（各角色共用的工作约定；与官方指南唯一一处有意偏离在它的 `details/departures.md`）、[`details/board.md`](../plugins/ideo-scrum-wiki/skills/wiki/details/board.md)（看板约定）与 [`ATTRIBUTION.md`](../ATTRIBUTION.md)（第三方来源与许可条款）。
+- **相关维护资料**：[`AGENTS.md`](../AGENTS.md)（仓库共用规则）、[Wiki](../plugins/ideo-scrum-wiki/skills/wiki/SKILL.md)（各角色共用的工作约定；与官方指南唯一一处有意偏离在它的 `architecture/departures.md`）、[`artifacts/stateless-board.md`](../plugins/ideo-scrum-wiki/skills/wiki/artifacts/stateless-board.md)（看板约定）与 [`ATTRIBUTION.md`](../ATTRIBUTION.md)（第三方来源与许可条款）。

@@ -1,0 +1,81 @@
+---
+name: _schema
+description: "Layout, Agent Knowledge node format, provenance, authority tiers, and incremental consolidation rules for the IDEO-Scrum Knowledge Wiki. Read before writing anything; never edit during a build run."
+---
+
+# IDEO-Scrum Knowledge Wiki Schema (`_schema.md`)
+
+This schema governs `plugins/ideo-scrum-wiki/skills/wiki/` (the compiled working-conventions Knowledge Wiki shipped with the companion plugin `ideo-scrum-wiki`) and its repository-side raw corpus `raws/`. It combines Anthropic's **Knowledge Wiki** (*Agent Knowledge* graph format and four-phase `Extract → Resolve → Analyze → Organize` consolidation workflow) with Karpathy's **LLM-Wiki** (`Raw sources → The wiki → The schema`, `_index.md` + `_log.md` incremental maintenance).
+
+## 1. Two-Plane Physical Boundary
+
+1. **Shipped Wiki Store (`plugins/ideo-scrum-wiki/skills/wiki/`, pure English)**:
+   - Distributed to Claude Code (`ideo-scrum-wiki` plugin) and DeepSeek Harness (`package.json` `files`).
+   - Holds ONLY `_index.md`, `SKILL.md`, and topical domain subdirectories (`roles/`, `artifacts/`, `workflows/`, `architecture/`).
+   - Temporary build directories (`open_questions/`, `escalations.md`, and `MOVED TO [[slug]]` stubs) are consolidated and physically removed by the Organizer before publishing so end-user bundles hold zero build debris.
+2. **Repository Maintenance Plane (`raws/`, excluded from distribution & `docs/`)**:
+   - Holds `README.md`, `_schema.md` (this file), `_log.md` (append-only chronological build/ingest/lint ledger), and immutable raw source files `01..NN-*.md` (`status: immutable-raw`). Never modify sealed `01..NN-*.md` files in place; supersede old claims by adding `NN+1-*.md` declaring `supersedes_or_tensions`.
+
+## 2. Authority Hierarchy (`L0 > L1 > L2 > L3`)
+
+When sources disagree, higher tiers and newer recorded Product Owner decisions strictly override lower tiers and earlier exploratory remarks:
+
+- **L0 — Read-Only Canonical Core (`plugins/ideo-scrum/`, `dsh/`)**: the three methodology kernels (`ideo-kernel`, `scrum-kernel`, `sprint-kernel`), three thin role commands (`master`, `developer`, `supporter`), single-source read-only `agents/stakeholder.md`, zero-comment pure-skeleton templates (`template/*.md`), commitment hooks, and stateless board template. The Wiki complements L0 with working conventions; it **never** contradicts L0, **never** copies `CC BY-NC-SA` d.school text into the Wiki, and L0 maintains **zero** reverse references to `wiki` / `memory` / `rules-layer`.
+- **L1 — Primary Authoritative Raw Corpus**: `raws/01..NN-*.md` (`immutable-raw`, latest `RAW-NN` wins on declared `supersedes_or_tensions`) plus sanitized post-v0.8 (Sprint 28+) Master and Developer dialogue transcripts (used to verify decisions, causal rationale, and tacit Product Owner preferences; never let an agent's passing guess overrule a recorded Product Owner decision).
+- **L2 — Operational History & Anonymized Field Principles**: post-v0.8 Sprint archives (`scrum/sprint/sprint-28-*.md` onward, open-ended `S28+`), `scrum/ProductBacklog.md`, `docs/ExpertNotes.md`, dispositioned transitional conventions, and Product Owner-approved cross-project methodology principles (100% stripped of private repository names, usernames, and machine paths).
+- **L3 — Structural Blueprints**: Anthropic Knowledge Wiki, Karpathy LLM-Wiki, DSH SuperAgent orchestration patterns, and `docs/glossary.md` canonical terminology.
+
+## 3. Store Layout & Slug Rules (Relative to `skills/wiki/`)
+
+```text
+_index.md                  Catalog opened first: <= 40-line "## Where to start" routing map, then one line per node grouped under ## <Domain> headings. (<= 6,144 B)
+SKILL.md                   Cross-host skill entry: 2-key frontmatter (name: wiki, description <= 500 chars), how to read this wiki (provenance, temporal history, CONFLICT marks, intentional departures), top-level flowchart TD, and full domain routing table. (> 8,192 cp; auto-split into < 8,192 cp DSH chunks)
+roles/<slug>.md            Actor identities, authority ceiling, Master context protection, SuperAgent dispatch, Supporter pure relay, read-only Stakeholder review.
+artifacts/<slug>.md        Clean scrum/ workspace topology, fixed commitments & hook table contracts, ProductBacklog.md invariants, stateless ScrumBoard.html, core terms & template boundaries.
+workflows/<slug>.md        Stage Gates, opt-in 5-minute timed-waiting mode, Sprint setup & splitting, pre-What team/worktree spin-up & free-form Refinement, lightweight emergent How & disposable prototypes, independent Test & red-light mutation gates, Sprint closeout/archival & atomic Retro memory, parallel IDEO discovery & zero-archive closeout, cross-session log handoff.
+architecture/<slug>.md     Dual-plugin unidirectional decoupling & dual-host physical true toggle, and departures.md (our single intentional departure from SGEP, kept word-for-word aligned with README.md "How it differs from textbook Scrum").
+```
+
+- **Slug Rule**: every node filename stem under `roles/`, `artifacts/`, `workflows/`, and `architecture/` uses lowercase ASCII letters, digits, and single hyphens only (`^[a-z0-9]+(?:-[a-z0-9]+)*$`), unique across the entire store (no two directories may share a filename stem).
+- **Hard Page Size Ceiling**: `_index.md` and every `<domain>/<slug>.md` node **must be `<= 6,144 B` (`6 KB`)**, UTF-8 without BOM, pure LF (`\n`). Any node growing past `6,144 B` must be split by the Organizer into two focused, cross-linked nodes.
+- **Zero Escape Rule**: never write `../` links escaping `skills/wiki/`; when naming components in the core plugin `ideo-scrum`, name them plainly in prose/code spans (e.g., `` `ideo-scrum`'s `sprint-backlog-template.md` ``).
+
+## 4. Agent Knowledge Node Format, Links, Reading Cost, and Provenance
+
+Every `<domain>/<slug>.md` node starts with this exact 5-key YAML frontmatter:
+
+```yaml
+---
+name: <slug>
+description: "<concise one-line summary of what this node covers and when an agent should read it>"
+aliases: ["<surface form or rule handle 1>", "<surface form 2>"]
+sources: [RAW-01#1.2, SG2020]
+updated: "2026-12-12"
+---
+```
+
+- **`name`** must equal the filename stem. Each string in **`aliases`** must be double-quoted and uniquely owned by one node across the store (`0 shared_aliases`, `0 split_aliases`).
+- **Reading-Cost Layout (readers pay by the line)**:
+  1. Open immediately after frontmatter with `# <Clear Title>` and a crisp 2–5 line executive summary (or compact `flowchart TD` where flow topology adds genuine structural clarity) stating the current governing rule first, including any `CONFLICT:` or superseded rule summary.
+  2. Organize detailed rules under topical `## <Subtopic>` headings, **one atomic rule/fact per bullet line (1–2 crisp sentences, never rambling paragraphs or first-person session stories)**.
+  3. End each node with `## Related nodes` listing connected `[[<other-slug>]]` edges paired with their skill-base-anchored path in backticks (e.g., ``- [[stage-gates]] (`workflows/stage-gates.md`) — explicit stage transitions``) so both bare-slug graph traversal and host `Base directory` `Read` calls resolve in one hop.
+- **Link Rule**: every inline wikilink outside backticks MUST be a bare slug `[[<slug>]]` matching an existing node stem (`0 dangling_links`, `0 path_links`). Whenever naming a file path for `Read`, wrap the skill-root-relative path in backticks: `` `<domain>/<slug>.md` `` or `` `_index.md` ``.
+- **Provenance & Temporal Discipline**:
+  - Every bullet fact/rule under topical `##` sections MUST end with `[source: <ID> | as-of: <YYYY-MM-DD>]` (multiple IDs separated by `, `, e.g., `[source: RAW-04 §1.2, RAW-08 §1.1 | as-of: 2026-12-12]`).
+  - Valid `<ID>` prefixes: `RAW-NN` or `RAW-NN §X.Y` (resolving to `raws/NN-*.md` `id: RAW-NN` and section `X.Y`), `SG2020`, `SGEP-2026.1`, `MiniGuide-2010`, `Bootleg-2018` (registered in `ATTRIBUTION.md`; any node quoting third-party canonical text verbatim must also carry `> Source:` and `> License:` right below `# <Title>`), and open-ended `S28+` (`scrum/sprint/sprint-NN-*.md` for post-v0.8 Sprints `NN >= 28`).
+  - **Temporal supersession**: when a newer raw source (`RAW-08`, etc.) revises an earlier rule, state the current rule plainly and note what it replaced in parentheses: `(was X until YYYY-MM-DD, [source: RAW-08 §1.1 | as-of: 2026-12-12])`.
+  - **Conflicts**: if two authoritative sources genuinely conflict without a recorded Product Owner resolution, keep both and flag `CONFLICT: <source A, date> states …; <source B, date> states …`.
+  - **Strict Privacy & Hygiene**: zero local filesystem paths (`S:\`, `C:\Users\`, `/c/Users/`), zero usernames/emails, zero private sibling repository names, zero credentials/tokens, and zero retired pre-v0.8 concepts (Design Sprint, `designer` command, 4-column `Work item` table, `mark-done`, Sprint standing `HMW` / `| HMW | PBI |`, active `scrum/documents/`, `relay-limits`, old 6-item permanent PO-only off-limits list) presented as active rules.
+
+## 5. Four-Phase Build & Five-Step Incremental Maintenance SOP
+
+- **Full / Multi-Batch Build (`Workflow`)**:
+  1. **Prepare**: run `python -X utf8 -I scripts/wiki_lint.py prepare-corpus --out-dir <external-temp-dir>` to sanitize and batch raw sources + transcripts (`<= 120,000` chars/batch) outside the repository.
+  2. **Extract** (parallel waves `<= 4`): one `wiki-extractor` per batch files facts into shared `<domain>/<slug>.md` nodes (glob-before-create, read-back verify) and writes batch gaps strictly to `open_questions/<batch-slug>.md` (single-writer rule). Halt immediately if any batch fails extraction after 1 retry.
+  3. **Resolve** (single instance): `wiki-resolver` resolves top open questions against the Wiki, L0 core files, and L1 `raws/`, updating target nodes with provenance.
+  4. **Analyze** (parallel waves `<= 4`): one `wiki-analyzer` per batch re-reads its batch against the Wiki to verify claims, enforce L0–L3 precedence, enrich missed operational nuances/gotchas, ensure single-node self-sufficiency (*Placement* rule), repair `[[wikilinks]]`, and log hazards in `escalations.md`.
+  5. **Organize & Verify** (single instance + `Check what ran`): `wiki-organizer` merges duplicates (`MOVED TO` → repoint links → delete stubs & temporary `open_questions/`/`escalations.md`), splits any `> 6,144 B` node, builds `_index.md` and `SKILL.md`, appends `raws/_log.md`, verifies `batches_expected == batches_extracted == batches_analyzed`, and runs `python -X utf8 -I scripts/wiki_lint.py check`.
+- **Incremental Update SOP (when a new `raws/NN-*.md` arrives)**:
+  1. Seal `raws/NN-<topic>.md` (`status: immutable-raw`, declaring `supersedes_or_tensions`) without editing `01..NN-1`.
+  2. Run targeted `Extract / Analyze / Organize` over the new raw document against `plugins/ideo-scrum-wiki/skills/wiki/`: update affected nodes (adding `(was X until <date>, ...)` on superseded rules), refresh `_index.md` and `SKILL.md` if nodes or scopes changed, and append `ingest` + `compile` entries to `raws/_log.md`.
+  3. Run `python -X utf8 -I scripts/wiki_lint.py check` (0 errors / 0 warnings) plus `node --test scripts/check_dsh.mjs` and `python -X utf8 -I scripts/check_docs.py`, append `lint` entry to `raws/_log.md`, and inspect `git diff` for clean review.

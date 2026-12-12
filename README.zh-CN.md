@@ -34,7 +34,7 @@ Scrum Master： Why，Sprint Goal：「每日一句：从清单里打印一句�
                ……What：在 2.2 精化条目；Gate (What -> How) 放行后，Developer 拟定轻量方案……
 Developer：    轻量方案已写进冲刺日志第 3 章，请签 Gate (How -> Increment)。
 你：           签 Gate (How -> Increment)，允许本地提交。
-               ……Developer 施工并在第 4 章记自检与笔记，完工直接交接第 5 章 Test 独立审阅；经 Gate (Test -> Close) 收官……
+               ……Developer 施工并在第 4 章记自检与笔记，停在 Gate (Increment -> Test) 前；放行后进入第 5 章 Test 独立审阅，经 Gate (Test -> Close) 收官……
 ```
 
 留在你仓库里的是可以直接读、直接改的纯 Markdown：`scrum/ProductBacklog.md` 和 `scrum/sprint-01-<名字>/SprintBacklog.md`。[快速上手](docs/quick-start.zh-CN.md)一步一步带你走完全程。
@@ -93,7 +93,7 @@ claude plugin update ideo-scrum@ideo-scrum
 /ideo-scrum:supporter       # Supporter（秘书）：0 决策杂活（刷看板、汇总）与向 Master/Dev 逐字原话传话
 ```
 
-每个 Claude Code 角色命令都会先按顺序调用所需核心内核，启用 `ideo-scrum-wiki` 时其 `PostToolUse` 钩子会接着提示加载 `ideo-scrum-wiki:wiki`（见[角色规矩](plugins/ideo-scrum-wiki/skills/wiki/details/roles.md)）。需要外部视角挑刺时，传入 `scrum/ProductBacklog.md` 2.1 节的一行角色卡，在全新子代理中唤起只读 [`stakeholder`](plugins/ideo-scrum/agents/stakeholder.md) Agent。
+每个 Claude Code 角色命令都会先按顺序调用所需核心内核，启用 `ideo-scrum-wiki` 时其 `PostToolUse` 钩子会接着提示加载 `ideo-scrum-wiki:wiki`（见[角色规矩](plugins/ideo-scrum-wiki/skills/wiki/roles/five-roles.md)）。需要外部视角挑刺时，传入 `scrum/ProductBacklog.md` 2.1 节的一行角色卡，在全新子代理中唤起只读 [`stakeholder`](plugins/ideo-scrum/agents/stakeholder.md) Agent。
 
 在 DSH **Standard** 会话里，用原生的技能入口：
 
@@ -116,7 +116,7 @@ claude plugin update ideo-scrum@ideo-scrum
 
 ## 和教科书上的 Scrum 有什么不同
 
-IDEO-Scrum 有意在一处根本设定上和官方 Scrum／SGEP 指南不一样，连同理由记在 [`departures.md`](plugins/ideo-scrum-wiki/skills/wiki/details/departures.md#departures-from-the-official-guides)（英文）：
+IDEO-Scrum 有意在一处根本设定上和官方 Scrum／SGEP 指南不一样，连同理由记在 [`departures.md`](plugins/ideo-scrum-wiki/skills/wiki/architecture/departures.md#departures-from-the-official-guides)（英文）：
 
 | 这里 | 为什么 |
 | --- | --- |
@@ -140,7 +140,7 @@ IDEO-Scrum 有意在一处根本设定上和官方 Scrum／SGEP 指南不一样�
 
 项目里日志一多，有两样小东西帮你找回方位。
 
-**看板。** 请 Supporter（秘书）或 Scrum Master 要一份看板：它照你的日志写出 `scrum/ScrumBoard.html`，用浏览器打开。一张流向图画出产品、没做完的条目、每条流进哪个冲刺，以及活动路径（`scrum/ideo-*/`，自动忽略常驻归档夹 `scrum/sprint/`）下的全部 IDEO 探索日志——按 `For:` 挂在产品或开着的冲刺下，`For:` 未填或指向已关闭冲刺时以「未挂靠」列在产品层。点冲刺卡看目标、路线和可选工作块，点 IDEO 胶囊看探索问题、当前进展与服务的日志。它是为瞥一眼做的：宽屏、竖屏、手机上都读得顺，配色跟着系统的浅色或深色。便宜的模型就能写，照 [`details/board.md`](plugins/ideo-scrum-wiki/skills/wiki/details/board.md)（英文）的约定；随时可以删掉再要一份。
+**看板。** 请 Supporter（秘书）或 Scrum Master 要一份看板：它照你的日志写出 `scrum/ScrumBoard.html`，用浏览器打开。一张流向图画出产品、没做完的条目、每条流进哪个冲刺，以及活动路径（`scrum/ideo-*/`，自动忽略常驻归档夹 `scrum/sprint/`）下的全部 IDEO 探索日志——按 `For:` 挂在产品或开着的冲刺下，`For:` 未填或指向已关闭冲刺时以「未挂靠」列在产品层。点冲刺卡看目标、路线和可选工作块，点 IDEO 胶囊看探索问题、当前进展与服务的日志。它是为瞥一眼做的：宽屏、竖屏、手机上都读得顺，配色跟着系统的浅色或深色。便宜的模型就能写，照 [`artifacts/stateless-board.md`](plugins/ideo-scrum-wiki/skills/wiki/artifacts/stateless-board.md)（英文）的约定；随时可以删掉再要一份。
 
 ![本仓库的看板，由它自己的日志画出，浅色](docs/images/board-overview-light.png)
 
@@ -157,7 +157,7 @@ IDEO-Scrum 有意在一处根本设定上和官方 Scrum／SGEP 指南不一样�
 - [快速上手](docs/quick-start.zh-CN.md)：一页，从装好到走完你的第一个冲刺
 - [词汇表](docs/glossary.md)：插件自己的词
 - [维护 IDEO-Scrum](docs/maintaining.zh-CN.md)：两个宿主共用一份正文、仓库规则从哪里读、怎样迁移与核验候选版本
-- [Wiki](plugins/ideo-scrum-wiki/skills/wiki/SKILL.md)：各角色共用的可选工作约定；与官方指南唯一一处有意偏离记在它的 `details/departures.md`（英文）
+- [Wiki](plugins/ideo-scrum-wiki/skills/wiki/SKILL.md)：各角色共用的可选工作约定；与官方指南唯一一处有意偏离记在它的 `architecture/departures.md`（英文）
 - [更新记录](CHANGELOG.md)：每个版本改了什么（英文）
 
 ## 授权与署名

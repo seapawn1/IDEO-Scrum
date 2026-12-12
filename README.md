@@ -34,7 +34,7 @@ You:            Sign it and start What.
                 ... What: items are refined in 2.2; Gate (What -> How) opens How, where the Developer writes a lightweight plan ...
 Developer:      The plan is in chapter 3 of the sprint log. Ready for Gate (How -> Increment)?
 You:            Sign Gate (How -> Increment) for local commits.
-                ... the Developer builds, checks in chapter 4, and hands off directly to chapter 5 Test for independent review; Gate (Test -> Close) closes the Sprint ...
+                ... the Developer builds, checks in chapter 4, and stops before Gate (Increment -> Test); once signed, chapter 5 Test runs independent review, and Gate (Test -> Close) closes the Sprint ...
 ```
 
 What this leaves in your repository is plain Markdown you can read and edit: `scrum/ProductBacklog.md` and `scrum/sprint-01-<name>/SprintBacklog.md`. The [quick start](docs/quick-start.md) walks through the whole thing, step by step.
@@ -93,7 +93,7 @@ In a Claude Code session, call one of the three role commands:
 /ideo-scrum:supporter       # Supporter: decision-free chores (the board, summaries) and verbatim relay for the Product Owner
 ```
 
-Each Claude Code role command calls its required core kernels in order, and when `ideo-scrum-wiki` is enabled its `PostToolUse` hook prompts loading `ideo-scrum-wiki:wiki` next (see the [role rules](plugins/ideo-scrum-wiki/skills/wiki/details/roles.md)). For an outside critique of the product, summon the read-only [`stakeholder`](plugins/ideo-scrum/agents/stakeholder.md) agent in a fresh subagent with one role card from `scrum/ProductBacklog.md` section 2.1.
+Each Claude Code role command calls its required core kernels in order, and when `ideo-scrum-wiki` is enabled its `PostToolUse` hook prompts loading `ideo-scrum-wiki:wiki` next (see the [role rules](plugins/ideo-scrum-wiki/skills/wiki/roles/five-roles.md)). For an outside critique of the product, summon the read-only [`stakeholder`](plugins/ideo-scrum/agents/stakeholder.md) agent in a fresh subagent with one role card from `scrum/ProductBacklog.md` section 2.1.
 
 In a DSH **Standard** session, use its native skill entries:
 
@@ -116,7 +116,7 @@ What loads, and when: the Scrum and Sprint material, and the companion Wiki, com
 
 ## How it differs from textbook Scrum
 
-IDEO-Scrum departs from the official Scrum and SGEP guides on purpose in one foundational place, stated with its reason in [`departures.md`](plugins/ideo-scrum-wiki/skills/wiki/details/departures.md#departures-from-the-official-guides):
+IDEO-Scrum departs from the official Scrum and SGEP guides on purpose in one foundational place, stated with its reason in [`departures.md`](plugins/ideo-scrum-wiki/skills/wiki/architecture/departures.md#departures-from-the-official-guides):
 
 | Here | Why |
 | --- | --- |
@@ -140,7 +140,7 @@ The plugin calls these files logs: the product log is the Product Backlog, the s
 
 Two small things help you find your place when a project has several logs.
 
-**The board.** Ask the Supporter, or the Scrum Master, for the board: it writes `scrum/ScrumBoard.html` from your logs. Open it in a browser. A flow diagram shows the product, the items not done, the Sprint each one flows into, and every active-path IDEO discovery log (`scrum/ideo-*/`, ignoring the permanent archive folder `scrum/sprint/`) — attached to the product or an open Sprint via `For:`, or shown at the product level as unattached when `For:` is missing or points to a closed Sprint. Open a Sprint card for its goal, route, and optional work blocks, or an IDEO capsule for its question, progress, and host log. It is made to be read at a glance, on a wide screen, a portrait screen, or a phone, and it follows your system's light or dark setting. A cheap model can write it, following [`details/board.md`](plugins/ideo-scrum-wiki/skills/wiki/details/board.md); delete it any time and ask again.
+**The board.** Ask the Supporter, or the Scrum Master, for the board: it writes `scrum/ScrumBoard.html` from your logs. Open it in a browser. A flow diagram shows the product, the items not done, the Sprint each one flows into, and every active-path IDEO discovery log (`scrum/ideo-*/`, ignoring the permanent archive folder `scrum/sprint/`) — attached to the product or an open Sprint via `For:`, or shown at the product level as unattached when `For:` is missing or points to a closed Sprint. Open a Sprint card for its goal, route, and optional work blocks, or an IDEO capsule for its question, progress, and host log. It is made to be read at a glance, on a wide screen, a portrait screen, or a phone, and it follows your system's light or dark setting. A cheap model can write it, following [`artifacts/stateless-board.md`](plugins/ideo-scrum-wiki/skills/wiki/artifacts/stateless-board.md); delete it any time and ask again.
 
 ![The board of this repository, drawn from its own logs, in the light setting](docs/images/board-overview-light.png)
 
@@ -157,7 +157,7 @@ Two small things help you find your place when a project has several logs.
 - [Quick start](docs/quick-start.md): one page, from installing to your first closed Sprint
 - [Glossary](docs/glossary.md): the plugin's own terms
 - [Maintaining IDEO-Scrum](docs/maintaining.md): two hosts on one source, where repository rules load from, and how to migrate and check a candidate
-- [Wiki](plugins/ideo-scrum-wiki/skills/wiki/SKILL.md): the optional working conventions shared across roles, with our single departure from the official guides in `details/departures.md`
+- [Wiki](plugins/ideo-scrum-wiki/skills/wiki/SKILL.md): the optional working conventions shared across roles, with our single departure from the official guides in `architecture/departures.md`
 - [Changelog](CHANGELOG.md): what changed in each release
 
 ## License and attribution
