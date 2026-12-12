@@ -39,7 +39,7 @@ Brainstorming from a blank page often yields generic median-probability clichés
 
 ## Use Notes
 
-- **Solo + AI workflow**: pair web/doc search (public docs, CLI help, open-source READMEs) with local search (`Grep`, `git log`, `scrum/documents/`) to build 3–5 compact cards in the active log or `IdeoBacklog.md` §3 — never a sprawling market report. Prioritize references the Product Owner mentions.
+- **Solo + AI workflow**: pair web/doc search (public docs, CLI help, open-source READMEs) with local search (`Grep`, `git log`, `docs/`, `scrum/sprint/`) to build 3–5 compact cards in the active log or `IdeoBacklog.md` §3 — never a sprawling market report. Prioritize references the Product Owner mentions.
 - **Vs. `methods/analogous-empathy.md`**: use that method to observe or interview real people in analogous lived settings; use this method in `Ideate` to dissect existing artifacts for solution mechanisms.
 
 ## Do Not Use When

@@ -249,14 +249,13 @@ test('register the three role bodies, three kernels, and companion wiki with res
   }
 
   // Every chunk of every model-invocable skill resolves all concrete relative .md/.html links in <=2 parent hops
-  const relRefRe = /(?:`|\]\()((?:\.\.\/)*(?:methods|references|modes|events|details|assets|template|board|[a-z]+-kernel)\/[A-Za-z0-9._/-]+\.(?:md|html))(?:`|#|\))/g
+  const relRefRe = /(?:`|\]\()((?:\.\.\/)*(?:_index\.md|(?:methods|references|modes|IDEO-modes|events|details|roles|artifacts|workflows|architecture|concepts|guides|memory|design-kernel|assets|template|board|[a-z]+-kernel)\/[A-Za-z0-9._/-]+\.(?:md|html)))(?:`|#|\))/g
   let verifiedLinkCount = 0
   for (const baseName of [...kernels, 'wiki']) {
     for (const part of collectParts(skills, baseName)) {
       for (const m of part.content.matchAll(relRefRe)) {
         const rel = m[1]
-        if (rel.includes('<')) continue
-        const parentHops = (rel.match(/^\.\.\//) ? rel.split('/').filter(seg => seg === '..').length : 0)
+        const parentHops = rel.split('/').filter(seg => seg === '..').length
         assert.ok(parentHops <= 2, `${part.name} relative link ${rel} exceeds 2 parent hops`)
         assert.equal(existsSync(join(part.resourceBase.path, rel)), true, `${part.name} relative link ${rel} must exist`)
         verifiedLinkCount++
@@ -278,8 +277,7 @@ test('register the three role bodies, three kernels, and companion wiki with res
       const text = readFileSync(mdPath, 'utf8')
       for (const m of text.matchAll(relRefRe)) {
         const rel = m[1]
-        if (rel.includes('<')) continue
-        const parentHops = (rel.match(/^\.\.\//) ? rel.split('/').filter(seg => seg === '..').length : 0)
+        const parentHops = rel.split('/').filter(seg => seg === '..').length
         assert.ok(parentHops <= 2, `${mdPath} relative link ${rel} exceeds 2 parent hops`)
         assert.equal(existsSync(join(skillDir, rel)), true, `${mdPath} relative link ${rel} must exist relative to ${skillDir}`)
         verifiedSubdocLinkCount++
@@ -800,6 +798,50 @@ test('PBI-113 & PBI-125: commitments.sh and dsh/commitments.js extract §1.3 DoD
 
   // IDEO_SCRUM_COMMITMENTS=off suppresses commitments on both hosts
   assert.equal(runHook(dir, 'SessionStart', { CLAUDE_PLUGIN_DATA: stateBase, IDEO_SCRUM_COMMITMENTS: 'off' }, 'off-c'), '')
+
+  // 3-shape scrum/sprint/ archive negative test: flat closed .md, stray SprintBacklog.md, and nested sprint-99-dir/SprintBacklog.md
+  // must neither leak archived goals/risks nor falsely trigger multi-sprint suppression when 1 real sprint-* folder is active
+  const archiveFix = fixture(t)
+  archiveFix.put('scrum/ProductBacklog.md', [
+    '## 1. Product',
+    '### 1.1 Product',
+    '| Commitment | Archive Guard Product. |',
+    '| --- | --- |',
+    '### 1.2 Product Goal',
+    '| Commitment | Zero archive bleed across hosts. |',
+    '| --- | --- |',
+    '### 1.3 Definition of Done',
+    '#### Output Done',
+    '| Guardrail | Standard |',
+    '| --- | --- |',
+    '| Clean archive boundary | scrum/sprint never leaks into hooks |',
+  ].join('\n'))
+  archiveFix.put('scrum/sprint/sprint-00-closed.md', '## 1. Why\n### 1.1 Sprint Goal\n| Commitment | ARCHIVED_FLAT_GOAL |\n| --- | --- |\n### 1.2 Risk & Fear Questions\n| Risk | Question |\n| --- | --- |\n| ARCHIVED_FLAT_RISK | Leak? |\n')
+  archiveFix.put('scrum/sprint/SprintBacklog.md', '## 1. Why\n### 1.1 Sprint Goal\n| Commitment | ARCHIVED_ROOT_GOAL |\n| --- | --- |\n### 1.2 Risk & Fear Questions\n| Risk | Question |\n| --- | --- |\n| ARCHIVED_ROOT_RISK | Leak? |\n')
+  archiveFix.put('scrum/sprint/sprint-99-dir/SprintBacklog.md', '## 1. Why\n### 1.1 Sprint Goal\n| Commitment | ARCHIVED_NESTED_GOAL |\n| --- | --- |\n### 1.2 Risk & Fear Questions\n| Risk | Question |\n| --- | --- |\n| ARCHIVED_NESTED_RISK | Leak? |\n')
+
+  const archOnlyJs = readCommitments(archiveFix.dir)
+  const archOnlySh = runHook(archiveFix.dir, 'SessionStart', { CLAUDE_PLUGIN_DATA: stateBase }, 'arch-only')
+  assert.equal(archOnlySh, archOnlyJs)
+  assert.match(archOnlyJs, /Product: Archive Guard Product\./)
+  assert.doesNotMatch(archOnlyJs, /ARCHIVED_|Sprint Goal|Sprint Risks|本期风险/)
+
+  archiveFix.put('scrum/sprint-38-live/SprintBacklog.md', [
+    '## 1. Why',
+    '### 1.1 Sprint Goal',
+    '| Commitment | Live Wiki compiler cutover. |',
+    '| --- | --- |',
+    '### 1.2 Risk & Fear Questions',
+    '| Risk | Question |',
+    '| --- | --- |',
+    '| Archive isolation holds | Do all three scrum/sprint shapes stay ignored? |',
+  ].join('\n'))
+  const archPlusLiveJs = readCommitments(archiveFix.dir)
+  const archPlusLiveSh = runHook(archiveFix.dir, 'SessionStart', { CLAUDE_PLUGIN_DATA: stateBase }, 'arch-plus-live')
+  assert.equal(archPlusLiveSh, archPlusLiveJs)
+  assert.match(archPlusLiveJs, /Sprint Goal \(sprint-38-live\): Live Wiki compiler cutover\./)
+  assert.match(archPlusLiveJs, /Sprint Risks \(sprint-38-live\): Archive isolation holds/)
+  assert.doesNotMatch(archPlusLiveJs, /ARCHIVED_/)
 
   // Companion wiki-trigger.sh PostToolUse(Skill) & SessionStart behavior
   assert.equal(runWikiHook({ hook_event_name: 'PostToolUse', tool_input: { skill: 'ideo-scrum:ideo-kernel' } }), '')
