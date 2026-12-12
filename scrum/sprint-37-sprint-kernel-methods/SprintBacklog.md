@@ -1,8 +1,8 @@
 # Sprint Backlog — Sprint 37 (sprint-kernel-methods)
 
 > Started: 2026-12-12 | Branch: claude/sprint-37-sprint-kernel-methods-5b7529 | PO: SeaPawn | SM: # [master]-[main]-[manage sprint] | Dev: Sprint 37 Developer
-> Now: Sprint 37 Developer 已完成 PBI-127（5 类 17 文件）施工与全套开发者自检（证据见 ## 4. Increment），停在阶段门（Increment → Test）等待 SM 独立执行 ## 5. Test
-> Waiting for PO: 待 SM 完成独立 ## 5. Test 后审定增量与验收结果，拍板收官优先合入 main
+> Now: ## 5. Test 已由 SM 独立全绿通过（基准 ddb413d，plugin-validator haiku 0/0，独立只读复核 PASS 0 阻塞），停在阶段门（Test → Close / Review）待 PO 审定 Review、Retro 与合入 main
+> Waiting for PO: 确认 Sprint 37 Review、挑定 Retro 记忆候选，并放行归档与 --no-ff 合入 main（优先供 Sprint 36 同步）
 
 ## 1. Why
 
@@ -147,8 +147,39 @@ flowchart TD
 | 旧路径、三核单向解耦与许可纯净度 | 全仓活跃文件扫描旧路径 `ideo-kernel/methods/{end-state-goal,risk-questions,sprint-map}.md` **`0` 命中**；三核心内核 `SKILL.md`、`sprint-kernel/methods/*.md` 与 `dsh/chunks.js` 短描述扫描 `memory \| wiki \| rules-layer` **`0` 命中**（三核全部子文件扫描 `../memory` / `../wiki` / `Memory` **`0` 命中**）；`sprint-kernel/**` 扫描 `BY-NC-SA` / `NonCommercial` **`0` 命中** |
 | 只读 `0 B`、篇幅与 LF／脱敏卫生 | 对照基线 `b5e27f8`：38/38 篇 Bootleg 许可头与 `Cleaned Transcription` **`0 B`**（35/38 整篇 `0 B`）；`end-state-goal.md`（48 行）与 `risk-questions.md`（44 行）`R100` **`0 B`**，`sprint-map.md` **44 行**（全 `≤ 50` LF 行）；5 篇 `modes/`、SG2020、SGEP、4 `references/`、5 `events/`、4 `commands/`、3 `template/`、`hooks/`、`board/`、`docs/glossary.md`、`docs/quick-start*.md`、`docs/maintaining*.md`、`dsh/*`、`plugin.json`/`package.json`（`0.8.2`）、`AGENTS.md`/`CLAUDE.md` 全量 `git diff` **`0 B`**；全部 18 个改动文件 UTF-8 无 BOM、`0 CR`、零零宽字符、脱敏扫描 `0` 命中；双端承诺与风险 hook 注入完全同构 |
 
-*(交接状态：代码与日志已在本分支提交，当前停在 `阶段门（Increment → Test）`，待 SM 独立执行 `## 5. Test` 并优先合入 `main`。)*
+阶段门（Increment → Test）：`2026-12-12T10:55:18+08:00[Asia/Shanghai]` — PO SeaPawn 预先授权 Sprint 37 完成 `Increment` 后直接由 SM 推进独立 `## 5. Test`，并在 `Review / Retro` 及合入 `main` 前向 PO 完整汇报。放行当时 `§1.1` Sprint Goal 快照：「**冲刺专属方法归位与冲刺 HMW 剥离**：在 `sprint-kernel` 下建置专属 `methods/` 目录，将目标、风险问题与纯体验 Map 三篇原创 MIT 方法从 `ideo-kernel` 迁回，并彻底剥离 `sprint-map` 及冲刺流程与 HMW / PBI 表的耦合（`HMW` 留守 `ideo-kernel` 纯按需调用）；全仓旧路径清零、只读原典 `0 B` 且三核单向零反向引用——照着就能在冲刺 `Why` 与 `§2.1 Map` 就近取用专属方法，与 IDEO 探索工具箱边界清晰。」
 
 ## 5. Test
 
-<!-- 正式独立核验、Output Done 与 AC 证据、Outcome 信号、§1.2 风险回标与收官决定。 -->
+### 独立核验总结论：**PASS**（证据基准提交：`ddb413d` · `b5e27f8..ddb413d`，SM 非施工者主审 + 双独立只读子代理）
+
+#### 1. 门禁通过线新鲜证据（SM 在 worktree `ddb413d` 独立重跑）
+
+| # | 门禁项（`§2.2` 通过线） | 实测结果（基准 `ddb413d`） | 判定 |
+| --- | --- | --- | --- |
+| 1 | `claude plugin validate --strict plugins/ideo-scrum` + `plugin-dev:plugin-validator`（显式 `model: haiku`） | `--strict` **`Validation passed`**（2 hooks / 4 skills / 4 commands）；`plugin-dev:plugin-validator`（`haiku`）**PASS（0 阻塞 / 0 警告）**，4 份 `SKILL.md` description 分别为 `894 / 935 / 909 / 353` ≤ 1024 字符 | PASS |
+| 2 | `node --test scripts/check_dsh.mjs` | **13/13 PASS**（覆盖 `SKILL.md` `116` + 新增子文件 `152` 共 **268 处**相对链接实存且 `parentHops <= 2`、SGEP 2,501 字内联摘录逐字节一致、260 字符深路径 `sprint-kernel` 2 片 / `ideo-kernel` 3 片 / `scrum-kernel` 2 片 / `memory` 3 片全 `< 8,192` cp） | PASS |
+| 3 | `npm pack --dry-run --json --ignore-scripts` | **99 文件**、`211,230 B`、版本 `0.8.2`；`sprint-kernel/methods/` 3 篇完整入包，旧路径 `ideo-kernel/methods/{end-state-goal,risk-questions,sprint-map}.md` `0` 残留 | PASS |
+| 4 | `check_docs.py`（含 `--selftest`）与 `board_check selftest` | `check_docs.py` **184 链 `errors: []`**；`--selftest` **19/19 ok**；`board_check/check.py selftest` **111/111 ok** | PASS |
+| 5 | 旧路径清零、三核单向解耦、方法数与许可纯净度 | 全仓活跃文件旧路径 **`0` 命中**；三核心内核 `memory \| rules-layer \| skills/wiki \| ideo-scrum:wiki \| ../memory \| ../wiki` **`0` 命中**；`sprint-kernel/methods/` 恰好 3 篇 MIT（`end-state-goal.md` `48` 行、`risk-questions.md` `44` 行、`sprint-map.md` `44` 行，全 `≤ 50` LF 行），`sprint-kernel/**` 零 `BY-NC-SA` / `Cleaned Transcription`；`ideo-kernel/methods/` 42 篇（**38/38** Bootleg `Cleaned Transcription` 相对 `b5e27f8` 逐字节 **`0 B`**）；`ATTRIBUTION.md` 与双语 `README*.md:171` 校准 `4 + 3 = 7` 篇原创 MIT | PASS |
+| 6 | 卫生、禁碰文件与双端 hook | `sh -n commitments.sh` **OK**；双端 hook 同构 **`true`（`843` 字）**；全部 18 个改动文件 UTF-8 无 BOM、`0 CR`、脱敏扫描 **`0` 命中**；版本 `0.8.2`、`AGENTS.md` / `CLAUDE.md`、3 模板、4 命令、`hooks/`、`dsh/*`、`docs/glossary.md`、5 篇 `modes/`、SG2020/SGEP 全量 `0 B` | PASS |
+
+#### 2. 独立只读 diff 复核子代理结论（`Explore`，基准 `b5e27f8..ddb413d`）
+
+- **总体结论**：**PASS（0 阻塞项）**。核实变更严格限于 `PBI-127`、`sprint-map.md`（44 LF 行）瘦身清晰且零旧 HMW／看板绑定残留、38/38 篇 Bootleg 原文区 `0 B`、SGEP 2,501 字摘录 `0 B`、`docs/glossary.md:3,5` 未写死目录名保持 `0 B` 正确。
+- **非阻塞小项（不阻断本期合入，记备后续顺手收口）**：
+  - **`N1`**：`scripts/check_dsh.mjs:258,265,266` 子文件扫描可改 `readdirSync` 遍历（替代硬编码 `.filter(existsSync)`）、`parentHops` 统计全路径 `..`、清 `:265` 不可达 `rel.includes('<')`（建议在 Sprint 36 第 3 棒改 `check_dsh.mjs` 时一并收口）。
+  - **`N2`**：`ideo-kernel/SKILL.md:56` `Journey Map` 括号 `(unlike Sprint Map, which sketches target Sprint scope)` 可润色对齐 `target Sprint experience flow`（非错误，记留痕）。
+- **跨冲刺留痕（按分工由 Sprint 36 合入 `main` 后收口的 5 处旧 HMW/表位，非本期缺陷）**：`skills/memory/SKILL.md:57`、`details/board.md:19`、`details/flow-maps.md:33`、`template/sprint-backlog-template.md:27,34-35`、`docs/glossary.md:19`。
+
+#### 3. DoD（`../ProductBacklog.md §1.3`）、AC 与 `§1.2` 风险回标
+
+- **Output Done（4/4 满足）**：① 源文忠实与授权合规（PASS：38/38 Bootleg `0 B`、SGEP 摘录 `0 B`、`sprint-kernel/` 零 `BY-NC-SA`、`ATTRIBUTION.md` 同步）；② 自足、无死链与旧值（PASS：268 相对链接 + 184 文档链 + 活跃旧路径 0 命中）；③ 双端共正文且校验通过（PASS：`--strict` + `plugin-validator` 0/0 + `check_dsh.mjs` 13/13）；④ 日志看板同步、零泄密（PASS：版本 `0.8.2` 一致、脱敏 0 命中、无原型混入；产品日志与看板归档刷新留待 PO 确认 Review 后收官提交）。
+- **Outcome Done（4/4 诚实标「尚未观察」）**：跨项目日常长期使用信号，本期不伪证、不阻断本次 Test。
+- **`PBI-127` AC**：3 项全满足（3 篇原创 MIT 归位且不复制 HMW／不增专家会议、`sprint-map.md` 瘦身纯体验流 + 留守 HMW 清旧注记、全仓旧路径清零与 `check_dsh.mjs` 子文件断言）。
+- **`§1.2` 风险逐条回标（3/3 为「是」，0 项「否」）**：
+  1. `剥离冲刺 HMW 耦合时误改 Bootleg 原文或残留旧表说法` → **是**（`sprint-map.md` 44 行零旧绑定、38/38 Bootleg `Cleaned Transcription` `0 B`、`sprint-kernel/` 零 `BY-NC-SA`）。
+  2. `迁移 3 篇方法后残留旧路径死链或破坏三核单向解耦` → **是**（全仓活跃旧路径 `0` 命中、268 相对链接 100% 实存、三核 `0` 规约反向引用）。
+  3. `与并行 Sprint 36 共用文件冲突或破坏双端校验` → **是**（`--strict` / `plugin-validator (haiku)` 0/0 / `check_dsh.mjs` 13/13 / `check_docs.py` 全绿；仅最小化触碰 4 份 `memory/details/` 与 `ATTRIBUTION.md`，可干净优先合入 `main` 供 Sprint 36 同步）。
+
+阶段门（Test → Close / Review）：Pending — SM 独立 Test 全绿通过，停在 Review / Retro 与合入 `main` 前待 PO SeaPawn 审定拍板。
