@@ -1,8 +1,8 @@
 # Sprint Backlog — Sprint 38 (wiki-compiler-cutover)
 
 > Started: 2026-12-12 | Branch: claude/sprint-38-wiki-compiler-cutover-c40ab6 | PO: SeaPawn | SM: # [master]-[main]-[manage sprint] | Dev: Sprint 38 Developer
-> Now: Dev 已按 PO 15:34–15:39 四项当面纠偏（深度重编全新 Wiki 拓扑、严格遵循 Knowledge Wiki 四阶段 Workflow 方法论、扩展扫描 Sprint 28–37 全量 Master/Dev 对话、废止禁开 Workflow 错误旧规并补第 5 道 Gate）重写 2. What 与 3. How，已转交 SM 互相确认并待重签 Gate 后启动 4. Increment
-> Waiting for PO: None（PO 于 2026-12-12T15:15:27+08:00 书面全权委托 SM，并于 15:26–15:39 补充 timed-waiting、第 5 道 Gate 与深度 Knowledge Wiki 工作流指令；当前等 Dev 与 SM 互认冲刺日志后进入 4. Increment，最终停在 Gate Test → Close / Sprint Review 前向 PO 报告）
+> Now: SM 已逐行复核新版 2. What 与 3. How（ebaf264），补入 PO 15:47:48「## 5. Test 纳入 Codex 独立只读异构审阅」要求并依 PO 书面授权重签 Gate (What → How) 与 Gate (How → Increment)，Dev 正在执行 4. Increment（Knowledge Wiki 四阶段 Workflow 深度重构、双模板 5-Gate 与 RAW-08 增量闭环）
+> Waiting for PO: None（PO 于 2026-12-12T15:15:27+08:00 书面全权委托 SM，并于 15:26–15:47 补充 timed-waiting、第 5 道 Gate、Knowledge Wiki 原生深度重构与 Test 阶段 Codex 异构只读审阅；当前 Dev 执行 4. Increment，SM 完成独立 ## 5. Test 后严格停在 Gate Test → Close / Sprint Review 前向 PO 整批汇报）
 
 ## 1. Why
 
@@ -83,9 +83,9 @@ flowchart TD
     2. `node --test scripts/check_dsh.mjs`（`>= 13` 项全绿，覆盖新 Wiki 全部子目录相对链接实存、`< 8,192 cp` 分片、描述预算与 Test 11 三形态归档负例）；`npm pack --dry-run --json --ignore-scripts` 核实包含新 Wiki 全部文件且 **`0` `raws/` / `0` 旧 `details/` / `0` 临时桩或转录 / `0` `hooks/`**。
     3. `python -X utf8 -I scripts/wiki_lint.py check` **0 错 0 警告**（融合 Knowledge Wiki `utilities.py:wiki_lint` 10 项图校验——0 `dangling_links`、0 `path_links`、0 `bad_slugs`、0 `name_mismatch`、0 `split_aliases`、0 `shared_aliases`、0 残留 `MOVED TO` `stubs`、0 `not_indexed`、0 `indexed_missing`、100% 子节点与 `_index.md` **`<= 6,144 B`**——外加 100% 核心事实挂可解析 `[source: ... | as-of: ...]` Provenance、0 `../` 逃逸、0 旧口径/4-Gate/禁 Workflow 回流、0 本机路径/兄弟私有仓名/凭据、L0 零反向引用）；`--selftest` 12+ 组变异反例与近邻合法正例全绿。
     4. `python -X utf8 -I scripts/check_docs.py`（0 错）与 `--selftest`、`scripts/board_check/check.py selftest`、`scripts/stranger_test/driver.py selftest` 全绿；`sh -n` 双 hook OK 且双端 `commitments` 同构通过；全仓活跃文件 grep 旧 `skills/wiki/details/` 命中为 `0`。
-    5. 真实增量闭环（Commit A 基线 → `RAW-08` Commit B 增量 `ingest → compile → _log.md → wiki_lint.py → git diff`）证据完整；Knowledge Wiki 四阶段 `Workflow` 构建记录可查；独立只读 diff 复核子代理确认全部冻结文件 `0 B` 与 0 阻塞缺陷；新鲜只读 `veteran-user` stakeholder 审阅新 Wiki 深度结构与检索顺手度 0 阻塞。
+    5. 真实增量闭环（Commit A 基线 → `RAW-08` Commit B 增量 `ingest → compile → _log.md → wiki_lint.py → git diff`）证据完整；Knowledge Wiki 四阶段 `Workflow` 构建记录可查；独立只读 diff 复核子代理确认全部冻结文件 `0 B` 与 0 阻塞缺陷；**Codex 独立只读异构审阅**（依 `2026-12-12T15:47:48+08:00` PO 指示在 PO 过目前于 `## 5. Test` 内执行：冻结被审分支不并行提交、只读模式、一次跑完、审完立即停 broker，0 阻塞）；新鲜只读 `veteran-user` stakeholder 审阅新 Wiki 深度结构与检索顺手度 0 阻塞。
 
-Gate (What → How): 待 SM 复核重签（原 `15:18:00` 签行因按 PO `2026-12-12T15:34–15:39+08:00` 四项当面纠偏升级重写 `2. What` 而回退待互认）
+Gate (What → How): `2026-12-12T15:50:00+08:00[Asia/Shanghai]` — SM `# [master]-[main]-[manage sprint]` 逐行复核新版 `2. What`（`ebaf264`）并补入 PO `2026-12-12T15:47:48+08:00` 指示的 `## 5. Test` Codex 独立只读审阅门禁，依 PO `15:15:27` 全权授权与 `15:26–15:47` 全部补充指令代理重签通过（取代原 `15:18:00` 旧签行）。放行当时 `§1.1` Sprint Goal 原文快照：「可自演进且有据可查的方法论 Wiki：用遵循 LLM-Wiki 与 Knowledge Wiki 溯源规范的互链维基百科正式替换伴生插件里的过渡规约，每条核心规约都能追到不可变原料或原典出处、单页紧凑易读且跨宿主校验全过，并跑通「新反馈入原料库 → AI 增量编译与 Lint 查矛盾 → diff 审阅」的长期维护闭环——照着就能在日常多项目里按图索骥调用全部方法论，也能随实战经验持续增量演进而不失真。」
 
 ## 3. How
 
@@ -126,7 +126,14 @@ Gate (What → How): 待 SM 复核重签（原 `15:18:00` 签行因按 PO `2026-
   3. **Batch 3（`RAW-08` + 双模板 5-Gate 真实增量编译 — 独立本地 Commit B）**：更新 `sprint-backlog-template.md` 与 `ideo-backlog-template.md` 补齐第 5 道 Test 前 `Gate`；封板不可变 **`raws/08-five-gates-workflow-and-field-lessons.md`（`RAW-08`）**（收编双模板 5-Gate 修正、废止禁开 `Workflow` 错误旧规、Sprint 37 3 篇冲刺 MIT 方法、`47c14b4` Dev 硬停手与 Master 四手段 `Test` 调度、11 条跨仓脱敏通用实战原则）并更新 `raws/README.md`；按 `_schema.md` 执行真实增量 `Workflow`（增量 Extract/Analyze/Organize 受影响节点、写入 `(was 4 gates with no gate before Test until 2026-12-12, [source: RAW-08 §1.1 | as-of: 2026-12-12])` 演进历史、追加 `raws/_log.md`），同步刷新全仓 5-Gate 文档与 `board_check` / `wiki_lint.py` 4-Gate 反回流校验；跑全套门禁自检与干净上下文完备性复核后**单独提交 Commit B**，留存 `git diff Commit-A..Commit-B` 真实增量闭环铁证。
   4. **Batch 4（清场与第 4 章交接记录、在 `Gate (Increment → Test)` 前硬停手）**：物理删净仓外临时脱敏语料目录，在 `SprintBacklog.md` `## 4. Increment` 完整记入提交链、旧 14 文件 → 新知识图谱转型销账单、`Workflow` 四阶段运行统计、增量 `diff` 证据与自检结果并提交，**严格保持 `Gate (Increment → Test): 待定` 与 `## 5. Test` 完全留空交回 SM**。
 
-Gate (How → Increment): 待定（原 `b33805b` 放行因按 PO `2026-12-12T15:39:52+08:00` 指令回退重写 `2. What` 与 `3. How` 而重置，待 SM 互相确认重签后启动 `4. Increment`）
+Gate (How → Increment): `2026-12-12T15:50:00+08:00[Asia/Shanghai]` — SM `# [master]-[main]-[manage sprint]` 逐行审定新版 `## 3. How`（`ebaf264`：Anthropic Knowledge Wiki 四阶段动态 `Workflow` + Sprint 28–37 全量 15 条 Master/Dev 脱敏切批 + 全新语义域深度 Wiki 拓扑 + `wiki_lint.py` 10 项图校验 + 双模板 5-Gate 与 `RAW-08` 真实增量闭环），依 PO SeaPawn `2026-12-12T15:15:27+08:00` 全权授权及 `15:26–15:47` 补充指令代理重签放行进入 `4. Increment`（取代原 `b33805b` 旧签行）。
+- **授予的 git 与动作范围**：仅授权在当前 Sprint 38 工作树分支 `claude/sprint-38-wiki-compiler-cutover-c40ab6` 本地提交（Batches 1–4 含独立基线 Commit A 与 `RAW-08` 增量 Commit B）及在仓外临时目录执行四阶段 Knowledge Wiki `Workflow`；**严禁 `merge main`、`tag`、改版本号 `0.8.2 → 0.9.0`、发版、`git push`、改 `AGENTS.md`/`CLAUDE.md`/`dsh/chunks.js`/`RAW-01..07` 或任意第三方只读原典（38 篇 Bootleg `Cleaned Transcription` / 5 篇 `modes/*.md` / SG2020 & SGEP 摘录）**。
+- **4 条 SM 审定补充护栏**：
+  1. **Workflow 并发波次与内存安全**：启动 `Extract` / `Analyze` 并行阶段前先核空闲内存，按安全波次控并发（建议每波并发 `<= 4` 个子代理）并坚持写后读回校验，防 OOM 强杀与热点节点并发覆盖丢行；
+  2. **全仓路径同步与 `relRefRe` 覆盖**：同步更新 `scripts/check_dsh.mjs` `relRefRe` 同时覆盖 `_index.md` 与新语义域目录（保持 `>= 13` 项测试零丢删），并全仓 grep 确认活跃文件（含 `scripts/`、`docs/`、`README*.md`、`ATTRIBUTION.md`、`plugins/`）旧 `skills/wiki/details/` 命中归零；
+  3. **Commit A 与 Commit B 各自独立全绿**：Commit A（`RAW-01..07` + Sprint 28–37 基线）与 Commit B（`RAW-08` + 5-Gate + 废止禁 Workflow 增量更新）均须独立过 `wiki_lint.py check`、`check_dsh.mjs` 与 `check_docs.py`，`git diff Commit-A..Commit-B` 干净呈现真实增量闭环；
+  4. **第 5 章前硬停手**：Batch 4 物理删净仓外临时脱敏目录与构建期 `open_questions/` / `escalations.md` / `MOVED TO` 桩，在 `## 4. Increment` 写全提交链、14→新图谱销账单、四阶段 `Workflow` 统计、增量 `diff` 证据与自检摘要并提交后，**严格停在 `Gate (Increment → Test)` 前，保持 `Gate (Increment → Test): 待定` 与 `## 5. Test` 完全留空交回 SM**（随后由 SM 独立执行完整 `## 5. Test` 含 Codex 只读异构审阅与 `veteran-user` 审阅）。
+- **放行当时 `§1.1` Sprint Goal 原文快照**：「可自演进且有据可查的方法论 Wiki：用遵循 LLM-Wiki 与 Knowledge Wiki 溯源规范的互链维基百科正式替换伴生插件里的过渡规约，每条核心规约都能追到不可变原料或原典出处、单页紧凑易读且跨宿主校验全过，并跑通「新反馈入原料库 → AI 增量编译与 Lint 查矛盾 → diff 审阅」的长期维护闭环——照着就能在日常多项目里按图索骥调用全部方法论，也能随实战经验持续增量演进而不失真。」
 
 ## 4. Increment
 
