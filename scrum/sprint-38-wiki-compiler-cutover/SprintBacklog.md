@@ -1,7 +1,7 @@
 # Sprint Backlog — Sprint 38 (wiki-compiler-cutover)
 
 > Started: 2026-12-12 | Branch: claude/sprint-38-wiki-compiler-cutover-c40ab6 | PO: SeaPawn | SM: # [master]-[main]-[manage sprint] | Dev: Sprint 38 Developer
-> Now: SM 已依 PO 授权完成 2. What 综合落盘并签 Gate (What → How)，已派发 Dev 起草 3. How
+> Now: Dev 已合并本地 main (037639f) 并落盘纯 Scrum 轻量 ## 3. How，停在 Gate (How → Increment) 前待 SM 审定放行
 > Waiting for PO: None（PO 于 2026-12-12T15:15:27+08:00 书面全权委托 SM 推进至独立 ## 5. Test 完成，停在 Gate Test → Close / Sprint Review 前待 PO 整批审定）
 
 ## 1. Why
@@ -79,6 +79,66 @@ flowchart TD
 Gate (What → How): `2026-12-12T15:18:00+08:00[Asia/Shanghai]` — SM `# [master]-[main]-[manage sprint]` 依 PO SeaPawn `2026-12-12T15:15:27+08:00` 书面全权授权（结合 PO `15:03:09` 既定四项口径）代理签行，锁死上述 `2.1 Map`、`2.2 Refinement`（`Size: L`）与冻结 `## 5. Test` 通过线，放行 Sprint 38 Developer 同步本地 `refs/heads/main`（`037639f`）并起草纯 Scrum 轻量 **`## 3. How`**（仅授权修改并提交本冲刺日志 `SprintBacklog.md`，严禁提前改动业务/插件/脚本源码或跨过 `Gate (How → Increment)`）。放行当时 `§1.1` Sprint Goal 原文快照：「可自演进且有据可查的方法论 Wiki：用遵循 LLM-Wiki 与 Knowledge Wiki 溯源规范的互链维基百科正式替换伴生插件里的过渡规约，每条核心规约都能追到不可变原料或原典出处、单页紧凑易读且跨宿主校验全过，并跑通「新反馈入原料库 → AI 增量编译与 Lint 查矛盾 → diff 审阅」的长期维护闭环——照着就能在日常多项目里按图索骥调用全部方法论，也能随实战经验持续增量演进而不失真。」
 
 ## 3. How
+
+`2. What` 已锁死双平面架构、15 子页切分与 `RAW-08` 增量闭环路线，不存在多路线分歧，免开额外 `Ideate`，直接给出够开工即止的轻量涌现方案（不设 4 列工作项表）：
+
+### 3.1 仓内维护面与符号化 Provenance 契约（`raws/`，不入发布包）
+
+- **`raws/_schema.md`（LLM-Wiki 第三层编译与维护规范）**：
+  - **L0–L3 权威覆盖铁律**：冲突时严格上层覆盖下层（L0 主插件只读原典与骨架 > L1 `raws/01..NN-*.md` + 4 条仓外脱敏拍板转录 > L2 过渡 14 份 `wiki` 清账 + 本仓及 PO 批准跨仓脱敏通用原则 + `ProductBacklog.md` + `scrum/sprint/sprint-28..37*.md` + `docs/ExpertNotes.md` > L3 `references/` 结构蓝本与 `docs/` 术语）。
+  - **Frontmatter 与跨宿主体积硬预算**：
+    - `SKILL.md` frontmatter **严格仅保留 `name: wiki` 与单行双引号 `description`（`<= 500` 字符）**，100% 兼容 `dsh/index.js:128` 与 `check_dsh.mjs:72,180`；`SKILL.md` 正文保持 `10–13 KB`（`> 8,192 cp`，DSH 自动无损切为 2 片且每片 `< 8,192 cp`，满足 `check_dsh.mjs:209,229` 分片与剪枝正控断言）。
+    - `details/*.md` 全部 15 个子页统一配 4 键 YAML frontmatter（`name: <slug>` 与文件名一致、单行双引号 `description`、`sources: [...]` 非空符号 ID 列表、`updated: "YYYY-MM-DD"`），单页物理字节硬卡 **`<= 6,144 B`（`6 KB`）**，跨宿主单次 `Read` 免截断。
+  - **符号化 Provenance ID 与锚点解析规则**（零跨插件相对链接、零本机路径）：
+    - `RAW-NN` / `RAW-NN §X.Y` → 反查 `raws/NN-*.md`（`id: RAW-NN`、`status: immutable-raw` 及对应 `## X.` / `### X.Y` 标题实存）；
+    - `SG2020`、`SGEP-2026.1`、`MiniGuide-2010`、`Bootleg-2018` → 反查 `ATTRIBUTION.md` 已登记原典（凡含原典逐字引述的子页保留顶部 `> Source:` / `> License:` 两行并与 `ATTRIBUTION.md` 对齐）；
+    - `S<28..37>` → 反查 `scrum/sprint/sprint-<NN>-*.md`；`RETRO:<slug>` → 仅允许引用 `raws/_schema.md` 登记的通用脱敏方法论记忆 slug（绝不出现 `S:\SeaPawn-Memory\` 或兄弟私有仓名）；
+    - 演进更替统一写 `(was X until YYYY-MM-DD, [RAW-NN])`，未决张力标 `CONFLICT: ...`。
+  - **增量维护五步 SOP**：`1. 新增 immutable-raw 原料档（声明 supersedes_or_tensions）→ 2. 按 _schema.md 增量改写受影响子页与 SKILL.md _index 并追加 raws/_log.md → 3. 跑 scripts/wiki_lint.py check → 4. 干净上下文 Analyzer 对照新原料核查零漏料零矛盾 → 5. git diff 审阅提交`。
+- **`raws/_log.md`**：按 `## [YYYY-MM-DDTHH:MM:SS+08:00[Asia/Shanghai]] <ingest|compile|lint> | <summary>` 仅追加记录每次原料入库、编译与体检。
+
+### 3.2 分发产物面 16 文件纯英文互链 Wiki 映射（`plugins/ideo-scrum-wiki/skills/wiki/`）
+
+- **`SKILL.md`（入口总图 + 分类 `_index` 目录 + 规则句柄总览）**：顶部保留全流程 `flowchart TD`、阅读协议（先扫 `_index` 再按需 `Read` `details/<slug>.md`、`CONFLICT:` 语义、有意偏离记入冲刺第 4 章或对应 IDEO 章）；中部设 5 大领域分类 `_index`（覆盖全部 15 个 `details/*.md` 的一句话职责与触发时机）及带 `[Provenance]` 的紧凑规则句柄。
+- **15 篇 `details/*.md`（纯英文、全员 `<= 6,144 B`、跨页互链统一锚定 Skill 根写 `` `details/<slug>.md` ``、零 `../` 逃逸）**：
+  1. **超 `6 KB` 双页拆分**：
+     - `roles.md`（五方权责表、`role-entry` 按序加载、工具子代理免背三核、CC/DSH 物理真开关、只读 `stakeholder`、`supporter-relay` 0 决策纯传话）+ 新增 **`orchestration.md`**（`master-context-first` 护上下文、`<= 30` 词派单与锁范围禁开多余 `Workflow`、1–2 文件直做 vs 独立/共享 Dev、`po-as-developer`、`master-full-delegate` 100% 权力上限、不乱打扰在忙会话）；
+     - `sprint.md`（1:1 分支、`sprint-splitting` 按串行验证与防乱切分、起草前原典与 `sprint-kernel/methods/` 3 篇 MIT 方法必读、`lightweight-how` 去 4 列表、检查点与随时拉站会、`direct-file-review`、路线涉判据语义先过 PO 检查点、日志与产物提交分开）+ 新增 **`verification.md`**（`tests-criteria-first` 冻结通过线、验收只缩范围不跳真检、检验闸门先在真/变异反例亮红灯并明示盲区、先非考试集试跑再正式验收、Dev 第 4 章末硬停手留空 `## 5. Test`、Master 四手段 `5. Test` 调度、AC 全过 ≠ 自动绿灯、三账实证与 `check-script-misses`）。
+  2. **其余 11 页就地编译升级（注入 frontmatter、跨页互链、符号 Provenance 与脱敏通用原则，奥卡姆剃刀去模板复读废话，不膨胀句柄）**：
+     - `gates.md`（4 道冲刺 `Gate` + 4 道 IDEO 模式 `Gate`、AI 守原则直说提醒、`timed-waiting` 5 分钟单发软门禁与不可逆硬熔断）；
+     - `goal-fixed.md`（固定承诺 vs 灵活计划、单行承诺表与护栏/风险零推理提取契约、起草 Goal 前必读全原典）；
+     - `product-log.md`（写产品日志先听 PO、空白页共情禁 `TBD`、事实自查并合并人工确认点带推荐项提问、全局 DoD、角色卡与顶层人机图禁技术详设、`numbers-not-ranks`、`status-lives-here`、不用会话数作 `Size` 单位、`acceptance-written-once`）；
+     - `refinement.md`（`team-before-what` 进 `What` 前开齐团队与各 worktree、`§2.1` 按需纯体验 Map 零 HMW、`§2.2` Scrum 自由精化）；
+     - `handoff.md`（`log-is-the-handoff`、`compact` 保留重点、跨会话/跨工具接力与超范围 `handback`）；
+     - `closing.md`（Review 压缩入 `scrum/sprint/`、产品日志保鲜、Retro 单条独立记忆、单提交收官与 worktree 安全退出顺序、对外动作显式授权）；
+     - `ideo-ending.md`（1–2 方法内联 vs 顶层并列长驻 `scrum/ideo-*/`、`Define` 双轨 `POV+HMW`、空白子代理隔离发散碰撞品味不诱导投票、Review 动作无归档文档 + Retro 记忆 + 无 Tag 整夹删净）；
+     - `board.md`（无状态派生、忽略 `scrum/sprint/`、`## 2. What` 两级确定性抽取与 `\u003c` 转义）；
+     - `folders.md`（极简 `scrum/` 5 项布局与大参考文档归 `docs/`）；
+     - `names.md`（核心术语表与纯骨架模板 vs 工作约定边界）；
+     - `departures.md`（唯一 1 条 `only-po-human` 偏离表，**严守 `Here` 与 `Why` 列与 `README.md` `"How it differs from textbook Scrum"` 逐字一致**以通过 `check_docs.py`）。
+
+### 3.3 仓外转录脱敏与结构／矛盾校验器（`scripts/wiki_lint.py`）
+
+单文件 Python 标准库脚本（`python -X utf8 -I scripts/wiki_lint.py`），零外部依赖：
+- **`sanitize-transcripts --out-dir <external-temp-dir>`**：硬校验输出路径位于仓库根之外（指向仓内直接拒绝退出）；流式读取 4 条 L1 `.jsonl`（主 SM 会话 `f646fa49...` 截取 Sprint 35–37 窗口 + Sprint 35/36/37 三条 worktree 会话），仅抽取 `user` / `assistant` 对话正文，剥离全部 `tool_use` / `tool_result` / `attachment` / `api-request*` 块，并正则抹除 Windows/POSIX 本机路径、用户名、令牌/密钥、提供方地址与兄弟私有仓名。
+- **`check`**：机械执行 7 类零容忍校验（任一违规输出 JSON 诊断并 `exit 1`）：① `SKILL.md` 双键 frontmatter（`description <= 500`、`> 8,192 cp`）与 15 子页 4 键 frontmatter + **`<= 6,144 B`** + UTF-8 无 BOM 纯 LF；② `SKILL.md` 对 `details/*.md` 100% 覆盖（0 孤儿页）、0 断链、0 `../` 逃逸；③ 每条核心规约与 `sources` 的符号 Provenance ID 100% 反查到实存 `raws/NN-*.md` 标题锚点或 `ATTRIBUTION.md` / `scrum/sprint/`，以及 `raws/{_schema,_log}.md` 合规；④ L0–L3 反回流禁词扫描（拆分旧词防脚本自命中，保留 `departures.md` 与无头 `IDEO_SCRUM_RULES=off` 合法语境）；⑤ 0 本机路径／用户名／兄弟私有仓名／凭据；⑥ `plugins/ideo-scrum/**` 对 `wiki|memory|rules-layer` 0 反向引用；⑦ `package.json` `files` 0 `raws/` 混入。
+- **`--selftest`**：在临时隔离目录拷贝合法基准夹具，逐项注入 10+ 组变异反例（超 `6 KB`、孤儿页、断链、`../` 逃逸、伪造 `RAW-99` / `§9.9`、淘汰旧词回流、本机路径与兄弟仓名泄漏、`SKILL.md` frontmatter 越界、CRLF/BOM、L0 反向引用）与近邻合法正例，证明每道闸门在真反例上必亮红灯且对合法近邻句零误伤。
+
+### 3.4 分批施工与真实增量编译闭环顺序（放行后执行）
+
+1. **Batch 1 — 4 处随期小尾项与双端 `scrum/sprint/` 负例守卫**：
+   - 修改 `plugins/ideo-scrum/skills/ideo-kernel/SKILL.md:8-9,21-22,56` 与 `methods/cross-domain-reference-scan.md:42`（严守 38 篇 Bootleg `Cleaned Transcription`、5 篇 `modes/*.md`、SG2020/SGEP 摘录、`dsh/chunks.js`、`AGENTS.md`/`CLAUDE.md` 与 `0.8.2` 版本号 **`0 B`**）；
+   - 修改 `scripts/check_dsh.mjs`（收口 Sprint 37 `N1` 与 Sprint 35 `N6`，在 Test 11 补齐 CC `commitments.sh` + DSH `dsh/commitments.js` 对 `scrum/sprint/{sprint-00-closed.md,SprintBacklog.md,sprint-99-dir/SprintBacklog.md}` + 活跃冲刺的三形态零泄漏零假多冲刺隔离负例）并跑通 `node --test scripts/check_dsh.mjs`。
+2. **Batch 2 — 维护面落盘、L1 转录脱敏核查与 `RAW-01..07` 基线 Wiki 编译（独立本地 Commit A）**：
+   - 落盘 `raws/_schema.md`、`raws/_log.md` 与 `scripts/wiki_lint.py` 并跑通 `--selftest`；
+   - 导出 4 条 L1 脱敏转录至仓外临时目录，核对 `RAW-01..07` 与过渡 14 份 `wiki` 保留／改写／作废清单；
+   - 编译基于 `RAW-01..07` 的基线 `SKILL.md` + 15 篇 `details/*.md`，同步更新 `ATTRIBUTION.md`、`README*.md`、`docs/{glossary,maintaining*,quick-start*}.md` 对应链接（`check_docs.py` 全过），通过 `wiki_lint.py check` 后**单独提交基线编译 Commit A**（`RAW-01..07` 保持 `0 B`）。
+3. **Batch 3 — 封板 `RAW-08` 并真实跑通增量编译闭环（独立本地 Commit B）**：
+   - 新建不可变 `raws/08-sprint-methods-test-dispatch-and-field-lessons.md`（`RAW-08`），承载 Sprint 37 3 篇冲刺 MIT 方法归位、`47c14b4` Dev 硬停手与 Master 四手段 `5. Test` 调度、以及 PO 批准的跨仓脱敏通用实战原则；
+   - 严格按 `raws/_schema.md` 五步 SOP 对受影响页面与 `SKILL.md` 执行增量编译、挂 `[RAW-08 §...]` 溯源并追加 `raws/_log.md` 记录；
+   - 跑全套开发者自检（`wiki_lint.py check` & `--selftest`、`claude plugin validate --strict` 三处、`check_dsh.mjs`、`npm pack --dry-run`、`check_docs.py` & `--selftest`、`board_check selftest`、`stranger_test selftest`、`sh -n` 双 hook、全部冻结原典 `0 B` diff 校验）后**单独提交增量编译 Commit B**，使 `git diff Commit-A..Commit-B` 留存可逐行审阅的真实增量闭环证据。
+4. **Batch 4 — 第 4 章自检续接记录与第 5 章前硬停手**：
+   - 清理仓外临时脱敏转录文件，在 `SprintBacklog.md` `## 4. Increment` 完整记入提交链、14 → 16 页清账、增量闭环 `diff` 证据与开发者自检摘要并提交日志，**严格保持 `## 5. Test` 完全留空并立即停手交回 SM**。
 
 Gate (How → Increment): 待定
 
