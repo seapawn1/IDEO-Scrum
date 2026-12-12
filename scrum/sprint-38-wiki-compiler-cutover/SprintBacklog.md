@@ -114,6 +114,8 @@ Gate (What → How): `2026-12-12T15:50:00+08:00[Asia/Shanghai]` — SM `# [maste
    - 拿着原批次重读已建好的 Wiki：核对事实真伪与 L0–L3 权威序（绝不让早期被淘汰探讨或 AI 推测覆盖 PO 已记录裁决）、补齐首轮漏掉的具体触发条件／因果机制／踩坑教训、执行 **Placement 自足铁律**（确保读单一角色或工件节点不会漏掉它的核心硬边界）、修补全图 `[[wikilinks]]` 并在 `escalations.md` 标记任何疑似旧词残留或超长风险点。
 4. **Phase 4 — `Organize`（全部 Analyzer 完成后独占单实例 `wiki-organizer`，遵循 `organizer_system.md` + `STEERING`）**：
    - 合并重叠／同义节点（留 `MOVED TO [[survivor]]` → 全库 grep 重指所有 `[[old-slug]]` → 物理清除全部 `MOVED TO` 桩及构建期临时 `open_questions/`、`escalations.md`）；将任何超 `6,144 B` 的大节点拆成互链子页；修齐 `departures.md` 标题与 `README.md` `"How it differs from textbook Scrum"` 表逐字对齐契约；生成完整 `_index.md`（顶部 `<= 40` 行 `## Where to start` + 按域全目录，零漏标零悬空）与 `SKILL.md`（2 键 frontmatter `description <= 500`、正文 `10–13 KB` > `8,192 cp`）。
+5. **运行记录核验（Knowledge Wiki `lead_system.md` & `Check what ran` 铁律）**：
+   - 任一 `Extract` 批次重试 1 次后仍失败则立即熔断整轮工作流（绝不基于残缺语料继续整合）；工作流结束时由脚本／`journal.jsonl` 强制核对 `{batches_expected, batches_extracted, documents_filed, resolved, unresolvable, still_open, batches_analyzed, organized, index_entries, failures}`，断言 `batches_expected == batches_extracted == batches_analyzed` 且 `documents_filed` 100% 覆盖输入批次文件、零静默漏批。
 
 ### 3.3 机械体检器（`scripts/wiki_lint.py`）与分批增量实证链
 
