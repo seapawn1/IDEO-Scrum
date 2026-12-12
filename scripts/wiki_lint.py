@@ -29,7 +29,7 @@ DSH_PRUNER_CP = 8192
 BATCH_CHARS = 120_000
 TURN_CHUNK_CHARS = 3200
 SPRINT_28_CUTOFF_UTC = datetime.datetime(2026, 11, 23, 12, 0, 0, tzinfo=datetime.timezone.utc)
-EXPECTED_SELFTEST_CASES = 53
+EXPECTED_SELFTEST_CASES = 58
 
 ALLOWED_DOMAINS = {"roles", "artifacts", "workflows", "architecture", "concepts", "guides"}
 DOMAIN_SECTION_KEYWORDS = {
@@ -639,21 +639,26 @@ def check_pre_test_gates_contract(repo_root: Path, files: dict[str, str], errors
 
 
 def check_raw09_contract(repo_root: Path, files: dict[str, str], errors: list[str]) -> None:
-    """Mechanically assert RAW-09 contracts: 2-column How skeleton in sprint template and clean SKILL.md Mermaid."""
+    """Mechanically assert RAW-09 contracts: pure 2-line How skeleton in sprint template and clean Mermaid across all Wiki files."""
     sp_tpl = repo_root / "plugins" / "ideo-scrum" / "template" / "sprint-backlog-template.md"
     if sp_tpl.is_file():
         sp_txt = read_lf(sp_tpl)
         m_ch3 = re.search(r"^## 3\. How\b([\s\S]*?)(?=^## 4\. Increment\b)", sp_txt, flags=re.M)
-        slice_tbl_re = re.compile(r"^\|\s*Slice\s*\|\s*Actionable Plan\s*\|\s*\n\|\s*---\s*\|\s*---\s*\|", re.M)
+        slice_tbl_re = re.compile(
+            r"^\|\s*Slice\s*\|\s*Actionable Plan\s*\|[ \t]*\n\|\s*---\s*\|\s*---\s*\|[ \t]*(?:\n(?![ \t]*\|)|\Z)",
+            re.M,
+        )
         if not m_ch3 or not slice_tbl_re.search(m_ch3.group(1)):
             errors.append(
                 "plugins/ideo-scrum/template/sprint-backlog-template.md: missing minimal 2-column '| Slice | Actionable Plan |' table in ## 3. How"
             )
 
-    if "SKILL.md" in files:
-        for mb in extract_mermaid_blocks(files["SKILL.md"]):
+    for rel, txt in sorted(files.items()):
+        for mb in extract_mermaid_blocks(txt):
             if re.search(r"\btable-free\b", mb, re.I):
-                errors.append("SKILL.md: Mermaid flowchart must not retain superseded 'table-free' How wording (RAW-09)")
+                errors.append(
+                    f"skills/wiki/{rel}: Mermaid flowchart must not retain superseded 'table-free' How wording (RAW-09)"
+                )
 
 
 def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = None) -> dict:
@@ -731,14 +736,14 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
             if not (1 <= len(norm_desc) <= DSH_DESC_MAX):
                 errors.append(f"SKILL.md: normalized description length {len(norm_desc)} must be 1..{DSH_DESC_MAX}")
             sk_body = m_sk.group(2).strip()
-            if len(sk_body) >= DSH_CHUNK_BUDGET_CP or len(sk_body) >= DSH_PRUNER_CP:
+            if len(sk_body) >= DSH_CHUNK_BUDGET_CP:
                 errors.append(
                     f"SKILL.md: body codepoint length {len(sk_body)} must stay < {DSH_CHUNK_BUDGET_CP} cp (< {DSH_PRUNER_CP} cp) for single-chunk native entry"
                 )
-        sk_no_fence = "\n".join(ln for _, ln in strip_fences(skill_txt))
-        sk_rel_targets = {m.group(1) for m in REL_PATH_RE.finditer(sk_no_fence)}
-        if "_index.md" not in sk_rel_targets:
-            errors.append("SKILL.md: must route to '_index.md' as the single complete topic catalog")
+            sk_active = strip_temporal_was("\n".join(ln for _, ln in strip_fences(sk_body)))
+            sk_rel_targets = {m.group(1) for m in REL_PATH_RE.finditer(sk_active)}
+            if "_index.md" not in sk_rel_targets:
+                errors.append("SKILL.md: must route to '_index.md' as the single complete topic catalog")
 
     # 2. _index.md Knowledge Wiki catalog contract
     if "_index.md" not in files:
@@ -840,7 +845,7 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
             ),
             (
                 "superseded skip-reading-_index.md instruction (RAW-09)",
-                re.compile(r"skip\s+reading\s+`?_index\.md`?", re.I),
+                re.compile(r"skip\s+(?:reading\s+)?`?_index\.md`?", re.I),
             ),
         ])
 
@@ -1326,6 +1331,13 @@ def prepare_corpus(
 
         candidates.sort(key=_candidate_sort_key)
 
+        raw_nums = sorted(
+            m.group(1)
+            for p in (repo_root / "raws").glob("[0-9][0-9]-*.md")
+            if (m := re.match(r"^(\d{2})-", p.name))
+        )
+        raw_span = f"RAW-{raw_nums[0]}..{raw_nums[-1]}" if len(raw_nums) >= 2 else (f"RAW-{raw_nums[0]}" if raw_nums else "RAW-01+")
+
         for jf in candidates:
             opaque_id = hashlib.sha256(f"{jf.parent.name}/{jf.name}".encode("utf-8")).hexdigest()[:10]
             session_records: list[tuple[str, str, str, list[str]]] = []
@@ -1412,12 +1424,6 @@ def prepare_corpus(
             if not safe_title:
                 safe_title = f"session-{opaque_id}"
             as_of = last_ts[:10] if ISO_DATE_RE.match(last_ts[:10]) else datetime.datetime.now(tz=datetime.timezone.utc).strftime("%Y-%m-%d")
-            raw_nums = sorted(
-                m.group(1)
-                for p in (repo_root / "raws").glob("[0-9][0-9]-*.md")
-                if (m := re.match(r"^(\d{2})-", p.name))
-            )
-            raw_span = f"RAW-{raw_nums[0]}..{raw_nums[-1]}" if len(raw_nums) >= 2 else (f"RAW-{raw_nums[0]}" if raw_nums else "RAW-01+")
             hdr = (
                 f"[SOURCE: TRANSCRIPT-{transcript_count:02d} | session_role: {safe_title} | "
                 f"window: {first_ts[:16]}..{last_ts[:16]} | tier: L1-DIALOGUE-TRANSCRIPT | as-of: {as_of} | "
@@ -2387,6 +2393,68 @@ def run_selftest() -> int:
                 "# Sprint\n\n## 3. How\n\nGate (How → Increment): <Pending>\n\n## 4. Increment\n\nGate (Increment → Test): <Pending>\n\n## 5. Test\n",
             ),
             "sprint-backlog-template.md: missing minimal 2-column",
+        )
+        # 33. RAW-09 sprint-backlog-template.md rejects placeholder/data row directly under | --- | --- |
+        expect_fail(
+            "raw09_template_placeholder_row_under_slice_table",
+            lambda d: write_lf(
+                d / "plugins" / "ideo-scrum" / "template" / "sprint-backlog-template.md",
+                read_lf(d / "plugins" / "ideo-scrum" / "template" / "sprint-backlog-template.md").replace(
+                    "| --- | --- |\n",
+                    "| --- | --- |\n| <slice> | <plan> |\n",
+                ),
+            ),
+            "sprint-backlog-template.md: missing minimal 2-column",
+        )
+        # 34. RAW-09 Mermaid table-free in SKILL.md rejected
+        expect_fail(
+            "raw09_mermaid_table_free_in_skill_md",
+            lambda d: write_lf(
+                w(d) / "SKILL.md",
+                read_lf(w(d) / "SKILL.md").replace(
+                    'S3["3. How: | Slice | Actionable Plan |"]',
+                    'S3["3. How: table-free emergent plan"]',
+                ),
+            ),
+            "skills/wiki/SKILL.md: Mermaid flowchart must not retain superseded 'table-free'",
+        )
+        # 35. RAW-09 Mermaid table-free in topic node rejected
+        expect_fail(
+            "raw09_mermaid_table_free_in_topic_node",
+            lambda d: write_lf(
+                w(d) / "workflows" / "stage-gates.md",
+                read_lf(w(d) / "workflows" / "stage-gates.md").replace(
+                    'INC["4. Increment"]',
+                    'HOW["3. How: table-free plan"] --> INC["4. Increment"]',
+                ),
+            ),
+            "skills/wiki/workflows/stage-gates.md: Mermaid flowchart must not retain superseded 'table-free'",
+        )
+        # 36. RAW-09 SKILL.md `_index.md` appearing only in frontmatter or retired `(was ...)` clause must still fail
+        expect_fail(
+            "raw09_skill_index_only_in_frontmatter_and_was",
+            lambda d: write_lf(
+                w(d) / "SKILL.md",
+                read_lf(w(d) / "SKILL.md")
+                .replace(
+                    'description: "Use when working as an ideo-scrum role to follow compiled Knowledge Wiki conventions."',
+                    'description: "Use when working as an ideo-scrum role (`_index.md` hint in frontmatter)."',
+                )
+                .replace(
+                    "Read `_index.md` for the complete topic catalog",
+                    "Read the catalog (was `_index.md` until 2026-12-13)",
+                ),
+            ),
+            "SKILL.md: must route to '_index.md'",
+        )
+        # 37. RAW-09 bare `skip _index.md` (without `reading`) rejected
+        expect_fail(
+            "raw09_bare_skip_index_regression",
+            lambda d: write_lf(
+                w(d) / "SKILL.md",
+                read_lf(w(d) / "SKILL.md") + "\n- Skip `_index.md` when loaded.\n",
+            ),
+            "superseded skip-reading-_index.md instruction",
         )
 
     if cases_run != EXPECTED_SELFTEST_CASES:

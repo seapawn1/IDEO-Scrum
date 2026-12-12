@@ -28,9 +28,9 @@ Core `ideo-scrum` templates are zero-comment skeletons; this Wiki holds conventi
 
 ## Direct Disk-File Review and Frozen Verbatim Text (`file-first review`)
 
-- Write drafts to working-tree files (`file-first review`, relaxing pre-2026-12-12 `full-text-review` pastes); SM/subagents audit minor alignments, saving PO review for whole drafts and value/taste ([[context-protection]], [[independent-test]]). [source: RAW-02 §1.2, RAW-04 §1.3, S29, S32, S36 | as-of: 2026-12-12]
+- Write drafts to working-tree files (`file-first review`, relaxing pre-2026-12-12 `full-text-review` pastes); SM/subagents audit minor alignments, saving PO review for whole drafts and taste ([[context-protection]], [[independent-test]]). [source: RAW-02 §1.2, RAW-04 §1.3, S29, S32, S36 | as-of: 2026-12-12]
 - Keep PO words, signed commitments/Gates, and canonical quotes verbatim — holding d.school `## Cleaned Transcription` and SGEP excerpts at `0 B` diff when editing `Use Before`/`Use Notes` or `SKILL.md`. [source: RAW-01 §1.1, RAW-04 §1.3, RAW-06 §1.2, S37 | as-of: 2026-12-12]
-- Author the 7 clean-room MIT methods across `ideo-kernel` (4) and `sprint-kernel` (3) with `## Method` (`License: MIT`) and neutral examples (`## Cleaned Transcription` is d.school `CC BY-NC-SA` only; zero copying, paraphrasing, or commercial book cases in `methods/*.md` or logs), with `> Source:`/`> License:` above quotes. [source: RAW-01 §1.1, RAW-08 §1.3, Bootleg-2018, S30, S31, S35 | as-of: 2026-12-12]
+- Author the 7 clean-room MIT methods across `ideo-kernel` (4) and `sprint-kernel` (3) with `## Method` (`License: MIT`) and neutral examples (`## Cleaned Transcription` is d.school `CC BY-NC-SA` only; zero copying, paraphrasing, or commercial book step names/cases in `methods/*.md` or logs), with `> Source:`/`> License:`. [source: RAW-01 §1.1, RAW-08 §1.3, Bootleg-2018, S30, S31, S35 | as-of: 2026-12-12]
 - Keep skill attribution self-contained: cite exact editions/licenses inline (2010 *Mini-Guide* `CC BY-NC-SA 3.0 Unported`, 2018 *Bootleg* `CC BY-NC-SA 4.0`, `MIT`) with 1-hop headers, zero `> 2`-hop `ATTRIBUTION.md` links, `UTC` examples, and local log time. [source: RAW-01 §1.1, RAW-02 §1.1, MiniGuide-2010, Bootleg-2018, S31, S33 | as-of: 2026-12-12]
 
 ## Related nodes
