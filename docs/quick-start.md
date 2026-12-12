@@ -45,21 +45,21 @@ The Commitment rows hold your product statement and your goal word for word. The
 
 ## 3. Open a Sprint
 
-Ask the Scrum Master to open a Sprint and start Why. It gets a 1-to-1 branch and folder, `scrum/sprint-01-<name>/`, and moves across five stages governed by four explicit Gates (`Increment → Test` is a direct role handoff with no gate in between). Unless you delegate authority to the Master, each Gate waits for your explicit stage permission:
+Ask the Scrum Master to open a Sprint and start Why. It gets a 1-to-1 branch and folder, `scrum/sprint-01-<name>/`, and moves across five stages governed by five explicit Gates (`Why → What`, `What → How`, `How → Increment`, `Increment → Test`, and `Test → Close`). Unless you delegate authority to the Master, each Gate waits for your explicit stage permission:
 
 | Stage | What happens | Gate / Handoff |
 | --- | --- | --- |
 | Why | The Sprint Goal (`1.1`) and `Risk \| Question` pairs (`1.2`) are framed; the product log's `1.3` DoD applies | `Gate (Why → What)` (Master then spins up needed team sessions & worktrees) |
 | What | An on-demand pure experience Map (`2.1`, zero HMW) and free-form Scrum Refinement (`2.2`, with frozen Test pass lines) settle scope | `Gate (What → How)` |
 | How | The Developer shapes a lightweight emergent plan sufficient to start building (pulling IDEO Ideate when multi-route tradeoffs exist) | `Gate (How → Increment)` (records go-ahead and granted git reach) |
-| Increment | The work is built (keeping disposable prototypes outside the Increment) with chapter 4 self-checks and handoff notes | Direct handoff to independent reviewer (no gate) |
+| Increment | The work is built (keeping disposable prototypes outside the Increment) with chapter 4 self-checks and handoff notes; Developer stops here | `Gate (Increment → Test)` (hands off to non-builder verification) |
 | Test | A non-builder reviews Output Done, ACs, Outcome signals, and `1.2` risk answers | `Gate (Test → Close)` (close, or return to rework) |
 
 Read the lightweight plan in chapter 3, then sign `Gate (How → Increment)` stating the allowed git reach (such as local branch commits). Approving a plan alone is not stage permission: building starts only once the Gate is signed. Your first Sprint can be small; even half an hour's work gets one, with each step shrunk to a line or two.
 
 ## 4. Build and test
 
-A Developer session (`/ideo-scrum:developer` in Claude Code, `/developer` in DSH) builds, or the Scrum Master does for tiny changes. Whoever builds, someone else reviews chapter 5 (`Test`): when the Master built or the diff is large, the Master dispatches a fresh read-only review subagent. Freeze the Test method and pass lines in `2.2` before running `Test`; developer self-checks stay in chapter 4, and finishing `Increment` hands directly into independent `Test` without a gate pause. Chapter 5 traces every applicable Output Done guardrail and item criterion to evidence, records Outcome Done signals separately, and answers section `1.2` risk questions.
+A Developer session (`/ideo-scrum:developer` in Claude Code, `/developer` in DSH) builds, or the Scrum Master does for tiny changes. Whoever builds, someone else reviews chapter 5 (`Test`): when the Master built or the diff is large, the Master dispatches a fresh read-only review subagent. Freeze the Test method and pass lines in `2.2` before running `Test`; developer self-checks stay in chapter 4, and the Developer stops before `Gate (Increment → Test)` leaving chapter 5 blank until `Gate (Increment → Test)` opens independent `Test`. Chapter 5 traces every applicable Output Done guardrail and item criterion to evidence, records Outcome Done signals separately, and answers section `1.2` risk questions.
 
 ## 5. Close
 
@@ -70,7 +70,7 @@ When `Test` passes and `Gate (Test → Close)` is signed, Review compresses the 
 1. Cross or return through a `Gate` only on explicit stage permission from you, a delegated Master, or an opt-in timed-waiting expiry ([Wiki](../plugins/ideo-scrum-wiki/skills/wiki/SKILL.md) `stage-gates`, `timed-waiting`).
 2. `Gate (How → Increment)` records the build go-ahead and exact git reach ([Wiki](../plugins/ideo-scrum-wiki/skills/wiki/SKILL.md) `lightweight-how`).
 3. Commitments stay fixed while plans stay lightweight and adaptable (Wiki `goal-fixed`, `commitment-table`).
-4. Crossing from `Increment` to `Test` has no gate, and the builder never reviews formal `Test` (Wiki `reviewer-required`).
+4. The Developer stops before `Gate (Increment → Test)` with chapter 5 blank, and the builder never reviews formal `Test` (Wiki `reviewer-required`).
 5. The log is the handoff: `Now` and `Waiting for PO` at the top of the sprint log plus chapter 4 notes let a fresh session resume without guesswork (Wiki `increment-notes`).
 
 ## Delegating to the Master

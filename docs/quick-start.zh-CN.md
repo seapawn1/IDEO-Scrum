@@ -45,21 +45,21 @@ Scrum Master 和你一起写 `scrum/ProductBacklog.md`：产品、Product Goal�
 
 ## 3. 开一个冲刺
 
-请 Scrum Master 开一个冲刺并开始 Why。它会有一条 1:1 绑定的分支和一个文件夹 `scrum/sprint-01-<名字>/`，历经五个阶段、由四道显式阶段门（Gate）把关（`Increment → Test` 之间无门禁，直接职责交接）。除非你把权限明确授予 Master 代理，每道阶段门都等你明确放行：
+请 Scrum Master 开一个冲刺并开始 Why。它会有一条 1:1 绑定的分支和一个文件夹 `scrum/sprint-01-<名字>/`，历经五个阶段、由五道显式阶段门（Gate）把关（`Why → What`、`What → How`、`How → Increment`、`Increment → Test` 与 `Test → Close`）。除非你把权限明确授予 Master 代理，每道阶段门都等你明确放行：
 
 | 阶段 | 做什么 | 阶段门 / 交接 |
 | --- | --- | --- |
 | Why | 定下 Sprint Goal（`1.1`）与风险验证问题对（`1.2`），产品日志 `1.3` DoD 全程生效 | `Gate (Why → What)`（通过后 Master 先拉齐所需团队会话与各 worktree） |
 | What | 按需画纯目标态体验图（`2.1`，零 HMW），在 `2.2` 自由完成 Scrum 精化并冻结 Test 通过线 | `Gate (What → How)` |
 | How | Developer 拟定够开工即止的轻量涌现方案（存在多路线取舍时拉入 IDEO Ideate） | `Gate (How → Increment)`（一并记下施工放行与 git 授权边界） |
-| Increment | 施工构建（一次性探路原型严禁混入增量），在第 4 章记下自检与续接笔记 | 直接职责交接给独立审阅方（无门禁） |
+| Increment | 施工构建（一次性探路原型严禁混入增量），在第 4 章记下自检与续接笔记后停手 | `Gate (Increment → Test)`（交接进入非施工方独立核验） |
 | Test | 非施工方独立核验 Output Done、条目 AC、Outcome 信号与 `1.2` 风险回答 | `Gate (Test → Close)`（收官，或退回返工） |
 
 看过第 3 章的轻量方案，再签署 `Gate (How → Increment)` 并指明允许的 git 范围（如仅限本分支本地提交）。单靠夸一句方案好不算放行：签下阶段门后才动手。你的第一个冲刺可以很小；半小时的活也开一个，每一步缩成一两行。
 
 ## 4. 做和测
 
-由一个 Developer 会话（Claude Code 用 `/ideo-scrum:developer`，DSH 用 `/developer`）来做，极小改动也可由 Scrum Master 直接做。不管谁做，第 5 章（`Test`）都由非施工方独立审阅：Master 自己动过手或改动较大时，由 Master 派全新只读审阅子代理核验。跑 `Test` 前先在 `2.2` 冻结测试方法与通过线；施工期自检留在第 4 章，`Increment` 完工后无需讨门禁即可直接转入 `Test`。第 5 章逐项留存适用 Output Done 护栏与条目判据的证据，单列 Outcome Done 信号，并回填 `1.2` 风险验证问题。
+由一个 Developer 会话（Claude Code 用 `/ideo-scrum:developer`，DSH 用 `/developer`）来做，极小改动也可由 Scrum Master 直接做。不管谁做，第 5 章（`Test`）都由非施工方独立审阅：Master 自己动过手或改动较大时，由 Master 派全新只读审阅子代理核验。跑 `Test` 前先在 `2.2` 冻结测试方法与通过线；施工期自检留在第 4 章，Developer 在 `Gate (Increment → Test)` 前硬停手并保持第 5 章留空，待 `Gate (Increment → Test)` 放行后转入独立 `Test`。第 5 章逐项留存适用 Output Done 护栏与条目判据的证据，单列 Outcome Done 信号，并回填 `1.2` 风险验证问题。
 
 ## 5. 收官
 
@@ -70,7 +70,7 @@ Scrum Master 和你一起写 `scrum/ProductBacklog.md`：产品、Product Goal�
 1. 跨过或退回 `Gate` 须有你、获权代理的 Master 或已开启的限时等待超时放行（[Wiki](../plugins/ideo-scrum-wiki/skills/wiki/SKILL.md) 的 `stage-gates`、`timed-waiting`）。
 2. `Gate (How → Increment)` 一并写明施工放行与 git 授权边界（[Wiki](../plugins/ideo-scrum-wiki/skills/wiki/SKILL.md) 的 `lightweight-how`）。
 3. 承诺固定不变，方案保持轻量可调（Wiki 的 `goal-fixed`、`commitment-table`）。
-4. `Increment` 到 `Test` 无门禁，且正式 `Test` 绝不由施工方自审（Wiki 的 `reviewer-required`）。
+4. Developer 在 `Gate (Increment → Test)` 前停手并保持第 5 章留空，且正式 `Test` 绝不由施工方自审（Wiki 的 `reviewer-required`）。
 5. 日志就是交接：冲刺日志头部的 `Now` 与 `Waiting for PO` 加第 4 章笔记，足以让新会话零猜测接手（Wiki 的 `increment-notes`）。
 
 ## 向 Master 授权放权

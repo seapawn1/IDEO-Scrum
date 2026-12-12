@@ -30,6 +30,8 @@ Gate (Ideate → <Next mode or Close>): <Pending, or timestamp — decision>
 
 ## 4. Prototype
 
+Gate (Prototype → <Next mode or Close>): <Pending, or timestamp — decision>
+
 ## 5. Test
 
 Gate (Test → <Next mode or Close>): <Pending, or timestamp — decision>

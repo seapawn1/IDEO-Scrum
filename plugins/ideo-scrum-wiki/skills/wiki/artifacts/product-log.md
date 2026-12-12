@@ -1,8 +1,8 @@
 ---
 name: product-log
 description: "Non-obvious operational rules for scrum/ProductBacklog.md: blank-page Empathize, no TBD, human-AI architecture map, and PBI status/number invariants."
-aliases: ["one-product-log", "ProductBacklog.md", "blank-page", "no-tbd", "numbers-not-ranks", "status-lives-here", "architecture-map", "markdown-and-git-only state", "DoD authoring anti-patterns"]
-sources: [RAW-01#1.1, RAW-01#1.3, RAW-02#1.4, RAW-02#2, RAW-03#1.1, RAW-03#1.2, RAW-03#2, RAW-04#1.1, RAW-06#1.2, SG2020, SGEP-2026.1, S28, S29, S30, S31, S33, S34, S35, S36, S37]
+aliases: ["one-product-log", "ProductBacklog.md", "blank-page", "no-tbd", "numbers-not-ranks", "status-lives-here", "architecture-map", "markdown-and-git-only state", "DoD authoring anti-patterns", "listen-first product log"]
+sources: [RAW-01#1.1, RAW-01#1.3, RAW-02#1.4, RAW-02#2, RAW-03#1.1, RAW-03#1.2, RAW-03#2, RAW-04#1.1, RAW-06#1.2, RAW-08#1.5, SG2020, SGEP-2026.1, S28, S29, S30, S31, S33, S34, S35, S36, S37]
 updated: "2026-12-12"
 ---
 
@@ -23,10 +23,10 @@ flowchart TD
 
 - Keep one `scrum/ProductBacklog.md` per project (`one-product-log`): init from `product-backlog-template.md` or distill `README`/code/issues, holding state in Markdown/Git (no tracker sync) and filing fixes as small-Sprint PBIs ([[sprint-setup-and-splitting]]), not a `Product Goal`. [source: RAW-01 §1.1, RAW-03 §1.2, RAW-04 §1.1, S28 | as-of: 2026-12-12]
 - Never write `TBD` (`no-tbd`) or placeholders when `§1.1`/`§1.2` is unclear (`blank-page`): pull `ideo-kernel` `Empathize` + `Define` first for human/AI needs, filing unknowns as PBIs or `scrum/ideo-<suffix>/` ([[ideo-discovery-and-prototypes]]). [source: RAW-03 §1.2, S28 | as-of: 2026-12-12]
-- Listen to PO intent first, keeping `§1.1 Product` crisp on what it is, who it serves, and how it delivers while putting lists and bounds below ([[commitments-and-dod]]). [source: RAW-01 §1.3, RAW-03 §1.2, SGEP-2026.1, S29, S36 | as-of: 2026-12-12]
+- Listen to PO original intent first (`listen-first product log`), keeping `§1.1 Product` crisp on what it is, who it serves, and how it delivers while putting lists/bounds below ([[commitments-and-dod]]). [source: RAW-01 §1.3, RAW-03 §1.2, RAW-08 §1.5, SGEP-2026.1, S29, S36 | as-of: 2026-12-12]
 - Hold one medium-term `§1.2 Product Goal` stating an observable target product state (reading full canonical `scrum-kernel` sources and `sprint-kernel`'s `end-state-goal.md` first, [[commitments-and-dod]]; no grab-bag; fulfill or abandon on evidence with a dated note below `§1.2` first), vision below and history in Git, no revision table. [source: RAW-01 §1.3, RAW-03 §1.2, SG2020, SGEP-2026.1, S29, S34, S35, S37 | as-of: 2026-12-12]
 - Keep `§1.3 Definition of Done` selective ([[commitments-and-dod]]): bar bugs, open PBIs, role habits, disabled suites, or mixed axes from `Outcome Done`; limit `Output Done` to universal quality/secret hygiene, not `AGENTS.md`/Git. [source: RAW-01 §1.3, RAW-03 §1.2, SGEP-2026.1, S29, S36 | as-of: 2026-12-12]
-- Check repo facts and PBI origin commits before asking PO or opening a Sprint, batching questions with defaults (`facts-then-questions`) and closing satisfied PBIs to `§3.2` on `main` ([[sprint-setup-and-splitting]]). [source: RAW-03 §1.2, RAW-04 §1.1, S30 | as-of: 2026-12-12]
+- Trace existing repo facts and PBI origin commits before asking PO or opening a Sprint, batching true human decisions into one message with recommended defaults (`facts-then-questions`) and closing satisfied PBIs to `§3.2` on `main` ([[sprint-setup-and-splitting]]). [source: RAW-03 §1.2, RAW-04 §1.1, RAW-08 §1.5, S30 | as-of: 2026-12-12]
 
 ## Context Chapter Boundaries (`§§2.1–2.2`)
 

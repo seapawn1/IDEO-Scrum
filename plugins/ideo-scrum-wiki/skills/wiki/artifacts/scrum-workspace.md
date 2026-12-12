@@ -12,13 +12,13 @@ A project adopting IDEO-Scrum keeps one uncluttered `scrum/` folder holding only
 
 ```mermaid
 flowchart TD
-    ROOT["<repo-root>/"] --> DOCS["docs/ (lasting project & architecture reference docs)"]
+    ROOT["{repo-root}/"] --> DOCS["docs/ (lasting project & architecture reference docs)"]
     ROOT --> SCRUM["scrum/ (clean operational log workspace)"]
     SCRUM --> PB["ProductBacklog.md (standing product ledger & sole PBI status truth)"]
     SCRUM --> SB["ScrumBoard.html (stateless derived one-page overview)"]
-    SCRUM --> ARCH["sprint/ (sole permanent archive: sprint-NN-<suffix>.md)"]
-    SCRUM --> ACT_S["sprint-NN-<suffix>/SprintBacklog.md (1:1 active Git branch Sprint)"]
-    SCRUM --> ACT_I["ideo-<suffix>/IdeoBacklog.md (co-equal discovery folder; deleted on closeout)"]
+    SCRUM --> ARCH["sprint/ (sole permanent archive: sprint-NN-{suffix}.md)"]
+    SCRUM --> ACT_S["sprint-NN-{suffix}/SprintBacklog.md (1:1 active Git branch Sprint)"]
+    SCRUM --> ACT_I["ideo-{suffix}/IdeoBacklog.md (co-equal discovery folder; deleted on closeout)"]
 ```
 
 ## Standing Files and Permanent Sprint Archive

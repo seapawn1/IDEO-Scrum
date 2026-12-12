@@ -12,7 +12,7 @@ Review and Retrospective run after `Gate (Test -> Close)` — never chapters 6 o
 
 ```mermaid
 flowchart TD
-    G4["Gate (Test -> Close)"] --> REV["Review: archive to scrum/sprint/,<br/>delete active folder & refresh ProductBacklog.md"]
+    G5["Gate (Test -> Close)"] --> REV["Review: archive to scrum/sprint/,<br/>delete active folder & refresh ProductBacklog.md"]
     REV --> RET["Retro: triage points & save lessons<br/>to project memory (0 if none)"]
     RET --> CMT["One closing commit -> exit worktree -> merge main<br/>-> tag -> remove worktree/branch -> refresh board"]
     CMT --> OUT{"Outward push authorized?"}

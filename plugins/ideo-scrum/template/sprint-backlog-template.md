@@ -37,6 +37,8 @@ Gate (How → Increment): <Pending, or timestamp — decision and git scope>
 
 ## 4. Increment
 
+Gate (Increment → Test): <Pending, or timestamp — decision>
+
 ## 5. Test
 
 Gate (Test → Close): <Pending, or timestamp — decision>

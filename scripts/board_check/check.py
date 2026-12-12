@@ -1307,7 +1307,7 @@ def selftest():
             "| `PBI-3` | 导出报表 | M | AC-3 |\n\n"
             "Gate (What → How): 2026-12-12 — PO\n\n"
             "## 3. How\n\n轻量方案，无固定 4 列表。\n\nGate (How → Increment): 2026-12-12 — PO (local commit)\n\n"
-            "## 4. Increment\n\n## 5. Test\n",
+            "## 4. Increment\n\nGate (Increment → Test): Pending\n\n## 5. Test\n\nGate (Test → Close): Pending\n",
             encoding="utf-8",
         )
         (s36_proj / "scrum/sprint-02-beta/SprintBacklog.md").write_text(
