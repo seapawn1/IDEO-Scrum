@@ -1,8 +1,8 @@
 # Sprint Backlog — Sprint 39 (template-role-polish)
 
 > Started: 2026-12-13 | Branch: claude/ecstatic-rhodes-2bebab | PO: SeaPawn | SM: Master (main) | Dev: Sprint 39 Developer
-> Now: 2. What（已纳入 Dev 预精化 Size: M 与耦合盲区校准，待 PO 复核并签行 Gate (What → How)）
-> Waiting for PO: 确认 PBI-128 Size: M 及两项薄核/分支校准，签行 Gate (What → How)
+> Now: 3. How（PO 已签行 Gate (What → How)，等待 Developer 拟定方案后送审 Gate (How → Increment)）
+> Waiting for PO: None
 
 ## 1. Why
 
@@ -57,7 +57,7 @@ flowchart TD
   - 机械门禁全绿：`claude plugin validate --strict`（主插件、伴生插件、`.`）、`plugin-dev:plugin-validator`（`haiku`）、`node --test scripts/check_dsh.mjs`、`python scripts/wiki_lint.py check` & `--selftest`（含新 `SKILL.md` 单片/指向 `_index.md` 与 `has_raw09` 防回归变异）、`python scripts/check_docs.py` & `--selftest`、`python scripts/board_check/check.py selftest`、`npm pack --dry-run --json --ignore-scripts`（确认 `raws/` 0 入包）、L0 零 `\b(memory|wiki|rules-layer)\b` 复核、`RAW-01..08` 与 SG2020/SGEP 摘录 `0 B` diff 复核。
   - 独立审阅：SM 干净上下文 diff 复核 + 1 轮新鲜只读 `veteran-user` 审阅（重点验 `How` 2 列表与 LLM-Wiki 双入口顺手度；无头测试默认不跑，除非 PO 点名）。
 
-Gate (What → How): Pending
+Gate (What → How): 2026-12-13T01:40:31+08:00 — PO SeaPawn 签行放行进入 3. How（确认 Size: M、薄核措辞与分支口径）。
 
 ## 3. How
 
