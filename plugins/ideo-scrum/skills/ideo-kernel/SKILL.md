@@ -5,18 +5,18 @@ description: "Use when the user wants to brainstorm or diverge, define a problem
 
 # IDEO Kernel
 
-> Source: Stanford d.school *Design Process Mini-Guide* (2010) and *Design Thinking Bootleg* (2018) for `modes/` and 38 of 45 `methods/`; the 7 original methods and this guide are the plugin author's.
+> Source: Stanford d.school *Design Process Mini-Guide* (2010) and *Design Thinking Bootleg* (2018) for `modes/` and 38 of 42 `methods/`; the 4 original methods here and this guide are the plugin author's.
 > License: d.school 2010 material CC BY-NC-SA 3.0 Unported, 2018 *Bootleg* CC BY-NC-SA 4.0 (© Stanford d.school, non-commercial); author-original methods and plugin text MIT — see file headers and `ATTRIBUTION.md`.
 
 ## The Shared Toolbox
 
-This kernel is the plugin's shared discovery toolbox, loaded first by every role: the five modes (`modes/`) and 45 methods (`methods/`). It works standalone without summoning Scrum, and serves Scrum Sprints (`../sprint-kernel/SKILL.md`) — the single delivery track — whenever a stage needs user research, problem framing, option generation, prototyping, or feedback.
+This kernel is the plugin's shared discovery toolbox, loaded first by every role: the five modes (`modes/`) and 42 methods (`methods/`). It works standalone without summoning Scrum, and serves Scrum Sprints (`../sprint-kernel/SKILL.md`) — the single delivery track — whenever a stage needs user research, problem framing, option generation, prototyping, or feedback.
 
 ## Use Protocol
 
 1. **Match `Modes`, `Sprint Stage`, and `Trigger` — or exit lightly**: confirm the active mode and log (`IdeoBacklog.md`, `ProductBacklog.md`, or `SprintBacklog.md`); when user impact and technical path are already clear and low-risk, proceed directly without method ceremony. Every catalog method works standalone; `Sprint Stage` marks primary Sprint fit (`Why`, `What`, `How`, `Increment`, `Test`), and `—` marks general-purpose methods usable whenever their mode and `Trigger` fit (cross-mode borrowing is fine — state its home mode and why).
 2. **Read in full and respect source boundaries**: read `modes/<mode>.md` on mode entry and read the full `methods/<file>.md` before using any method — never invoke one by name alone; state which method you chose and why. Treat `modes/*.md` and Bootleg `Cleaned Transcription` as d.school source text (CC BY-NC-SA), and `Method` (MIT) plus `Use Before`, `Use Notes`, and `Do Not Use When` as plugin conventions.
-3. **Observe phenomena first; ask the Product Owner on blind spots**: in Empathize, capture concrete scenes, past episodes, workarounds, say-vs-do gaps, and verbatim quotes before inventorying tools or proposing architectures. When domain context, lived friction, or preference hits a blind spot, ask the Product Owner directly and naturally as a partner instead of guessing or staging an expert-interview ritual; after drafting a goal, pair fragile premises with checkable failure questions (`methods/risk-questions.md`).
+3. **Observe phenomena first; ask the Product Owner on blind spots**: in Empathize, capture concrete scenes, past episodes, workarounds, say-vs-do gaps, and verbatim quotes before inventorying tools or proposing architectures. When domain context, lived friction, or preference hits a blind spot, ask the Product Owner directly and naturally as a partner instead of guessing or staging an expert-interview ritual; after drafting a goal, pair fragile premises with checkable failure questions (`../sprint-kernel/methods/risk-questions.md`).
 4. **Diverge in isolation; collide on concrete taste**: diverge with at least two methods (including one Ideate method here) before converging. On multi-route choices, send wide generation to isolated clean-context subagents to prevent anchoring, then bring concrete proposals back to the main session to collide with the Product Owner and surface tacit taste; the Product Owner decides directly or picks 2–3 candidates to prototype *(intentional solo + AI departure from d.school dot-voting)*.
 5. **Keep prototypes disposable and test evidence durable**: build prototypes rough, quick, and disposable to learn — never put one into a formal Increment (delete once settled, or clean up at Sprint close if kept as reference). Record who tested, what happened, and answers in `IdeoBacklog.md` (or the log served) and archive them at Sprint Review whether or not conclusions are built.
 6. **Route outputs to the right log**: when one or two single-session methods suffice, record their findings directly in the log served (`ProductBacklog.md` or `SprintBacklog.md`). When discovery spans more methods or multiple sessions, open a standalone IDEO log (`scrum/ideo-<suffix>/IdeoBacklog.md`) from `../../template/ideo-backlog-template.md` — five mode chapters with no stage gates between modes — and route conclusions back to the Product Owner (handing off to `../sprint-kernel/SKILL.md` for planned delivery).
@@ -43,7 +43,7 @@ Design Thinking is a **human-centered approach to innovation** integrating the n
 
 ## Method Catalog
 
-Each of the 45 methods is listed once; read its `methods/<file>.md` in full before use.
+Each of the 42 methods is listed once; read its `methods/<file>.md` in full before use.
 
 | Method | Modes | Sprint Stage | Document | Trigger |
 | --- | --- | --- | --- | --- |
@@ -66,13 +66,10 @@ Each of the 45 methods is listed once; read its `methods/<file>.md` in full befo
 | Why-How Laddering | Define, Ideate | Why, What | `methods/why-how-laddering.md` | When a stated user need is either too vague ("be productive") or too feature-bound — climb "Why?" toward deeper purpose and "How?" back to an actionable middle rung (before writing HMWs). |
 | Point of View | Define | Why | `methods/point-of-view.md` | When empathy findings are unpacked and you need one sharp problem anchor — combine specific user + salient need + surprising insight without dictating a solution (unlike End-State Goal's delivery target). |
 | Design Guidelines | Define, Ideate | What, How | `methods/design-guidelines.md` | When validated user insights must steer building without locking one implementation — translate findings into solution-independent design directives across modalities. |
-| How Might We Questions | Define, Ideate | What, How | `methods/how-might-we-questions.md` | When a defined problem or POV still feels monolithic or solution-locked — slice it into 3–5 open "How might we…" launchpads (or pair lightweight HMWs with Sprint PBIs in §2.1). |
+| How Might We Questions | Define, Ideate | — | `methods/how-might-we-questions.md` | When a defined problem or POV still feels monolithic or solution-locked — slice it into 3–5 open, solution-neutral "How might we…" launchpads into ideation. |
 | Storytelling | Define, Test | — | `methods/storytelling.md` | When dry bullet points fail to convey why a user struggle or finding matters — structure a vivid user-as-hero narrative arc (unlike Interaction Storyboard's step-by-step UI/CLI frames). |
 | Review Your Portfolio | Define, Test | — | `methods/review-your-portfolio.md` | When multiple active concepts compete for energy — plot them on Depth of Insight vs. Disruptiveness of Concept to see whether you are stuck in shallow incremental tweaks. |
 | Surprise-to-Insights Leap | Define | — | `methods/surprise-to-insights-leap.md` | When fieldwork turned up puzzling contradictions or anomalies you cannot yet articulate — generate multiple "I wonder if this means…" hypotheses from each surprise before locking a POV. |
-| End-State Goal | Define | Why | `methods/end-state-goal.md` | When a draft Product Goal or Sprint Goal reads like a task checklist — reframe it into one observable post-delivery value outcome inside the commitment table. |
-| Risk & Fear Questions | Empathize, Define | Why | `methods/risk-questions.md` | Right after drafting a goal when happy-path optimism hides fragile premises — assume future failure and turn 2–5 risky assumptions into checkable risk-and-question pairs. |
-| Sprint Map | Define | What | `methods/sprint-map.md` | When opening Sprint `§2.1` and selected PBIs look like disconnected rows — sketch the 5–15 step target actor-to-outcome `flowchart TD` tagging `(PBI-xxx)` with paired HMWs. |
 | Stoke | Ideate | — | `methods/stoke.md` | When a human group enters a workshop stiff, fatigued, or self-censoring — run a 3–5 minute high-energy physical/verbal warm-up before launching divergent ideation. |
 | Brainstorming | Ideate | How | `methods/brainstorming.md` | When an HMW is ready and you need raw volume and range before any architecture commitment — generate dozens of unjudged angles fast (unlike Independent Solution Sketches, which builds full proposals). |
 | Facilitate a brainstorm | Ideate | — | `methods/facilitate-a-brainstorm.md` | When running a live group brainstorm that risks stalling or drifting — prepare prompt variations, time/quantity targets, and room mechanics to keep generative momentum high. |

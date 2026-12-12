@@ -29,4 +29,4 @@ Choose a process to examine. For example, your user’s morning breakfast routin
 
 ## Do Not Use When
 
-- Do not flatten the map into a sterile system flowchart stripped of user friction — to scope target PBI flow for Sprint `§2.1`, use `methods/sprint-map.md`; to lay out a chosen solution’s screen-by-screen frames, use `methods/interaction-storyboard.md`.
+- Do not flatten the map into a sterile system flowchart stripped of user friction — to sketch the target end-to-end experience flow for Sprint `§2.1`, use `../sprint-kernel/methods/sprint-map.md`; to lay out a chosen solution’s screen-by-screen frames, use `methods/interaction-storyboard.md`.

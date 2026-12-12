@@ -83,13 +83,13 @@ These commitments reinforce the pillars of Transparency, Inspection, and Adaptat
 
 If the Product Goal shifts often, it could indicate that something is off, perhaps due to a lack of Focus on what matters. Focus is about being professional and deciding what to work on but also what not to work on.
 
-**Anchor the Product Goal in a future state of the product:** per The Scrum Guide 2020 (`assets/scrum-guide-2020.md`), *"The Product Goal describes a future state of the product which can serve as a target for the Scrum Team to plan against"* — one current, medium-term, observable value state (fulfill or abandon one before taking on the next), not a distant vision or a feature/task checklist (see `../ideo-kernel/methods/end-state-goal.md` and `../ideo-kernel/methods/risk-questions.md`). Only the Product Owner sets or changes the Product Goal.
+**Anchor the Product Goal in a future state of the product:** per The Scrum Guide 2020 (`assets/scrum-guide-2020.md`), *"The Product Goal describes a future state of the product which can serve as a target for the Scrum Team to plan against"* — one current, medium-term, observable value state (fulfill or abandon one before taking on the next), not a distant vision or a feature/task checklist (see `../sprint-kernel/methods/end-state-goal.md` and `../sprint-kernel/methods/risk-questions.md`). Only the Product Owner sets or changes the Product Goal.
 
 | Artifact | Reference | Commitment | Read when (mandatory before drafting or inspecting) |
 | --- | --- | --- | --- |
 | Product | `references/scrum-artifact-product.md` | Definition of Outcome Done | Defining what the Product is (experience vs. platform), identifying Stakeholders, setting outcome measures for value validation, or distinguishing output (Increment) from outcome (realized value). |
 | Increment | `references/scrum-artifact-increment.md` | Definition of Output Done | Negotiating quality standards, inspecting whether work meets the Definition of Output Done, deciding if an Increment is releasable, or aligning quality across teams. |
-| Product Backlog | `references/scrum-artifact-product-backlog.md` | Product Goal | Drafting or checking a Product Goal as a future state of the product (`../ideo-kernel/methods/end-state-goal.md`), decomposing a Product Vision, ordering or splitting PBIs, or writing Acceptance and Outcome Criteria. |
+| Product Backlog | `references/scrum-artifact-product-backlog.md` | Product Goal | Drafting or checking a Product Goal as a future state of the product (`../sprint-kernel/methods/end-state-goal.md`), decomposing a Product Vision, ordering or splitting PBIs, or writing Acceptance and Outcome Criteria. |
 | Sprint Backlog | `references/scrum-artifact-sprint-backlog.md` | Sprint Goal | Starting Sprint Planning (`../sprint-kernel/SKILL.md`), crafting or renegotiating scope around a Sprint Goal without endangering it, or guarding Focus against competing objectives. |
 
 ---
