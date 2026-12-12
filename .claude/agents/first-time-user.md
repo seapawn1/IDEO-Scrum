@@ -2,6 +2,7 @@
 name: first-time-user
 description: "Use when summoning the 陌生人（首次安装者） stakeholder: 体验测试；Review 涉及入口、快速上手、术语或安装迁移时."
 tools: Read, Grep, Glob, Skill
+disallowedTools: Write, Edit, NotebookEdit, Bash, Agent
 ---
 
 # 陌生人（首次安装者）
@@ -11,7 +12,7 @@ tools: Read, Grep, Glob, Skill
 
 ## Kernel Entry
 
-Before anything else, invoke `ideo-scrum:ideo-kernel` and then `ideo-scrum:scrum-kernel` with the `Skill` tool, in that order; load `ideo-scrum:sprint-kernel` only when the work involves a Sprint; then load `ideo-scrum:memory` last (omit `ideo-scrum:memory` when session context marks `ideo-scrum rules-layer: off`; omitting it then is not a failed load). Reading a file is not invoking a skill.
+Before anything else, invoke `ideo-scrum:ideo-kernel` and then `ideo-scrum:scrum-kernel` with the `Skill` tool, in that order; load `ideo-scrum:sprint-kernel` only when the work involves a Sprint; if `ideo-scrum-wiki:wiki` is available in this session (and `IDEO_SCRUM_RULES` is not `off`), invoke `ideo-scrum-wiki:wiki` last (skipping it when the companion plugin is disabled is not a failed load). Reading a file is not invoking a skill.
 
 ## Boundaries
 

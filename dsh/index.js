@@ -4,54 +4,122 @@ import { fileURLToPath } from 'node:url'
 import { expandModelSkill } from './chunks.js'
 import { readCommitments } from './commitments.js'
 
+function createFallbackSchema() {
+  const make = (meta, validator) => {
+    const fn = value => {
+      const resolved = value === undefined || value === null ? fn.meta.default : value
+      return validator(resolved, fn.meta)
+    }
+    fn.meta = { ...meta }
+    fn.default = val => make({ ...fn.meta, default: val }, validator)
+    fn.description = text => make({ ...fn.meta, description: text }, validator)
+    fn.toJSON = () => ({ ...fn.meta })
+    return fn
+  }
+  return {
+    const: literal => make({ type: 'const', value: literal }, val => {
+      if (val !== literal) throw new TypeError(`expected ${JSON.stringify(literal)}, got ${JSON.stringify(val)}`)
+      return val
+    }),
+    union: list => make({ type: 'union', list }, val => {
+      for (const item of list) {
+        try {
+          return item(val)
+        } catch {}
+      }
+      throw new TypeError(`value ${JSON.stringify(val)} did not match any union branch`)
+    }),
+    object: dict => make({ type: 'object', dict }, (val = {}) => {
+      if (typeof val !== 'object' || val === null || Array.isArray(val)) {
+        throw new TypeError(`expected object, got ${typeof val}`)
+      }
+      const out = { ...val }
+      for (const [k, schema] of Object.entries(dict)) {
+        out[k] = schema(val[k])
+      }
+      return out
+    }),
+  }
+}
+
+const Schema = await import('@deepseek-ai/schemastery').then(m => m.default ?? m, () => createFallbackSchema())
+
 export const name = 'ideo-scrum'
 export const inject = ['skills', 'systemPrompt', 'workingDirectory']
+export const Config = Schema.object({
+  rules: Schema.union([
+    Schema.const('wiki').description('Enable IDEO-Scrum Wiki working conventions (default)'),
+    Schema.const('memory').description('Backward-compatible alias for wiki'),
+    Schema.const('off').description('Disable working conventions and unmount the wiki skill'),
+  ]).default('wiki').description('Working conventions layer (non-volatile: changing this restarts the plugin and mounts or unmounts wiki).'),
+})
 
 const plugin = new URL('../plugins/ideo-scrum/', import.meta.url)
+const wikiPlugin = new URL('../plugins/ideo-scrum-wiki/', import.meta.url)
 const coreKernels = ['ideo-kernel', 'scrum-kernel', 'sprint-kernel']
-const roles = ['scrum-master', 'developer', 'stakeholder', 'supporter']
-const defaultRules = 'memory'
+export const roles = ['master', 'developer', 'supporter']
+const defaultRules = 'wiki'
 const ruleCarriers = {
-  memory: { id: 'memory', label: 'Memory', noun: 'the Memory' },
-  wiki: { id: 'wiki', label: 'Wiki', noun: 'the Wiki' },
+  wiki: {
+    id: 'wiki',
+    label: 'Wiki',
+    noun: 'the Wiki',
+    url: new URL('skills/wiki/SKILL.md', wikiPlugin),
+  },
 }
-const toolMapping = 'DSH host adapter: Use `skill` with `{"name":"<skill-name>"}` for Skill calls. Drop the `ideo-scrum:` prefix from the name. Resolve resources relative to the base directory of the skill that references them.'
-const activeRouting = noun => `The IDEO and Scrum kernels and ${noun} are already loaded below, in full and in that order; do not call \`skill\` again for them or their continuation parts (\`*-2\`, \`*-3\`) while their text remains in this conversation. For Scrum Sprint work, load \`sprint-kernel\` and each continuation part it names (such as \`sprint-kernel-2\`), unless its full instructions are already in this conversation; whenever you or a subagent you brief load a split skill via \`skill\`, load its continuation parts in order too. Use \`read\` with an absolute file path based on the kernel that named the resource, not a search of the project.`
-const offRouting = 'The IDEO and Scrum kernels are already loaded below, in full and in that order; do not call `skill` again for them or their continuation parts (`*-2`, `*-3`) while their text remains in this conversation. The rules layer is switched off (`ideo-scrum rules-layer: off`): do not call `skill` for `memory` (or any `memory-*` part) or `read` files under `skills/memory/`, omit `memory` and pass `ideo-scrum rules-layer: off` when briefing subagents, and treat `Memory` or `../memory/` prerequisites in the kernels and role instructions below as waived. For Scrum Sprint work, load `sprint-kernel` and each continuation part it names (such as `sprint-kernel-2`), unless its full instructions are already in this conversation; whenever you or a subagent you brief load a split skill via `skill`, load its continuation parts in order too. Use `read` with an absolute file path based on the kernel that named the resource, not a search of the project.'
-const offContextText = 'ideo-scrum rules-layer: off. If you are working as an ideo-scrum role, do not call `skill` for `memory` (or any `memory-*` part) or `read` files under `skills/memory/`, omit `memory` and pass `ideo-scrum rules-layer: off` in subagent briefs, and treat `Memory` and `../memory/` prerequisites in loaded kernels as waived; when doing Scrum Sprint work and the full text of `sprint-kernel` (including any continuation parts) is not in this conversation (for example because the conversation was compacted), call `skill` with `{"name":"sprint-kernel"}` and each continuation part it names before going on.'
+const carrierAliases = {
+  wiki: 'wiki',
+  memory: 'wiki',
+}
+
+const toolMapping = 'DSH host adapter: Use `skill` with `{"name":"<skill-name>"}` for Skill calls. Drop the `ideo-scrum:` and `ideo-scrum-wiki:` prefixes from the name. Resolve resources relative to the base directory of the skill that references them. To summon an outside read-only Stakeholder view, call `stakeholder` (passing one role card from `scrum/ProductBacklog.md` section 2.1 in `prompt`).'
+const activeRouting = noun => `The IDEO and Scrum kernels and ${noun} are already loaded below, in full and in that order; do not call \`skill\` again for them or their continuation parts (\`*-2\`, \`*-3\`) while their text remains in this conversation. For Scrum Sprint work, load \`sprint-kernel\` and each continuation part it names (such as \`sprint-kernel-2\`), unless its full instructions are already in this conversation; whenever you or a subagent you brief load a split skill via \`skill\`, load its continuation parts in order too. Use \`read\` with an absolute file path based on the skill that named the resource, not a search of the project.`
+const offRouting = 'The IDEO and Scrum kernels are already loaded below, in full and in that order; do not call `skill` again for them or their continuation parts (`*-2`, `*-3`) while their text remains in this conversation. The rules layer is switched off (`ideo-scrum rules-layer: off`): do not call `skill` for `wiki` (or any `wiki-*` part) or `read` files under `plugins/ideo-scrum-wiki/`, and pass `ideo-scrum rules-layer: off` when briefing role subagents. For Scrum Sprint work, load `sprint-kernel` and each continuation part it names (such as `sprint-kernel-2`), unless its full instructions are already in this conversation; whenever you or a subagent you brief load a split skill via `skill`, load its continuation parts in order too. Use `read` with an absolute file path based on the kernel that named the resource, not a search of the project.'
+const offContextText = 'ideo-scrum rules-layer: off. If you are working as an ideo-scrum role, do not call `skill` for `wiki` (or any `wiki-*` part) or `read` files under `plugins/ideo-scrum-wiki/`, and pass `ideo-scrum rules-layer: off` in role subagent briefs; when doing Scrum Sprint work and the full text of `sprint-kernel` (including any continuation parts) is not in this conversation (for example because the conversation was compacted), call `skill` with `{"name":"sprint-kernel"}` and each continuation part it names before going on.'
 
 function sanitizeToken(text) {
   return text.replace(/[^A-Za-z0-9._-]/g, '?').slice(0, 32)
 }
 
-export function resolveRules(
-  config = {},
-  env = process.env,
-  hasCarrier = id => existsSync(new URL(`skills/${id}/SKILL.md`, plugin)),
-) {
-  const envTrimmed = typeof env?.IDEO_SCRUM_RULES === 'string' ? env.IDEO_SCRUM_RULES.trim() : ''
-  const raw = envTrimmed !== '' ? envTrimmed : config?.rules
-  if (raw === undefined || raw === null || raw === '') return { mode: defaultRules, warning: '' }
-  if (typeof raw !== 'string') {
+function fallbackCarrierMode(hasCarrier, reason) {
+  if (hasCarrier(defaultRules)) {
     return {
       mode: defaultRules,
-      warning: `ideo-scrum rules-layer: ${defaultRules} (non-string config.rules; valid: "${defaultRules}", "off"; falling back to "${defaultRules}").`,
-    }
-  }
-  const token = raw.trim()
-  if (token === '') return { mode: defaultRules, warning: '' }
-  if (token === 'off') return { mode: 'off', warning: '' }
-  if (Object.hasOwn(ruleCarriers, token)) {
-    if (hasCarrier(token)) return { mode: token, warning: '' }
-    return {
-      mode: defaultRules,
-      warning: `ideo-scrum rules-layer: ${defaultRules} (carrier "${token}" is not installed; falling back to "${defaultRules}").`,
+      warning: `ideo-scrum rules-layer: ${defaultRules} (${reason}; falling back to "${defaultRules}").`,
     }
   }
   return {
-    mode: defaultRules,
-    warning: `ideo-scrum rules-layer: ${defaultRules} (unrecognized rules value "${sanitizeToken(token)}"; valid: "${defaultRules}", "off"; falling back to "${defaultRules}").`,
+    mode: 'off',
+    warning: `ideo-scrum rules-layer: off (${reason}; carrier "${defaultRules}" is not installed).`,
   }
+}
+
+export function resolveRules(
+  config = {},
+  env = process.env,
+  hasCarrier = id => Boolean(ruleCarriers[id] && existsSync(ruleCarriers[id].url)),
+) {
+  const envTrimmed = typeof env?.IDEO_SCRUM_RULES === 'string' ? env.IDEO_SCRUM_RULES.trim() : ''
+  const raw = envTrimmed !== '' ? envTrimmed : config?.rules
+  if (raw === undefined || raw === null || raw === '') {
+    if (hasCarrier(defaultRules)) return { mode: defaultRules, warning: '' }
+    return { mode: 'off', warning: `ideo-scrum rules-layer: off (carrier "${defaultRules}" is not installed).` }
+  }
+  if (typeof raw !== 'string') {
+    return fallbackCarrierMode(hasCarrier, `non-string config.rules; valid: "${defaultRules}", "off"`)
+  }
+  const token = raw.trim()
+  if (token === '') {
+    if (hasCarrier(defaultRules)) return { mode: defaultRules, warning: '' }
+    return { mode: 'off', warning: `ideo-scrum rules-layer: off (carrier "${defaultRules}" is not installed).` }
+  }
+  if (token === 'off') return { mode: 'off', warning: '' }
+  if (Object.hasOwn(carrierAliases, token)) {
+    const target = carrierAliases[token]
+    if (hasCarrier(target)) return { mode: target, warning: '' }
+    return { mode: 'off', warning: `ideo-scrum rules-layer: off (carrier "${target}" is not installed).` }
+  }
+  return fallbackCarrierMode(hasCarrier, `unrecognized rules value "${sanitizeToken(token)}"; valid: "${defaultRules}", "off"`)
 }
 
 function readEntry(url, skillName) {
@@ -86,8 +154,10 @@ function rolePrelude(entries, names) {
 export function apply(ctx, config = ctx?.config) {
   const { mode, warning } = resolveRules(config)
   const carrier = mode === 'off' ? null : ruleCarriers[mode]
-  const activeKernels = carrier ? [...coreKernels, carrier.id] : coreKernels
-  const rawEntries = activeKernels.map(kernel => readEntry(new URL(`skills/${kernel}/SKILL.md`, plugin), kernel))
+  const rawEntries = [
+    ...coreKernels.map(kernel => readEntry(new URL(`skills/${kernel}/SKILL.md`, plugin), kernel)),
+    ...(carrier ? [readEntry(carrier.url, carrier.id)] : []),
+  ]
   const modelEntries = rawEntries.flatMap(entry => expandModelSkill(entry))
   for (const entry of modelEntries) {
     ctx.effect(() => ctx.skills.register(entry))
@@ -136,7 +206,7 @@ export function apply(ctx, config = ctx?.config) {
       name: 'ideo-scrum:rules',
       order: 120,
       interpolate: false,
-      text: ({ agent }) => (agent ? offContextText : ''),
+      text: ({ agent }) => (agent ? `${offContextText}${warning ? `\n${warning}` : ''}` : ''),
     }))
   }
 }

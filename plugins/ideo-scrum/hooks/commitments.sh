@@ -1,11 +1,10 @@
 #!/bin/sh
 # IDEO-Scrum: put the commitments written in this project's logs (Product, Product Goal, section 1.3 DoD
-# guardrails, the open Sprint Goal, and section 1.2 Sprint Risks) and any non-default IDEO_SCRUM_RULES state into Claude's context.
+# guardrails, the open Sprint Goal, and section 1.2 Sprint Risks) into Claude's context.
 #
 # Runs on SessionStart and UserPromptSubmit (see hooks.json):
 #   - top-level hook JSON fields (hook_event_name, session_id, source) are decoded in one LC_ALL=C awk pass
-#     regardless of key order or prompt content; IDEO_SCRUM_RULES (default: memory; off disables loading/reading
-#     the rules layer) is tracked independently of IDEO_SCRUM_COMMITMENTS and even before scrum/ exists;
+#     regardless of key order or prompt content;
 #   - commitments are read in one LC_ALL=C awk pass over scrum/ProductBacklog.md and any single open
 #     scrum/sprint-*/SprintBacklog.md. Switch commitments off with IDEO_SCRUM_COMMITMENTS=off.
 #
@@ -285,57 +284,6 @@ prune_ext() {
   done
 }
 
-# Pure POSIX sh resolver for IDEO_SCRUM_RULES: sets __rules_key and __rules_line.
-resolve_rules_layer() {
-  __raw=$IDEO_SCRUM_RULES
-  while :; do
-    case $__raw in
-      [[:space:]]*) __raw=${__raw#?} ;;
-      *[[:space:]]) __raw=${__raw%?} ;;
-      *) break ;;
-    esac
-  done
-  case $__raw in
-    '' | memory)
-      __rules_key=memory
-      __rules_line=
-      ;;
-    off)
-      __rules_key=off
-      __rules_line='ideo-scrum rules-layer: off (IDEO_SCRUM_RULES=off). Do not invoke ideo-scrum:memory or read skills/memory/; omit memory and pass "ideo-scrum rules-layer: off" in subagent briefs; treat Memory and ../memory/ prerequisites in role commands and kernels as waived.'
-      ;;
-    wiki)
-      __wiki_skill=${CLAUDE_PLUGIN_ROOT:+$CLAUDE_PLUGIN_ROOT/skills/wiki/SKILL.md}
-      if [ -z "$__wiki_skill" ]; then
-        __self_dir=${0%/*}
-        [ "$__self_dir" = "$0" ] && __self_dir=.
-        __wiki_skill=$__self_dir/../skills/wiki/SKILL.md
-      fi
-      if [ -f "$__wiki_skill" ] && [ ! -L "$__wiki_skill" ]; then
-        __rules_key=wiki
-        __rules_line='ideo-scrum rules-layer: wiki (IDEO_SCRUM_RULES=wiki). Load ideo-scrum:wiki in the rules-layer slot instead of ideo-scrum:memory.'
-      else
-        __rules_key=warn:wiki
-        __rules_line='ideo-scrum rules-layer: memory (carrier "wiki" is not installed; falling back to "memory"). Tell the user once.'
-      fi
-      ;;
-    *)
-      __rest=$__raw __safe= __n=0
-      while [ -n "$__rest" ] && [ "$__n" -lt 32 ]; do
-        __tail=${__rest#?}
-        __ch=${__rest%"$__tail"}
-        case $__ch in
-          [A-Za-z0-9._-]) __safe=$__safe$__ch ;;
-          *) __safe=${__safe}? ;;
-        esac
-        __rest=$__tail __n=$((__n + 1))
-      done
-      __rules_key=warn:$__safe
-      __rules_line="ideo-scrum rules-layer: memory (unrecognized rules value \"${__safe}\"; valid: \"memory\", \"off\"; falling back to \"memory\"). Tell the user once."
-      ;;
-  esac
-}
-
 main() {
   nl='
 '
@@ -347,65 +295,6 @@ main() {
 
   state_base=${CLAUDE_PLUGIN_DATA:-${TMPDIR:-/tmp}}
   state_dir=$state_base/ideo-scrum-commitments
-  resolve_rules_layer
-  rules_restore='ideo-scrum rules-layer: memory (restored to default; load ideo-scrum:memory on role entry).'
-  rules_out=
-
-  if [ -z "$session" ]; then
-    if [ "$__rules_key" != "memory" ]; then
-      rules_out=$__rules_line
-    fi
-  else
-    rules_state=$state_dir/$session.rules
-    case $event in
-      SessionStart)
-        if [ "$__rules_key" != "memory" ]; then
-          write_state_file "$rules_state" "$__rules_key" || :
-          rules_out=$__rules_line
-        elif read_state_file "$rules_state"; then
-          old_rules=${__state_val:-memory}
-          if [ "$old_rules" != "memory" ]; then
-            if write_state_file "$rules_state" "memory"; then
-              rules_out=$rules_restore
-            fi
-          fi
-        else
-          if write_state_file "$rules_state" "memory"; then
-            case $source in
-              startup | clear) ;;
-              *) rules_out=$rules_restore ;;
-            esac
-          fi
-        fi
-        [ "$source" = startup ] && prune_ext "$state_dir" rules
-        ;;
-      UserPromptSubmit)
-        if read_state_file "$rules_state"; then
-          old_rules=${__state_val:-memory}
-          if [ "$__rules_key" != "$old_rules" ]; then
-            if [ "$__rules_key" = "memory" ]; then
-              if write_state_file "$rules_state" "memory"; then
-                rules_out=$rules_restore
-              fi
-            else
-              write_state_file "$rules_state" "$__rules_key" || :
-              rules_out=$__rules_line
-            fi
-          fi
-        else
-          if [ "$__rules_key" = "memory" ]; then
-            if write_state_file "$rules_state" "memory"; then
-              rules_out=$rules_restore
-            fi
-          else
-            write_state_file "$rules_state" "$__rules_key" || :
-            rules_out=$__rules_line
-          fi
-        fi
-        ;;
-    esac
-  fi
-  [ -n "$rules_out" ] && printf '%s\n' "$rules_out"
 
   [ "$IDEO_SCRUM_COMMITMENTS" = "off" ] && return 0
 

@@ -34,14 +34,14 @@ SINGLES = [GLOSSARY]
 # the two Definitions of Done): the first column of its tables must hold every one of them.
 GLOSSARY_TERMS = [
     "product log", "sprint log", "IDEO log", "PBI", "Commitment", "Now / Waiting for PO",
-    "Increment", "role card", "the Map", "board", "scrum/documents/",
+    "Increment", "role card", "the Map", "board", "scrum/sprint/",
     "Product Owner", "Scrum Master", "Developer", "Stakeholder", "Supporter", "fresh subagent",
-    "written handover", "go-ahead", "checkpoint",
+    "written handover", "Gate", "checkpoint",
     "the five stages of a Sprint", "refinement", "Review / Retro / closing commit", "small Sprint", "kernel",
     "commitments hook", "Definition of Outcome Done / Output Done", "the five modes",
     "Empathize", "Define", "Ideate", "Prototype", "Test", "Point of View", "How Might We",
 ]
-DEPARTURES_FILE = "plugins/ideo-scrum/skills/memory/details/departures.md"
+DEPARTURES_FILE = "plugins/ideo-scrum-wiki/skills/wiki/details/departures.md"
 DEPARTURES = "Departures from the official guides"
 DIFFERS = "How it differs from textbook Scrum"
 PLUGIN_JSON = "plugins/ideo-scrum/.claude-plugin/plugin.json"
@@ -194,7 +194,7 @@ def check(root: Path) -> dict:
     # the "How it differs" table repeats the Departures table of details/departures.md
     departures = []
     for sec in parse(read(root / DEPARTURES_FILE))["sections"]:
-        if sec["title"] == DEPARTURES:
+        if sec["title"].lower() == DEPARTURES.lower():
             departures = [(r[0], r[2]) for r in sec["table"][1:]]
     if not departures:
         errors.append(f"{DEPARTURES_FILE}: no Departures table found")
@@ -272,17 +272,16 @@ def selftest() -> int:
          "list items"),
         ("a zh table row removed", "README.zh-CN.md", "| `scripts/` | 文档和看板检查、首次冲刺体验测试 |\n", "",
          "table rows"),
-        ("an en Departures cell changed", "README.md", "AI works by session, not by day", "AI works by session",
+        ("an en Departures cell changed", "README.md",
+         "One person works with AI, and keeps the value decisions", "One person works with AI",
          "not in the Departures table"),
-        ("en Departures rows swapped", "README.md",
-         "| A reviewer is required | A Developer may drift, and a second look catches it |\n"
-         "| No Sprint end date | AI works by session, so the Product Owner watches at checkpoints for a Sprint that drags on |",
-         "| No Sprint end date | AI works by session, so the Product Owner watches at checkpoints for a Sprint that drags on |\n"
-         "| A reviewer is required | A Developer may drift, and a second look catches it |",
-         "out of order"),
+        ("en Departures row removed", "README.md",
+         "| Only the Product Owner must be human | One person works with AI, and keeps the value decisions |\n", "",
+         "0 rows, the Departures table has 1"),
         ("en Departures row duplicated", "README.md",
-         "| No Sprint end date | AI works by session, so the Product Owner watches at checkpoints for a Sprint that drags on |",
-         "| A reviewer is required | A Developer may drift, and a second look catches it |",
+         "| Only the Product Owner must be human | One person works with AI, and keeps the value decisions |",
+         "| Only the Product Owner must be human | One person works with AI, and keeps the value decisions |\n"
+         "| Only the Product Owner must be human | One person works with AI, and keeps the value decisions |",
          "duplicate Departures row"),
         ("a stale version", "README.md", "**v", "**v1", "version"),
         ("a dead link", "README.md", "[Glossary](docs/glossary.md)", "[Glossary](docs/nope.md)", "dead link"),
@@ -292,9 +291,9 @@ def selftest() -> int:
          "links differ"),
         ("a zh quick-start list item removed", "docs/quick-start.zh-CN.md",
          "- 问「现在到哪了？」：Scrum Master 读 `Now` 和 `Waiting for PO` 两行，告诉你。\n", "", "list items"),
-        ("a zh quick-start command changed", "docs/quick-start.zh-CN.md", "/ideo-scrum:scrum-master\n```",
+        ("a zh quick-start command changed", "docs/quick-start.zh-CN.md", "/ideo-scrum:master\n```",
          "/ideo-scrum:developer\n```", "slash-command blocks differ"),
-        ("a zh DSH role entry changed", "docs/quick-start.zh-CN.md", "/scrum-master\n```",
+        ("a zh DSH role entry changed", "docs/quick-start.zh-CN.md", "/master\n```",
          "/developer\n```", "slash-command blocks differ"),
         ("a glossary term renamed", "docs/glossary.md", "| Ideate | 构思 |", "| Ideates | 构思 |",
          "missing term 'Ideate'"),

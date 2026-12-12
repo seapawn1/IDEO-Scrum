@@ -1,12 +1,17 @@
 {
   "name": "ideo-scrum",
-  "description": "IDEO Design Thinking and Scrum Sprint methodology",
+  "description": "IDEO Design Thinking and Scrum Sprint methodology, with an optional companion working-conventions wiki",
   "owner": { "name": "SeaPawn" },
   "plugins": [
     {
       "name": "ideo-scrum",
       "source": "./plugins/ideo-scrum",
-      "description": "IDEO Design Thinking and Scrum Sprint methodology"
+      "description": "IDEO Design Thinking and Scrum Sprint methodology (three core kernels, pure-format log templates, canonical role commands, read-only stakeholder agent, and commitments hook)"
+    },
+    {
+      "name": "ideo-scrum-wiki",
+      "source": "./plugins/ideo-scrum-wiki",
+      "description": "Optional working-conventions and multi-session orchestration wiki for IDEO-Scrum (disable cleanly in Claude Code when only the core framework is wanted)"
     }
   ]
 }

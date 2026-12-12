@@ -2,3 +2,43 @@
     - id: ideo-scrum
       name: '@seapawn/ideo-scrum'
       config: {}
+
+    - id: preset-stakeholder
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: stakeholder
+        name: Stakeholder
+        description: Read-only outside Stakeholder agent that evaluates the Product from a ProductBacklog.md role card without editing files or running commands.
+        order: 20
+        plugins:
+          - id: persona
+            name: '@deepseek-ai/dsh-persona'
+            config:
+              prefix: !!js "(() => { const raw = process.getBuiltinModule('node:fs').readFileSync(new URL('./plugins/ideo-scrum/agents/stakeholder.md', baseUrl), 'utf8'); const body = raw.replace(/^(?:\\uFEFF)?---\\r?\\n[\\s\\S]*?\\r?\\n---[ \\t]*\\r?\\n/, ''); return 'DSH host adapter: Use `skill` with `{\"name\":\"<skill-name>\"}` for Skill calls. Drop the `ideo-scrum:` prefix from the name. Resolve resources relative to the base directory of the skill that references them.\\n\\n' + body; })()"
+          - id: agent-instructions
+            name: '@deepseek-ai/dsh-agent-instructions'
+            config:
+              maxBytes: 65536
+          - id: time-context
+            name: '@deepseek-ai/dsh-time-context'
+          - id: tool-fs
+            name: '@deepseek-ai/dsh-tool-fs'
+            config:
+              write: false
+              edit: false
+          - id: tool-fs-search
+            name: '@deepseek-ai/dsh-tool-fs-search'
+            config:
+              sampleOverCapGlobResults: false
+          - id: tool-skill
+            name: '@deepseek-ai/dsh-tool-skill'
+
+    - id: tool-stakeholder
+      name: '@deepseek-ai/dsh-tool-subagent'
+      inject: [tools, subagents, systemPrompt, agentPresets]
+      config:
+        provider: spawn
+        toolName: stakeholder
+        agentPreset: stakeholder
+        maxDepth: 1
+        modelSelection: true

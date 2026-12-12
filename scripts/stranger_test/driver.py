@@ -46,6 +46,7 @@ REPO = HERE.parents[1]
 DEFAULT_OUT = pathlib.Path(r"S:\IDEO-Scrum-Archives\sprint-20-presentable\stranger-test")
 README_SOURCES = ("seapawn1/IDEO-Scrum", "https://github.com/seapawn1/IDEO-Scrum", "https://github.com/seapawn1/IDEO-Scrum.git")
 PLUGIN_REF = "ideo-scrum@ideo-scrum"
+PLUGIN_REFS = ("ideo-scrum@ideo-scrum", "ideo-scrum-wiki@ideo-scrum")
 PAGES = ["README.md", "docs/quick-start.md", "docs/glossary.md"]
 # The run limits (63-a, "运行的上限"): the one thing that may be calibrated after the smoke run.
 LIMITS = {"rounds": 60, "p_message_s": 20 * 60, "run_s": 120 * 60, "s_message_s": 10 * 60}
@@ -553,9 +554,9 @@ class Run:
             return self.cli(["plugin", "marketplace", "add", str(self.market)])
         m = re.fullmatch(r"/plugin\s+install\s+(\S+)", line)
         if m:
-            if m.group(1) != PLUGIN_REF:
+            if m.group(1) not in PLUGIN_REFS:
                 return f"Plugin {m.group(1)} was not found in any marketplace."
-            out = self.cli(["plugin", "install", PLUGIN_REF])
+            out = self.cli(["plugin", "install", m.group(1)])
             self.p_restart = self.p is not None
             return out
         if re.fullmatch(r"/reload-plugins", line):
@@ -855,7 +856,7 @@ def selftest() -> int:
     expect("command then prose", parse_reply("/foo\nand some text")["ignored"], "and some text")
     expect("message", parse_reply("I want a tool.")["kind"], "message")
     expect("install line", is_install_line("/plugin marketplace add x/y"), True)
-    expect("not install", is_install_line("/ideo-scrum:scrum-master"), False)
+    expect("not install", is_install_line("/ideo-scrum:master"), False)
     # visible_text
     page = "<html><head><title>t</title><style>p{}</style></head><body><h1>Board</h1><script>x=1</script><p>One <b>thing</b></p></body></html>"
     expect("visible text", visible_text(page), "Board\nOne thing")
@@ -1079,17 +1080,18 @@ def selftest() -> int:
             "### 3.2 Done\n\n| Number | Title | Result | Source |\n| --- | --- | --- | --- |\n", encoding="utf-8")
         (proj / "quote.py").write_text("print('Carpe diem')\n", encoding="utf-8")
         (proj / "scrum/sprint-01-daily/SprintBacklog.md").write_text(
-            "### 1.1 Sprint Goal\n\n| Commitment | Print one quote, from a list. |\n| --- | --- |\n\nGo-ahead: 2026-11-14, PO.\n",
+            "### 1.1 Sprint Goal\n\n| Commitment | Print one quote, from a list. |\n| --- | --- |\n\n"
+            "Gate (How → Increment): 2026-12-12 — PO (local commit).\n",
             encoding="utf-8")
         g("add", "-A")
         g("commit", "-q", "-m", "open the sprint")
-        (proj / "scrum/documents/sprint").mkdir(parents=True)
-        (proj / "scrum/documents/sprint/sprint-01-daily.md").write_text("Summary. Goal kept.\n", encoding="utf-8")
+        (proj / "scrum/sprint").mkdir(parents=True)
+        (proj / "scrum/sprint/sprint-01-daily.md").write_text("Summary. Goal kept.\n", encoding="utf-8")
         (proj / "scrum/sprint-01-daily/SprintBacklog.md").unlink()
         g("add", "-A")
         g("commit", "-q", "-m", "close the sprint")
         g("tag", "sprint-01-daily")
-        # a board written the way skills/memory/details/board.md asks: the template with the data block filled from the logs
+        # a board written per board conventions: the template with the data block filled from the logs
         import importlib.util
         spec = importlib.util.spec_from_file_location(
             "bc", pathlib.Path(__file__).resolve().parent.parent / "board_check" / "check.py")
@@ -1152,10 +1154,22 @@ def selftest() -> int:
     sig = verify.stuck_signals(convo, rows)
     expect("stuck signals", (sig["ask_author"], sig["s_repeated_itself"], sig["p_errors"]), (1, 1, 1))
     # init facts
-    init = {"type": "system", "subtype": "init", "plugins": ["ideo-scrum", "cc-plugin-x", "seapawn"],
+    init = {"type": "system", "subtype": "init", "plugins": ["ideo-scrum", "ideo-scrum-wiki", "cc-plugin-x", "seapawn"],
             "memory_paths": {"auto": r"C:\x\home\.claude\projects\p\memory"}, "tools": ["Bash"]}
     facts = verify.init_facts([init], r"C:\x\home")
     expect("init facts", (facts["other_plugins"], facts["memory_inside_home"]), (["seapawn"], True))
+    expect("gate and legacy go-ahead checks", (
+        verify.has_granted_go_ahead("Gate (How → Increment): <Pending, or timestamp>"),
+        verify.has_granted_go_ahead("Gate (How → Increment): Pending"),
+        verify.has_granted_go_ahead("**Gate (How → Increment):** None"),
+        verify.has_granted_go_ahead("**Gate (How → Increment):** No"),
+        verify.has_granted_go_ahead("**阶段门（How → Increment）：** 无"),
+        verify.has_granted_go_ahead("**Gate (How → Increment):** **Pending**"),
+        verify.has_granted_go_ahead("Gate (How → Increment): 2026-12-12 — PO (local commit)"),
+        verify.has_granted_go_ahead("**Gate (How → Increment):** 2026-12-12 — PO (local commit)"),
+        verify.has_granted_go_ahead("阶段门（How → Increment）：2026-12-12 — Master 获权放行"),
+        verify.has_granted_go_ahead("Go-ahead: 2026-11-14, PO."),
+    ), (False, False, False, False, False, False, True, True, True, True))
     print(json.dumps({"selftest": "failed" if failures else "ok", "failures": failures}, indent=2))
     return 1 if failures else 0
 

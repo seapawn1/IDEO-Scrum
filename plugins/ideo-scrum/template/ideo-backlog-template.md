@@ -2,24 +2,34 @@
 
 > Opened: <date> | Question: <question> | For: <../ProductBacklog.md or ../sprint-NN-<suffix>/SprintBacklog.md> | Owner: <who>
 > Now: <current mode and next step>
-> Waiting for PO: <pending questions separated by semicolons, or None>
+> Waiting for PO: <pending questions, or None>
 
 ## 1. Empathize
 
-<!-- Raw observations, stories, and quotes with their source — capture phenomena before scoping tools or solutions, and ask the Product Owner on blind spots. -->
+Gate (Empathize → <Next mode or Close>): <Pending, or timestamp — decision>
 
 ## 2. Define
 
-<!-- Synthesized insights, Point of View, and the How Might We questions that frame the challenge. -->
+### 2.1 Point of View
+
+| User | Need | Insight |
+| --- | --- | --- |
+
+**We met** <user>. **We were surprised to notice** <observation>. **We wonder if this means** <insight>. **It would be game-changing to** <direction>.
+
+### 2.2 How Might We
+
+| # | How Might We |
+| --- | --- |
+
+Gate (Define → <Next mode or Close>): <Pending, or timestamp — decision>
 
 ## 3. Ideate
 
-<!-- Diverge before converging (isolate parallel drafting when options risk converging, and collide concrete shapes with the Product Owner); record options explored and the direction chosen. -->
+Gate (Ideate → <Next mode or Close>): <Pending, or timestamp — decision>
 
 ## 4. Prototype
 
-<!-- Disposable low-fidelity artifacts built to test specific assumptions; never put prototypes into an Increment. -->
-
 ## 5. Test
 
-<!-- Who tried it (human or AI actor), what happened, answers to the questions, and where conclusions flow back. -->
+Gate (Test → <Next mode or Close>): <Pending, or timestamp — decision>

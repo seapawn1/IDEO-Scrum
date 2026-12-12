@@ -1,0 +1,28 @@
+# IDEO-Scrum 方法论原料库（`raws/`）
+
+本目录是 **IDEO-Scrum 个人方法论与实战规约的持久不可变原料层（Immutable Raw Sources Layer）**，对标 Karpathy **LLM-Wiki** 三层架构（`Raw sources → The wiki → The schema`）中的第一层与 Anthropic **Knowledge Wiki** 的溯源（Provenance）规范，供 Sprint 38（`PBI-109`）及后续迭代由 LLM 编译与增量维护独立伴生插件 **`plugins/ideo-scrum-wiki/`（技能 `ideo-scrum-wiki:wiki`）**。
+
+## 1. 四块资产的物理隔离边界
+
+| 资产位置 | 性质 | 放什么 | 是否进入双端发布包 / 外部手册 |
+| --- | --- | --- | --- |
+| 主插件 `plugins/ideo-scrum/` | 公共标准框架 + 纯格式骨架 | 三大原典内核（`ideo-kernel`、`scrum-kernel`、`sprint-kernel`）、零备注纯格式模板（`template/*.md`）、原典角色入口（`commands/{master,developer,supporter}.md` + 只读 `agents/stakeholder.md`）、事实承诺提取钩子 | **是**（主发布物；对 `wiki` 与个人私货 **0 引用**） |
+| 仓根 `raws/`（本目录） | 个人意志与实战规约不可变原料层 | PO 逐条审定拍板的方法论意志、权力与限时等待机制、全新精简 `scrum/` 目录架构、SuperAgent 编排纪律、解耦后的 5 张校准流程图及唯一官方指南偏离 | **否**（仅入本仓 Git 版本控制；严格排除在 `docs/` 外部文档、CC 双插件目录与 DSH `package.json` `files` 之外） |
+| 伴生插件 `plugins/ideo-scrum-wiki/` | 编译产物层（工作约定，可真关） | 承载由 `raws/` 编译维护的互链方法论 Wiki（现行 `Memory` 的「顶层高密度 `SKILL.md` 导航 + 下层专题页」正是其同构雏形；Sprint 36 先按新定案重写同步过渡规约，Sprint 38 跑通自动化 Wiki 编译切流） | **是**（独立可选伴生插件；在 CC 禁用或 DSH `Config.rules="off"` 时物理卸载零残留） |
+| 项目工作区 `scrum/` 与 `docs/` | 项目开发账本与持久文档 | `scrum/` 仅放 `ProductBacklog.md`、`ScrumBoard.html`、常驻冲刺归档夹 `sprint/` 及活跃分支工作夹 `sprint-NN-*/`、`ideo-*/`（**已废除 `scrum/documents/` 与 `feedback/`**）；大型长期参考文档一律归仓根 `docs/` | `scrum/` **否**；公开手册按需入 `docs/` |
+
+## 2. 已封板篇目索引（`01–07`，含 5 张解耦流程图）
+
+| 编号与文件 | 核心内容 | 内嵌校准流程图 |
+| --- | --- | --- |
+| [01-philosophy-and-commitments.md](01-philosophy-and-commitments.md) | 双插件「纯骨架 vs 工作约定 Wiki」总哲学、`Memory ≈ Wiki` 结构同构认知、Master 与 PO **100% 权力上限对等**、可选 **「PO 限时等待授权模式（`CronCreate` 5 分钟单发软门禁 + 不可逆硬熔断）」**、固定承诺与起草前原典必读 | 图 1：全流程总图 |
+| [02-roles-and-superagent-orchestration.md](02-roles-and-superagent-orchestration.md) | **Master 头号铁律（保护自身上下文）**、编排与分层审阅调度（亲审 vs `review` 子代理 vs 只读 `stakeholder`）、**进 `What` 前先拉齐团队与各工作树**、Supporter **0 决策纯传话定位**、Developer 技术主权与超范围 `handback`、跨插件直呼组件／模板名 | — |
+| [03-product-log-and-scrum-architecture.md](03-product-log-and-scrum-architecture.md) | **全新极简 `scrum/` 架构（2 常驻文件 + `sprint/` 归档夹 + 分支联动唯一 `sprint-NN-*/` + 并列可长驻 `ideo-*/`，大参考文档归 `docs/`）**、奥卡姆剃刀砍除模板复读废话后的 `ProductBacklog.md` 核心规约 | 图 2：产品日志流转图 |
+| [04-sprint-flow-gates-and-lightweight-how.md](04-sprint-flow-gates-and-lightweight-how.md) | `solo + AI` 按验证与结构边界切分冲刺、Sprint 与 Git 分支 1:1 联动、**4 道显式 `Gate`**（废除孤立 `go-ahead`、`mark-done`、`review-handover` 禁区与 `Increment → Test` 门）、去冲刺 HMW、`§2.2` 自由精化、轻量 `How`、落盘文件直审迭代、检查点与按会话推进注意事项 | 图 3：单期 Sprint 流转图 |
+| [05-ideo-toolbox-and-disposable-prototypes.md](05-ideo-toolbox-and-disposable-prototypes.md) | IDEO 与 Sprint 顶层并列地位、`Define` 双轨 `POV + HMW`、4 道模式 `Gate`（`Prototype ↔ Test` 连体不设门）、子代理隔离发散与品味碰撞（**不诱导投票**）、**未落地带原型 `ideo-*/` 长期驻外、收口走「Review 动作无归档文档 + 必做 Retro 进记忆 + 不打 tag + 整夹删净」** | 图 4：IDEO 五模式与收口流转图 |
+| [06-closing-review-retro-and-release.md](06-closing-review-retro-and-release.md) | 正式 `## 5. Test` 独立审阅与三账分记、Sprint Review 压缩归档入 **`scrum/sprint/sprint-NN-<suffix>.md`** 与产品日志保鲜、Retro 独立单条可检索记忆、单提交收官与 worktree 安全退出顺序 | — |
+| [07-board-departures-and-dual-host-boundary.md](07-board-departures-and-dual-host-boundary.md) | 无状态看板适配 `scrum/sprint/` 与自由 `## 2. What` 提取契约、CC `PostToolUse(Skill)` + DSH `Config` 双端真开关、**唯一 1 条官方指南有意偏离（`only-po-human`）** 与常规 AI 协作注意事项区分 | 图 5：无状态看板派生图 |
+
+## 3. 封板与演进规矩
+
+本批 `01–07` 均经 PO SeaPawn 对照现行 `Memory` 全文逐章过筛拍板，标记为 `status: immutable-raw`。封板后历史原料只读不静默覆写；日后产生新反馈或方法论演进时，新增后续编号原料档并在 `supersedes_or_tensions` 中声明覆盖关系，交由 LLM-Wiki 编译器增量归并。
