@@ -1,7 +1,7 @@
 # Sprint Backlog — Sprint 39 (template-role-polish)
 
 > Started: 2026-12-13 | Branch: claude/ecstatic-rhodes-2bebab | PO: SeaPawn | SM: Master (main) | Dev: Sprint 39 Developer
-> Now: 5. Test（SM 依 PO 全权委托代签 Gate (Increment → Test) 冻结分支 a962bca，执行 4 层独立核验）
+> Now: 5. Test 全绿闭环（SM 依 PO 全权委托代签 Gate (Test → Close)，进入 Review/Retro 收官归档）
 > Waiting for PO: None
 
 ## 1. Why
@@ -142,4 +142,42 @@ Gate (Increment → Test): 2026-12-13T02:01:00+08:00 — SM 核验 Developer 第
 
 ## 5. Test
 
-Gate (Test → Close): Pending
+> 由非施工方 Scrum Master 于冻结基线 `a962bca` 与返工终版 `7f2124f` 独立编排 4 层核验，全部取证绑定具体 SHA。
+
+### 5.1 Output Done 与 AC 独立核验（初审 `a962bca` → 返工重验 `7f2124f`）
+
+| 核验层 / 门禁 | 冻结 SHA | 结果 | 关键证据与覆盖说明 |
+| --- | --- | --- | --- |
+| `claude plugin validate --strict`（主插件 / 伴生插件 / `.`） | `7f2124f` | **PASS（3/3）** | `plugins/ideo-scrum`、`plugins/ideo-scrum-wiki`、`.` 全过，0 错 0 警 |
+| `plugin-dev:plugin-validator`（`haiku`） | `a962bca`（沿用至 `7f2124f`） | **PASS（0 严重 / 0 警）** | 核验清单、frontmatter（`master.md:2` 490 字 `<= 500`）、hooks、3 模板与 Wiki 入口；`7f2124f` 未动任何清单/frontmatter/hook，并已复跑 `--strict` 3/3 |
+| `node --test scripts/check_dsh.mjs` | `7f2124f` | **PASS（13/13）** | 实证 `wiki` 单分片 / `!skills.has('wiki-2')` / `simulatePruner === null`；3 核心内核维持 `>= 2` 分片与剪枝正例 |
+| `scripts/wiki_lint.py check` & `--selftest` | `2c8ac86`（红）→ `7f2124f`（绿） | **PASS（0 错 / 58/58）** | `git archive 2c8ac86` 实证编译前精准报 8 错（`EXIT=1`）；终版 `7f2124f` `ok: true`、`topic_nodes: 21`、`has_raw08/09: true`、10 项图指标全 0、23 文件全 `<= 6,144 B` 纯 LF（`SKILL.md` `4,023 B` / `_index.md` `5,972 B`）；`selftest` 由 49 → 53 → **58/58 PASSED**（零误删旧测） |
+| `scripts/check_docs.py` & `--selftest` | `7f2124f` | **PASS（222 链 0 错 / 19/19）** | 7 份中英公开/维护文档链接与双语同构全过 |
+| `scripts/board_check/check.py selftest` | `7f2124f` | **PASS（119/119）** | 含新增 PBI-128 2 列 `Slice \| Actionable Plan` 回归用例（`blocks: []`） |
+| `scripts/stranger_test/driver.py` & `sh -n` 双 hook | `a962bca`（沿用至 `7f2124f`） | **PASS** | `stranger_test` `ok`，双 hook `sh -n` 零语法错（`7f2124f` `0 B` diff） |
+| `npm pack --dry-run`、红线 `0 B` 与脱敏扫描 | `7f2124f` | **PASS** | 打包 **107 文件**、`raws` **0 入包**；L0 `commands/template/agents` 零 `\b(memory\|wiki\|rules-layer)\b`；`supporter.md:11-13`、`master.md:11-36`、`raws/01..08`、`ProductBacklog.md`、`plugins/ideo-scrum/skills/`、`dsh/{index,chunks}.js`、`dual-host-architecture.md` 均 **`0 B` diff**；密钥/私路径 **0 命中** |
+| 干净上下文对抗 diff 审计（`sonnet`）+ SM 逐行复核 | `a962bca` → `7f2124f` | **PASS（0 阻塞）** | 初审 0 阻塞 / 3 中（`M1` lint 边界、`M2` `master.md:55`、`M3` 压缩丢失 `minus human-only clauses` / `step names`）/ 4 轻；除 N4（贴顶节点拆页留待 Retro）外全部在 `7f2124f` 闭环并经 SM 逐行 diff 复核确认 |
+| 新鲜只读 `veteran-user` 审阅（`sonnet`） | `a962bca` → `7f2124f` | **PASS（阻塞与 #1 已闭环）** | 初评「有条件满意」：唯一阻塞 `master.md:55` `unless` 挂接歧义与建议 #1（`lightweight-how-and-build.md:15` 禁加列/防长单元格）均已在 `7f2124f` 闭环；非阻塞项 #2（`_index.md` `Where to start` 精简与贴顶节点后续拆页）、#3（`supporter.md:2` 暂保 `0 B`）、#4（`SKILL.md:43` 受 `path_links` 规则保留反引号）已透明分流 |
+
+- **Output Done 4/4**：源文忠实与授权合规（满足）；自足、无死链与旧值（满足）；双端共正文且校验通过（满足）；日志看板同步、零泄密（满足，看板将于收官合入 `main` 后刷新）。
+- **机械门禁盲区说明**：离线脚本不测真实多会话 LLM 对 `master.md:55` 与 `## 3. How` 2 列表的长期遵从度，已由 `veteran-user` 审阅与 `Outcome Done` 持续观察补位。
+
+### 5.2 Outcome Done 观察（独立于 Output Done）
+
+| 护栏 | 本期观察状态 | 说明 |
+| --- | --- | --- |
+| 角色守规约、少靠口述 | 尚未观察（本冲刺内狗粮正向） | 本冲刺内 Dev 严格守住 5-Gate 与 `0 B` 红线；`master.md:55` 与 `supporter.md:9` 的跨项目长期效果留待 `v0.9.1` 实战观察 |
+| 压缩重开与换端可续接 | 部分验证（单分片入口已证实） | 本冲刺实测瘦身后的 `SKILL.md`（`4,023 B`）与 `_index.md`（`5,972 B`）均单次无截断读取；跨端长期续接留待日常观察 |
+| IDEO 先发散、助拍板 | 尚未观察 | 本期为纯确定性打磨冲刺，未触发 IDEO 发散 |
+| 凭公开文档可走通首冲刺 | 尚未观察 | 未点名跑陌生人无头体验测试；英文文档称呼与 `check_docs` 已同步 |
+
+### 5.3 `§1.2` Risk & Fear Questions 回标
+
+| 风险 | 回标 | 证据摘要（`7f2124f`） |
+| --- | --- | --- |
+| How 两列表滑回任务清单或与旧规冲突 | **是** | `sprint-backlog-template.md` 仅设 2 行纯骨架表头，`lightweight-how-and-build.md:15` 明确无编号/打勾/状态且严格 2 列、每格 1–2 简句、进度归第 4 章；`wiki_lint` 全文件 Mermaid 禁回流 `table-free` 且 `board_check` 119/119 跳过无异常 |
+| 角色薄核补注伤及原典或模糊默认边界 | **是** | `supporter.md:11-13` 与 `master.md:11-36` 逐字 `0 B` diff，`master.md:55` 已修正 `unless` 挂接为无条件禁止代其他 Developer 定 `How`，L0 零 `\b(memory\|wiki\|rules-layer)\b` 命中 |
+| 入口精简未解截断反致丢失完整节点目录 | **是** | `SKILL.md` 压至 `4,023 B`（`3,600 body cp < 7,200 cp`）、`_index.md` `5,972 B`（唯一 21 节点目录），双入口均 `< 6,144 B` 避开 `~10 KB` 桥接截断与 DSH 双分片，`check_dsh` 13/13 与 `wiki_lint` 58/58 全过 |
+| 小冲刺图省事跳过新 5-Gate 与增量编译 | **是** | 完整跑通全部 5 道 `Gate` 与 `RAW-09` 封板 → `wiki_lint` 先红（8 错）→ 增量编译转绿 → 4 层独立核验与 1 轮返工闭环，并在 `## 4. Increment` 记录 3 条 `v0.9.0` 首跑实测摩擦 |
+
+Gate (Test → Close): 2026-12-13T02:21:00+08:00 — SM 核验终版代码 `7f2124f` 4 层独立核验 0 阻塞 / 0 警告、Output Done 4/4 与 `§1.2` 四风险 4/4「是」，重读 `§1.1 Sprint Goal` 后依 PO `2026-12-13T01:46:45+08:00` 书面全权授权代理签行放行，进入 Review/Retro 收官归档与 `v0.9.1` 独立发版流程。
