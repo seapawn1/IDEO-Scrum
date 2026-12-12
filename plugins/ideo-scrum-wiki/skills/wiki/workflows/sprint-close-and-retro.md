@@ -2,7 +2,7 @@
 name: sprint-close-and-retro
 description: "Sprint Review archival into scrum/sprint/, ProductBacklog refresh, standalone project-memory Retro entries, and six-step single closing commit."
 aliases: ["review-at-close", "fresh-at-review", "retro-in-memory", "one-closing-commit", "disputed-points", "zero-residue migration check", "no-pick-no-write"]
-sources: [RAW-01#1.2, RAW-03#1.1, RAW-03#1.2, RAW-04#1.1, RAW-05#1.1, RAW-05#1.3, RAW-06#1.2, RAW-06#2.1, RAW-06#2.2, RAW-07#1.3, SG2020, SGEP-2026.1, S28, S29, S30, S31, S32, S33, S34, S35, S36, S37]
+sources: [RAW-01#1.2, RAW-03#1.1, RAW-03#1.2, RAW-04#1.1, RAW-05#1.1, RAW-05#1.3, RAW-06#1.2, RAW-06#2.1, RAW-06#2.2, RAW-07#1.3, S28, S29, S30, S31, S32, S33, S34, S35, S36, S37]
 updated: "2026-12-12"
 ---
 

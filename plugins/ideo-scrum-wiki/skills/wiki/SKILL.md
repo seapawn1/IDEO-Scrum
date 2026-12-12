@@ -9,7 +9,7 @@ Shared working conventions for IDEO-Scrum roles (`master`, `developer`, `support
 
 ## How to Use This Knowledge Wiki
 
-- **Start at `_index.md` or below, then `Read` before acting**: Open the matching `<domain>/<slug>.md` (relative to `Base directory`, `<= 6,144` B, ending in `## Related nodes`).
+- **Use the routing map below (or `_index.md` when browsing from disk), then `Read` before acting**: Open the matching `<domain>/<slug>.md` (relative to `Base directory`, `<= 6,144` B, ending in `## Related nodes`); skip reading `_index.md` when `SKILL.md` is already loaded.
 - **Provenance & conflicts**: `L0` `ideo-scrum` > `L1` `RAW-01`..`RAW-08` `§X.Y` > `L2` `S28`..`S37`. Bullets cite `[source: <ID> | as-of: YYYY-MM-DD]`; `(was X until YYYY-MM-DD)` marks retired rules; `CONFLICT:` awaits PO ruling.
 - **Intentional departures**: When a rule does not fit, depart intentionally and log what and why in `SprintBacklog.md ## 4. Increment` or the active `IdeoBacklog.md` mode.
 - **Host toggles**: Toggle via Claude `/plugin` (`ideo-scrum-wiki`) or DSH `config: { "rules": "off" }`; `IDEO_SCRUM_RULES=off` is headless control-arm only.

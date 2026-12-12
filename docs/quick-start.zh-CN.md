@@ -67,11 +67,11 @@ Scrum Master 和你一起写 `scrum/ProductBacklog.md`：产品、Product Goal�
 
 ## 值得记住的规矩
 
-1. 跨过或退回 `Gate` 须有你、获权代理的 Master 或已开启的限时等待超时放行（[Wiki](../plugins/ideo-scrum-wiki/skills/wiki/SKILL.md) 的 `stage-gates`、`timed-waiting`）。
-2. `Gate (How → Increment)` 一并写明施工放行与 git 授权边界（[Wiki](../plugins/ideo-scrum-wiki/skills/wiki/SKILL.md) 的 `lightweight-how`）。
-3. 承诺固定不变，方案保持轻量可调（Wiki 的 `goal-fixed`、`commitment-table`）。
-4. Developer 在 `Gate (Increment → Test)` 前停手并保持第 5 章留空，且正式 `Test` 绝不由施工方自审（Wiki 的 `reviewer-required`）。
-5. 日志就是交接：冲刺日志头部的 `Now` 与 `Waiting for PO` 加第 4 章笔记，足以让新会话零猜测接手（Wiki 的 `increment-notes`）。
+1. 跨过或退回 `Gate` 须有你、获权代理的 Master 或已开启的限时等待超时放行（[workflows/stage-gates.md](../plugins/ideo-scrum-wiki/skills/wiki/workflows/stage-gates.md)、[workflows/timed-waiting.md](../plugins/ideo-scrum-wiki/skills/wiki/workflows/timed-waiting.md)）。
+2. `Gate (How → Increment)` 一并写明施工放行与 git 授权边界（[workflows/lightweight-how-and-build.md](../plugins/ideo-scrum-wiki/skills/wiki/workflows/lightweight-how-and-build.md)）。
+3. 承诺固定不变，方案保持轻量可调（[artifacts/commitments-and-dod.md](../plugins/ideo-scrum-wiki/skills/wiki/artifacts/commitments-and-dod.md)）。
+4. Developer 在 `Gate (Increment → Test)` 前停手并保持第 5 章留空，且正式 `Test` 绝不由施工方自审（[workflows/independent-test.md](../plugins/ideo-scrum-wiki/skills/wiki/workflows/independent-test.md)）。
+5. 日志就是交接：冲刺日志头部的 `Now` 与 `Waiting for PO` 加第 4 章笔记，足以让新会话零猜测接手（[workflows/session-handoff.md](../plugins/ideo-scrum-wiki/skills/wiki/workflows/session-handoff.md)）。
 
 ## 向 Master 授权放权
 

@@ -2,7 +2,7 @@
 name: sprint-setup-and-splitting
 description: "1-to-1 Sprint-to-branch binding, compact small Sprints, goal-driven cadence with no calendar deadline, and verification-based Sprint splitting."
 aliases: ["sprint-splitting", "no-end-date", "small Sprint", "branch-sprint binding", "staggered parallel Sprints", "pre-Sprint origin check", "single-Sprint hook constraint", "compaction-safe Sprint split", "mid-Sprint goal pivot"]
-sources: [RAW-01#1.2, RAW-01#1.3, RAW-02#1.2, RAW-03#1.1, RAW-03#1.2, RAW-04#1.1, RAW-04#1.2, RAW-04#1.3, RAW-05#1.1, RAW-07#1.1, RAW-07#1.2, SG2020, SGEP-2026.1, S28, S29, S30, S31, S35, S36, S37]
+sources: [RAW-01#1.2, RAW-01#1.3, RAW-02#1.2, RAW-03#1.1, RAW-03#1.2, RAW-04#1.1, RAW-04#1.2, RAW-04#1.3, RAW-05#1.1, RAW-07#1.1, RAW-07#1.2, SG2020, S28, S29, S30, S31, S35, S36, S37]
 updated: "2026-12-12"
 ---
 

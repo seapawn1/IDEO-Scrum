@@ -2,7 +2,7 @@
 name: five-roles
 description: "Five IDEO-Scrum roles, mandatory kernel-loading order on role entry, project Master scope, and Developer execution boundaries."
 aliases: ["role-entry", "po-as-developer", "one-master", "one-scrum-master", "role kernel loading", "opposite-side referee"]
-sources: [RAW-01#1.1, RAW-01#1.2, RAW-01#2, RAW-02#1.1, RAW-02#1.2, RAW-02#1.3, RAW-02#2, RAW-03#1.2, RAW-04#1.2, RAW-05#1.1, RAW-06#1.1, RAW-07#1.1, RAW-07#1.2, RAW-08#1.4, SG2020, SGEP-2026.1, S28, S30, S31, S32, S33, S35, S36]
+sources: [RAW-01#1.1, RAW-01#1.2, RAW-02#1.1, RAW-02#1.2, RAW-02#1.3, RAW-02#2, RAW-03#1.2, RAW-04#1.2, RAW-05#1.1, RAW-06#1.1, RAW-07#1.1, RAW-07#1.2, RAW-08#1.4, SG2020, SGEP-2026.1, S28, S30, S31, S32, S33, S35, S36]
 updated: "2026-12-12"
 ---
 

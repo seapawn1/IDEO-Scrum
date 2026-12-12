@@ -30,7 +30,7 @@ In `## 3. How`, Developers draft a table-free emergent plan (`Ideate` only on tr
 ## Hard Stop Before `Gate (Increment -> Test)` (`stop before chapter 5`)
 
 - Developers finish code, ch 4 self-checks, temp cleanup, and authorized local commits, stopping hard BEFORE `Gate (Increment -> Test)` with it pending and `## 5. Test` completely blank (was an ungated chapter-4-to-5 handoff until 2026-12-12, [source: RAW-08 §1.1, RAW-08 §1.4 | as-of: 2026-12-12]) — zero `## 5. Test` prose or `Test` subagents ([[stage-gates]], [[independent-test]]). [source: RAW-02 §2, RAW-04 §1.2, RAW-08 §1.1, RAW-08 §1.4, S29, S31, S32, S33, S34, S36, S37 | as-of: 2026-12-12]
-- Hold `0 B` worktree diff during SM audits; on `bounded Test remediation`, check `git status` to keep uncommitted SM `SprintBacklog.md` edits ([[session-handoff]]), commit whitelisted fixes after serial self-checks, and log notes only in `## 4. Increment`, leaving `## 5. Test` blank. [source: RAW-02 §2, RAW-04 §1.2, RAW-04 §2, RAW-06 §1.1, S30, S31, S32, S33, S36 | as-of: 2026-12-12]
+- Hold `0 B` worktree diff during SM audits; on `bounded Test remediation`, check `git status` to keep uncommitted SM `SprintBacklog.md` edits ([[session-handoff]]), commit whitelisted fixes after serial self-checks, and log notes only in `## 4. Increment`, leaving `## 5. Test` untouched. [source: RAW-02 §2, RAW-04 §1.2, RAW-04 §2, RAW-06 §1.1, S30, S31, S32, S33, S36 | as-of: 2026-12-12]
 
 ## Related nodes
 

@@ -2,7 +2,7 @@
 name: product-log
 description: "Non-obvious operational rules for scrum/ProductBacklog.md: blank-page Empathize, no TBD, human-AI architecture map, and PBI status/number invariants."
 aliases: ["one-product-log", "ProductBacklog.md", "blank-page", "no-tbd", "numbers-not-ranks", "status-lives-here", "architecture-map", "markdown-and-git-only state", "DoD authoring anti-patterns", "listen-first product log"]
-sources: [RAW-01#1.1, RAW-01#1.3, RAW-02#1.4, RAW-02#2, RAW-03#1.1, RAW-03#1.2, RAW-03#2, RAW-04#1.1, RAW-06#1.2, RAW-08#1.5, SG2020, SGEP-2026.1, S28, S29, S30, S31, S33, S34, S35, S36, S37]
+sources: [RAW-01#1.1, RAW-01#1.3, RAW-02#1.4, RAW-02#2, RAW-03#1.1, RAW-03#1.2, RAW-04#1.1, RAW-06#1.2, RAW-08#1.5, SG2020, SGEP-2026.1, S28, S29, S30, S31, S33, S34, S35, S36, S37]
 updated: "2026-12-12"
 ---
 

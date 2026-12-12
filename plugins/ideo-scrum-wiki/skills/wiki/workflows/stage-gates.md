@@ -2,7 +2,7 @@
 name: stage-gates
 description: "Five explicit Sprint Gates, five IDEO mode Gates, Goal reread checks, inline git boundaries, and the gated Increment-to-Test duty handoff."
 aliases: ["Gate", "read-the-goal", "git scope at gate", "stage transition permission", "canonical event full read", "gate scope upgrade", "planning-only zero source diff", "role-neutral gate format"]
-sources: [RAW-01#1.2, RAW-01#1.3, RAW-02#1.3, RAW-02#1.4, RAW-04#1.2, RAW-05#1.2, RAW-06#1.1, RAW-07#1.1, RAW-08#1.1, RAW-08#1.4, RAW-08#2, SGEP-2026.1, S30, S31, S34, S35, S36, S37]
+sources: [RAW-01#1.2, RAW-01#1.3, RAW-02#1.3, RAW-02#1.4, RAW-04#1.2, RAW-05#1.2, RAW-06#1.1, RAW-07#1.1, RAW-08#1.1, RAW-08#1.4, SGEP-2026.1, S30, S31, S34, S35, S36, S37]
 updated: "2026-12-12"
 ---
 

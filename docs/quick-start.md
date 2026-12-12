@@ -67,11 +67,11 @@ When `Test` passes and `Gate (Test → Close)` is signed, Review compresses the 
 
 ## Rules worth keeping
 
-1. Cross or return through a `Gate` only on explicit stage permission from you, a delegated Master, or an opt-in timed-waiting expiry ([Wiki](../plugins/ideo-scrum-wiki/skills/wiki/SKILL.md) `stage-gates`, `timed-waiting`).
-2. `Gate (How → Increment)` records the build go-ahead and exact git reach ([Wiki](../plugins/ideo-scrum-wiki/skills/wiki/SKILL.md) `lightweight-how`).
-3. Commitments stay fixed while plans stay lightweight and adaptable (Wiki `goal-fixed`, `commitment-table`).
-4. The Developer stops before `Gate (Increment → Test)` with chapter 5 blank, and the builder never reviews formal `Test` (Wiki `reviewer-required`).
-5. The log is the handoff: `Now` and `Waiting for PO` at the top of the sprint log plus chapter 4 notes let a fresh session resume without guesswork (Wiki `increment-notes`).
+1. Cross or return through a `Gate` only on explicit stage permission from you, a delegated Master, or an opt-in timed-waiting expiry ([workflows/stage-gates.md](../plugins/ideo-scrum-wiki/skills/wiki/workflows/stage-gates.md), [workflows/timed-waiting.md](../plugins/ideo-scrum-wiki/skills/wiki/workflows/timed-waiting.md)).
+2. `Gate (How → Increment)` records the build go-ahead and exact git reach ([workflows/lightweight-how-and-build.md](../plugins/ideo-scrum-wiki/skills/wiki/workflows/lightweight-how-and-build.md)).
+3. Commitments stay fixed while plans stay lightweight and adaptable ([artifacts/commitments-and-dod.md](../plugins/ideo-scrum-wiki/skills/wiki/artifacts/commitments-and-dod.md)).
+4. The Developer stops before `Gate (Increment → Test)` with chapter 5 blank, and the builder never reviews formal `Test` ([workflows/independent-test.md](../plugins/ideo-scrum-wiki/skills/wiki/workflows/independent-test.md)).
+5. The log is the handoff: `Now` and `Waiting for PO` at the top of the sprint log plus chapter 4 notes let a fresh session resume without guesswork ([workflows/session-handoff.md](../plugins/ideo-scrum-wiki/skills/wiki/workflows/session-handoff.md)).
 
 ## Delegating to the Master
 

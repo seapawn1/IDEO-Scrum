@@ -26,7 +26,7 @@ MAX_NODE_BYTES = 6144
 DSH_DESC_MAX = 500
 DSH_PRUNER_CP = 8192
 BATCH_CHARS = 120_000
-EXPECTED_SELFTEST_CASES = 31
+EXPECTED_SELFTEST_CASES = 33
 
 ALLOWED_DOMAINS = {"roles", "artifacts", "workflows", "architecture", "concepts", "guides"}
 ROOT_FILES = {"SKILL", "_index"}
@@ -59,6 +59,10 @@ POSIX_USER_PATH_RE = re.compile(
 )
 MSYS_MOUNT_PATH_RE = re.compile(
     r"(?<![A-Za-z0-9_.\-:/])/[A-Za-z]/(?:Users|home|IDEO-Scrum)[A-Za-z0-9_.\-/]*",
+    re.I,
+)
+FILE_URI_PATH_RE = re.compile(
+    r"\bfile://(?:localhost)?/*(?:[A-Za-z]:[/\\][^\s\"'<>`|)\]]+|/(?!\.\.\./)[A-Za-z0-9_][A-Za-z0-9_.\-]*/[^\s\"'<>`|)\]]+)",
     re.I,
 )
 
@@ -103,6 +107,7 @@ def has_local_path_leak(text: str) -> bool:
         or WIN_SLASH_PATH_RE.search(text)
         or POSIX_USER_PATH_RE.search(text)
         or MSYS_MOUNT_PATH_RE.search(text)
+        or FILE_URI_PATH_RE.search(text)
     )
 
 
@@ -663,6 +668,7 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
         # Line-level & inline `(was ... [source: ...])` provenance checks across body lines
         cur_h2 = ""
         fact_count = 0
+        body_source_norms: set[str] = set()
         for body_line_no, line in strip_fences(body):
             file_line_no = fm_line_offset + body_line_no
             unquoted_line = CODE_SPAN_RE.sub("", line)
@@ -674,10 +680,12 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
                             f"skills/wiki/{rel}:{file_line_no}: inline provenance '{raw_tok.strip()}': {err}"
                         )
                     inline_norm = re.sub(r"\s*§\s*", "#", raw_tok.strip())
-                    if inline_norm and inline_norm not in fm_source_norms:
-                        errors.append(
-                            f"skills/wiki/{rel}:{file_line_no}: inline provenance '{raw_tok.strip()}' missing from frontmatter sources"
-                        )
+                    if inline_norm:
+                        body_source_norms.add(inline_norm)
+                        if inline_norm not in fm_source_norms:
+                            errors.append(
+                                f"skills/wiki/{rel}:{file_line_no}: inline provenance '{raw_tok.strip()}' missing from frontmatter sources"
+                            )
 
             h2_m = re.match(r"^##\s+(.+?)\s*$", line)
             if h2_m:
@@ -692,6 +700,10 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
                     )
                 else:
                     fact_count += 1
+        for unused_src in sorted(fm_source_norms - body_source_norms):
+            errors.append(
+                f"skills/wiki/{rel}: frontmatter source '{unused_src}' is unreferenced in node body"
+            )
         if fact_count < 3 and stem != "departures":
             errors.append(f"skills/wiki/{rel}: expected >= 3 provenance-tagged fact bullets, found {fact_count}")
 
@@ -778,6 +790,7 @@ def sanitize_text(text: str, private_tokens: list[str]) -> str:
 
     out = sys_tag_re.sub("", text)
     out = secret_re.sub("<REDACTED_SECRET>", out)
+    out = FILE_URI_PATH_RE.sub("<LOCAL_PATH>", out)
     out = win_bs_re.sub("<LOCAL_PATH>", out)
     out = win_slash_re.sub("<LOCAL_PATH>", out)
     out = posix_user_re.sub("<LOCAL_PATH>", out)
@@ -1547,6 +1560,24 @@ def run_selftest() -> int:
                 read_lf(w(d) / "roles" / "five-roles.md").replace('"S36"', '"S40"').replace("S36 |", "S40 |"),
             ),
             "sprint archive for 'S40' not found",
+        )
+        # 27. Unused frontmatter source unreferenced in node body
+        expect_fail(
+            "unused_frontmatter_source",
+            lambda d: write_lf(
+                w(d) / "roles" / "five-roles.md",
+                read_lf(w(d) / "roles" / "five-roles.md").replace('"SG2020"]', '"SG2020", "Bootleg-2018"]'),
+            ),
+            "frontmatter source 'Bootleg-2018' is unreferenced in node body",
+        )
+        # 28. Local file:/// URI path leak (while bare `file://` scheme mentions stay allowed)
+        expect_fail(
+            "local_file_uri_path_leak",
+            lambda d: write_lf(
+                w(d) / "roles" / "five-roles.md",
+                read_lf(w(d) / "roles" / "five-roles.md").replace("Rule two", "Opened file:///C:/Users/alice/repo in browser"),
+            ),
+            "local filesystem path leaked",
         )
 
     if cases_run != EXPECTED_SELFTEST_CASES:
