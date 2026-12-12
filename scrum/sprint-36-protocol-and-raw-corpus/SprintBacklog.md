@@ -1,8 +1,8 @@
 # Sprint Backlog — Sprint 36 (protocol-and-raw-corpus)
 
 > Started: 2026-12-12 | Branch: sprint-36-protocol-and-raw-corpus | PO: SeaPawn | SM: # [master]-[main]-[manage sprint] | Dev: Sprint 36 Developer
-> Now: Why 已定案，§2.2 Refinement 框架（含 Outcome / AC / 依赖 / 议题归属）与新版 §3 How 占位已落盘，待 PO 进场与 Developer 核清 6 项议题与 Size 后放行进 How
-> Waiting for PO: 进入 Developer 会话共同核清 §2.2 中的 6 项待决技术／协议议题与条目 Size，并确认结束 What、放行进入 How
+> Now: Why 与 What（Refinement）已由 PO 确认收口，已放行进入 ## 3. How（交由 Sprint 36 Developer 估 Size 并自主落盘 How）
+> Waiting for PO: 待 Sprint 36 Developer 完成 ## 3. How 后审定并决定 How → Increment 放行
 
 ## 1. Why
 
@@ -11,7 +11,7 @@
 | 承诺 | 协议定型、双插件可真关与个人意志原料成库：定稿精简的角色命令、双端通用只读外部视角与带显式阶段门禁的日志模板，把规约层拆成可真正启停的独立伴生插件骨架，并逐主题深度沉淀持久可溯源的个人方法论原料库，让新流程可立即真机试跑并为下期 Wiki 编译备齐高保真弹药。 |
 | --- | --- |
 
-本期纳入 `PBI-116`、`PBI-125` 与自 `PBI-109` 拆出的 `PBI-126`；`PBI-109`（LLM-Wiki / Knowledge Wiki Schema、编译／Analyzer／Lint 脚本、首次全量编译替换旧规约正文与增量维护闭环）留作 **Sprint 37（`sprint-37-wiki-compiler-cutover`）** 在本期合入升级后用新流程真机开跑。三核心内核对规约层零反向引用与全部第三方原典摘录 `0 B` 只读红线不变。
+本期纳入 `PBI-116`、`PBI-125` 与自 `PBI-109` 拆出的 `PBI-126`；`PBI-127`（`sprint-kernel/methods/` 建置）由并行单条冲刺 **Sprint 37（`sprint-37-sprint-kernel-methods`）** 独立承接并优先合入 `main`（共用 `memory/details/` 与 `ATTRIBUTION.md`，本期施工／合入前同步 `main`）；`PBI-109`（LLM-Wiki / Knowledge Wiki Schema、编译／Analyzer／Lint 脚本、首次全量编译替换旧规约正文与增量维护闭环）顺延为 **Sprint 38（`sprint-38-wiki-compiler-cutover`）** 在 36、37 合入升级后用新流程真机开跑。三核心内核对规约层零反向引用与全部第三方原典摘录 `0 B` 只读红线不变。
 
 ### 1.2 Risk & Fear Questions
 
@@ -28,9 +28,9 @@
 
 <!-- 本期试用 PO 2026-12-12 构想：What 阶段收敛为单节 Refinement（不含 Map 与 HMW；Map 与挂在 Map 上的 HMW 移入 ## 3. How 由 Developer 按 Scrum 自主权落盘，待本期 PBI-126 正式定稿模板并同步 check.py 抽取锚点）。 -->
 
-### 2.2 Refinement
+### Refinement
 
-采用 **Scrum 原典 Refinement + `po-as-developer` 结对**：本节按 SGEP 要求列清选中条目（Forecast）、条目级 **Outcome Criteria（价值意图）** 与 **Acceptance Criteria（可验收标准）**、跨条目依赖、范围与只读红线、6 项待决议题的决策归属，以及 DoD 与正式 Test 通过线。条目 **`Size`（依 SGEP 专属 Developer 评估）**、6 项议题最终定案与拍板人、Developer 对已定范围的复述，待 PO 进场与 Developer 共聊后补齐；**不在本节预写 `Map`、`HMW` 或 `How` 实现方案**。
+按 **Scrum 原典 Refinement（SGEP v2026.1）** 在本节定清选中条目（Forecast）、条目级 **Outcome Criteria（价值意图）** 与 **Acceptance Criteria（可验收标准）**、跨条目依赖、已定协议口径、留给 Developer 的技术权衡边界、范围红线，以及 DoD 与正式 Test 通过线。条目 **`Size`（依 SGEP 专属 Developer 评估）** 由 Developer 接手 `## 3. How` 时补填并复核范围无歧义；**不在本节预写 `Map`、`HMW` 或 `How` 实现方案**（按 SGEP，条目与 AC 在施工中如遇新认知可与 PO 共同演进）。
 
 #### 本期选中条目、Outcome Criteria 与 Acceptance Criteria（Forecast，来源 `../ProductBacklog.md` `§3.1`）
 
@@ -48,22 +48,25 @@
 
 #### 范围边界与只读红线
 
-- **明确不在本期**：`PBI-109`（LLM-Wiki / Knowledge Wiki Schema、编译／Analyzer／Lint 脚本、首次全量编译替换旧规约正文与增量维护闭环 → Sprint 37）、`PBI-100 / 111 / 124`（→ 以后）；主检出 `scrum/documents/feedback/` 中待处理的 solo+AI 冲刺切分反馈暂不入库（后续由 PO 决定是否收编进 `wiki-raw/`）。
+- **明确不在本期**：`PBI-127`（`sprint-kernel/methods/` 建置 → 并行 **Sprint 37** 独立处理并优先合入 `main`）、`PBI-109`（LLM-Wiki / Knowledge Wiki Schema、编译／Analyzer／Lint 脚本、首次全量编译替换旧规约正文与增量维护闭环 → **Sprint 38**）、`PBI-100 / 111 / 124`（→ 以后）；主检出 `scrum/documents/feedback/` 中待处理的 solo+AI 冲刺切分反馈暂不入库（后续由 PO 决定是否收编进 `wiki-raw/`）。
 - **只读 `0 B` 与架构红线**：
   1. 全部第三方原典摘录（38 篇 Stanford d.school Bootleg `Cleaned Transcription`、5 篇 `modes/*.md`、SG2020 与 SGEP 2026.1 摘录含 `sprint-kernel` 内联 `Sprint Backlog`）保持 **`0 B` 改动**。
   2. 三核心内核（`skills/{ideo-kernel,scrum-kernel,sprint-kernel}/` 及 `dsh/chunks.js` 短描述）继续保持 `memory / wiki / rules-layer` **零反向引用**（守住 Sprint 35 单向依赖解耦）。
   3. 未经 PO 直接授权，不改版本号（保持 `0.8.2`）、不改 `AGENTS.md` / `CLAUDE.md`、不执行 `merge` / `tag` / `release` / `push`。
 
-#### 待 PO 与 Developer 共同拍板的 6 项开放议题（含决策归属，来自 Developer `cec329b` 一手摸底）
+#### 本期已定口径与交由 Developer 在 `How` 自主提案的技术输入
 
-| # | 议题（PBI） | 决策归属（PO 价值／范围 vs Dev 技术方案 vs IDEO 探索） | 待拍板焦点 |
-| --- | --- | --- | --- |
-| 1 | 双插件跨插件引用与真开关契约（`PBI-125`） | **Dev 技术方案 + PO 拍边界** | 伴生插件独立进 CC cache 后的跨插件资源引用写法、主插件 3 命令弱耦合伴生插件方式，以及 `commitments.sh` 中 `IDEO_SCRUM_RULES` 保留兼容还是收口 |
-| 2 | DSH `Config` schema 与双端包路径（`PBI-125`） | **Dev 技术方案** | `dsh/index.js` Cordis `export const Config` 声明方式、伴生插件目录与 `package.json` `files` 白名单共用正文路径，及 `scripts/check_dsh.mjs` 校验边界 |
-| 3 | `stakeholder` 只读 Agent 双端对齐（`PBI-125` / `PBI-116`） | **Dev 技术方案 + PO 拍权限边界** | CC `agents/stakeholder.md` 最小只读工具白名单（是否含 `Skill`、显式禁写／禁 `Bash`／禁再委派），以及 DSH 侧可落地的对等只读 Agent 注册／配置形态 |
-| 4 | 模板精简骨架与 `board_check` 新锚点（`PBI-126`） | **PO 拍结构 + Dev 适配 `check.py`** | 确认 PO 2026-12-12 构想：`What` 收敛为单节 `Refinement`、`Map` 与 `HMW` 迁入 `How`（`HMW` 挂 `Map` 上、不挂 PBI）、`How` 去掉旧 `Work item \| Output \| Done when` 固定表；敲定 `scripts/board_check/check.py` 抽取本期 PBI 的新锚点 |
-| 5 | 阶段门禁、轻量 `How` 与 `Go-ahead` 统一口径（`PBI-126`） | **PO 拍流程意志（必要时轻量 IDEO 权衡）** | 冲刺与 IDEO 日志阶段间显式门禁格式（默认 PO vs 书面授权 Master 代理）、够开工即止的 `How` 口径、`§3` `Go-ahead` 去掉／改置（如「是否做 Scrum」等前置门禁）与 `departures` 校准 |
-| 6 | 3 命令无规约层最小闭环与 `wiki-raw/` 规范（`PBI-116` / `PBI-126`） | **PO 拍范围与主题清单 + Dev 提结构规范** | 关闭伴生规约插件时 3 命令须自带的最小闭环边界，以及仓根 `wiki-raw/` 的分篇命名、出处元信息格式与逐主题深聊采集清单 |
+- **已定口径（PO 拍板，不再卡住 `What`）**：
+  1. **模板精简结构（`PBI-126`）**：`SprintBacklog.md` 的 `## 2. What` 收敛为单节 `Refinement`（删原 `§2.1 Map`）；`Map` 与挂在 `Map` 上的 `HMW`（不再挂 PBI）迁入 `## 3. How` 由 Developer 自主落盘；`## 3. How` 去掉旧 `| # | Work item | Output | Done when |` 固定表，回归「够开工即止」轻量方案（执行中可修订，高不确定先小原型探路）。
+  2. **阶段门禁与 `Go-ahead` 统一（`PBI-126`）**：冲刺与 IDEO 日志阶段间增设显式门禁（产品日志不设；默认须 PO 同意，仅在 PO 明确书面授权后可由 Master 代理并留据）；统一阶段门禁与 `Go-ahead` 落点（不再互相打架）并同步校准 `departures`。
+  3. **3 命令薄核与只读 `stakeholder` Agent（`PBI-116` / `PBI-125`）**：角色命令收敛为 `scrum-master`、`developer`、`supporter` 3 个（按 SuperAgent 薄核纪律定稿，关闭伴生插件时配合三核心内核、3 模板与承诺注入维持最小闭环）；`stakeholder` 下沉双端通用只读 Agent（新鲜上下文、禁写／禁 `Bash`／禁再委派，调用时带入 `ProductBacklog.md §2.1` 角色卡且优先项目专用卡，Sprint Review 仅 PO／SM 唤起）。
+  4. **双插件真开关与 `wiki-raw/`（`PBI-125` / `PBI-126`）**：拆出独立伴生插件骨架（暂定名 `ideo-scrum-wiki`，本期迁入过渡旧规约并消解硬冲突，CC 禁用零残留；DSH 补 `export const Config` schema 挂载期真卸载）；仓根建持久 `wiki-raw/`（严禁入双端发布包），由 PO 与 Developer 在 `Increment` 逐主题深聊沉淀。
+- **交由 Developer 在 `## 3. How` 自主提案的技术输入**（需与 PO 确认取舍的命名或细项在 `How` 一并列明）：
+  1. CC 伴生插件跨插件资源／技能引用写法、伴生技能命名与 `commitments.sh` 中 `IDEO_SCRUM_RULES` 去留权衡（`PBI-125`）。
+  2. DSH `dsh/index.js` Cordis `export const Config` schema、双端正文共用与 `package.json` `files` 白名单、DSH 对等只读 `stakeholder` Agent 注册／配置形态及 `scripts/check_dsh.mjs` 校验改造（`PBI-125`）。
+  3. `scripts/board_check/check.py` 适配新版 `## 2. What` 的 PBI 抽取新锚点与用例（`PBI-126`）。
+  4. 仓根 `wiki-raw/` 分篇命名、出处元信息规范与逐主题深聊采集清单草案（`PBI-126`），以及 `PBI-116 / 125 / 126` 的 `Size` 评估。
+  5. 并行同步注意：与并行 Sprint 37（`PBI-127`）共用 `skills/memory/details/{sprint,refinement,product-log,goal-fixed}.md`、`ATTRIBUTION.md`（及潜在 `scripts/check_dsh.mjs`），Sprint 37 优先合入 `main`，`How` 需规划好同步 `main` 的时机。
 
 #### DoD 链接、核验重点与正式 `Sprint Test` 通过线
 
@@ -78,14 +81,14 @@
   7. 红线与卫生：全部第三方只读原文 `0 B` diff、三核心内核 `memory | wiki | rules-layer` `0` 命中、退役词 `0` 回流、全量新增 diff 脱敏扫描 `0` 命中、UTF-8 无 BOM 全 LF。
 - **Outcome Done 与风险回标口径**：`ProductBacklog.md §1.3` 的 4 条 `Outcome Done` 属跨项目长期使用信号，本 Test 诚实记为「尚未观察」（不阻断本次 Test）；`§1.2` 的 4 条风险须逐条回标 `是 / 否 / 尚未观察` 且均不得为「否」。
 
-`What` 框架落盘与补实记录（`2026-12-12T09:33:00+08:00[Asia/Shanghai]`）：按 PO `09:27:46` 与 `09:32:10+08:00[Asia/Shanghai]` 指示落盘并补实 `§2.2 Refinement`（含 Outcome / AC、跨条目依赖与 6 项议题角色归属）及新版 `## 3. How` 要求（删除旧 `Work item | Output | Done when` 模板表，明确 `Map` 与挂在 `Map` 上的 `HMW` 归 `How` 由 Developer 自主落盘）；当前 `§1.1` Sprint Goal 快照：「协议定型、双插件可真关与个人意志原料成库：定稿精简的角色命令、双端通用只读外部视角与带显式阶段门禁的日志模板，把规约层拆成可真正启停的独立伴生插件骨架，并逐主题深度沉淀持久可溯源的个人方法论原料库，让新流程可立即真机试跑并为下期 Wiki 编译备齐高保真弹药。」**阶段门状态**：`What` 尚未结束，待 PO 进场与 Developer 核清 6 项议题、由 Developer 估 `Size` 并复述已定范围后，由 PO 显式结束 `What` 并放行进入 `## 3. How`。
+`What → How` 阶段门放行记录（`2026-12-12T09:55:39+08:00[Asia/Shanghai]`）：PO SeaPawn 审定 `## 2. What`（Refinement）补齐 3 处口径后显式结束 `What` 并放行进入 **`## 3. How`**，授权交由 Sprint 36 Developer 评估 `PBI-116 / 125 / 126` `Size`、复核范围并自主落盘 `## 3. How`（仅授权修改并提交本冲刺日志 `SprintBacklog.md`；**未授权** `Increment` 源码施工、合并、打标或推送）。放行当时 `§1.1` Sprint Goal 快照：「协议定型、双插件可真关与个人意志原料成库：定稿精简的角色命令、双端通用只读外部视角与带显式阶段门禁的日志模板，把规约层拆成可真正启停的独立伴生插件骨架，并逐主题深度沉淀持久可溯源的个人方法论原料库，让新流程可立即真机试跑并为下期 Wiki 编译备齐高保真弹药。」
 
 ## 3. How
 
-<!-- 待 PO 结束 What 并放行进入 How 后，由 Developer（与结对 PO）按 Scrum「够开工即止」与 Developer 自主性要求落盘：
+<!-- 已由 PO 于 2026-12-12T09:55:39+08:00[Asia/Shanghai] 放行进入 How，由 Sprint 36 Developer 按 Scrum「够开工即止」与 Developer 自主性要求落盘：
      - 本期不再沿用旧模板的 `# | Work item | Output | Done when` 固定表；
-     - `Map` 与 `HMW` 归入本节（`HMW` 挂在 `Map` 节点／脉络上，不再挂 PBI），结合关键取舍与够开工的首批行动拆解即可（执行中可随认知修订）；
-     - 阶段门禁／放行记录按 §2.2 议题 #5 敲定的最新口径落盘。 -->
+     - `Map` 与 `HMW` 归入本节（`HMW` 挂在 `Map` 节点／脉络上，不再挂 PBI），结合关键技术取舍、并行 Sprint 37 同步点与够开工的首批行动拆解即可（执行中可随认知修订）；
+     - 补填 `## 2. What` Forecast 表的 3 条 PBI `Size`，若有不清或可行性风险一并标注；完成后停在 `How → Increment` 门禁等待 PO 拍板。 -->
 
 ## 4. Increment
 
