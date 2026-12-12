@@ -27,7 +27,7 @@
 
 ## 已装用户怎样迁移
 
-从 `6.0.3` 到 `0.6.3` 属于 SemVer 版本号下调（`6.0.3` > `0.6.3`）。**两个宿主的路径都已实机验证。** Claude Code：在 `2.1.329` 上（2026-11-20，隔离的 Git 市场夹具与版本缓存），`claude plugin marketplace update ideo-scrum` 后接 `claude plugin update ideo-scrum@ideo-scrum` 返回 `updateOutcome: "updated"`（`oldVersion` `6.0.3` → `newVersion` `0.6.3`），无需卸载重装；市场拆出伴生插件 `ideo-scrum-wiki` 后，需要工作约定的用户在更新 `ideo-scrum@ideo-scrum` 后一并安装 `ideo-scrum-wiki@ideo-scrum` 即可。DSH `0.2.2-rc.5`：指向本地目录的链接在插件详情页没有原地更新，只有**卸载**；实测路径是**卸载**旧链接，**添加插件**填新路径，重启 DSH，新开 **Standard** 会话。公开文档中须继续标明[安装说明](../README.zh-CN.md#安装)里的 DSH 宿主版本（`0.2.2-rc.5`+）不是插件版本（`0.8.2`）。
+从 `6.0.3` 到 `0.6.3` 属于 SemVer 版本号下调（`6.0.3` > `0.6.3`）。**两个宿主的路径都已实机验证。** Claude Code：在 `2.1.329` 上（2026-11-20，隔离的 Git 市场夹具与版本缓存），`claude plugin marketplace update ideo-scrum` 后接 `claude plugin update ideo-scrum@ideo-scrum` 返回 `updateOutcome: "updated"`（`oldVersion` `6.0.3` → `newVersion` `0.6.3`），无需卸载重装；市场拆出伴生插件 `ideo-scrum-wiki` 后，需要工作约定的用户在更新 `ideo-scrum@ideo-scrum` 后一并安装 `ideo-scrum-wiki@ideo-scrum` 即可。DSH `0.2.2-rc.5`：指向本地目录的链接在插件详情页没有原地更新，只有**卸载**；实测路径是**卸载**旧链接，**添加插件**填新路径，重启 DSH，新开 **Standard** 会话。公开文档中须继续标明[安装说明](../README.zh-CN.md#安装)里的 DSH 宿主版本（`0.2.2-rc.5`+）不是插件版本（`0.9.0`）。
 
 | 宿主 | 旧版基线 | 升级路径与证据状态 |
 | --- | --- | --- |
@@ -43,7 +43,7 @@
 
 ## 候选如何核验
 
-保持 `plugins/ideo-scrum/.claude-plugin/plugin.json`、`plugins/ideo-scrum-wiki/.claude-plugin/plugin.json` 与 [`package.json`](../package.json) 的候选版本号一致（`0.8.2`），中英 README 顶部版本号与 [`plugin.json`](../plugins/ideo-scrum/.claude-plugin/plugin.json) 对齐，[`CHANGELOG.md`](../CHANGELOG.md) 中 `## [Unreleased]` 与已发布历史严格分开（不改已发布历史、不把改号当发布），内容改动与改号分开提交，并在打 tag、合并或推送前取得明确授权。
+保持 `plugins/ideo-scrum/.claude-plugin/plugin.json`、`plugins/ideo-scrum-wiki/.claude-plugin/plugin.json` 与 [`package.json`](../package.json) 的候选版本号一致（`0.9.0`），中英 README 顶部版本号与 [`plugin.json`](../plugins/ideo-scrum/.claude-plugin/plugin.json) 对齐，[`CHANGELOG.md`](../CHANGELOG.md) 中 `## [Unreleased]` 与已发布历史严格分开（不改已发布历史、不把改号当发布），内容改动与改号分开提交，并在打 tag、合并或推送前取得明确授权。
 
 ```sh
 claude plugin validate --strict plugins/ideo-scrum
