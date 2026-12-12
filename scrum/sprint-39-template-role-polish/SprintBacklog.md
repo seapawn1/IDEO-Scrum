@@ -1,8 +1,8 @@
 # Sprint Backlog — Sprint 39 (template-role-polish)
 
 > Started: 2026-12-13 | Branch: claude/ecstatic-rhodes-2bebab | PO: SeaPawn | SM: Master (main) | Dev: Sprint 39 Developer
-> Now: 3. How（Developer 已落盘轻量切片方案与微决策默认值，停待审阅并签行 Gate (How → Increment)）
-> Waiting for PO: 审阅 ## 3. How 切片方案与 4 项微决策默认值，并签行 Gate (How → Increment)（含本地提交边界）
+> Now: 4. Increment（PO 于 2026-12-13T01:46:45+08:00 书面全权委托至 v0.9.1 推送并升级本机插件；已签行 Gate (How → Increment)，Developer 施工中）
+> Waiting for PO: None
 
 ## 1. Why
 
@@ -80,9 +80,15 @@ Gate (What → How): 2026-12-13T01:40:31+08:00 — PO SeaPawn 签行放行进入
   4. **增量原料命名与提交切分**：原料文件定名 `raws/09-template-role-wiki-entry-polish.md`；施工阶段按「先红（封板 `RAW-09` + 改 `wiki_lint.py` 验红）→ 后绿（增量编译 + `check_dsh`/`board_check`/文档全绿）」分离源码提交与 `SprintBacklog.md` 日志提交；因 `master.md:2` 动到 frontmatter，自检同步校验 `--strict` ×3，留待 `## 5. Test` 派 `plugin-dev:plugin-validator`。
 - **施工期本地 Git 授权边界（供 `Gate (How → Increment)` 签注）**：授权仅在工作树分支 `claude/ecstatic-rhodes-2bebab` 逐文件暂存并本地提交本 `How` 范围内改动及 `SprintBacklog.md`；严禁改动 `scrum/ProductBacklog.md`、`raws/01..08-*.md`、SG2020/SGEP/Bootleg 原文摘录、版本号与 `scrum/ScrumBoard.html`，严禁 `merge`、`tag`、`push`。
 
-Gate (How → Increment): Pending
+Gate (How → Increment): 2026-12-13T01:46:45+08:00 — SM 依 PO 同刻书面全权委托代理签行放行，批准 `## 3. How` 5 切片与 4 项默认值；锁定 Developer 施工期 Git 边界为仅限本工作树分支 `claude/ecstatic-rhodes-2bebab` 逐文件本地提交（分离源码与日志提交，先红后绿），`scrum/ProductBacklog.md`、`raws/01..08-*.md`、`supporter.md:11-13`、`master.md:11-36`、原典摘录、版本号与 `scrum/ScrumBoard.html` 全程保 `0 B` diff，严禁 `merge`/`tag`/`push` 与越章写入 `## 5. Test`，完成后硬停在 `Gate (Increment → Test): Pending`。
 
 ## 4. Increment
+
+### PO 书面全权授权留痕
+
+- **时间**：`2026-12-13T01:46:45+08:00`（`Asia/Shanghai`）
+- **PO 原话**：「现在我开始授权。我现在授权给你，最后带领团队完成整个插件的。推送。版本可以设成0.9.1。推送完之后，更新本机的插件。全部授权给你。」
+- **授权范围与底线**：SM 在全权模式下享有 100% 代理决策权直至完成 Sprint 39 施工、独立 `## 5. Test`、Review/Retro 收官归档合入 `main`、独立提交 `v0.9.1` 发版推送（`origin/main` 撞号与脱敏前置核查不省）及升级本机双端插件并读回版本核验；全程保留全部机械门禁与独立/只读审阅，不因全权省掉任何核对点。
 
 Gate (Increment → Test): Pending
 
