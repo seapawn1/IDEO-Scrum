@@ -4,8 +4,8 @@
 Usage:
     python -X utf8 -I scripts/wiki_lint.py check [--repo-root <dir>]
     python -X utf8 -I scripts/wiki_lint.py --selftest
-    python -X utf8 -I scripts/wiki_lint.py prepare-corpus --out-dir <external-dir> [--include-transcripts]
-    python -X utf8 -I scripts/wiki_lint.py sanitize-transcripts --out-dir <external-dir>
+    python -X utf8 -I scripts/wiki_lint.py prepare-corpus --out-dir <external-dir> [--project-glob <pat>] [--primary-session-prefix <id>]
+    python -X utf8 -I scripts/wiki_lint.py sanitize-transcripts --out-dir <external-dir> [--project-glob <pat>] [--primary-session-prefix <id>]
 """
 from __future__ import annotations
 
@@ -26,6 +26,7 @@ MAX_NODE_BYTES = 6144
 DSH_DESC_MAX = 500
 DSH_PRUNER_CP = 8192
 BATCH_CHARS = 120_000
+EXPECTED_SELFTEST_CASES = 31
 
 ALLOWED_DOMAINS = {"roles", "artifacts", "workflows", "architecture", "concepts", "guides"}
 ROOT_FILES = {"SKILL", "_index"}
@@ -35,14 +36,31 @@ FENCE_RE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
 CODE_SPAN_RE = re.compile(r"`[^`\n]*`")
 STUB_RE = re.compile(r"^\s*MOVED TO \[\[[^\]]+\]\]\s*$")
 PROVENANCE_TAIL_RE = re.compile(r"\[source:\s*([^\]|]+?)\s*\|\s*as-of:\s*(\d{4}-\d{2}-\d{2})\s*\]\.?\s*$")
-TEMPORAL_WAS_RE = re.compile(r"\(was [^\n)]*?until \d{4}-\d{2}-\d{2}[^\n)]*\)", re.I)
+INLINE_PROVENANCE_RE = re.compile(r"\[source:\s*([^\]|]+?)\s*\|\s*as-of:\s*(\d{4}-\d{2}-\d{2})\s*\]")
+PAREN_SPAN_RE = re.compile(r"\((?:[^()\n]|\([^()\n]*\))*\)")
+TEMPORAL_WAS_CLAUSE_RE = re.compile(
+    r"(?:(?<=\()|(?<=[;,]\s))was\b[^;\n]*?until \d{4}-\d{2}-\d{2}"
+    r"(?:,?\s*\[source:\s*[^\]|]+?\s*\|\s*as-of:\s*\d{4}-\d{2}-\d{2}\s*\])?",
+    re.I,
+)
 REL_PATH_RE = re.compile(
     r"(?:`|\]\()((?:\.\./)*(?:_index\.md|(?:roles|artifacts|workflows|architecture|concepts|guides|"
-    + "det" + "ails"
+    + "det"
+    + "ails"
     + r")/[A-Za-z0-9._/-]+\.md))(?:`|#|\))"
 )
 ESCAPE_LINK_RE = re.compile(r"(?:`|\]\()(\.\./[^`\s)#]+)")
 LEGAL_SUFFIXES = {"inc", "inc.", "llc", "ltd", "ltd.", "corp", "corp.", "co", "co."}
+
+WIN_BACKSLASH_PATH_RE = re.compile(r"(?<![A-Za-z0-9])[A-Za-z]:\\[A-Za-z0-9_.\-\\]+")
+WIN_SLASH_PATH_RE = re.compile(r"(?<![A-Za-z0-9_.\-:/])[A-Za-z]:/(?!/)[A-Za-z0-9_.\-][A-Za-z0-9_.\-/]*")
+POSIX_USER_PATH_RE = re.compile(
+    r"(?<![A-Za-z0-9_.\-:/])/(?:(?:[A-Za-z]|mnt/[A-Za-z])/)?(?:Users|home)/[A-Za-z0-9_.\-]+(?:/[A-Za-z0-9_.\-]+)*"
+)
+MSYS_MOUNT_PATH_RE = re.compile(
+    r"(?<![A-Za-z0-9_.\-:/])/[A-Za-z]/(?:Users|home|IDEO-Scrum)[A-Za-z0-9_.\-/]*",
+    re.I,
+)
 
 # Split retired tokens so this script never self-matches repo-wide stale-token greps.
 TOK_DETAILS = "det" + "ails"
@@ -56,16 +74,36 @@ TOK_MEM = "mem" + "ory"
 TOK_WIKI = "wi" + "ki"
 TOK_RULES_LAYER = "rules-" + "layer"
 
-
-def write_lf(path: Path, content: str) -> None:
-    path.write_bytes(content.replace("\r\n", "\n").encode("utf-8"))
-
 CANONICAL_SOURCES = {
     "SG2020": "The Scrum Guide (November 2020)",
     "SGEP-2026.1": "Scrum Guide Expansion Pack (2026.1)",
     "MiniGuide-2010": "Design Process Mini-Guide",
     "Bootleg-2018": "Design Thinking Bootleg",
 }
+
+
+def read_lf(path: Path) -> str:
+    """Read UTF-8 text and normalize CRLF/CR to LF across Python 3.10+ versions."""
+    return path.read_text(encoding="utf-8").replace("\r\n", "\n").replace("\r", "\n")
+
+
+def write_lf(path: Path, content: str) -> None:
+    """Write UTF-8 text with strict LF line endings across Python 3.10+ versions."""
+    path.write_bytes(content.replace("\r\n", "\n").replace("\r", "\n").encode("utf-8"))
+
+
+def strip_temporal_was(text: str) -> str:
+    """Strip only `(was ... until YYYY-MM-DD [, [source: ...]])` clauses without swallowing `;` tails."""
+    return PAREN_SPAN_RE.sub(lambda m: TEMPORAL_WAS_CLAUSE_RE.sub("", m.group(0)), text)
+
+
+def has_local_path_leak(text: str) -> bool:
+    return bool(
+        WIN_BACKSLASH_PATH_RE.search(text)
+        or WIN_SLASH_PATH_RE.search(text)
+        or POSIX_USER_PATH_RE.search(text)
+        or MSYS_MOUNT_PATH_RE.search(text)
+    )
 
 
 def discover_private_tokens(extra_tokens: list[str] | None = None) -> list[str]:
@@ -103,25 +141,33 @@ def discover_private_tokens(extra_tokens: list[str] | None = None) -> list[str]:
 
 
 def git_common_root(repo_root: Path) -> Path | None:
-    try:
-        res = subprocess.run(
-            ["git", "-C", str(repo_root), "rev-parse", "--path-format=absolute", "--git-common-dir"],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-        newline="\n",
-            check=False,
-        )
-        if res.returncode == 0 and res.stdout.strip():
-            gdir = Path(res.stdout.strip()).resolve()
-            if gdir.name == ".git":
-                return gdir.parent
-    except Exception:
-        pass
+    """Return the main git checkout root for a worktree or normal git checkout."""
+    for extra_args in (["--path-format=absolute", "--git-common-dir"], ["--git-common-dir"]):
+        try:
+            res = subprocess.run(
+                ["git", "-C", str(repo_root), "rev-parse", *extra_args],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                check=False,
+            )
+            if res.returncode == 0 and res.stdout.strip():
+                raw_out = Path(res.stdout.strip())
+                gdir = (raw_out if raw_out.is_absolute() else (repo_root / raw_out)).resolve()
+                return gdir.parent.resolve() if gdir.name == ".git" else gdir
+        except Exception:
+            continue
     return None
 
 
+def derive_claude_project_slug(repo_root: Path) -> str:
+    """Derive Claude Code's ~/.claude/projects/<slug> directory prefix from repo root."""
+    canonical = git_common_root(repo_root) or repo_root.resolve()
+    return re.sub(r"[:\\/]", "-", str(canonical))
+
+
 def assert_external_out_dir(out_dir: Path, repo_root: Path) -> None:
+    """Ensure destructive --out-dir is neither inside nor an ancestor of worktree or main repo root."""
     resolved_out = out_dir.resolve()
     roots = [repo_root.resolve()]
     common = git_common_root(repo_root)
@@ -130,6 +176,10 @@ def assert_external_out_dir(out_dir: Path, repo_root: Path) -> None:
     for r in roots:
         if resolved_out == r or resolved_out.is_relative_to(r):
             raise ValueError(f"--out-dir '{resolved_out}' must be outside repository root '{r}'")
+        if r.is_relative_to(resolved_out):
+            raise ValueError(
+                f"--out-dir '{resolved_out}' is an ancestor of repository root '{r}' (refusing destructive output path)"
+            )
 
 
 def strip_fences(text: str) -> list[tuple[int, str]]:
@@ -145,7 +195,11 @@ def strip_fences(text: str) -> list[tuple[int, str]]:
             if not in_fence:
                 in_fence, fence_ch, fence_len = True, tok[0], len(tok)
                 continue
-            if tok[0] == fence_ch and len(tok) >= fence_len and re.match(rf"^ {{0,3}}{re.escape(fence_ch)}{{{fence_len},}}[ \t]*$", line):
+            if (
+                tok[0] == fence_ch
+                and len(tok) >= fence_len
+                and re.match(rf"^ {{0,3}}{re.escape(fence_ch)}{{{fence_len},}}[ \t]*$", line)
+            ):
                 in_fence = False
                 continue
         if not in_fence:
@@ -243,7 +297,7 @@ def load_raw_registry(raws_dir: Path, errors: list[str]) -> dict[str, set[str]]:
             errors.append(f"{p.as_posix()}: CRLF forbidden")
         if p.name in {"README.md", "_schema.md", "_log.md"}:
             continue
-        txt = raw_bytes.decode("utf-8").replace("\r\n", "\n")
+        txt = raw_bytes.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
         fm, body = parse_frontmatter(txt)
         if not fm:
             errors.append(f"{p.as_posix()}: missing valid YAML frontmatter")
@@ -267,7 +321,7 @@ def load_raw_registry(raws_dir: Path, errors: list[str]) -> dict[str, set[str]]:
     if not log_p.is_file():
         errors.append("raws/_log.md is missing")
     else:
-        log_txt = log_p.read_text(encoding="utf-8", newline="\n")
+        log_txt = read_lf(log_p)
         entries = re.findall(
             r"^## \[\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+08:00\[Asia/Shanghai\]\] (?:ingest|compile|lint) \| .+$",
             log_txt,
@@ -299,9 +353,11 @@ def verify_source_token(
         if needle not in attrib_text:
             return f"canonical source '{tok}' ('{needle}') missing from ATTRIBUTION.md"
         return None
-    m_sp = re.match(r"^S(2[89]|3[0-7])$", tok)
+    m_sp = re.match(r"^S(\d{2,})$", tok)
     if m_sp:
         nn = m_sp.group(1)
+        if int(nn) < 28:
+            return f"pre-v0.8 sprint source '{tok}' is retired; cite post-v0.8 S28+ archive or RAW-NN"
         matches = list((repo_root / "scrum" / "sprint").glob(f"sprint-{nn}-*.md"))
         if not matches:
             return f"sprint archive for '{tok}' not found under scrum/sprint/sprint-{nn}-*.md"
@@ -314,7 +370,7 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
     wiki_dir = repo_root / "plugins" / "ideo-scrum-wiki" / "skills" / "wiki"
     raws_dir = repo_root / "raws"
     attrib_path = repo_root / "ATTRIBUTION.md"
-    attrib_text = attrib_path.read_text(encoding="utf-8", newline="\n") if attrib_path.is_file() else ""
+    attrib_text = read_lf(attrib_path) if attrib_path.is_file() else ""
 
     raw_registry = load_raw_registry(raws_dir, errors)
     has_raw08 = "RAW-08" in raw_registry
@@ -351,7 +407,7 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
             errors.append(f"skills/wiki/{rel}: UTF-8 BOM forbidden")
         if b"\r" in b:
             errors.append(f"skills/wiki/{rel}: CRLF line endings forbidden")
-        files[rel] = b.decode("utf-8")
+        files[rel] = b.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
         raw_sizes[rel] = len(b)
 
     if len(domain_dirs_used) < 3:
@@ -439,19 +495,23 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
         if private_tokens
         else None
     )
-    win_path_re = re.compile(r"(?<![A-Za-z])[A-Za-z]:\\[A-Za-z0-9_.\-\\]+")
-    msys_path_re = re.compile(r"/(?:c|s)/Users/[A-Za-z0-9_.\-/]+", re.I)
     secret_re = re.compile(r"(?:sk-[A-Za-z0-9_-]{16,}|ghp_[A-Za-z0-9]{20,}|Bearer\s+[A-Za-z0-9._-]{16,})")
     email_re = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
 
-    # Retired patterns (evaluated on active text after stripping `(was ... until YYYY-MM-DD ...)` history notes)
+    # Retired patterns (evaluated on active text after stripping `(was ... until YYYY-MM-DD)` history clauses)
     retired_checks: list[tuple[str, re.Pattern[str]]] = [
         ("retired design-kernel", re.compile(re.escape(TOK_DESIGN_KERNEL), re.I)),
         ("retired designer command", re.compile(re.escape(TOK_CMD_DESIGNER), re.I)),
         ("retired Design Sprint workflow", re.compile(r"\b" + re.escape(TOK_DESIGN_SPRINT) + r"\b")),
         ("retired mark-done rule", re.compile(r"\b" + re.escape(TOK_MARK_DONE) + r"\b", re.I)),
-        ("retired 4-column How table", re.compile(r"four-column work-item table\s+is\s+required|\|\s*Work item\s*\|\s*Done when\s*\|", re.I)),
-        ("retired Sprint standing HMW table", re.compile(r"\|\s*HMW\s*\|\s*PBI\s*\||standing HMW table in SprintBacklog", re.I)),
+        (
+            "retired 4-column How table",
+            re.compile(r"four-column work-item table\s+is\s+required|\|\s*Work item\s*\|\s*Done when\s*\|", re.I),
+        ),
+        (
+            "retired Sprint standing HMW table",
+            re.compile(r"\|\s*HMW\s*\|\s*PBI\s*\||standing HMW table in SprintBacklog", re.I),
+        ),
         ("retired relay-limits rule", re.compile(r"\b" + re.escape(TOK_RELAY_LIMITS) + r"\b", re.I)),
         ("retired active scrum/documents path", re.compile(re.escape(TOK_DOCS_OLD))),
     ]
@@ -519,7 +579,7 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
                     findings["path_links"].append((f"{rel}:{line_no}", target))
 
         # Privacy & credential hygiene
-        if win_path_re.search(text) or msys_path_re.search(text):
+        if has_local_path_leak(text):
             errors.append(f"skills/wiki/{rel}: local filesystem path leaked")
         if secret_re.search(text) or email_re.search(text):
             errors.append(f"skills/wiki/{rel}: credential, token, or email leaked")
@@ -527,11 +587,10 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
             hit = private_re.search(text).group(0)
             errors.append(f"skills/wiki/{rel}: private username or sibling repository name leaked ('{hit}')")
 
-        # Anti-regression check on active prose (excluding `(was ... until YYYY-MM-DD ...)` clauses)
-        active_prose = TEMPORAL_WAS_RE.sub("", no_fence_text)
+        # Anti-regression check on active prose (excluding `(was ... until YYYY-MM-DD)` history clauses)
+        active_prose = strip_temporal_was(no_fence_text)
         for label, pat in retired_checks:
             for line in active_prose.splitlines():
-                # Allow backward-compatibility mention of ignoring legacy scrum/documents/ in board/archive ignore note
                 if label == "retired active scrum/documents path" and re.search(r"ignor(?:e|ing)\s+legacy", line, re.I):
                     continue
                 if pat.search(line):
@@ -541,16 +600,20 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
         if is_root:
             continue
 
-        # Topic node frontmatter, aliases, indexing, and line-level provenance
+        # Topic node frontmatter, aliases, indexing, SKILL.md dual routing, and line-level provenance
         if stem not in index_targets or rel not in idx_no_fence:
             findings["not_indexed"].append(rel)
-        if rel not in skill_text and f"[[{stem}]]" not in skill_text:
-            errors.append(f"skills/wiki/{rel}: topic node not routed from SKILL.md")
+        if rel not in skill_text or f"[[{stem}]]" not in skill_text:
+            errors.append(
+                f"skills/wiki/{rel}: topic node must be routed from SKILL.md with both '[[{stem}]]' and '{rel}'"
+            )
 
         fm, body = parse_frontmatter(text)
         if not fm:
             errors.append(f"skills/wiki/{rel}: invalid or missing YAML frontmatter")
             continue
+        fm_line_offset = text[: len(text) - len(body)].count("\n")
+
         expected_keys = {"name", "description", "aliases", "sources", "updated"}
         if set(fm.keys()) != expected_keys:
             errors.append(f"skills/wiki/{rel}: frontmatter keys {sorted(fm.keys())} must equal {sorted(expected_keys)}")
@@ -597,10 +660,25 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
             if not re.search(r"^# Departures from the Official Guides\s*$", body, flags=re.M | re.I):
                 errors.append(f"skills/wiki/{rel}: must preserve '# Departures from the Official Guides' heading")
 
-        # Line-level provenance check across topical ## sections (excluding ## Related nodes)
+        # Line-level & inline `(was ... [source: ...])` provenance checks across body lines
         cur_h2 = ""
         fact_count = 0
-        for line_no, line in strip_fences(body):
+        for body_line_no, line in strip_fences(body):
+            file_line_no = fm_line_offset + body_line_no
+            unquoted_line = CODE_SPAN_RE.sub("", line)
+            for pm_any in INLINE_PROVENANCE_RE.finditer(unquoted_line):
+                for raw_tok in pm_any.group(1).split(","):
+                    err = verify_source_token(raw_tok, raw_registry, repo_root, attrib_text)
+                    if err:
+                        errors.append(
+                            f"skills/wiki/{rel}:{file_line_no}: inline provenance '{raw_tok.strip()}': {err}"
+                        )
+                    inline_norm = re.sub(r"\s*§\s*", "#", raw_tok.strip())
+                    if inline_norm and inline_norm not in fm_source_norms:
+                        errors.append(
+                            f"skills/wiki/{rel}:{file_line_no}: inline provenance '{raw_tok.strip()}' missing from frontmatter sources"
+                        )
+
             h2_m = re.match(r"^##\s+(.+?)\s*$", line)
             if h2_m:
                 cur_h2 = h2_m.group(1).strip().lower()
@@ -608,22 +686,12 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
             if not cur_h2 or cur_h2 in {"related nodes", "see also"}:
                 continue
             if re.match(r"^(?:[-*]|\d+\.)\s+", line):
-                pm = PROVENANCE_TAIL_RE.search(line)
-                if not pm:
+                if not PROVENANCE_TAIL_RE.search(line):
                     errors.append(
-                        f"skills/wiki/{rel}:{line_no}: fact bullet under '## {cur_h2}' lacks trailing '[source: <ID> | as-of: YYYY-MM-DD]'"
+                        f"skills/wiki/{rel}:{file_line_no}: fact bullet under '## {cur_h2}' lacks trailing '[source: <ID> | as-of: YYYY-MM-DD]'"
                     )
                 else:
                     fact_count += 1
-                    for raw_tok in pm.group(1).split(","):
-                        err = verify_source_token(raw_tok, raw_registry, repo_root, attrib_text)
-                        if err:
-                            errors.append(f"skills/wiki/{rel}:{line_no}: inline provenance '{raw_tok.strip()}': {err}")
-                        inline_norm = re.sub(r"\s*§\s*", "#", raw_tok.strip())
-                        if inline_norm and inline_norm not in fm_source_norms:
-                            errors.append(
-                                f"skills/wiki/{rel}:{line_no}: inline provenance '{raw_tok.strip()}' missing from frontmatter sources"
-                            )
         if fact_count < 3 and stem != "departures":
             errors.append(f"skills/wiki/{rel}: expected >= 3 provenance-tagged fact bullets, found {fact_count}")
 
@@ -653,13 +721,13 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
     # 5. package.json isolation check
     pkg_p = repo_root / "package.json"
     if pkg_p.is_file():
-        pkg = json.loads(pkg_p.read_text(encoding="utf-8", newline="\n"))
+        pkg = json.loads(read_lf(pkg_p))
         for entry in pkg.get("files", []):
             if "raws" in str(entry).lower():
                 errors.append(f"package.json: files entry '{entry}' must never pack raws/")
 
     # 6. Active repo files zero stale skills/wiki/details/ reference check
-    stale_details_tok = "skills/" + TOK_WIKI + "/" + "details/"
+    stale_details_tok = "skills/" + TOK_WIKI + "/" + TOK_DETAILS + "/"
     active_watch_paths = [
         "README.md",
         "README.zh-CN.md",
@@ -696,15 +764,24 @@ def sanitize_text(text: str, private_tokens: list[str]) -> str:
         r"</(?:system-reminder|local-command-[^>]*|command-message|command-name|command-args)>",
         re.I,
     )
-    win_path_re = re.compile(r"[A-Za-z]:\\[^\s\"'<>`|)\]]+")
-    msys_path_re = re.compile(r"/(?:c|s)/(?:Users|IDEO-Scrum)[^\s\"'<>`|)\]]*", re.I)
+    win_bs_re = re.compile(r"(?<![A-Za-z0-9])[A-Za-z]:\\[^\s\"'<>`|)\]]+")
+    win_slash_re = re.compile(r"(?<![A-Za-z0-9_.\-:/])[A-Za-z]:/(?!/)[A-Za-z0-9_.\-][^\s\"'<>`|)\]]*")
+    posix_user_re = re.compile(
+        r"(?<![A-Za-z0-9_.\-:/])/(?:(?:[A-Za-z]|mnt/[A-Za-z])/)?(?:Users|home)/[^\s\"'<>`|)\]]+"
+    )
+    msys_mount_re = re.compile(
+        r"(?<![A-Za-z0-9_.\-:/])/[A-Za-z]/(?:Users|home|IDEO-Scrum)[^\s\"'<>`|)\]]*",
+        re.I,
+    )
     secret_re = re.compile(r"(?:sk-[A-Za-z0-9_-]{16,}|Bearer\s+[A-Za-z0-9._-]{16,}|ghp_[A-Za-z0-9]{20,})")
     email_re = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
 
     out = sys_tag_re.sub("", text)
     out = secret_re.sub("<REDACTED_SECRET>", out)
-    out = win_path_re.sub("<LOCAL_PATH>", out)
-    out = msys_path_re.sub("<LOCAL_PATH>", out)
+    out = win_bs_re.sub("<LOCAL_PATH>", out)
+    out = win_slash_re.sub("<LOCAL_PATH>", out)
+    out = posix_user_re.sub("<LOCAL_PATH>", out)
+    out = msys_mount_re.sub("<LOCAL_PATH>", out)
     out = email_re.sub("<EMAIL>", out)
     for tok in private_tokens:
         if len(tok) >= 4:
@@ -712,7 +789,14 @@ def sanitize_text(text: str, private_tokens: list[str]) -> str:
     return out.strip()
 
 
-def prepare_corpus(out_dir: Path, repo_root: Path, transcripts_only: bool = False) -> dict:
+def prepare_corpus(
+    out_dir: Path,
+    repo_root: Path,
+    transcripts_only: bool = False,
+    project_glob: str | None = None,
+    primary_session_prefix: str | None = None,
+    projects_home: Path | None = None,
+) -> dict:
     assert_external_out_dir(out_dir, repo_root)
     if out_dir.exists():
         shutil.rmtree(out_dir)
@@ -725,11 +809,12 @@ def prepare_corpus(out_dir: Path, repo_root: Path, transcripts_only: bool = Fals
     staged_docs: list[tuple[str, str]] = []
 
     if not transcripts_only:
-        # 1. L1 immutable raws/01..NN
+        # 1. L1 immutable raws/01..NN (parse frontmatter on LF-normalized text prior to redaction)
         for p in sorted((repo_root / "raws").glob("[0-9][0-9]-*.md")):
-            txt = sanitize_text(p.read_text(encoding="utf-8", newline="\n"), private_tokens)
-            fm, _ = parse_frontmatter(txt)
+            raw_txt = read_lf(p)
+            fm, _ = parse_frontmatter(raw_txt)
             rid = (fm or {}).get("id", p.stem[:6]).strip("\"'")
+            txt = sanitize_text(raw_txt, private_tokens)
             hdr = f"[SOURCE: {rid} | file: raws/{p.name} | tier: L1-PRIMARY-IMMUTABLE | as-of: 2026-12-12]"
             staged_docs.append((f"01_l1_{p.stem}.txt", f"{hdr}\n\n{txt}\n"))
 
@@ -749,34 +834,44 @@ def prepare_corpus(out_dir: Path, repo_root: Path, transcripts_only: bool = Fals
         ]:
             fp = repo_root / rel
             if fp.is_file():
-                l0_parts.append(f"==== FILE: {rel} ====\n{sanitize_text(fp.read_text(encoding='utf-8'), private_tokens)}")
+                l0_parts.append(f"==== FILE: {rel} ====\n{sanitize_text(read_lf(fp), private_tokens)}")
         hdr_l0 = (
             "[SOURCE: L0-CORE | tier: L0-READONLY-BOUNDARY | as-of: 2026-12-12 | "
             "note: Wiki must align with L0 without contradicting it or copying CC BY-NC-SA d.school text]"
         )
         staged_docs.append(("02_l0_core_contracts.txt", hdr_l0 + "\n\n" + "\n\n".join(l0_parts) + "\n"))
 
-        # 3. L2 post-v0.8 Sprint archives (S28..S37), ProductBacklog §§1-2, and ExpertNotes
+        # 3. L2 post-v0.8 Sprint archives (S28+), ProductBacklog §§1-3.1, and ExpertNotes
+        sprint_entries: list[tuple[int, str, Path]] = []
+        sprint_dir = repo_root / "scrum" / "sprint"
+        if sprint_dir.is_dir():
+            for sp in sprint_dir.glob("sprint-[0-9]*-*.md"):
+                m_num = re.match(r"^sprint-(\d+)-", sp.name)
+                if m_num and int(m_num.group(1)) >= 28:
+                    sprint_entries.append((int(m_num.group(1)), m_num.group(1), sp))
+        sprint_entries.sort(key=lambda item: (item[0], item[2].name))
+
         s_arch_parts: list[str] = []
-        for nn in range(28, 38):
-            for sp in sorted((repo_root / "scrum" / "sprint").glob(f"sprint-{nn}-*.md")):
-                s_arch_parts.append(
-                    f"[SOURCE: S{nn} | file: scrum/sprint/{sp.name} | tier: L2-SPRINT-ARCHIVE | as-of: 2026-12-12]\n"
-                    + sanitize_text(sp.read_text(encoding="utf-8", newline="\n"), private_tokens)
-                )
+        max_nn = 37
+        for num_val, nn_str, sp in sprint_entries:
+            max_nn = max(max_nn, num_val)
+            s_arch_parts.append(
+                f"[SOURCE: S{nn_str} | file: scrum/sprint/{sp.name} | tier: L2-SPRINT-ARCHIVE | as-of: 2026-12-12]\n"
+                + sanitize_text(read_lf(sp), private_tokens)
+            )
         if s_arch_parts:
-            staged_docs.append(("03_l2_sprints_28_to_37.txt", "\n\n---\n\n".join(s_arch_parts) + "\n"))
+            staged_docs.append((f"03_l2_sprints_28_to_{max_nn}.txt", "\n\n---\n\n".join(s_arch_parts) + "\n"))
 
         pb_p = repo_root / "scrum" / "ProductBacklog.md"
         en_p = repo_root / "docs" / "ExpertNotes.md"
         ctx_parts: list[str] = []
         if pb_p.is_file():
-            pb_lines = pb_p.read_text(encoding="utf-8", newline="\n").splitlines()[:135]
+            pb_lines = read_lf(pb_p).splitlines()[:135]
             ctx_parts.append("==== scrum/ProductBacklog.md (sections 1-3.1) ====\n" + sanitize_text("\n".join(pb_lines), private_tokens))
         if en_p.is_file():
             ctx_parts.append(
                 "==== docs/ExpertNotes.md (early voice-of-customer; note pre-v0.8 Design Sprint terms inside were later retired in S28/RAW-01..07) ====\n"
-                + sanitize_text(en_p.read_text(encoding="utf-8", newline="\n"), private_tokens)
+                + sanitize_text(read_lf(en_p), private_tokens)
             )
         if ctx_parts:
             staged_docs.append((
@@ -784,13 +879,16 @@ def prepare_corpus(out_dir: Path, repo_root: Path, transcripts_only: bool = Fals
                 "[SOURCE: L2-CONTEXT | tier: L2-HISTORY | as-of: 2026-12-12]\n\n" + "\n\n".join(ctx_parts) + "\n",
             ))
 
-    # 4. Post-v0.8 (Sprint 28-37) Master & Developer JSONL transcripts with fork-prefix deduplication
-    projects_home = Path.home() / ".claude" / "projects"
+    # 4. Post-v0.8 (Sprint 28+) Master & Developer JSONL transcripts with fork-prefix deduplication
+    effective_projects_home = projects_home if projects_home is not None else (Path.home() / ".claude" / "projects")
+    default_slug = derive_claude_project_slug(repo_root)
+    effective_glob = project_glob or f"{default_slug}*"
+
     seen_turn_hashes: set[str] = set()
     transcript_count = 0
-    if projects_home.is_dir():
+    if effective_projects_home.is_dir():
         candidates: list[tuple[str, Path]] = []
-        for pdir in sorted(projects_home.glob("S--IDEO-Scrum*")):
+        for pdir in sorted(effective_projects_home.glob(effective_glob)):
             if not pdir.is_dir() or "sprint-38-" in pdir.name.lower():
                 continue
             for jf in sorted(pdir.glob("*.jsonl")):
@@ -798,8 +896,18 @@ def prepare_corpus(out_dir: Path, repo_root: Path, transcripts_only: bool = Fals
                 if mtime >= datetime.datetime(2026, 11, 23, 12, 0):
                     candidates.append((f"{pdir.name}/{jf.stem[:8]}", jf))
 
-        # Process main canonical Master f646fa49 BEFORE its side-chat forks so shared prefix lives in f646fa49
-        candidates.sort(key=lambda item: (0 if "f646fa49" in item[1].name else 1, item[0]))
+        def _candidate_sort_key(item: tuple[str, Path]) -> tuple[int, int, int, str]:
+            label, jf = item
+            pin_rank = 0 if (primary_session_prefix and jf.name.startswith(primary_session_prefix)) else 1
+            root_dir_rank = 0 if jf.parent.name == default_slug else 1
+            try:
+                neg_size = -jf.stat().st_size
+            except OSError:
+                neg_size = 0
+            return (pin_rank, root_dir_rank, neg_size, label)
+
+        # Process main-checkout / largest canonical parent sessions before forked side-chats
+        candidates.sort(key=_candidate_sort_key)
 
         for label, jf in candidates:
             turns: list[str] = []
@@ -808,7 +916,7 @@ def prepare_corpus(out_dir: Path, repo_root: Path, transcripts_only: bool = Fals
             title_f = jf.parent / jf.stem / "custom-title.json"
             if title_f.is_file():
                 try:
-                    title = json.loads(title_f.read_text(encoding="utf-8", newline="\n")).get("customTitle", "")
+                    title = json.loads(read_lf(title_f)).get("customTitle", "")
                 except Exception:
                     pass
             with jf.open("r", encoding="utf-8", errors="replace") as f:
@@ -854,7 +962,7 @@ def prepare_corpus(out_dir: Path, repo_root: Path, transcripts_only: bool = Fals
                 continue
             transcript_count += 1
             safe_title = sanitize_text(title or label, private_tokens).replace("\n", " ")[:80]
-            as_of = (last_ts[:10] if re.match(r"^\d{4}-\d{2}-\d{2}", last_ts) else "2026-12-12")
+            as_of = last_ts[:10] if re.match(r"^\d{4}-\d{2}-\d{2}", last_ts) else "2026-12-12"
             hdr = (
                 f"[SOURCE: TRANSCRIPT-{transcript_count:02d} | session_role: {safe_title} | "
                 f"window: {first_ts[:16]}..{last_ts[:16]} | tier: L1-DIALOGUE-TRANSCRIPT | as-of: {as_of} | "
@@ -866,7 +974,7 @@ def prepare_corpus(out_dir: Path, repo_root: Path, transcripts_only: bool = Fals
     # Write individual normalized docs & slice >BATCH_CHARS into provenance-preserving parts (Knowledge Wiki Cell 14)
     pieces: list[tuple[str, str]] = []
     for fname, body in staged_docs:
-        write_lf((docs_dir / fname), body)
+        write_lf(docs_dir / fname, body)
         first_nl = body.find("\n\n")
         prov_hdr = body[:first_nl] if first_nl != -1 else "[SOURCE: CORPUS]"
         if len(body) <= BATCH_CHARS:
@@ -908,7 +1016,7 @@ def prepare_corpus(out_dir: Path, repo_root: Path, transcripts_only: bool = Fals
         b_dir = batches_root / f"batch-{idx:02d}"
         b_dir.mkdir(parents=True, exist_ok=True)
         for pname, ptext in b_items:
-            write_lf((b_dir / pname), ptext)
+            write_lf(b_dir / pname, ptext)
         batch_manifest.append({
             "batch": f"batch-{idx:02d}",
             "path": b_dir.as_posix(),
@@ -925,7 +1033,7 @@ def prepare_corpus(out_dir: Path, repo_root: Path, transcripts_only: bool = Fals
         "total_chars": sum(b["chars"] for b in batch_manifest),
         "batches": batch_manifest,
     }
-    (out_dir / "manifest.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8", newline="\n")
+    write_lf(out_dir / "manifest.json", json.dumps(summary, indent=2, ensure_ascii=False) + "\n")
     return summary
 
 
@@ -938,33 +1046,25 @@ def build_synthetic_fixture(base: Path) -> Path:
     for d in ("roles", "artifacts", "workflows", "architecture"):
         (wiki / d).mkdir(parents=True)
 
-    (base / "package.json").write_text(
-        json.dumps({"name": "demo", "files": ["plugins/ideo-scrum/skills/", "plugins/ideo-scrum-wiki/skills/"]}),
-        encoding="utf-8",
-        newline="\n",
+    write_lf(
+        base / "package.json",
+        json.dumps({"name": "demo", "files": ["plugins/ideo-scrum/skills/", "plugins/ideo-scrum-wiki/skills/"]}) + "\n",
     )
-    (base / "ATTRIBUTION.md").write_text(
-        "\n".join(CANONICAL_SOURCES.values()) + "\n",
-        encoding="utf-8",
-        newline="\n",
-    )
-    write_lf((base / "scrum" / "sprint" / "sprint-36-demo.md"), "# S36\n")
-    write_lf((base / "plugins" / "ideo-scrum" / "commands" / "master.md"), "# Master\nPure canonical L0.\n")
-    write_lf((base / "raws" / "_schema.md"), "# Schema\n")
-    (base / "raws" / "_log.md").write_text(
+    write_lf(base / "ATTRIBUTION.md", "\n".join(CANONICAL_SOURCES.values()) + "\n")
+    write_lf(base / "scrum" / "sprint" / "sprint-36-demo.md", "# S36\n")
+    write_lf(base / "plugins" / "ideo-scrum" / "commands" / "master.md", "# Master\nPure canonical L0.\n")
+    write_lf(base / "raws" / "_schema.md", "# Schema\n")
+    write_lf(
+        base / "raws" / "_log.md",
         "## [2026-12-12T15:50:00+08:00[Asia/Shanghai]] compile | Baseline fixture compile\n",
-        encoding="utf-8",
-        newline="\n",
     )
-    (base / "raws" / "01-core.md").write_text(
+    write_lf(
+        base / "raws" / "01-core.md",
         "---\nid: RAW-01\nstatus: immutable-raw\n---\n\n# Raw 01\n\n## 1. Core\n\n### 1.1 Rule\nText.\n",
-        encoding="utf-8",
-        newline="\n",
     )
-    (base / "raws" / "08-delta.md").write_text(
+    write_lf(
+        base / "raws" / "08-delta.md",
         "---\nid: RAW-08\nstatus: immutable-raw\n---\n\n# Raw 08\n\n## 1. Gates\n\n### 1.1 Five Gates\nText.\n",
-        encoding="utf-8",
-        newline="\n",
     )
 
     specs = [
@@ -1065,199 +1165,220 @@ def build_synthetic_fixture(base: Path) -> Path:
                 f"- [[{peer_slug}]] (`{peer_dom}/{peer_slug}.md`)",
                 "",
             ])
-        write_lf((wiki / dom / f"{slug}.md"), body)
+        write_lf(wiki / dom / f"{slug}.md", body)
 
-    write_lf((wiki / "_index.md"), "\n".join(idx_lines) + "\n")
-    # Ensure SKILL.md > 8192 cp
+    write_lf(wiki / "_index.md", "\n".join(idx_lines) + "\n")
     sk_body = "\n".join(sk_lines) + "\n\n" + ("Additional operational overview prose for DSH multi-chunk positive control. " * 45) + "\n"
-    write_lf((wiki / "SKILL.md"), sk_body)
+    write_lf(wiki / "SKILL.md", sk_body)
     return base
 
 
 def run_selftest() -> int:
     failures: list[str] = []
     fake_priv = "Priv" + "SiblingVault"
+    cases_run = 0
 
     with tempfile.TemporaryDirectory(prefix="wiki-lint-selftest-") as tmp:
-        base = build_synthetic_fixture(Path(tmp) / "clean")
+        tmp_path = Path(tmp)
+        base = build_synthetic_fixture(tmp_path / "clean")
         res = check_wiki_repo(base, extra_private_tokens=[fake_priv])
+        cases_run += 1
         if not res["ok"]:
             failures.append(f"clean baseline fixture failed: {res['errors']}")
 
-        def expect_fail(case_name: str, mutator, needle: str) -> None:
-            case_dir = Path(tmp) / re.sub(r"[^a-z0-9]+", "_", case_name.lower())
+        def expect_fail(case_name: str, mutator, needles: str | list[str]) -> None:
+            nonlocal cases_run
+            cases_run += 1
+            req_needles = [needles] if isinstance(needles, str) else needles
+            case_dir = tmp_path / re.sub(r"[^a-z0-9]+", "_", case_name.lower())
             shutil.copytree(base, case_dir)
             mutator(case_dir)
             r = check_wiki_repo(case_dir, extra_private_tokens=[fake_priv])
             if r["ok"]:
-                failures.append(f"mutation '{case_name}' unexpectedly PASSED (expected '{needle}')")
-            elif not any(needle in e for e in r["errors"]):
-                failures.append(f"mutation '{case_name}' failed with wrong errors {r['errors']} (expected '{needle}')")
+                failures.append(f"mutation '{case_name}' unexpectedly PASSED (expected {req_needles})")
+            else:
+                for nd in req_needles:
+                    if not any(nd in e for e in r["errors"]):
+                        failures.append(
+                            f"mutation '{case_name}' failed with wrong errors {r['errors']} (missing '{nd}')"
+                        )
 
         w = lambda d: d / "plugins" / "ideo-scrum-wiki" / "skills" / "wiki"
 
         # 1. Oversized > 6,144 B sub-node
         expect_fail(
             "oversized_node",
-            lambda d: (w(d) / "roles" / "five-roles.md").write_text(
-                (w(d) / "roles" / "five-roles.md").read_text(encoding="utf-8", newline="\n") + ("x" * 6200),
-                encoding="utf-8",
-        newline="\n",
+            lambda d: write_lf(
+                w(d) / "roles" / "five-roles.md",
+                read_lf(w(d) / "roles" / "five-roles.md") + ("x" * 6200),
             ),
             "oversized",
         )
         # 2. Dangling [[wikilink]]
         expect_fail(
             "dangling_wikilink",
-            lambda d: (w(d) / "roles" / "five-roles.md").write_text(
-                (w(d) / "roles" / "five-roles.md").read_text(encoding="utf-8", newline="\n").replace("[[departures]]", "[[ghost-node]]"),
-                encoding="utf-8",
-        newline="\n",
+            lambda d: write_lf(
+                w(d) / "roles" / "five-roles.md",
+                read_lf(w(d) / "roles" / "five-roles.md").replace("[[departures]]", "[[ghost-node]]"),
             ),
             "dangling_links",
         )
         # 3. Path-form [[roles/five-roles]] wikilink instead of bare slug
         expect_fail(
             "path_wikilink",
-            lambda d: (w(d) / "roles" / "context-protection.md").write_text(
-                (w(d) / "roles" / "context-protection.md").read_text(encoding="utf-8", newline="\n").replace("[[departures]]", "[[architecture/departures]]"),
-                encoding="utf-8",
-        newline="\n",
+            lambda d: write_lf(
+                w(d) / "roles" / "context-protection.md",
+                read_lf(w(d) / "roles" / "context-protection.md").replace("[[departures]]", "[[architecture/departures]]"),
             ),
             "path_links",
         )
         # 4. Leftover MOVED TO stub
         expect_fail(
             "leftover_moved_stub",
-            lambda d:write_lf( (w(d) / "roles" / "old-roles.md"), "MOVED TO [[five-roles]]\n"),
+            lambda d: write_lf(w(d) / "roles" / "old-roles.md", "MOVED TO [[five-roles]]\n"),
             "stubs",
         )
         # 5. Orphan node missing from _index.md
         expect_fail(
             "orphan_unindexed_node",
-            lambda d: (w(d) / "_index.md").write_text(
-                "\n".join(ln for ln in (w(d) / "_index.md").read_text(encoding="utf-8", newline="\n").splitlines() if "timed-waiting" not in ln) + "\n",
-                encoding="utf-8",
-        newline="\n",
+            lambda d: write_lf(
+                w(d) / "_index.md",
+                "\n".join(ln for ln in read_lf(w(d) / "_index.md").splitlines() if "timed-waiting" not in ln) + "\n",
             ),
             "not_indexed",
         )
         # 6. Shared duplicate alias across two nodes
         expect_fail(
             "shared_alias",
-            lambda d: (w(d) / "roles" / "context-protection.md").write_text(
-                (w(d) / "roles" / "context-protection.md").read_text(encoding="utf-8", newline="\n").replace("context-protection-rule", "five-roles-rule"),
-                encoding="utf-8",
-        newline="\n",
+            lambda d: write_lf(
+                w(d) / "roles" / "context-protection.md",
+                read_lf(w(d) / "roles" / "context-protection.md").replace("context-protection-rule", "five-roles-rule"),
             ),
             "shared_aliases",
         )
         # 7. Frontmatter name mismatch
         expect_fail(
             "name_mismatch",
-            lambda d: (w(d) / "roles" / "five-roles.md").write_text(
-                (w(d) / "roles" / "five-roles.md").read_text(encoding="utf-8", newline="\n").replace("name: five-roles", "name: wrong-slug"),
-                encoding="utf-8",
-        newline="\n",
+            lambda d: write_lf(
+                w(d) / "roles" / "five-roles.md",
+                read_lf(w(d) / "roles" / "five-roles.md").replace("name: five-roles", "name: wrong-slug"),
             ),
             "name_mismatch",
         )
-        # 8. Fake / non-existent RAW-99 provenance
+        # 8. Fake / non-existent RAW-99 provenance + exact frontmatter-offset file line number (:13:)
         expect_fail(
-            "fake_raw99_provenance",
-            lambda d: (w(d) / "roles" / "five-roles.md").write_text(
-                (w(d) / "roles" / "five-roles.md").read_text(encoding="utf-8", newline="\n").replace("RAW-01 §1.1", "RAW-99 §1.1"),
-                encoding="utf-8",
-        newline="\n",
+            "fake_raw99_provenance_and_line_offset",
+            lambda d: write_lf(
+                w(d) / "roles" / "five-roles.md",
+                read_lf(w(d) / "roles" / "five-roles.md").replace("RAW-01 §1.1", "RAW-99 §1.1"),
             ),
-            "unknown raw source 'RAW-99'",
+            ["unknown raw source 'RAW-99'", "skills/wiki/roles/five-roles.md:13:"],
         )
         # 9. Non-existent section RAW-01 §9.9
         expect_fail(
             "missing_raw_section",
-            lambda d: (w(d) / "roles" / "five-roles.md").write_text(
-                (w(d) / "roles" / "five-roles.md").read_text(encoding="utf-8", newline="\n").replace("RAW-01 §1.1", "RAW-01 §9.9"),
-                encoding="utf-8",
-        newline="\n",
+            lambda d: write_lf(
+                w(d) / "roles" / "five-roles.md",
+                read_lf(w(d) / "roles" / "five-roles.md").replace("RAW-01 §1.1", "RAW-01 §9.9"),
             ),
             "unknown section '9.9' in RAW-01",
         )
         # 10. Missing line-level provenance on a topical fact bullet
         expect_fail(
             "untagged_fact_bullet",
-            lambda d: (w(d) / "roles" / "five-roles.md").write_text(
-                (w(d) / "roles" / "five-roles.md").read_text(encoding="utf-8", newline="\n").replace("## Related nodes", "- Uncited claim.\n\n## Related nodes"),
-                encoding="utf-8",
-        newline="\n",
+            lambda d: write_lf(
+                w(d) / "roles" / "five-roles.md",
+                read_lf(w(d) / "roles" / "five-roles.md").replace("## Related nodes", "- Uncited claim.\n\n## Related nodes"),
             ),
-            "lacks trailing '[source:",
+            ["lacks trailing '[source:", "skills/wiki/roles/five-roles.md:17:"],
         )
         # 11. Superseded 4-Gate / no-gate-before-Test active regression when RAW-08 is present
         expect_fail(
             "superseded_4gate_regression",
-            lambda d: (w(d) / "workflows" / "stage-gates.md").write_text(
-                (w(d) / "workflows" / "stage-gates.md").read_text(encoding="utf-8", newline="\n").replace(
+            lambda d: write_lf(
+                w(d) / "workflows" / "stage-gates.md",
+                read_lf(w(d) / "workflows" / "stage-gates.md").replace(
                     "## Related nodes",
                     "- Sprint logs carry four explicit gates with no gate between 4. Increment and 5. Test. [source: RAW-01 §1.1 | as-of: 2026-12-12]\n\n## Related nodes",
                 ),
-                encoding="utf-8",
-        newline="\n",
             ),
             "superseded 4-Gate",
         )
         # 12. Superseded blanket Workflow ban regression
         expect_fail(
             "superseded_workflow_ban",
-            lambda d: (w(d) / "roles" / "context-protection.md").write_text(
-                (w(d) / "roles" / "context-protection.md").read_text(encoding="utf-8", newline="\n").replace(
+            lambda d: write_lf(
+                w(d) / "roles" / "context-protection.md",
+                read_lf(w(d) / "roles" / "context-protection.md").replace(
                     "## Related nodes",
                     "- Always forbid unrequested multi-agent Workflow runs on briefs. [source: RAW-01 §1.1 | as-of: 2026-12-12]\n\n## Related nodes",
                 ),
-                encoding="utf-8",
-        newline="\n",
             ),
             "superseded blanket Workflow ban",
         )
         # 13. Retired pre-v0.8 Design Sprint / | HMW | PBI | regression
         expect_fail(
             "retired_hmw_pbi_table",
-            lambda d: (w(d) / "workflows" / "sprint-execution.md").write_text(
-                (w(d) / "workflows" / "sprint-execution.md").read_text(encoding="utf-8", newline="\n").replace(
+            lambda d: write_lf(
+                w(d) / "workflows" / "sprint-execution.md",
+                read_lf(w(d) / "workflows" / "sprint-execution.md").replace(
                     "Rule two",
                     "Fill | HMW | PBI | in Sprint 2.1",
                 ),
-                encoding="utf-8",
-        newline="\n",
             ),
             "retired Sprint standing HMW table",
         )
         # 14. Cross-plugin ../ escape
         expect_fail(
             "cross_plugin_escape",
-            lambda d: (w(d) / "roles" / "five-roles.md").write_text(
-                (w(d) / "roles" / "five-roles.md").read_text(encoding="utf-8", newline="\n") + "\nSee `../../ideo-scrum/SKILL.md`.\n",
-                encoding="utf-8",
-        newline="\n",
+            lambda d: write_lf(
+                w(d) / "roles" / "five-roles.md",
+                read_lf(w(d) / "roles" / "five-roles.md") + "\nSee `../../ideo-scrum/SKILL.md`.\n",
             ),
             "escape forbidden",
         )
-        # 15. Local path or private sibling repo name leak
+        # 15a. Private sibling repo name leak (independent of filesystem path leak)
         expect_fail(
-            "private_sibling_or_path_leak",
-            lambda d: (w(d) / "roles" / "five-roles.md").write_text(
-                (w(d) / "roles" / "five-roles.md").read_text(encoding="utf-8", newline="\n").replace("Rule two", f"Learned in {fake_priv} at C:\\Users\\alice\\repo"),
-                encoding="utf-8",
-        newline="\n",
+            "private_sibling_repo_leak",
+            lambda d: write_lf(
+                w(d) / "roles" / "five-roles.md",
+                read_lf(w(d) / "roles" / "five-roles.md").replace("Rule two", f"Learned in {fake_priv} repository"),
             ),
-            "leaked",
+            "private username or sibling repository name leaked",
+        )
+        # 15b. Windows backslash path leak (independent of private sibling repo name leak)
+        expect_fail(
+            "local_win_backslash_path_leak",
+            lambda d: write_lf(
+                w(d) / "roles" / "five-roles.md",
+                read_lf(w(d) / "roles" / "five-roles.md").replace("Rule two", r"Stored at C:\Users\alice\repo"),
+            ),
+            "local filesystem path leaked",
+        )
+        # 15c. Windows forward-slash drive path leak (`C:/Users/...`, `S:/...`)
+        expect_fail(
+            "local_win_forward_slash_path_leak",
+            lambda d: write_lf(
+                w(d) / "roles" / "five-roles.md",
+                read_lf(w(d) / "roles" / "five-roles.md").replace("Rule two", "Stored at S:/Work/demo-project"),
+            ),
+            "local filesystem path leaked",
+        )
+        # 15d. POSIX /Users/... and /home/... local path leak
+        expect_fail(
+            "local_posix_home_path_leak",
+            lambda d: write_lf(
+                w(d) / "roles" / "five-roles.md",
+                read_lf(w(d) / "roles" / "five-roles.md").replace("Rule two", "Stored at /home/alice/repo"),
+            ),
+            "local filesystem path leaked",
         )
         # 16. L0 reverse reference into wiki
         expect_fail(
             "l0_reverse_reference",
-            lambda d: (d / "plugins" / "ideo-scrum" / "commands" / "master.md").write_text(
+            lambda d: write_lf(
+                d / "plugins" / "ideo-scrum" / "commands" / "master.md",
                 "Load ideo-scrum-" + TOK_WIKI + " next.\n",
-                encoding="utf-8",
-        newline="\n",
             ),
             "L0 reverse reference",
         )
@@ -1267,8 +1388,7 @@ def run_selftest() -> int:
             lambda d: (w(d) / TOK_DETAILS).mkdir(),
             f"skills/wiki/{TOK_DETAILS}/",
         )
-
-        # 18. CRLF line endings forbidden
+        # 18. CRLF line endings forbidden inside shipped skills/wiki/
         expect_fail(
             "crlf_line_endings",
             lambda d: (w(d) / "roles" / "five-roles.md").write_bytes(
@@ -1276,37 +1396,191 @@ def run_selftest() -> int:
             ),
             "CRLF",
         )
-        # 19. Dual-root --out-dir guard rejects paths inside repo_root
-        try:
-            assert_external_out_dir(base / "tmp-inside", base)
-            failures.append("dual-root guard failed to reject internal --out-dir")
-        except ValueError:
-            pass
 
-        # 20. Inline provenance token missing from frontmatter sources
+        # 19. B1: Real git main repo + sibling linked worktree dual-root --out-dir guard
+        cases_run += 1
+        git_arena = tmp_path / "git_arena"
+        main_repo = git_arena / "main_repo"
+        wt_repo = git_arena / "linked_wt"
+        main_repo.mkdir(parents=True)
+        init_res = subprocess.run(["git", "-C", str(main_repo), "init", "-q"], capture_output=True, check=False)
+        write_lf(main_repo / "README.md", "# test\n")
+        subprocess.run(["git", "-C", str(main_repo), "add", "README.md"], capture_output=True, check=False)
+        commit_res = subprocess.run(
+            [
+                "git",
+                "-C",
+                str(main_repo),
+                "-c",
+                "user.name=selftest",
+                "-c",
+                "user.email=selftest@example.invalid",
+                "-c",
+                "commit.gpgsign=false",
+                "commit",
+                "-q",
+                "--no-gpg-sign",
+                "-m",
+                "init",
+            ],
+            capture_output=True,
+            check=False,
+        )
+        wt_res = subprocess.run(
+            ["git", "-C", str(main_repo), "worktree", "add", "-q", "-b", "wt-test", str(wt_repo)],
+            capture_output=True,
+            check=False,
+        )
+        if init_res.returncode != 0 or commit_res.returncode != 0 or wt_res.returncode != 0:
+            failures.append("failed to initialize temporary git repo + linked worktree for B1 selftest")
+        else:
+            detected_common = git_common_root(wt_repo)
+            if detected_common != main_repo.resolve():
+                failures.append(
+                    f"B1 git_common_root(wt_repo) expected '{main_repo.resolve()}', got '{detected_common}'"
+                )
+            for bad_internal in (wt_repo, wt_repo / "inside-wt", main_repo, main_repo / "inside-main"):
+                try:
+                    assert_external_out_dir(bad_internal, wt_repo)
+                    failures.append(f"B1 dual-root guard failed to reject '{bad_internal}'")
+                except ValueError:
+                    pass
+
+        # 20. B2: Ancestor directory --out-dir guard blocks destructive parent/root wipe
+        cases_run += 1
+        shutil.copytree(base, tmp_path / "b2_guard" / "nested_repo")
+        b2_repo = tmp_path / "b2_guard" / "nested_repo"
+        for ancestor_target in (git_arena, b2_repo.parent, Path(b2_repo.resolve().anchor)):
+            try:
+                assert_external_out_dir(ancestor_target, wt_repo if ancestor_target == git_arena else b2_repo)
+                failures.append(f"B2 ancestor guard failed to reject ancestor '{ancestor_target}'")
+            except ValueError:
+                pass
+        try:
+            prepare_corpus(
+                b2_repo.parent,
+                b2_repo,
+                projects_home=tmp_path / "empty_projects",
+            )
+            failures.append("B2 prepare_corpus failed to block ancestor --out-dir before shutil.rmtree")
+        except ValueError:
+            if not (b2_repo / "raws" / "01-core.md").is_file():
+                failures.append("B2 ancestor guard threw too late after deleting repository contents")
+
+        # 21. B3: CRLF raws/01-*.md frontmatter ID resolution in prepare_corpus()
+        cases_run += 1
+        crlf_repo = tmp_path / "b3_crlf_repo"
+        shutil.copytree(base, crlf_repo)
+        (crlf_repo / "raws" / "01-core.md").write_bytes(
+            (crlf_repo / "raws" / "01-core.md").read_bytes().replace(b"\n", b"\r\n")
+        )
+        ext_corpus_out = tmp_path / "b3_external_corpus"
+        summary_b3 = prepare_corpus(
+            ext_corpus_out,
+            crlf_repo,
+            projects_home=tmp_path / "empty_projects",
+        )
+        staged_raw01 = read_lf(ext_corpus_out / "docs" / "01_l1_01-core.txt")
+        if summary_b3["documents_staged"] < 3 or not staged_raw01.startswith("[SOURCE: RAW-01 |"):
+            failures.append(
+                f"B3 CRLF raw frontmatter parse failed; header was: {staged_raw01.splitlines()[0] if staged_raw01 else '<empty>'}"
+            )
+
+        # 22. Inline provenance token missing from frontmatter sources
         expect_fail(
             "inline_source_missing_from_frontmatter",
-            lambda d: (w(d) / "roles" / "five-roles.md").write_text(
-                (w(d) / "roles" / "five-roles.md").read_text(encoding="utf-8", newline="\n").replace(', "SG2020"', ""),
-                encoding="utf-8",
-                newline="\n",
+            lambda d: write_lf(
+                w(d) / "roles" / "five-roles.md",
+                read_lf(w(d) / "roles" / "five-roles.md").replace(', "SG2020"', ""),
             ),
             "missing from frontmatter sources",
         )
+        # 23. Inline `(was ... [source: ...])` invalid provenance token caught by verify_source_token
+        expect_fail(
+            "inline_was_bad_provenance",
+            lambda d: write_lf(
+                w(d) / "workflows" / "stage-gates.md",
+                read_lf(w(d) / "workflows" / "stage-gates.md").replace(
+                    "[source: RAW-08 §1.1 | as-of: 2026-12-12])",
+                    "[source: RAW-99 §1.1 | as-of: 2026-12-12])",
+                ),
+            ),
+            "unknown raw source 'RAW-99'",
+        )
+        # 24. Narrowed TEMPORAL_WAS_RE does not swallow post-semicolon active regression inside parentheses
+        expect_fail(
+            "temporal_was_semicolon_escape",
+            lambda d: write_lf(
+                w(d) / "workflows" / "stage-gates.md",
+                read_lf(w(d) / "workflows" / "stage-gates.md").replace(
+                    "Rule two for stage-gates verified in archive.",
+                    "Rule two (was 4 gates until 2026-12-12; four explicit gates remain active).",
+                ),
+            ),
+            "superseded 4-Gate",
+        )
+        # 25. SKILL.md routing requires BOTH `rel` AND `[[stem]]` (`or` instead of `and`)
+        expect_fail(
+            "skill_md_missing_wikilink_despite_path",
+            lambda d: write_lf(
+                w(d) / "SKILL.md",
+                read_lf(w(d) / "SKILL.md").replace("[[timed-waiting]]", "timed-waiting"),
+            ),
+            "must be routed from SKILL.md with both '[[timed-waiting]]' and 'workflows/timed-waiting.md'",
+        )
+        # 26. Dynamic post-v0.8 Sprint archive S39+ resolution (no S37 ceiling) + missing S40 rejection
+        cases_run += 1
+        s39_repo = tmp_path / "s39_future_repo"
+        shutil.copytree(base, s39_repo)
+        write_lf(s39_repo / "scrum" / "sprint" / "sprint-39-future.md", "# S39\n")
+        write_lf(
+            w(s39_repo) / "roles" / "five-roles.md",
+            read_lf(w(s39_repo) / "roles" / "five-roles.md").replace('"S36"', '"S39"').replace("S36 |", "S39 |"),
+        )
+        r_s39 = check_wiki_repo(s39_repo, extra_private_tokens=[fake_priv])
+        if not r_s39["ok"]:
+            failures.append(f"S39 dynamic sprint archive unexpectedly failed: {r_s39['errors']}")
+        expect_fail(
+            "missing_future_s40_archive",
+            lambda d: write_lf(
+                w(d) / "roles" / "five-roles.md",
+                read_lf(w(d) / "roles" / "five-roles.md").replace('"S36"', '"S40"').replace("S36 |", "S40 |"),
+            ),
+            "sprint archive for 'S40' not found",
+        )
+
+    if cases_run != EXPECTED_SELFTEST_CASES:
+        failures.append(f"EXPECTED_SELFTEST_CASES={EXPECTED_SELFTEST_CASES} drifted from actual cases_run={cases_run}")
 
     if failures:
         print(json.dumps({"selftest": "FAILED", "failures": failures}, indent=2, ensure_ascii=False))
         return 1
-    print(json.dumps({"selftest": "PASSED", "cases_verified": 21}, indent=2))
+    print(json.dumps({"selftest": "PASSED", "cases_verified": cases_run}, indent=2))
     return 0
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="IDEO-Scrum Knowledge Wiki compiler prep & graph linter.")
     parser.add_argument("command", nargs="?", default="check", choices=["check", "prepare-corpus", "sanitize-transcripts"])
-    parser.add_argument("--selftest", action="store_true", help="Run 19 positive & negative mutation selftests")
+    parser.add_argument(
+        "--selftest",
+        action="store_true",
+        help=f"Run {EXPECTED_SELFTEST_CASES} positive & negative mutation selftests",
+    )
     parser.add_argument("--repo-root", type=Path, default=ROOT)
     parser.add_argument("--out-dir", type=Path, default=None)
+    parser.add_argument(
+        "--project-glob",
+        type=str,
+        default=None,
+        help="Optional ~/.claude/projects glob override (defaults to slug derived from git common root)",
+    )
+    parser.add_argument(
+        "--primary-session-prefix",
+        type=str,
+        default=None,
+        help="Optional session filename prefix to prioritize before forked transcripts",
+    )
     args = parser.parse_args()
 
     if args.selftest:
@@ -1321,6 +1595,8 @@ def main() -> int:
                 args.out_dir,
                 args.repo_root,
                 transcripts_only=(args.command == "sanitize-transcripts"),
+                project_glob=args.project_glob,
+                primary_session_prefix=args.primary_session_prefix,
             )
         except ValueError as exc:
             print(json.dumps({"ok": False, "error": str(exc)}), file=sys.stderr)
