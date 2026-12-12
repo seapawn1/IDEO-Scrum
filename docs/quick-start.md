@@ -84,6 +84,6 @@ Delegation, 2026-12-12: the Product Owner delegates stage Gates and scope/plan d
 ## When you are lost
 
 - Ask "Where are we?": the Scrum Master reads `Now` and `Waiting for PO` and tells you.
-- Ask for the board: a stateless one-page view written from the logs into `scrum/ScrumBoard.html`. Hand it to the supporter: `/ideo-scrum:supporter` in Claude Code, `/supporter` in DSH.
+- Ask for the board: a stateless one-page view written from the logs into `scrum/ScrumBoard.html`. Hand it to the supporter (the Product Owner's secretary): `/ideo-scrum:supporter` in Claude Code, `/supporter` in DSH.
 - To find out what people want or explore solution options, use the IDEO five modes with the Scrum Master or Developer — or ask directly for `ideo-kernel`.
 - To bring in an outside stakeholder view, summon a fresh read-only [`stakeholder`](../plugins/ideo-scrum/agents/stakeholder.md) subagent (or DSH `stakeholder` tool) with one role card from `scrum/ProductBacklog.md` section 2.1.
