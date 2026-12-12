@@ -1,72 +1,68 @@
 ---
 id: RAW-07
-title: "无状态看板新契约、双端双插件真开关边界与官方指南有意偏离表"
-captured_at: "2026-12-12T11:56:00+08:00[Asia/Shanghai]"
+title: "无状态看板新路径契约、双端真开关边界与唯一一条官方指南有意偏离"
+captured_at: "2026-12-12T13:17:00+08:00[Asia/Shanghai]"
 participants:
   - "SeaPawn (Product Owner & co-Developer)"
   - "Sprint 36 Developer (Claude Code)"
-status: draft-v1-awaiting-po-review
+status: immutable-raw
 sources:
-  - "Sprint 36 PO 结对定案 (2026-12-12T10:17–11:35+08:00：伴生插件命名 ideo-scrum-wiki:wiki、PostToolUse(Skill) 精准唤起、§2.1 去 HMW 与 §2.2 留白后的看板兼容、轻量 How 与 4 道 Gate)"
-  - "plugins/ideo-scrum/skills/memory/SKILL.md (The Scrum board 4 条 & departures) & details/{board,departures}.md @ 0.8.2"
-  - "scrum/ProductBacklog.md PBI-124, PBI-125, PBI-126"
-  - "dsh/{index,chunks,commitments}.js & plugins/ideo-scrum/hooks/commitments.sh"
-  - "MEMORY.md (core-kernels-unidirectional-decoupling, git-for-each-ref-full-refname, markdown-header-pipe-regex-ascii-keys, html-board-verify-offline-and-details)"
+  - "Sprint 36 PO 结对逐条审定原话 (2026-12-12T10:17–13:10+08:00)"
+  - "plugins/ideo-scrum/skills/memory/SKILL.md & details/{board,departures,flow-maps}.md @ 0.8.2"
+  - "dsh/{index,chunks,commitments}.js & scripts/board_check/check.py"
 supersedes_or_tensions:
-  - "看板冲刺选目提取从『死锁 §2.1 | HMW | PBI | 表』升级为『扫描整个 ## 2. What（兼容任意含 PBI 列表、显式 Selected PBIs 行及自由精化引用）』"
-  - "官方指南偏离表第 3 条从旧版『构建前写重型工作项表并等孤立 Go-ahead』校准为『开发者自主拟定轻量涌现式 How，阶段切换经显式 Gate (How → Increment) 放行（支持 PO 书面移交下 Master 代签）』，并显式补齐对 d.school 圆点投票的有意偏离"
+  - "与官方指南的有意偏离表（departures）从旧版 6 条大幅收敛为唯一 1 条真偏离：『只有 Product Owner 必须由人类担任，其余角色均可由 AI 担任』（其余旧项或本就符合原典精神，或归回 AI 会话协作的常规注意事项）"
+  - "看板活跃日志发现同步适配全新 scrum/ 目录架构：忽略常驻归档夹 scrum/sprint/（并向后兼容忽略旧项目遗留的 scrum/documents/），仅读取 scrum/sprint-*/SprintBacklog.md 与 scrum/ideo-*/IdeoBacklog.md"
+  - "彻底废除旧 roles.md:23 的 IDEO_SCRUM_RULES=off 软跳过旧说明，全面切换为双端物理真开关；将看板流转图解耦归入本篇"
 ---
 
-# 07 · 无状态看板新契约、双端双插件真开关边界与官方指南有意偏离表
+# 07 · 无状态看板新路径契约、双端真开关边界与唯一一条官方指南有意偏离
 
 ## 1. PO 核心判断与原话理由
 
-### 1.1 双插件物理分家与双宿主「真开关」机制 `[PBI-125 / PO 已拍板 · 2026-12-12]`
-- **命名与单向零依赖铁律**：
-  - 主插件 **`ideo-scrum`**（`./plugins/ideo-scrum`）与独立伴生规约插件 **`ideo-scrum-wiki`**（`./plugins/ideo-scrum-wiki`，内设技能 `wiki`，Claude Code 全限定调用名 **`ideo-scrum-wiki:wiki`**，DSH 技能名 **`wiki`**）并列登记于 `.claude-plugin/marketplace.json`。
-  - **100% 单向依赖**：`plugins/ideo-scrum/` 内的 3 核心内核、3 纯格式模板、3 薄核命令（`master` / `developer` / `supporter`）、只读 `agents/stakeholder.md` 与 `commitments.sh` 对 `wiki / memory / rules-layer` 保持 **0 字节反向引用**。
-  - **跨插件禁写相对路径链接**：因 Claude Code 将不同插件缓存在彼此隔离的兄弟版本目录树下（`~/.claude/plugins/cache/<mkt>/<plugin>/<ver>/`），`ideo-scrum-wiki` 指向主插件组件时一律用组件名／技能名文字指代（如 `ideo-scrum:scrum-kernel`、主插件 `template/sprint-backlog-template.md`），绝不写 `../../template/*` 相对 Markdown 链接；仅同一技能目录内部（如 `details/*.md` 或未来 Wiki 内部互链页）使用相对链接。
-- **Claude Code 端零噪声精准唤起与真卸载**（PO `2026-12-12 11:31–11:35+08:00` 核定）：
-  - **启用时**：依靠「`ideo-scrum-wiki:wiki` 自身的 `description` 触发词」+「伴生插件自带 `hooks/hooks.json` 的 **`PostToolUse`（`matcher: "Skill"`）** 精准拦截钩子」双保险——平时聊天、写代码、调其他工具或单独用 `ideo-kernel` 头脑风暴时 **0 触发、0 噪声**；仅当模型调用 `Skill` 加载了 `scrum-kernel` 或 `sprint-kernel`（3 个角色命令必调）时，通过官方 `hookSpecificOutput.additionalContext` 紧贴注入一行提示让模型继续加载 `ideo-scrum-wiki:wiki`（另配 `SessionStart` `compact` 保障压缩续接，且保留 `IDEO_SCRUM_RULES=off` 环境变量供无头对照臂测试单向静默关闭）。
-  - **禁用时**：用户在 CC 禁用 `ideo-scrum-wiki` 后，其技能与钩子被宿主连根卸载，`/` 菜单、技能列表与系统上下文 **100% 零残留**。
-- **DeepSeek Harness（DSH）端 `export const Config` 挂载期真卸载与单源只读 `stakeholder`**：
-  - `dsh/index.js` 按 `@deepseek-ai/dsh-settings` 契约导出非 volatile 的 Schemastery `Config`（`rules: 'wiki' | 'memory' | 'off'`，默认 `'wiki'`，兼容 `'memory'` 别名）：设为 `'off'` 时 Cordis 自动重挂载插件，`wiki` 从技能表、角色预载与压缩重放上下文中彻底消失；启用时经 `dsh/chunks.js` 自动按 `< 8,192` UTF-16 码点安全分片并保证大表格表头跨片重复。
-  - `stakeholder` 以 `plugins/ideo-scrum/agents/stakeholder.md` 为双端唯一正文真源：DSH 侧配只读工具集（`tool-fs` 锁死 `write: false, edit: false` + `tool-fs-search` + `tool-skill`，零 Shell 零 Workflow，`maxDepth: 1` 禁再委派），与 CC 侧硬件级只读边界严格对等。
-  - 仓库根目录 `raws/` 严格排除在 `package.json` `files` 白名单与两个 CC 插件目录之外，绝不随发布包下发。
+### 1.1 与官方指南的有意偏离：全体系有且仅有唯一 1 条真偏离
+- **核心裁决**（PO `2026-12-12 13:00+08:00` 逐条审定 `departures.md` 后拍板：「本质上来说，有意偏离只有一个点，就是只有 PO 必须由人类担任，其他的都可以让 AI。其他的都不算有意偏离，其他都可以说是注意事项」）：
 
-### 1.2 无状态只读看板（`scrum/ScrumBoard.html`）与新模板提取适配 `[PBI-126 / 衔接远期 PBI-124]`
-- **看板只读不掌权（`one-board`、`board-owns-nothing`、`board-writer`）**：`scrum/ScrumBoard.html` 由便宜模型或常驻 `supporter` 在日志变更或 PO 想看全局时，直接拷贝 `scrum-board-template.html` 并仅替换 `<script type="application/json" id="board-data">` 占位行生成（每个 `<` 转义为 `<`，纯离线渲染无外链请求）。看板不持有任何状态，删掉随时可从日志重算；是否纳入 Git 提交由各项目自定。
-- **跨分支活日志发现纪律**：优先读当前工作区磁盘文件（`"working copy"`）；工作区没有的活跃冲刺／IDEO 日志，用 `git for-each-ref --format='%(refname)%09%(objectname)%00' refs/heads` 与 `git ls-tree -r --name-only -z <40sha>` 按最新提交读取（防同名 tag 歧义与中文路径转义漏读），忽略 `scrum/documents/` 历史归档。所有带 `★` 的承诺、标题、状态与 `Now` 字段必须脚本机械逐字提取，严禁模型凭记忆手打缩写；IDEO 头部 `>` 行仅按顶层反引号外管道符配 ASCII 键名（`Question:` / `For:` / `Now:`）切分。
-- **适配 Sprint 36 纯骨架模板的新提取契约**（对齐 `board-check-only-what-conventions-ask`）：
-  1. **冲刺入选 PBI（`sprints[].items`）**：不再死找已废除的 `§2.1 | HMW | PBI |` 表，改为扫描整个 `## 2. What` 章——① 优先取首张含 `PBI` 列的合法表格（100% 兼容历史日志与自建精化表）；② 无表时匹配显式行 `Selected PBIs: ...` / `选中条目：...`；③ 仍无时兼容自由精化排版，绝不强制要求 `§2.2` 必须画表（自动剥离反引号与尖括号占位符，跳过横杠与未登记 `NEW` 占位符并去重）；
-  2. **冲刺工作项（`sprints[].blocks`）**：`## 3. How` 已回归纯轻量方案、无固定 4 列 `Work item` 表时，合法返回空数组 `[]`，不报任何错误或警告。
-  - *(注：看板整体视觉与维护机制的彻底重设计已单列远期条目 `PBI-124`，待日后专项重做。)*
+| 本插件做法 | 官方指南 | 原因 |
+| --- | --- | --- |
+| **只有 Product Owner 必须由人类担任**，其余角色（Scrum Master、Product Developer、Supporter、Stakeholder）均可由 AI 担任 | SGEP v2026.1：`Product Owner` 与 `Scrum Master` *"must be human"*，且 *"At least one Product Developer should be human"* | 单人人类与多 AI 会话协同时，由唯一人类把持最终价值方向与问责（`human in the loop`），其余流程编排、构建、杂务与外部审视均交由受监督的 AI 角色执行 |
 
-## 2. 与官方指南的 7 处有意偏离校准表（`departures`）
+- **为什么旧版其余 5 条全部从「有意偏离表」中剔除**：
+  1. *旧「PO 与 SM 共同决定条目」* → Scrum Guide 2020 本就明文允许 PO 将职责委派给他人（Master / Supporter 的权限本就源自 PO 授予），不算偏离，直接删；
+  2. *旧「构建须等待 go-ahead」* → 技术方案本就可交由 Developer 自主决定，设立 `Gate` 只是为了让 PO 自然参与节奏把关，与 Scrum 并不冲突，直接删；
+  3. *旧「必须有审阅者（Reviewer）」* → 引入独立审阅方（Master / 子代理 / Stakeholder）与团队遵守 Definition of Done 完全一致、毫不矛盾，直接删；
+  4. *旧「检查点替代 Daily Scrum」* 与 *旧「不设 Sprint 截止日」* → 均属于 AI 按对话轮次而非自然日历工作的**常规实战注意事项**（且遇到卡点随时拉同步站会排查依然很有用），归回 `RAW-04` 冲刺常规规约，不再列作对指南的背离。
 
-> 凡本体系有意偏离 Scrum Guide 2020、SGEP v2026.1 或 Stanford d.school *Bootleg* 之处，均集中在此表阐明真实原因，确保改动任何一条前先看清底层取舍：
+### 1.2 双插件物理真开关与双端宿主边界（彻底淘汰旧软开关话术）
+- **单向零耦合结构**：
+  - `.claude-plugin/marketplace.json` 并列提供主插件 **`ideo-scrum`** 与独立伴生工作约定插件 **`ideo-scrum-wiki`**（技能 **`ideo-scrum-wiki:wiki`**）；主插件内全部文件对 `wiki / memory / rules-layer` 保持 **0 字节提及**；
+  - `ideo-scrum-wiki` 指向主插件模板或内核时一律直呼主插件组件／文件名，绝不写跨插件 `../../` 相对链接；仓根 `raws/` 绝不打入任何一端发布包。
+- **双端真启停机制**（替代已作废的旧 `roles.md:23` 软跳过说明）：
+  - **Claude Code 端**：启用 `ideo-scrum-wiki` 时，由 `wiki` 的 `description` + 伴生插件自带 `PostToolUse`（`matcher: "Skill"`，仅在调用 `scrum-kernel` 或 `sprint-kernel` 时经 `hookSpecificOutput.additionalContext` 精准提醒加载 `ideo-scrum-wiki:wiki`，配 `SessionStart` `compact`）零噪声唤起；在 CC `/plugin` 禁用 `ideo-scrum-wiki` 后，技能与钩子被宿主连根卸载，`/` 菜单与技能列表 **100% 零残留**（仅保留 `IDEO_SCRUM_RULES=off` 供无头对照测试静默关闭）。
+  - **DSH 端**：`dsh/index.js` 导出非 volatile 的 Schemastery `export const Config`（`rules: 'wiki' | 'memory' | 'off'`，默认 `'wiki'`）：设为 `'off'` 时触发重挂载真卸载，不注册、不预载、不注入 `wiki`；启用时按 `< 8,192` UTF-16 码点安全分片。同时以 `plugins/ideo-scrum/agents/stakeholder.md` 为双端唯一真源挂载硬件级只读 `stakeholder` 工具（`write: false, edit: false, maxDepth: 1`）。
 
-| # | 本体系做法 | 官方原典规定 | 有意偏离的真实原因（`solo + AI` 语境） |
-| --- | --- | --- | --- |
-| 1 | **只有 Product Owner 必须由人类担任**，Master / Developer / Supporter / Stakeholder 均可由 AI 担任 | SGEP v2026.1：`Product Owner` 与 `Scrum Master` *"must be human"*，且 *"At least one Product Developer should be human"* | 单人人类开发者与多 AI 会话协同时，由唯一人类死守价值、品味与最终责任（`human in the loop`），执行与流程编排交由受监督的 AI 角色承担 |
-| 2 | **Product Owner 与 Master 共同梳理条目与选目**（Dev 评估容量与 `Size`） | Scrum Guide 2020：Planning 中 *"the Developers select items from the Product Backlog"* | 单人 PO 掌控全局价值与试跑节奏，Master 与 Developer 辅助把关依赖与盘子大小是否危及 Sprint Goal |
-| 3 | **Developer 自主拟定轻量涌现式 `How`，但跨入施工须经显式 `Gate (How → Increment)` 放行**（默认 PO，书面移交范围内可由 Master 代签并明示 git 边界） | Scrum Guide 2020：如何将条目转化为增量 *"is at the sole discretion of the Developers"*，无阶段放行门 | AI 会话一旦方向跑偏或越权执行 `merge / push` 破坏半径大；保留 Developer 对技术方案的设计自主权与轻量性，同时用显式 `Gate` 锁死开工准入与 git 授权边界 |
-| 4 | **以事件／受阻触发的检查点（Checkpoints）替代固定每日站会** | Scrum Guide 2020：Daily Scrum 是 *"a 15-minute event for the Developers"*（按自然日固定时间地点） | AI 按会话与任务流推进而非按自然日上下班；在阶段门、遇到阻塞或 PO 问询时对照 Sprint Goal 检查更贴合实际 |
-| 5 | **正式 `Test` 强制独立审阅者（施工者永不自审）** | Scrum Guide 2020：由 Developers 团队内部集体对遵守 DoD 负责，无独立审阅关 | 单个 AI 施工会话对自身盲区与幻觉存在自证偏见，必须换一双干净眼睛（Master 或全新独立只读子代理）对照冻结标准核验 |
-| 6 | **冲刺按 Sprint Goal 收官，不设日历截止日**（且按验证与结构边界而非人类双周疲劳切分冲刺） | Scrum Guide 2020：Sprint 是 *"fixed length events of one month or less"* | AI 无工时疲劳且单期跨度可短至半小时、长至多会话大特性；由人类 PO 在检查点监控防拖沓，比硬卡日历天数更聚焦目标达成 |
-| 7 | **IDEO 发散后用空白子代理隔离草拟 + 与 PO 碰撞具体品味拍板，绝不投票** | Stanford d.school *Bootleg*：团队头脑风暴后常通过圆点投票（dot voting / post-it voting）筛选候选 | 单人人类 PO + 多 AI 会话中，让 AI 投票只是模型概率复读；隔离防锚定后把具体形态摆到台面激发人类 PO 的隐性品味裁决才真实有效 |
+### 1.3 无状态看板（`scrum/ScrumBoard.html`）适配新目录与新模板的契约
+- **纯单向无状态视图**：需要看全局或日志更新时，由便宜模型或 `supporter` 复制主插件 `scrum-board-template.html` 到 `scrum/ScrumBoard.html`，仅替换 `<script type="application/json" id="board-data">` 占位行（每个 `<` 转义为 `<`，纯离线无外链）。看板不存任何状态，删了随时重算（远期整体重设计见 `PBI-124`）。
+- **适配新架构的读取规则**：
+  1. **活跃路径**：读取工作区及本地 `refs/heads/` 分支（完整 `%(refname)%09%(objectname)%00` + `ls-tree -z`）中的 `scrum/ProductBacklog.md`、`scrum/sprint-*/SprintBacklog.md`（带横杠的活跃冲刺夹）与 `scrum/ideo-*/IdeoBacklog.md`；**忽略常驻归档夹 `scrum/sprint/`**（同时向后兼容忽略老仓库的 `scrum/documents/`）。
+  2. **机械逐字提取**：所有带 `★` 的承诺、PBI 标题／状态／尺寸、冲刺 `Now`、IDEO 顶部 `>` 行的 `Question / For / Now`（仅在顶层反引号外管道符配 ASCII 键名切分）必须脚本逐字提取，禁手打缩写。
+  3. **兼容自由精化与轻量 `How`**：冲刺入选条目扫描整个 `## 2. What`（优先取首张含 `PBI` 列的表，次选 `Selected PBIs:` / `选中条目：` 行，再兜底提取 `## 2.` 正文／Map 节点引用的有效 `PBI-xxx`，绝不强制 `§2.2` 画表）；`## 3. How` 无旧 4 列工作项表时 `blocks` 合法置为 `[]`。
+
+## 2. 无状态看板派生流转图（解耦自原 `flow-maps.md` 并校准）
+
+```mermaid
+flowchart TD
+    LOGS["活日志真源（工作区优先 + 本地 refs/heads/ 分支）<br/>ProductBacklog.md · sprint-NN-*/SprintBacklog.md · ideo-*/IdeoBacklog.md<br/>（自动忽略常驻归档夹 scrum/sprint/）"] --> EXT["脚本机械逐字提取 ★ 字段<br/>（承诺 / §3.1 PBI / ## 2. What 入选条目 / 头部 Now & For）"]
+    TPL["主插件 board/scrum-board-template.html"] -- "原样拷贝（一字不改 HTML/CSS/JS）" --> FILL["注入转义后的单行 board-data JSON（< 转 \\u003c）"]
+    EXT --> FILL
+    FILL --> OUT["scrum/ScrumBoard.html（纯离线只读视图，删后可随时重算）"]
+    SU["Supporter 或便宜模型"] -. "日志变更或 PO 查看时触发" .-> EXT
+```
 
 ## 3. 主张 → 出处对照表（Provenance）
 
-| 主张 | 原始出处 | 状态 |
-| --- | --- | --- |
-| 伴生插件定名 `ideo-scrum-wiki`（`ideo-scrum-wiki:wiki`），主插件零反向引用，跨插件去相对死链 | `PBI-125`、Sprint 36 PO 定案（`2026-12-12T10:17–11:35+08:00` / `2504b69`） | **PO 已拍板** |
-| CC 侧以 `PostToolUse(Skill)` 精确匹配 `scrum/sprint-kernel` + `description` 双保险唤起 `wiki` | Sprint 36 PO 定案（`2026-12-12T11:31–11:35+08:00`）、CC Hooks 官方文档 | **PO 已拍板** |
-| DSH 侧导出非 volatile `export const Config` 实现挂载期真卸载，单源挂载只读 `stakeholder` | `PBI-125`、`SprintBacklog.md §3.3`、DSH `0.2.3-alpha.4` `@deepseek-ai/dsh-settings` 源码 | 现行工程定案 |
-| 看板无状态单向派生、适配 `## 2. What` 自由精化与 `## 3. How` 无工作项表 | `Memory: one-board`、`board-owns-nothing`、`details/board.md`、Sprint 36 PO 定案 | **PO 已拍板** |
-| 7 处官方指南有意偏离（校准第 3、第 6 条并纳编第 7 条 d.school 禁投票偏离） | `details/departures.md`、`ideo-kernel/SKILL.md` Use Protocol #4、Sprint 36 新协议 | 待 PO 复核确认 |
-
-## 4. 待 PO 深聊拍板焦点
-
-1. **7 处有意偏离表**：上面 §2 把以前散落在 `ideo-kernel` 里的第 7 条（偏离 d.school 圆点投票，改用子代理隔离 + PO 品味碰撞）也正式收编进总偏离表，并把第 3、6 条按今天的新协议校准了——这 7 条偏离的措辞你觉得准不准？
-2. **现行看板规则在 Wiki 里的篇幅**：鉴于你已经列了远期 `PBI-124`（看板系统整体重设计），在目前这一版 Wiki 原料里，看板那套 JSON 字段细节（`product.map` 截断规则等）是先原样保留保证过渡期能跑，还是你有想先砍掉的累赘？
+| 主张 | 原始出处 |
+| --- | --- |
+| 官方指南有意偏离收敛为唯一 1 条 `only-po-human`，其余旧项删除或回归常规注意事项 | Sprint 36 PO 原话（`2026-12-12T13:00+08:00`） |
+| 淘汰旧 `roles.md:23` 软开关说明，落地 CC `PostToolUse(Skill)` + DSH `Config` 物理真卸载 | Sprint 36 PO 原话（`2026-12-12T11:31–12:22+08:00`）、`PBI-125` |
+| 看板忽略新归档夹 `scrum/sprint/`（兼容旧 `scrum/documents/`），兼容 `## 2. What` 无固定表与轻量 `How` | Sprint 36 PO 原话（`2026-12-12T11:15 & 13:10+08:00`）、`details/board.md` |

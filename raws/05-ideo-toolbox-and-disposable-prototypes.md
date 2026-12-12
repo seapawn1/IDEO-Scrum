@@ -1,68 +1,76 @@
 ---
 id: RAW-05
-title: "IDEO 五模式按需工具箱、Define 双轨 POV+HMW、4 道模式门与一次性原型"
-captured_at: "2026-12-12T11:56:00+08:00[Asia/Shanghai]"
+title: "IDEO 顶层并列孵化、Define 双轨 POV+HMW、4 道模式门与无文档收口纪律"
+captured_at: "2026-12-12T13:17:00+08:00[Asia/Shanghai]"
 participants:
   - "SeaPawn (Product Owner & co-Developer)"
   - "Sprint 36 Developer (Claude Code)"
-status: draft-v1-awaiting-po-review
+status: immutable-raw
 sources:
-  - "Sprint 36 PO 结对定案 (2026-12-12T11:04–11:19+08:00：剥离 IdeoBacklog 模板备注、Define 设 2.1 POV 表+四段填空与 2.2 HMW 表、砍掉 Prototype → Test 门保留 4 道模式 Gate)"
-  - "旧 plugins/ideo-scrum/template/ideo-backlog-template.md @ 0.8.2 剥离出的全部填写规则"
-  - "plugins/ideo-scrum/skills/memory/SKILL.md (The five modes and the IDEO log 5 条) & details/ideo-ending.md @ 0.8.2"
+  - "Sprint 36 PO 结对逐条审定原话 (2026-12-12T11:04–11:19 & 13:00–13:10+08:00)"
+  - "plugins/ideo-scrum/template/ideo-backlog-template.md"
   - "plugins/ideo-scrum/skills/ideo-kernel/{SKILL.md,modes/define.md,methods/point-of-view.md}"
-  - "MEMORY.md (design-line-po-in-the-room)"
+  - "plugins/ideo-scrum/skills/memory/SKILL.md & details/{ideo-ending,flow-maps}.md @ 0.8.2"
 supersedes_or_tensions:
-  - "废除旧 memory/details/{gates,ideo-ending}.md 中『IdeoBacklog.md 各模式之间不设阶段门』的旧规，改为 4 道非线性模式 Gate（唯独 Prototype ↔ Test 连体实验不设门）"
-  - "将从冲刺剥离的 HMW 正式归位为 IdeoBacklog.md ## 2. Define 下的 ### 2.2 How Might We 标准产出节"
+  - "确立 scrum/ideo-<suffix>/ 与 scrum/sprint-NN-<suffix>/ 在 scrum/ 顶层地位完全并列：原型未落地前在 scrum/ideo-<suffix>/ 长期留存，绝不把原型塞入任何归档夹"
+  - "重构 IDEO 收口规则：落地或废弃收口时执行 Review 动作（结论回写产品／冲刺日志，不留 IDEO 归档文档）+ Retro 落盘（有价值认知进项目记忆），不打 Git Tag，随后将 scrum/ideo-<suffix>/ 整夹删净"
+  - "diverge-first 去掉『绝不投票』极端字眼，改为『碰撞具体提案品味，不主动诱导投票』"
+  - "将 IDEO 五模式与收口流转图解耦归入本篇"
 ---
 
-# 05 · IDEO 五模式按需工具箱、`Define` 双轨 `POV + HMW`、4 道模式门与一次性原型
+# 05 · IDEO 顶层并列孵化、`Define` 双轨 `POV + HMW`、4 道模式门与无文档收口纪律
 
 ## 1. PO 核心判断与原话理由
 
-### 1.1 IDEO 五模式的定位：唯一交付主轨背后的非线性共享探索工具箱 `[现行定案 + PO 已拍板]`
-- **单轨交付 + 按需探索**：Scrum Sprint 是唯一的正式交付主轨；IDEO 五模式（`Empathize`、`Define`、`Ideate`、`Prototype`、`Test`）不是另一条平行的交付流水线，而是贯穿产品空白期与冲刺各阶段的**非线性共享探索工具箱**——只要遇到「用户（人类或 AI 参与者）究竟想要什么、怎样才算好」没有现成把握的问题，绝不直接跳去拍脑袋写技术方案，先按需拉入对应模式与方法（读取完整 `modes/<mode>.md` 与 `methods/<file>.md`，绝不仅凭方法名望文生义）；反之，当影响与路径已经清晰低风险时，直接轻装推进，零方法论仪式。
-- **内联记录 vs 独立 `IdeoBacklog.md`（`open-ideo-log`）**：
-  - 单次会话内只用 **1–2 个方法**就能说清时：结论直接内联记入所服务的日志（`ProductBacklog.md` 的 `Refinement` 列，或 `SprintBacklog.md` 的 `§2.2` / `## 4. Increment`）；
-  - 跨越 **3 个及以上方法**或需要**多会话持续探索**时：开启独立 `scrum/ideo-<suffix>/IdeoBacklog.md`（不编号；默认共用所服务 Sprint 的分支，服务产品日志时留当前分支或 `main`；顶部 `For:` 链向 `../ProductBacklog.md` 或 `../sprint-NN-<suffix>/SprintBacklog.md`，自身不另立承诺）。
+### 1.1 IDEO 与 Sprint 顶层并列：内联轻用 vs 独立 `scrum/ideo-<suffix>/` 长驻孵化
+- **按需共享探索工具箱**：遇到「用户（人类或 AI 参与者）究竟要什么、怎样才算好」无现成答案的问题，先拉 `ideo-kernel` 五模式（进模式读 `modes/<mode>.md`，用方法前通读完整 `methods/<file>.md`）；路径清晰低风险时直接跳过仪式。
+- **两种承载粒度**：
+  - **单次会话 1–2 个方法（或附属于某期 Sprint 内部顺手探路）**：直接内联记入所服务的 `ProductBacklog.md` 或 `SprintBacklog.md`；凡非独立立项、附属于当期 Sprint 的临时原型，在该 Sprint 收官时一律全部删净。
+  - **独立多步／跨会话探索（`scrum/ideo-<suffix>/IdeoBacklog.md`）**（PO `2026-12-12 13:06–13:10+08:00` 最终定案）：使用 `ideo-backlog-template.md` 在 `scrum/` 顶层建立 `scrum/ideo-<suffix>/`（可绑定独立探索分支，也可共用当前分支或 `main`），**与 `scrum/sprint-NN-<suffix>/` 地位完全平等并列**；顶部 `For:` 指明服务对象（`../ProductBacklog.md` 或活跃冲刺日志）。**只要该课题的原型尚未正式落地进产品、还在孵化验证或等待排期吸收，整个 `scrum/ideo-<suffix>/`（含原型与实验记录）就可以在 `scrum/` 顶层一直合法放着（哪怕放很久、同时放多个）！**
 
-### 1.2 `IdeoBacklog.md` 的 `## 2. Define` 双轨定型与 4 道模式门 `[PO 已拍板 · 2026-12-12]`
-- **`## 2. Define` 标准双子节（`2.1 Point of View` + `2.2 How Might We`）**（PO `2026-12-12 11:15–11:19+08:00` 亲自拍板）：
-  1. **`### 2.1 Point of View` 同时保留三要素表与 Bootleg 四段加粗填空段**：
-     - `| User | Need | Insight |` 三要素综合表（源自 d.school `modes/define.md`：具体鲜活的用户而非宽泛人群统计 + 关键需求 + 扭转视角的洞察）；
-     - `**We met** <user>. **We were surprised to notice** <observation>. **We wonder if this means** <insight>. **It would be game-changing to** <direction>.`（源自 d.school *Bootleg* 2018 `point-of-view.md` 四段填空，确保外人一眼读懂逻辑链且不暗藏单一实现方案）。
-  2. **`### 2.2 How Might We`（`# | How Might We` 表）**：从 POV 自然生长出宽窄适度的发散跳板问题——把 `HMW` 从冲刺模板剥离后，这里就是它在设计思考里最正统的归宿。
-- **4 道非线性模式 `Gate`，唯独 `Prototype` 与 `Test` 之间不设门**（PO `2026-12-12 11:11+08:00` 提议定案）：
-  - `Empathize`、`Define`、`Ideate`、`Test` 四章末尾均设 `Gate (<Mode> → <Next mode or Close>): <Pending, or timestamp — decision>`（因为 IDEO 五模式是非线性的，下一站可以是任意模式或 `Close` 收束回流；默认 PO 拍板，书面移交范围内 Master 可代签）；
-  - **为什么 `Prototype` 与 `Test` 之间不设 `Gate`**：遵循 d.school *Design in tandem* 原意——做粗糙原型的唯一目的就是立刻拿去测变量，且常在几分钟内边测边改多轮；在 `Ideate` 过门选定要试的候选后，`Prototype ↔ Test` 作为一个完整连体实验一气呵成，拿到真实反馈证据后再在 `Test` 末停下拍板结论去向。
+### 1.2 `## 2. Define` 双轨产出定型与 4 道非线性模式 `Gate`
+- **`## 2. Define` 固化 `2.1 Point of View` + `2.2 How Might We`**：
+  1. `### 2.1 Point of View` 同时提供 d.school 三要素表（`| User | Need | Insight |`）与 *Bootleg* 四段加粗填空段（`**We met** <user>. **We were surprised to notice** <observation>. **We wonder if this means** <insight>. **It would be game-changing to** <direction>.`）；
+  2. `### 2.2 How Might We`（`| # | How Might We |` 表）：承接 POV 拆解发散切入角（`HMW` 脱离冲刺常驻模板后在此正宗归位）。
+- **4 道非线性模式 `Gate`（唯独 `Prototype ↔ Test` 连体不设门）**：
+  - `1. Empathize`、`2. Define`、`3. Ideate`、`5. Test` 四章末尾均设 `Gate (<Mode> → <Next mode or Close>)`（更新了旧 `gates.md`「IDEO 不设阶段门」的过时规定；同样支持 PO、获权 Master 或 5 分钟限时等待推进）；
+  - **`4. Prototype` 与 `5. Test` 之间不设门**：做粗糙一次性原型的唯一目的就是立刻投入 `Test` 验证单一不确定变量（*Design in tandem*），测出真实反应后再在 `Gate (Test → <Next mode or Close>)` 停下拍板。
 
-## 2. 机制边界与豁免（单人 + AI 探索三条铁律）
+### 1.3 探索实操三原则与「Review 动作 + Retro 记忆 + 整夹删净」收口闭环
+1. **共情先捕现象，盲点直问 PO**：先记具体场景、绕路土办法、言行落差与原话（人类与 AI 交互者并重观察），遇盲点直接以搭档口吻问 PO，不猜不演戏。
+2. **空白子代理隔离发散，碰撞品味，不诱导投票（`diverge-first`）**（PO `2026-12-12 13:00+08:00` 校准）：收敛前至少用两种方法发散（含一项 `ideo-kernel` Ideate 方法）；多方案竞争时用全新空白子代理（`fresh-subagent`）隔离起草防止相互锚定，再把具体可见方案端给 PO 碰撞个人品味（**去掉「绝不投票」死禁令，改为自然碰撞品味、不主动诱导搞投票**）。
+3. **原型禁入正式代码增量，收口走「有动作无文档、有 Retro 无 Tag、整夹删净」**（PO `2026-12-12 13:06–13:10+08:00` 拍板）：
+   - 原型只为学习而生，**绝不直接塞进正式产品代码 Increment，也绝不塞进任何历史归档目录**；
+   - 当 `scrum/ideo-<suffix>/` 的原型真正落地转化进了产品／冲刺（或大家判定没用决定放弃）时，按与 Sprint 同核的收官理念执行收口：
+     - **Review（做动作，不留 IDEO 归档文档）**：把有价值的结论、验收要点或新 PBI 写回 `ProductBacklog.md`（或目标 `SprintBacklog.md`）；
+     - **Retro（必做沉淀）**：把探索与测试中提炼出的有价值内核认知或可复用教训单独写入宿主项目记忆（memory）；
+     - **不打 Git Tag**（因探索常无独立发版分支），最后把整个 **`scrum/ideo-<suffix>/` 文件夹连同里面全部原型与过程文件彻底删除**，保持 `scrum/` 清爽如初。
 
-### 2.1 共情先捕现象，盲点作为搭档直问 PO，PO 亲自在场定共情与定义
-- **现象先于方案**：在 `Empathize` 中先捕捉具体场景、上一次真实经历（"last time" stories）、土办法绕路（workarounds）、言行落差与逐字原话，再去盘点工具或架构。在人机协同产品中，直接与产物交互的对象可能是人类，也可能是 AI 会话——两者的真实行为摩擦都要观察，但最终价值与品味判断永远归人类 PO。
-- **盲点直问 PO、共情定义 PO 在场（`design-line-po-in-the-room`）**：遇到领域背景、真实痛点或隐性偏好盲区时，直接以平等搭档身份自然询问 PO，绝不闭门瞎猜，也不要搞僵硬做作的「专家访谈剧场」；共情与定义（POV）的核心判断须有 PO 在场对齐，不把品味判断外包给纯 AI 空转。
+## 2. IDEO 五模式与收口流转图（解耦自原 `flow-maps.md` 并校准）
 
-### 2.2 先隔离发散，再拿具体形态碰撞 PO 品味——绝不搞圆点投票（`diverge-first`）
-- **至少两种方法发散**：收敛选方案前至少运用两种方法（含至少一项 `ideo-kernel` 的 `Ideate` 方法），先求数量与跨度、暂缓评判；原始发散草稿留作过程材料，日志只记有实质区分度的候选方案与取舍结果。
-- **空白子代理防锚定 + 品味碰撞（刻意偏离 d.school 团队圆点投票）**：当面临多路线架构或交互形态竞争时，在同一上下文里连写三个方案极易互相锚定同质化——应派发相互隔离的**全新子代理（`fresh-subagent`，仅凭 brief 起步，fork 会话不算）**各自独立起草具体方案（如 `independent-solution-sketches`、静态故事板 `interaction-storyboard`），再把具体可见的候选端回主会话与 PO 的隐性品味正面碰撞，由 PO 直接拍板或挑 2–3 个候选进 `Prototype ↔ Test`（单人 PO + 多 AI 团队里搞 AI 投票毫无意义，故废除投票制）。
+```mermaid
+flowchart TD
+    Q["出现无现成答案的用户／设计问题"] --> SIZE{"规模与深度？"}
+    SIZE -- "1-2 个方法 / Sprint 内顺手探路" --> INLINE["直接内联记入所服务的日志<br/>（附属临时原型随该 Sprint 收官删净）"]
+    SIZE -- "独立多方法 / 跨会话孵化" --> OPEN["建顶层并列夹 scrum/ideo-<suffix>/IdeoBacklog.md<br/>（原型未落地前可在此长期留存）"]
 
-### 2.3 原型用完即弃绝不进增量，测试证据无论做不做都永久归档（`prototype-not-increment`、`keep-test-evidence`、`ideo-log-ends`）
-- **原型与增量的绝对防火墙**：原型必须粗糙、低成本、只围绕单一待验变量构建（`identify-a-variable`、`prototype-to-decide`），**绝不允许把原型代码或半成品直接塞进正式产品 Increment**。一旦假设验证完毕无需再作参考即可直接删除；若当期关联 Sprint 暂留原型作对照参考，也**必须在该 Sprint 收官时彻底清理干净**。
-- **测试证据永久留存与归档**：无论最终测试结论是「采纳开发」「推翻重来」还是「彻底放弃该方向」，谁测的（真人、PO、AI 用户或持角色卡的全新只读 `stakeholder`）、测时发生了什么真实行为／误用、对核心问题的回答，都必须如实记入 `IdeoBacklog.md ## 5. Test`（或所服务日志），结论回流给发起日志由 PO 拍板，并在下一次 Sprint Review 时将 `IdeoBacklog.md` 连同关键测试证据归档至 `scrum/documents/ideo/ideo-<suffix>.md`。
+    OPEN --> M1["1. Empathize（捕现象，盲点直问 PO）"]
+    M1 --> G1{"Gate (Empathize → Next/Close)"}
+    G1 --> M2["2. Define（2.1 POV 表+四段句 & 2.2 HMW 表）"]
+    M2 --> G2{"Gate (Define → Next/Close)"}
+    G2 --> M3["3. Ideate（空白子代理隔离发散 + 碰撞品味，不诱导投票）"]
+    M3 --> G3{"Gate (Ideate → Next/Close)"}
+    G3 --> PT["4. Prototype ↔ 5. Test 连体实验（无中间门）<br/>围绕单变量做粗糙原型并实测人/AI 反应"]
+    PT --> G4{"Gate (Test → Next/Close)"}
+    G4 -. "需重框问题或再发散" .-> M2
+    G4 -- "尚未落地、仍待后续吸收" --> HOLD["继续保留在 scrum/ideo-<suffix>/ 外面待命"]
+    G4 -- "原型已落地进产品 或 判定废弃 → Close" --> END["IDEO 收口：Review 动作回写产品/冲刺日志（不留归档文档）<br/>+ Retro 将有价值认知落盘进 memory + 不打 Tag + 整夹删净"]
+```
 
 ## 3. 主张 → 出处对照表（Provenance）
 
-| 主张 | 原始出处 | 状态 |
-| --- | --- | --- |
-| 剥离 `ideo-backlog-template.md` 全部 HTML 注释，收归 Wiki | Sprint 36 PO 定案（`2026-12-12T11:04+08:00`） | **PO 已拍板** |
-| `## 2. Define` 固化 `2.1 POV`（三要素表 + Bootleg 四段填空）与 `2.2 HMW` 表 | Sprint 36 PO 定案（`2026-12-12T11:15–11:19+08:00`）、d.school `define.md` & `point-of-view.md` | **PO 已拍板** |
-| `IdeoBacklog.md` 设 4 道非线性模式 `Gate`，砍掉 `Prototype → Test` 门 | `PBI-126`、Sprint 36 PO 定案（`2026-12-12T11:11+08:00`） | **PO 已拍板** |
-| 1–2 方法内联记所服务日志，多方法／多会话开 `scrum/ideo-<suffix>/IdeoBacklog.md` | `Memory: open-ideo-log`、`details/ideo-ending.md` | 现行定案 |
-| 空白子代理隔离起草候选 + 与 PO 碰撞具体品味（废除圆点投票） | `Memory: diverge-first`、`fresh-subagent`、`ideo-kernel/SKILL.md` Use Protocol #4 | 现行定案 |
-| 原型严禁入 Increment 且收官必清；测试证据无论是否付诸开发均归档 `documents/ideo/` | `Memory: prototype-not-increment`、`keep-test-evidence`、`ideo-log-ends` | 现行定案 |
-
-## 4. 待 PO 深聊拍板焦点
-
-1. **「至少两种方法发散」（`diverge-first`）的硬度**：现行规约写的是「凡选方案前先用至少两种方法发散（含一项 `ideo-kernel` Ideate 方法）」；在实战中你是希望只在**真正进入 IDEO 探索／多路线难分高下**时才要求「至少两种方法」，还是连普通冲刺选方案也卡「至少两种方法」？（避免简单双选一也被迫硬凑两个方法名。）
-2. **内联 vs 单开 `IdeoBacklog.md` 的分界线**：「1–2 个方法内联写进产品／冲刺日志，3 个以上或跨会话单开 `IdeoBacklog.md`」这个分界线你用着顺手吗？
+| 主张 | 原始出处 |
+| --- | --- |
+| `scrum/ideo-<suffix>/` 与 Sprint 顶层并列、未落地带原型长期驻外、收口做 Review 动作与 Retro 记忆后整夹删净（无归档文档、无 Tag） | Sprint 36 PO 原话（`2026-12-12T13:00–13:10+08:00`） |
+| `## 2. Define` 双轨 `2.1 POV`（表 + 四段填空）与 `2.2 HMW` 表，以及砍掉 `Prototype → Test` 门的 4 道模式 `Gate` | Sprint 36 PO 原话（`2026-12-12T11:11–11:19+08:00`） |
+| `diverge-first` 空白子代理隔离发散 + 品味碰撞，由「绝不投票」改为「不诱导投票」 | Sprint 36 PO 原话（`2026-12-12T13:00+08:00`） |

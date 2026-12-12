@@ -1,78 +1,87 @@
 ---
 id: RAW-01
-title: "双插件边界哲学、人类注意力经济学与固定承诺机制"
-captured_at: "2026-12-12T11:55:00+08:00[Asia/Shanghai]"
+title: "双插件边界哲学、Master 全权代理模型、PO 限时等待模式与固定承诺"
+captured_at: "2026-12-12T13:12:00+08:00[Asia/Shanghai]"
 participants:
   - "SeaPawn (Product Owner & co-Developer)"
   - "Sprint 36 Developer (Claude Code)"
-status: draft-v1-awaiting-po-review
+status: immutable-raw
 sources:
-  - "Sprint 36 PO 结对定案 (2026-12-12T11:02–11:46+08:00)"
-  - "plugins/ideo-scrum/skills/memory/SKILL.md @ 0.8.2 (only-po-human, goal-fixed, po-owns-commitments, commitment-table, stage-gates, rule-labels)"
-  - "plugins/ideo-scrum/skills/memory/details/{gates,goal-fixed,names}.md @ 0.8.2"
-  - "references/dsh-superagent-prototype-zh/docs/{000-philosophy,002-authorization}.md"
-  - "AGENTS.md (全权授予红线)"
+  - "Sprint 36 PO 结对逐条审定原话 (2026-12-12T11:02–13:10+08:00)"
+  - "plugins/ideo-scrum/skills/memory/SKILL.md & details/{gates,goal-fixed,names,flow-maps}.md @ 0.8.2"
+  - "Claude Code 官方文档 Scheduled Tasks (CronCreate recurring: false / CronDelete)"
 supersedes_or_tensions:
-  - "废除在主插件 template/*.md 的 HTML 注释与 commands/*.md 的自写段落中夹带个人流派规约的做法；个人方法论思想 100% 迁入 raws/ → ideo-scrum-wiki"
+  - "废除在主插件模板 HTML 注释与角色命令中夹带自写规约的做法；个人方法论全量外置入 raws/ → ideo-scrum-wiki"
+  - "废除旧版『即使 PO 放权也有 6 件事死活不许 Master 代做』的死禁区：Master 权力上限与 PO 100% 一致"
+  - "新增可选『PO 限时等待授权模式』（原生 CronCreate 5 分钟单发软门禁 + 不可逆对外动作硬熔断）"
+  - "废除独立耦合的 flow-maps.md，将全流程总图解耦归入本篇"
 ---
 
-# 01 · 双插件边界哲学、人类注意力经济学与固定承诺机制
+# 01 · 双插件边界哲学、Master 全权代理模型、PO 限时等待模式与固定承诺
 
 ## 1. PO 核心判断与原话理由
 
-### 1.1 主插件只留原典与纯格式骨架，个人思想全部外置进 Wiki `[PO 已拍板 · 2026-12-12]`
-- **核心裁决**：主插件 `ideo-scrum` 必须保持高度纯粹与中立——只提供经检验的公开方法论原典（Stanford d.school、Scrum Guide 2020、SGEP 2026.1）、零备注的纯格式日志模板（只规定章节与表头格式）、原典角色定义入口，以及纯事实提取的承诺注入钩子；凡是我们自己总结的工作习惯、流派取舍、备注说明与多会话编排细则，一律移出主插件，沉淀至 `raws/` 并由 LLM 编译进独立伴生插件 `ideo-scrum-wiki`。
-- **PO 原话依据（2026-12-12 11:02–11:35+08:00）**：
-  - 关于模板剥离备注：「我们的模板就让它简单一点……你这种备注的字啊，全都删了，并且把它们融入到未来的 Wiki 当中去。这些备注会误导人……出现在这里的话，我们的 Scrum 这个插件就会有了我们的思想了，但是我不想让它有我们的思想，我想让它放在外面去，我想让我自己的思想都在 wiki 里面去……把它的格式写好就完事了，别的啥都不用。」
-  - 关于角色命令剥离自写身份与杂项规矩：「因为这些东西都是自己写的呀，自己写的其实会有很多不确定性的东西，所以我就不太想让它放在这个里面……删了之后把这些内容全部总结起来，当作 Wiki 的备料，到时候直接让 LLM 编译到 Wiki 里面去。」
-- **机制收益**：
-  1. **真开关名副其实**：关闭 `ideo-scrum-wiki` 后，主插件不再通过模板注释或命令夹带私货；
-  2. **消除半截备注误导**：防止 AI 建日志时把 `<!-- ... -->` 抄进正式日志充数，或只看半句注释就跳过完整规约；
-  3. **高频演进解耦**：个人工作流随时迭代只重编 `ideo-scrum-wiki`，主插件协议长期稳定。
+### 1.1 主插件只留原典与纯格式骨架，个人思想全归工作约定 Wiki
+- **双插件一刀两断**：主插件 `ideo-scrum` 只承载公开方法论原典（d.school、Scrum Guide 2020、SGEP 2026.1）、零备注纯格式日志模板、原典角色入口（`master` / `developer` / `supporter` + 只读 `stakeholder` Agent）与事实承诺提取钩子；一切个人方法论取舍、流程编排与填写指引全部外置进独立伴生插件 `ideo-scrum-wiki`（PO 原话：「出现在主插件里，Scrum 插件就有了我们的思想，我想让我自己的思想都在 wiki 里面去；模板把格式写好就完事了，自己写的不确定内容全部抽出来做 Wiki 备料」）。
+- **Wiki 的定位与结构同构认知**（PO `2026-12-12 12:14+08:00` 定调）：
+  1. **定位仍是「工作约定（working conventions）」**：适用则遵循，具体场景不合脚时允许有意偏离，但须在日志（冲刺第 4 章或对应 IDEO 章节）写清做法与偏离理由；不必强求旧版 `[dev,sm]` 行级角标或 `*Supplement*` 标签，凡编入 Wiki 的均为有效实战约定，拿不准或看模板表头一眼就懂的常识废话一律大胆砍掉，同时保留真正该有的实战条目深度。
+  2. **`Memory` 与 `Wiki` 的形态连续性**：现行 `Memory` 的「顶层一份高密度导航入口 `SKILL.md` + 按主题拆分的下层互链细则页」在结构上天然与 `LLM-Wiki`（顶层入口索引页 + 互链主题 Wiki 页）高度同构——编译 Wiki 是平滑注入溯源、互链与增量维护能力，而非推翻重搭繁琐空架子。
 
-### 1.2 单人与多 AI 协同的注意力经济学（`only-po-human`）`[现行基线 + SuperAgent 对齐]`
-- **唯一人类铁律**：整个体系中，**只有 Product Owner 必须由人类担任**，Scrum Master、Product Developer、Supporter 与外部 Stakeholder 均可由 AI 会话担任。
-- **注意力是最稀缺资源**：在 `solo + AI` 模式下，瓶颈从来不是 AI 写字或跑命令的体力，而是**唯一人类的注意力、品味判断与最终责任（human-in-the-loop）**。AI 会话负责穷举检索、隔离发散、代码实现、机械校验与日志整理；人类 PO 把带宽集中在四件事上：**定目标与优先级、碰撞具体方案品味、把控关键阶段门（或显式书面放权）、对对外动作与最终价值承担责任**。
+### 1.2 Master 与 PO 权力上限 100% 对等，以及可选「PO 限时等待授权模式」
+- **唯一人类与最高代理（`only-po-human` + Master 全权限上限）**（PO `2026-12-12 12:22–12:43+08:00` 拍板）：
+  - 整个体系中**只有 Product Owner 必须由人类担任**（这也是本体系对官方指南唯一一条真正的有意偏离），其余角色均可由 AI 担任。
+  - **彻底废除旧规里「仅限 PO 决定、即使放权也绝不移交 Master」的死禁区**：在权力上限上，**Master 的权力与人类 PO 一模一样、没有任何永久禁区**。
+    - **默认未放权时**：你在场正常讨论、尚未授权放手时，Master 仍尊重你，在阶段门与关键取舍处询问并等你拍板；
+    - **一旦你授权放权给 Master**（如「后面的事都交给你定」）：过所有 `Gate`、调整范围与验收标准、修改承诺／Goal、取消冲刺、修改 `CLAUDE.md` / `AGENTS.md`、调整本机配置乃至执行发布动作，**Master 全部拥有同等决策与执行权**（最终价值问责归人类 PO；日志中如实记录决策依据即可）。当 Master 发现某处确实与你先前口头定调冲突而你又不在场时，在全权模式下可先向你（或经拥有提醒渠道的 Supporter）通报，并在你未及时干预时按最优专业判断继续推进，避免整个流水线死锁断流。
+- **可选「PO 限时等待授权模式」（Timed Waiting / 5-Minute Soft-Gate Fallback）**（PO `2026-12-12 12:43+08:00` 正式增补）：
+  - **触发前提**：当 PO 明确开启限时等待模式时启用（默认关闭）。
+  - **标准动作闭环**：
+    1. Master（或单会话主控）在抛出待拍板选项、将日志置入 `Waiting for PO` 时，必须在消息末尾亮明**明确的默认推荐方案**与预计自动触发时间（拿不出明确推荐方案的不挂盲目倒计时）；
+    2. 在结束本回合前，同步调用 Claude Code 原生内置工具 **`CronCreate`（设 `recurring: false` 一次性单发唤醒，定在 5 分钟后；若目标分钟恰好撞上 `:00` 或 `:30`，自动顺延 1 分钟以避开宿主最多 90 秒的整点／半点提前抖动）**；
+    3. **提前干预分支**：若 PO 在窗口期内直接回复（或经 Supporter 转话唤醒会话），首步调用 **`CronDelete`** 撤销该待触发定时器，完全按 PO 指示执行；
+    4. **超时自走分支**：若到点仍未收到 PO 回复，`CronCreate` 自动唤醒会话，Master 按事先亮明的默认推荐方案落盘决策、在日志留痕（注明「5 分钟限时等待到期无异议，按默认推荐方案推进」）并继续下一阶段——**连「同意」都无需人类打字，不认同才出手打断**。
+  - **不可逆动作硬熔断（安全底线）**：**凡涉及 `git push`、正式发版（release）、删除未合入工作／分支、以及向外部服务执行写操作等不可逆动作，一律排除在超时自动放行之外，必须死守显式指令确认！**
 
-### 1.3 承诺固定、计划灵活与机器零推理注入（`goal-fixed`、`commitment-table`、`po-owns-commitments`）`[现行基线 + PO 已拍板]`
-- **什么固定，什么可变**：
-  - **固定（仅 PO 可改）**：产品陈述（`ProductBacklog.md §1.1`）、`Product Goal`（`ProductBacklog.md §1.2`）、`Definition of Done`（`ProductBacklog.md §1.3` 的 `Outcome Done` 与 `Output Done`，冲刺中途绝不弱化）、以及当期 `Sprint Goal`（`SprintBacklog.md §1.1`）。只有 PO 有权更改承诺，也只有 PO 有权在 Sprint Goal 已无法实现或失去意义时取消 Sprint。
-  - **灵活（随认知加深动态调整）**：承诺之下的选目范围（Forecast PBIs）、条目级验收标准（AC）、轻量技术方案（`How`）与实施步骤，均可围绕固定目标在冲刺中协商调整，并在日志第 4 章（`Increment`）记录调整原因。
-- **单行承诺表与护栏列硬契约**：
-  - `Product`、`Product Goal`、`Sprint Goal` 一律使用单行双列表 `| Commitment | <准确原文，不加粗> |`（中文 `| 承诺 | <原文> |`），全文件唯一，表下补充背景不属于承诺正文；
-  - `ProductBacklog.md §1.3` 拆为 `**Outcome Done**`（`| Guardrail | Signal |` / `| 护栏 | 信号 |`）与 `**Output Done**`（`| Guardrail | Standard |` / `| 护栏 | 标准 |`）；
-  - 当工作区仅有一个活跃 Sprint 时，双端承诺钩子同步提取 `SprintBacklog.md §1.2` 的 `Risk`（`风险`）列作为非承诺类风险提醒；
-  - `IdeoBacklog.md` 不设独立承诺，通过头部 `For:` 挂载并继承所服务日志的承诺。
-- **起草任何 Goal 前的原典必读红线**：哪怕只是在聊天窗口里随口提一个 `Product Goal` 或 `Sprint Goal` 候选草稿，起草前也必须先完整读取对应原典与方法文件（`scrum-artifact-product-backlog.md` / `scrum-guide-2020.md` Product Goal 段 / `scrum-artifact-sprint-backlog.md` / `scrum-event-sprint-planning.md` / `end-state-goal.md` / `risk-questions.md`）。目标必须写成**交付后可观察的价值终态**，绝不写成任务清单、功能罗列或空泛口号。
+### 1.3 固定承诺与起草前原典必读（`goal-fixed`、`commitment-table`）
+- **承诺固定、计划灵活**：`Product` 陈述（`ProductBacklog.md §1.1`）、`Product Goal`（`§1.2`）、双层 `Definition of Done`（`§1.3` `Outcome Done` 与 `Output Done`，冲刺期内绝不弱化）与当期 `Sprint Goal`（`SprintBacklog.md §1.1`）在各自周期内保持固定；其下的入选条目、验收标准与轻量 `How` 均可随实证动态调整并记入日志。
+- **机器零推理提取契约**：承诺统一用文件内唯一的单行表 `| Commitment | <原文，不加粗> |`（中文 `| 承诺 | <原文> |`）；`§1.3` DoD 用 `Guardrail | Signal` 与 `Guardrail | Standard`（中文 `护栏 | 信号`、`护栏 | 标准`）；单活跃冲刺的 `§1.2` 用 `Risk | Question`（`风险 | 验证问题`）。双端钩子直接按表头做零推理原文注入。
+- **起草任何 Goal 前必读全原典**：哪怕只在聊天中提候选草稿，起草 `Product Goal` 或 `Sprint Goal` 前也必须完整读取 `scrum-kernel` / `sprint-kernel` 对应原典与 `end-state-goal`、`risk-questions` 方法全文，确保目标写成**交付后可观察的价值终态**而非任务清单。
 
-## 2. 机制边界与豁免
+## 2. 全流程总图（解耦自原 `flow-maps.md` 并按终态协议重画）
 
-### 2.1 PO 书面放权（Written Handover）与 6 条绝对不可移交红线 `[PO 已拍板 + 现行基线]`
-- **常规阶段决定可书面移交**：为节省人类注意力，PO 可以显式将特定范围的审阅权乃至阶段门（`Gate`）放行权书面移交给 Scrum Master（原话须带时间与出处记入日志，如第 4 章或门禁行，由 SM 在授权边界内代签并留据，最终责任仍归 PO）。
-- **即使 PO 说「全部放权」，仍必须回到 PO 本人的 6 条铁律**：
-  1. 修改 `Product` 陈述、`Product Goal`、`Sprint Goal` 或削弱 `Definition of Done`；
-  2. 取消当前 Sprint；
-  3. 执行 `git push`、打正式发版 `release` 或向外部服务发布内容等不可逆对外动作；
-  4. 修改宿主安全权限／设置或仓库顶层 `CLAUDE.md` / `AGENTS.md`（跨会话转达不算直接点头的会话授权，且宿主权限弹窗仍由 PO 亲点）；
-  5. 推翻 PO 此前在对话或日志中明确说过的话；
-  6. PO 点名要求亲自过目的方案品味或关键交付件。
+```mermaid
+flowchart TD
+    PO(["PO（唯一必为人类：价值方向 / 放权 / 品味碰撞）"])
+    SM["Master（全局编排 / 护上下文 / 获权全代理 / 统筹审阅）"]
+    DEV["Developer（尺寸估算 / 轻量 How / 原型探路 / 构建增量）"]
+    SH["Stakeholder（只读隔离 Agent：按角色卡找满意度落差）"]
+    SU["Supporter（常驻 0 决策助手：纯原话转接 / 刷看板 / 杂务）"]
+    IDEO["共享探索工具箱：IDEO 五模式（1-2 方法内联，多步开 scrum/ideo-*/）"]
 
-### 2.2 工作约定的弹性与偏离留痕（`working conventions`、`rule-labels`）`[现行基线待复核]`
-- Wiki 中的规约属于实战工作约定而非僵死教条：适用时严格遵守以减少口述成本；当某条约定在具体场景下明显不合脚时，允许有意偏离，但**必须在当期日志（`SprintBacklog.md ## 4. Increment` 或 `IdeoBacklog.md` 对应章）写明实际做法与偏离理由**，严禁静默违约。
-- 来源标签区分：无额外标签为经实战确认的作者实践；标 `Supplement（补充）` 为推断待验证项；标 `Decide on the spot（现场决定）` 为不设死规矩、当场决断项。
+    PO <--> SM
+    PO -. "纯传话通道" .-> SU -. "原话转交，由 Master 决策" .-> SM
+    SM --> PB["scrum/ProductBacklog.md（产品陈述 / Product Goal / DoD / 7 列 PBI）"]
+    PB -- "开新冲刺分支 scrum/sprint-NN-*/" --> S1["1. Why：Sprint Goal 与风险问题"]
+    S1 -- "Gate (Why → What) + Master 先拉齐团队与各 worktree" --> S2["2. What：按需纯体验 Map + Scrum 自由精化"]
+    S2 -- "Gate (What → How)" --> S3["3. How：Dev 拟定够开工即止的轻量涌现方案"]
+    S3 -- "Gate (How → Increment，含 git 边界)" --> S4["4. Increment：施工、一次性原型探路与第 4 章自检续接笔记"]
+    DEV --> S2
+    DEV --> S3
+    DEV --> S4
+    S4 -- "职责交接（无门禁）：施工方 → 独立审阅方" --> S5["5. Test：Master 统筹（亲审或派 review / stakeholder 子代理）"]
+    SH -. "外部视角挑刺" .-> S5
+    S5 -. "未达标：修复重测或经 Gate 退回" .-> S4
+    S5 -- "Gate (Test → Close)" --> CL["收官：Review 压缩入 scrum/sprint/ + 刷新产品日志 + Retro 单条入记忆 + 单提交打 Tag 合入 main"]
+    IDEO -. "按需支撑空白页与各阶段" .-> PB
+    IDEO -. "按需支撑" .-> S1
+    IDEO -. "按需支撑" .-> S3
+```
 
 ## 3. 主张 → 出处对照表（Provenance）
 
-| 主张 | 原始出处 | 状态 |
-| --- | --- | --- |
-| 主插件剥离全部模板备注与自写角色规约，个人思想全归 `raws/` → `ideo-scrum-wiki` | Sprint 36 PO 结对原话（`2026-12-12T11:02–11:38+08:00`） | **PO 已拍板** |
-| 仅 PO 必须为人类，AI 扮演其余角色并守住人类最终问责 | `Memory: only-po-human`、`details/departures.md` #1、SGEP `human in the loop` | 现行定案 |
-| 单行 `Commitment` 表、`§1.3` 双层 `Guardrail` 表与单冲刺 `§1.2` `Risk` 钩子自动注入 | `Memory: commitment-table`、`details/goal-fixed.md`、`PBI-113`、`PBI-123` | 现行定案 |
-| 起草 Goal 前强制通读原典与 `end-state-goal` / `risk-questions` | `Memory: goal-fixed`、`details/goal-fixed.md`、`sprint-kernel/SKILL.md` | 现行定案 |
-| 书面移交可覆盖 `Gate`，但 6 类高敏与价值事项永不移交 | Sprint 36 PO 原话（`2026-12-12T11:11+08:00`）、`details/roles.md`、`AGENTS.md` | **PO 已拍板** |
-| 规约允许有意偏离但必须在日志第 4 章／对应章写清原因 | `Memory` 导言、`details/names.md`（`rule-labels`） | 待 PO 复核 |
-
-## 4. 待 PO 深聊拍板焦点
-
-1. **全权放权的 6 条红线**：上面 §2.1 列的 6 条「即使说全部放权也必须回找你」的红线，有没有多了嫌烦、或者漏掉想补的？
-2. **`Supplement` / `Decide on the spot` 标签去留**：未来编译成正式 Wiki 后，还需要保留原 `Memory` 里那种 `*Supplement*` 标签吗，还是直接进 Wiki 的都是你认可的规矩、拿不准的根本不写进 Wiki？
+| 主张 | 原始出处 |
+| --- | --- |
+| 主插件去个人私货、Wiki 延续「工作约定」定位且与现行 `Memory` 顶层导航结构同构 | Sprint 36 PO 原话（`2026-12-12T11:02–12:14+08:00`） |
+| Master 权力上限与 PO 100% 一致（未放权请示，放权后零死禁区） | Sprint 36 PO 原话（`2026-12-12T12:22–12:43+08:00`） |
+| 可选「PO 限时等待授权模式」（`CronCreate(recurring: false)` 5 分钟单发 + `CronDelete` + 不可逆动作硬熔断） | Sprint 36 PO 原话（`2026-12-12T12:26–12:43+08:00`）、CC Scheduled Tasks 文档 |
+| 唯一人类 PO、单行承诺表与 DoD 护栏自动注入、起草 Goal 前必读全原典 | `Memory: only-po-human, goal-fixed, commitment-table`、`details/goal-fixed.md` |

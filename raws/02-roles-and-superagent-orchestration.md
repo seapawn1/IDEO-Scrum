@@ -1,85 +1,75 @@
 ---
 id: RAW-02
-title: "五方角色分工、SuperAgent 多会话编排与转达隔离纪律"
-captured_at: "2026-12-12T11:55:00+08:00[Asia/Shanghai]"
+title: "五方角色分工、Master 护上下文与审阅调度、进 What 前拉齐团队与纯传话 Supporter"
+captured_at: "2026-12-12T13:12:00+08:00[Asia/Shanghai]"
 participants:
   - "SeaPawn (Product Owner & co-Developer)"
   - "Sprint 36 Developer (Claude Code)"
-status: draft-v1-awaiting-po-review
+status: immutable-raw
 sources:
-  - "Sprint 36 PO 结对定案 (2026-12-12T11:27–11:52+08:00：commands/master.md 改名、SGEP Product Developer、去子代理强背内核、只读 stakeholder Agent)"
-  - "旧 plugins/ideo-scrum/commands/{scrum-master,developer,supporter,stakeholder}.md @ 0.8.2 剥离出的自写编排条款"
-  - "plugins/ideo-scrum/skills/memory/SKILL.md & details/roles.md @ 0.8.2"
-  - "scrum/ProductBacklog.md PBI-116 & PBI-125 (FB-001, FB-002, FB-006, SP-3, SP-4)"
-  - "references/dsh-superagent-prototype-zh/prompts/{orchestrator,worker,dispatch}.md"
-  - "MEMORY.md (refinement-summon-all-roles, developer-owns-worktree, master-helper-division, no-workflow-on-explicit-task-brief)"
+  - "Sprint 36 PO 结对逐条审定原话 (2026-12-12T11:27–13:00+08:00)"
+  - "plugins/ideo-scrum/commands/{master,developer,supporter}.md & agents/stakeholder.md"
+  - "旧 commands/*.md 与 details/roles.md @ 0.8.2 剥离并经 PO 校准的编排条款"
+  - "references/dsh-superagent-prototype-zh/prompts/{orchestrator,worker}.md"
+  - "scrum/ProductBacklog.md PBI-116 & PBI-125"
 supersedes_or_tensions:
-  - "主插件角色命令从 4 个收敛为 3 个（master / developer / supporter），stakeholder 下沉为双端单源只读 Agent"
-  - "命令名 scrum-master 改名为 master（消除 /ideo-scrum:scrum-master 双重前缀），正文保留 Scrum Master 学名"
-  - "废除旧命令第 2 段『强制所有子代理预加载三大方法论内核』的硬规定"
+  - "确立『Master 保护自身上下文窗口』为编排头号铁律，who-gets-which-work 升级为『Master 负责编排与审阅（审阅按需分流给子代理与 stakeholder）』"
+  - "明确进 ## 2. What 之前由 Master 先把整个团队会话及对应工作树全部拉齐开好"
+  - "彻底删除 relay-limits 与任何『Supporter 代做决定』或『仅限 PO 决定』的旧表述：Supporter 仅为 0 决策纯传话通道与杂务助理"
+  - "跨插件调用不再写 ../../ 相对路径，直接点名配合插件的组件／模板文件名"
 ---
 
-# 02 · 五方角色分工、SuperAgent 多会话编排与转达隔离纪律
+# 02 · 五方角色分工、Master 护上下文与审阅调度、进 `What` 前拉齐团队与纯传话 Supporter
 
 ## 1. PO 核心判断与原话理由
 
-### 1.1 三常驻角色命令 + 一只读外部视角 Agent 的终态布局 `[PO 已拍板 · 2026-12-12]`
-- **入口形态收敛**：
-  - **人类 PO**：价值方向、Product/Sprint Goal、PBI 取舍排序、品味碰撞与最终验收问责人；当 PO 亲自写代码或改协议时，按 `po-as-developer` 以联合 Developer 身份参与并共同敲定 `How`。
-  - **`master` 命令（`/ideo-scrum:master`，DSH `/master`）**：项目流程守护者与 SuperAgent 总编排（Orchestrator）。命令名去掉冗余 `scrum-` 前缀，正文角色学名仍为 `Scrum Master`，加载 `ideo-kernel → scrum-kernel → sprint-kernel`（伴生插件开启时自动追加 `ideo-scrum-wiki:wiki`）。
-  - **`developer` 命令（`/ideo-scrum:developer`，DSH `/developer`）**：技术方案主人与构建者（SuperAgent Worker），采用 SGEP 2026.1 `Product Developer` 权责定义，加载三核心内核。
-  - **`supporter` 命令（`/ideo-scrum:supporter`，DSH `/supporter`）**：常驻无决策运营助手与 PO 原话信使，加载 `ideo-kernel → scrum-kernel`。
-  - **`stakeholder` 只读 Agent（`plugins/ideo-scrum/agents/stakeholder.md`）**：从旧命令下沉为**宿主硬件级只读子代理**（`tools: Read, Grep, Glob, Skill`；禁 `Write / Edit / NotebookEdit / Bash / Agent`；DSH 对等只读 + `maxDepth: 1`），每次调用只代入**一个**具体 Stakeholder 身份／角色卡，加载 `ideo-kernel → scrum-kernel` 后独立寻找满意度落差（satisfaction gap）。
-- **砍掉「强制一切子代理预加载三大内核」**（PO `2026-12-12 11:27+08:00` 定案）：搜代码（`Explore`）、结构校验（`plugin-validator`）、隔离草拟方案的子代理根本不需要背诵三大方法论内核；只有真正担任独立角色会话（如独立 `Developer` 或 `stakeholder`）时才按各自入口加载所需内核，彻底杜绝便宜模型在子代理中连调多技能白耗上下文与超时。
+### 1.1 角色入口纪律与跨插件直呼其名（`role-entry`）
+- **进场先按序加载核心技能**：收到角色命令时，必须先按顺序调用所需核心技能（`master` 与 `developer`：`ideo-kernel → scrum-kernel → sprint-kernel`；`supporter` 与 `stakeholder` Agent：`ideo-kernel → scrum-kernel`；伴生插件启用时跟进加载 `ideo-scrum-wiki:wiki`），加载失败立即停止并如实汇报，不得用裸读文件冒充技能调用。
+- **子代理免背大内核**：普通代码搜索（`Explore`）、结构校验、局部方案草拟等工具型子代理**绝不强制预加载三大方法论内核**；只有独立角色会话才按角色入口加载技能。
+- **跨插件直接点名组件与模板**（PO `2026-12-12 12:43+08:00` 定调）：`ideo-scrum-wiki` 与主插件 `ideo-scrum` 配合出现，Wiki 中涉及主插件模板或内核时，直接写明调用主插件对应的模板／技能名（如「使用 `ideo-scrum` 的 `product-backlog-template.md` / `sprint-backlog-template.md` / `ideo-backlog-template.md` / `scrum-board-template.html`」），不写跨插件 `../../` 相对路径。
 
-### 1.2 Master 作为 SuperAgent Orchestrator：护上下文、轻派单、不越俎代庖 `[PBI-116 / FB-001 / FB-006]`
-- **严护自身上下文窗口（Context Protection）**：Master 的核心职责是做流程判断、守住承诺与阶段门、把控多线节奏——**不是秘书，也不是主力码农**。
-  - 凡涉及成块代码施工、跨多文件源码深挖、多轮外部文档检索或低保真原型探路，Master 一律派给独立 `Developer` 会话（或专项只读搜索子代理），绝不自己通读海量源码把主上下文撑爆。
-  - **小活豁免**：仅涉及一两个文件、几分钟能说清改完的极小改动，可由 Master 直接动手，无需强行新开独立 Developer 走全套重仪式；但 **Master 自己动过手的工作绝不能自审**，正式 `Test` 必须派全新只读子代理做对抗复核。
-- **原始引用 + `≤ 30` 词短便签派单（Dispatch without Inventing Plans）**：借鉴 `dsh-superagent-prototype` 的 `orchestrator.md`，Master 向独立 Developer 派工时，只传递**原始日志／需求文件锚点、阶段门授权边界（含 git 范围）与不超过 30 词的简短背景便签**——**严禁替 Developer 预写具体实现步骤或技术详设**（怎么实现归 Developer 自主决定；范围已锁死的派工简报同时显式禁止 Developer 自启多视角 `Workflow` 刷屏，防消息爆炸）。
-- **跨项目边界（`one-scrum-master`）**：每个项目由唯一一个本项目的 Master 会话统筹；若存在跨多个仓库之上的顶层总控会话，顶层会话只做汇总展示，一切事实与承诺始终只写回各项目自己的 `scrum/` 日志。
+### 1.2 Master 头号生存纪律：死守自身上下文窗口，统筹编排与分层审阅
+- **保护上下文是第一要务**（PO `2026-12-12 12:14+08:00` 强烈重申：「首先，Master 一定要保护自己的上下文，因为 Master 是负责编排的对话，保护自己上下文非常重要」）：
+  - Master 常驻主检出 `main` 统筹全局，绝不自己下场通读海量业务源码、跑长链外部检索或陷入具体编码细节把上下文撑爆；
+  - **派单不替写详设**：向独立 Developer 派工时，传递原始日志／需求锚点、已获准的 `Gate` 范围与简短背景说明（参考 SuperAgent `≤ 30` 词便签精神；并行多线需锁死共用文件接口时附接口清单，明确任务范围时禁开多视角 `Workflow`），把具体实现留给 Developer；
+  - **1–2 文件小活直做**：仅涉一两个文件的极小改动由 Master 直接完成，免开重型多会话；一段话能说清简报的独立施工派全新 Developer 会话，必须高度承接既有讨论的派共享上下文 Developer（此类 Developer 同样禁自审）。
+- **Master 负责「编排与审阅」，审阅必须学会分辨何时调用子智能体**（PO `2026-12-12 12:22 & 12:43+08:00` 拍板改写 `who-gets-which-work`）：
+  - 默认审阅职责归 Master，但 **Master 必须根据体量与视角主动分流审阅工作**，而不是全部亲啃：
+    1. 轻量变更、流程合规与承诺对齐 → Master 直接审；
+    2. 大体量代码 diff、专项缺陷排查、以及 Master 自己动过手的小改动 → 派独立的 **`review` / 对抗审查子智能体**在干净上下文中逐项核查并回报；
+    3. 产品可用性、文档顺手度与用户满意度落差 → 派全新只读 **`stakeholder` Agent**（或项目 `.claude/agents/` 专属角色卡）代入具体用户身份审视。
+- **跨项目汇总边界（`one-scrum-master`）**：每个项目由一个本项目专属的 Master 会话统筹各角色；跨项目之上的会话只做状态汇总，事实只存各项目自己的 `scrum/` 日志。
 
-### 1.3 有独立 Developer 时：Refinement 前召齐角色，并与宿主 worktree 解耦 `[FB-002 / SP-4 / MEMORY]`
-- **防「二传手」失真（`refinement-summon-all-roles`）**：如果本期 Sprint 需要独立 Developer 会话施工，应在 `Why` 定标后、**`## 2. What`（`Refinement`）收口前就召齐 PO + Master + Developer**，让 Developer 直接参与范围澄清、边界确认与专属 `Size` 评估，避免 Master 闭门写完大段 What 再转述给 Developer 造成理解偏差或返工。若本期无独立 Developer（由 Master 顺手直做小冲刺），则免去多余召齐仪式。
-- **worktree 归属与角色解耦（`developer-owns-worktree`）**：Master 常驻主检出 `main` 统筹全局与归档收官；独立代码施工由 Developer 会话在自己的隔离 worktree（`.claude/worktrees/`，开场先核对并追平本地 `refs/heads/main`）中推进，避免双会话抢同一工作树或收官删目录锁死。
+### 1.3 进入 `## 2. What` 之前：由 Master 先把整个团队与工作树开齐
+- **团队与工作树前置拉齐**（PO `2026-12-12 13:00+08:00` 明确增补：「在 `What` 之前要把整个团队开好，各种工作树也都得开好，这个交给 Master 去做」）：
+  - 一旦 `## 1. Why` 定标过门、判断本期需要独立 Developer（或协作者）参与，**在正式展开 `## 2. What`（`2.1 Map` / `2.2 Refinement`）之前，由 Master 负责先把整个团队会话拉起来，并把对应的隔离 Git worktree（`.claude/worktrees/`，核对追平本地 `main`）全部建好就位**；
+  - 这样 Developer 从 `What` 一开场就在场参与精化与 `Size` 评估，彻底根除「Master 闭门定完 `What` 再二传失真」和「中途临时切 worktree 乱目录」的顽疾。
+  - 当人类 PO 亲自参与构建时，按 `po-as-developer` 以联合 Developer 身份在场共同拟定 `How`。
 
-### 1.4 Developer 作为 SuperAgent Worker：技术自主、不可变授权与超范围显式退单（`handback`）`[PBI-116]`
-- **主场主权**：Developer 独占 `Size` 估算、`## 3. How` 轻量方案设计、不进正式增量的一次性低保真 `Prototype ↔ Test` 探路、`## 4. Increment` 施工与续接笔记（写到新会话只读日志就能无缝接手的清晰度）。
-- **不可变授权与超范围 `handback`（`new-work-registered`）**：Developer 严格在当期选中 PBI 范围与 `Gate (How → Increment)` 授予的 git 权限（如仅限本分支本地 `commit`，禁 `merge / tag / release / push`）内行事。施工中若发现计划外需求、前置架构缺口或范围外顺手改动冲动，**严禁做 A 顺手私做 B**——必须显式 `handback` 汇报给 Master / PO，先登记为 `ProductBacklog.md` 新 PBI，再由 PO 决定是否入本期（Sprint Goal 不变，范围可重谈）。
-- **施工者永不自审（`reviewer-required`）**：Developer 的自检输出一律留在 `## 4. Increment`；正式 `## 5. Test` 必须由非施工者（Master 或全新独立只读子代理）执行。哪怕 Developer 是从 Master 会话共享上下文分叉出的，只要 Master 本身没亲手写该增量，仍由 Master 审阅。
+### 1.4 Supporter = 0 决策纯传话通道与无源码杂务助理（彻底删除 `relay-limits`）
+- **厘清历史错位，彻底去决策化**（PO `2026-12-12 12:22–12:43+08:00` 纠偏拍板）：
+  - 以前曾把部分高权限挂在 Supporter 名下是错位——**真正能代 PO 拍板一切决定的是 Master，Supporter 可以完全不做任何决策，它只是一个纯传话系统与无决策杂务助理**。
+  - **问题分流新规则（取代旧 `ask-the-po` 与旧 `relay-limits`）**：
+    1. 角色本职内的技术／执行问题 → 角色自行决定；
+    2. 流程、范围、过门乃至任何需要上级拍板的问题 → 找 **Master**（PO 能决定的事，获授权 Master 都能决定；未获放权时由 Master 请示 PO）；
+    3. 当 PO 直接跟 Supporter 对话发消息时 → Supporter 把 PO 原话（附时间与会话出处，记作 `PO (via Supporter): <原话>`）忠实转交给 **Master**（或对应 **Developer**），涉及决策的一律由 Master 拍板统管；彻底删除旧 `relay-limits` 特权白名单条款。
+  - **日常杂务范围**：按 PO 或 Master 指示刷新无状态 `scrum/ScrumBoard.html`、把已敲定的条目变动整理进 `scrum/ProductBacklog.md`、从日志忠实汇总进展、解答插件机制（绝不改产品源码、绝不排优先级、绝不审增量、绝不冒充外部新鲜视角）。
 
-## 2. 机制边界与豁免
+## 2. Developer 与只读 `stakeholder` 的硬边界
 
-### 2.1 Supporter 三级问题分流与 `PO (via Supporter)` 原话转达链 `[剥离自旧 supporter.md & roles.md · 待 PO 复核]`
-- **只接零决策杂务**：按 PO 或 Master 请求刷新无状态 `scrum/ScrumBoard.html`、把已拍板的条目与状态整理进 `ProductBacklog.md`（冲刺日志与 IDEO 日志归各自执行会话写，Supporter 不代写）、从日志忠实汇总进展、向用户解释本插件机制。
-- **三级提问分流（`ask-the-po`）**：
-  1. 角色职责内的技术或执行细节 → 自己拍板，别往上推；
-  2. Scrum 流程与跨会话协调问题 → 找 Master（无 Master 会话时直接找 PO）；
-  3. 仅限 PO 拍板的事项（Goal、PBI 选目与排序、书面移交外的 `Gate`、个人品味、工具权限与对外动作）→ 直接找 PO，或交由常驻 Supporter 从各日志 `> Waiting for PO:` 收集后**一次性带完整上下文合并呈交 PO**（合并提问时事实先自查，每题附推荐答案 `facts-then-questions`）。不属于 PO 的问题由 Supporter 退回提问方并指明归属。
-- **逐字带回与可追溯标记（`answers-back`、`po-word-relayed`、`relay-limits`）**：
-  - Supporter 严禁删改、润色或替 PO 作答；带回的 PO 意见须附原话、日期与发言出处（会话名与时间），接收方按 `PO (via Supporter): <原话>` 记录并视同 PO 本人意见；
-  - 凡涉及**范围、条目变动或 `Gate` 放行**的 PO 答复，统一先交 **Master** 记录并分派接收会话；
-  - 涉及权限、设置、`CLAUDE.md`/`AGENTS.md`、push、release 的高敏转达，仅在 PO 明确授权该 Supporter 时有效（转达中须写明何时何处获授权；宿主自身的弹窗确认仍由 PO 在执行会话内亲点）。
-
-### 2.2 外部视角 `stakeholder` Agent 调用规矩 `[PO 已拍板 + PBI-125]`
-- **角色卡优先序**：项目在 `.claude/agents/` 下建有专属 Stakeholder Agent（如本仓的 `first-time-user`、`veteran-user`、`public-reader`）时，优先直接唤起专属卡；无专属卡时，唤起插件通用只读 `stakeholder` Agent，并在调用 prompt 中原样传入 `ProductBacklog.md §2.1` 利益相关者表中的**某一行**作为本次唯一身份（若表为空，先请 PO 定一行）。
-- **唤起权限边界**：冲刺施工途中（Formative feedback），任何角色（含 Developer）均可随时唤起全新 `stakeholder` 子代理试水挑刺；但在正式 **Sprint Review** 验收时，**仅限 PO 或 Master 唤起外部视角，施工者（Builder）严禁自唤**。
-- **常驻会话禁冒充外部眼光**：任何已参与项目讨论或跑腿的常驻会话（包括 Supporter、Master、Developer）都带有历史上下文，绝不得自称拥有「新鲜外部视角」。
+- **Developer（SuperAgent Worker 纪律）**：
+  - 独占 `Size` 估算、`## 3. How` 轻量涌现方案、不进增量的低保真 `Prototype ↔ Test`、`## 4. Increment` 代码构建与交接记录；
+  - **严守授权范围与超范围显式退单（`handback`）**：在当期约定范围与 `Gate (How → Increment)` 授予的 git 边界内施工；发现计划外工作或阻塞立即上报 Master / PO（新工作先登记 `ProductBacklog.md` PBI 再议去留），绝不做 A 顺手私做 B，也绝不自审正式 `## 5. Test`。
+- **只读 `stakeholder` Agent**：
+  - 硬件级只读隔离（禁写、禁 `Bash`、禁再派子代理）；项目有 `.claude/agents/` 专属角色卡时优先调专属卡，否则调通用 `stakeholder` Agent 并传入 `ProductBacklog.md §2.1` 中的**单行角色卡**（没给身份先停下追问）；
+  - 施工途中任何角色均可唤起拿早期反馈，**正式 Sprint Review 仅限 PO 或 Master 唤起，施工者严禁自唤**。
 
 ## 3. 主张 → 出处对照表（Provenance）
 
-| 主张 | 原始出处 | 状态 |
-| --- | --- | --- |
-| 角色收敛为 `master` / `developer` / `supporter` 3 命令 + 单源只读 `stakeholder` Agent | `PBI-116`、`PBI-125`、Sprint 36 PO 定案（`2026-12-12T11:46–11:52+08:00`） | **PO 已拍板** |
-| 删除「所有子代理强制预加载三大内核」，按角色入口按需加载 | Sprint 36 PO 定案（`2026-12-12T11:27+08:00`）、`MEMORY: cheap-model-read-loop-timeout` | **PO 已拍板** |
-| Master 护上下文、原始锚点 + `≤ 30` 词短便签派单、禁替 Dev 写详设、明确清单禁开 `Workflow` | `FB-001`、`FB-006`、`dsh-superagent-prototype/prompts/orchestrator.md`、`MEMORY: no-workflow-on-explicit-task-brief` | 待 PO 复核细度 |
-| 有独立 Dev 时 Refinement 前召齐 PO+SM+Dev；SM 留 `main`，Dev 建并拥有 worktree | `FB-002`、`SP-4`、`MEMORY: refinement-summon-all-roles`、`developer-owns-worktree` | 现行实战沉淀 |
-| Developer 不可变授权与计划外工作显式 `handback` 退回登记 PBI | `dsh-superagent-prototype/prompts/worker.md`、`Memory: new-work-registered`、`Sprint 02 做 A 顺手做 B` | 现行定案 |
-| Supporter 三级分流、`PO (via Supporter)` 原话转达与 `relay-limits` | 旧 `commands/supporter.md`、`details/roles.md`（`PBI-86` Sprint 27） | 待 PO 复核详略 |
-| `stakeholder` 优先项目专用卡、次选通用只读 Agent 喂 `§2.1` 单行卡、Review 禁施工者自唤 | `PBI-125`、旧 `commands/stakeholder.md`、Sprint 36 `§2.2` AC | **PO 已拍板** |
-
-## 4. 待 PO 深聊拍板焦点
-
-1. **SuperAgent 派单便签尺度**：Master 派单「只给原始日志锚点 + `≤ 30` 词短便签、不替 Dev 写实现方案」这条，在 Wiki 里写成硬红线还是弹性原则（例如复杂并行冲刺需要先把共用文件接口划死时允许列接口边界）？
-2. **Supporter 那套跨会话转达细则（`PO (via Supporter)` + `relay-limits`）**：你在日常真实项目里常开独立 Supporter 当传话筒吗？这套在 Wiki 里是保留完整协议，还是压缩成 3 句话的轻量版？
-3. **Refinement 召齐时机**：开独立 Dev 时，你是喜欢「`Why` 一过门就拉 Dev 进场一起聊 `What`」，还是「Master 先和你把大框摸清，最后封 `What → How` 门前拉 Dev 进来估 `Size` 和挑刺」？
+| 主张 | 原始出处 |
+| --- | --- |
+| Master 头号铁律是保护自身上下文；审阅由 Master 统筹并按需调度 `review` 子代理与 `stakeholder` | Sprint 36 PO 原话（`2026-12-12T12:14–12:43+08:00`）、`FB-006` |
+| 进入 `## 2. What` 之前先由 Master 把整个团队会话与各 worktree 全部开好 | Sprint 36 PO 原话（`2026-12-12T13:00+08:00`）、`MEMORY: refinement-summon-all-roles, developer-owns-worktree` |
+| Supporter 定位为 0 决策纯传话系统与杂务助理；删除旧 `relay-limits` 与「仅限 PO 决定」 | Sprint 36 PO 原话（`2026-12-12T12:22–12:43+08:00`） |
+| `po-as-developer`、1–2 文件小活 Master 直做、短简报新 Dev vs 重上下文共享 Dev 禁自审 | Sprint 36 PO 逐条确认（`2026-12-12T12:22–12:43+08:00`）、`details/roles.md` |
+| 跨插件直呼主插件组件与模板文件名、子代理不强制预加载三大方法论内核 | Sprint 36 PO 原话（`2026-12-12T11:27 & 12:43+08:00`） |

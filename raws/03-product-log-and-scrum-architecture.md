@@ -1,85 +1,83 @@
 ---
 id: RAW-03
-title: "产品日志规约与 scrum/ 四层目录架构全貌"
-captured_at: "2026-12-12T11:55:00+08:00[Asia/Shanghai]"
+title: "全新极简 scrum/ 目录架构与去废话后的产品日志规约"
+captured_at: "2026-12-12T13:12:00+08:00[Asia/Shanghai]"
 participants:
   - "SeaPawn (Product Owner & co-Developer)"
   - "Sprint 36 Developer (Claude Code)"
-status: draft-v1-awaiting-po-review
+status: immutable-raw
 sources:
-  - "Sprint 36 PO 结对定案 (2026-12-12T11:04–11:20+08:00：删除 ProductBacklog 顶部 > Product Owner 行与全部模板 HTML 备注)"
-  - "旧 plugins/ideo-scrum/template/product-backlog-template.md @ 0.8.2 剥离出的全部填写规则"
-  - "plugins/ideo-scrum/skills/memory/SKILL.md (The product log 20 条 & About these rules 目录命名条款) @ 0.8.2"
-  - "plugins/ideo-scrum/skills/memory/details/{product-log,folders,names,closing}.md @ 0.8.2"
-  - "scrum/ProductBacklog.md PBI-109 (SP-2) & PBI-126"
+  - "Sprint 36 PO 结对逐条审定原话 (2026-12-12T11:04 & 12:43–13:10+08:00)"
+  - "plugins/ideo-scrum/template/product-backlog-template.md"
+  - "plugins/ideo-scrum/skills/memory/SKILL.md & details/{product-log,folders,closing,flow-maps}.md @ 0.8.2"
 supersedes_or_tensions:
-  - "删除 product-backlog-template.md 顶部 `> Product Owner: <name> | Started: <date>` 元数据行（Git 已记录历史，解析器零依赖）"
-  - "确立 scrum/ 四层目录架构（新增明确 scrum/documents/feedback/ 一次性反馈收件箱定位），并与仓根 raws/ 及公开 docs/ 正交分离"
+  - "彻底重构并废除 scrum/documents/（含 feedback/ 子夹）：归档冲刺日志直放 scrum/sprint/，大参考文档一律移归仓根 docs/，IDEO 与 Sprint 在 scrum/ 顶层完全并列"
+  - "遵循 PO 奥卡姆剃刀原则，砍掉旧 Memory 中所有仅在复述模板表头／显而易见格式的冗余废话条款，只保留模板本身看不出的高价值规约"
+  - "将产品日志流转图解耦归入本篇"
 ---
 
-# 03 · 产品日志规约与 `scrum/` 四层目录架构全貌
+# 03 · 全新极简 `scrum/` 目录架构与去废话后的产品日志规约
 
 ## 1. PO 核心判断与原话理由
 
-### 1.1 `scrum/` 四层完整目录架构与仓内物理分界 `[PBI-126 / PO 已拍板]`
-- **全部 Scrum 过程资产收拢在 `scrum/` 下**（若宿主项目原本已有特定历史归档子目录则兼容项目习惯），按生命周期与职责严格分为**四层**：
+### 1.1 全新极简 `scrum/` 目录架构（彻底废除 `scrum/documents/`）
+- **核心定案**（PO `2026-12-12 13:06–13:10+08:00` 最终拍板）：废除旧版嵌套繁琐的 `scrum/documents/`（及各项目内的 `feedback/` 文件夹），把大型长期参考文档彻底请出 `scrum/`、归回仓库根目录的 **`docs/`**，让 `scrum/` 干净利落到极致：
 
-| 层级 | 路径 | 职责与读写性质 | 生命周期 |
-| --- | --- | --- | --- |
-| **第 1 层：唯一活产品账本** | `scrum/ProductBacklog.md` | 全项目唯一的长期活总账：承载 `Product`、`Product Goal`、`§1.3` 双层 DoD 护栏、`§2.1` Stakeholder 角色卡、`§2.2` 顶层体验/架构流程图，以及**全项目唯一的 PBI 状态真源（`§3.1` 未完 / `§3.2` 已完）** | 随项目常驻，每次 Sprint Review 刷新保鲜 |
-| **第 2 层：无状态派生视图** | `scrum/ScrumBoard.html` | 从活日志（工作区 + 本地分支）单向渲染出的单页只读 HTML 总览；**自身不持有任何状态，也绝不反向改日志**（是否提交入 Git 由项目自定） | 随时可删、随时重算生成 |
-| **第 3 层：活跃工作夹** | `scrum/sprint-NN-<suffix>/`<br/>`scrum/ideo-<suffix>/` | 正在进行中的单期冲刺文件夹（内放 `SprintBacklog.md` 与当期临时过程物）及不编号的多步探索文件夹（内放 `IdeoBacklog.md`、一次性原型与测试记录）。**原型只为学习存在，绝不进入第 3 层之外的产品 Increment，收官前必须清理** | 冲刺／探索进行期存活；Review 收官时压缩归档后清空目录 |
-| **第 4 层：持久归档与收件箱** | `scrum/documents/`（含 `sprint/`、`ideo/`、`feedback/` 及跨期共享大文档） | • `sprint/`（或 `documents/` 根）：已收官压缩的 `sprint-NN-<suffix>.md` 关键决策档案<br/>• `ideo/`：已结束的 `ideo-<suffix>.md` 及永久保留的测试证据（无论结论最终是否开发均留存）<br/>• `feedback/`：跨项目／日常随手捕捉的**一次性反馈收件箱**（转正登记 PBI 或消化进 `raws/` 后即清理，未处理项不随无关冲刺乱提交）<br/>• 精化拆分出的超长设计／专题支撑文档（由日志链接引用，避免塞爆日志正文） | 归档日志与测试证据永久只读（事实错误除外）；`feedback/` 消化即删 |
+```text
+<repo-root>/
+├── docs/                             # 项目自身的公开文档与大型长期参考／设计文档（不放进 scrum/）
+└── scrum/
+    ├── ProductBacklog.md             # 【常驻文件 1】全项目唯一活产品总账与 PBI 状态唯一真源
+    ├── ScrumBoard.html               # 【常驻／派生文件 2】无状态只读单页看板（由日志随时重算生成）
+    ├── sprint/                       # 【唯一常驻归档子夹】只放已收官 Review 压缩后的冲刺日志（sprint-NN-<suffix>.md）
+    ├── sprint-NN-<suffix>/           # 【按需活跃冲刺夹】与同名 Git 分支 1:1 联动（单分支同一时刻仅 1 个），内放 SprintBacklog.md
+    └── ideo-<suffix>/                # 【按需并列探索夹】与 Sprint 地位完全并列；原型未落地前可在此长期留存，落地或废弃收口即整夹删净
+```
 
-- **与仓库其他目录的正交边界**：
-  - **产品增量（Increment，如代码库本体与面向外部读者的 `docs/`、`README.md`）**：留在项目标准代码与文档目录中；`README` 只写项目是什么、文件地图（到文件夹一级）与授权，**当前冲刺进度绝不写进 `README`**。
-  - **方法论原料库（仓根 `raws/`）**：仅在本插件类仓库存在，存放编译个人 Wiki 的不可变原料，不进 `docs/` 也不打入发布包。
-  - **Retro 经验记忆**：只进宿主项目记忆库（如 Claude memory，一条教训一个独立文件），不塞进 `scrum/` 总结档，也不污染 `CLAUDE.md` / `AGENTS.md`。
+- **四条运行铁律**：
+  1. **Sprint 与分支强联动**：一个正在推进的 `scrum/sprint-NN-<suffix>/` 绑定对应同名 Git 分支（单一分支上只有一个当前活跃 Sprint）；收官 Review 后压缩成单篇 `.md` 存入 **`scrum/sprint/sprint-NN-<suffix>.md`**，随即删掉活跃文件夹。
+  2. **IDEO 与 Sprint 顶层并列，可长驻、零归档垃圾**：`scrum/ideo-<suffix>/` 可以同时存在多个、也可以在原型尚未落地进产品前长期放在 `scrum/` 下；它收口时只执行 Review 动作（结论写回日志）与 Retro 沉淀（内核认知进项目 memory），**不留归档 `.md` 文件、不塞进任何归档夹，直接整夹删除**。
+  3. **大文档归仓根 `docs/`**：精化或研究产出的超长持久参考文档统一放仓库根目录 `docs/` 下（在日志 `Refinement` 列挂链接即可），绝不把 `scrum/` 当杂物间。
+  4. **Retro 教训只进记忆**：复盘提炼的跨期可复用教训只存宿主项目记忆（memory），不塞进 `scrum/` 也不污染 `CLAUDE.md` / `AGENTS.md`。
 
-### 1.2 产品日志极简纯头部与无阶段门设计 `[PO 已拍板 · 2026-12-12]`
-- **彻底删除顶部 `> Product Owner: <name> | Started: <date>` 行**（PO `2026-12-12 11:04+08:00` 拍板：「产品日志这一行删掉，没有必要」）；同时 `ProductBacklog.md` **不设 `> Now:` / `> Waiting for PO:` 行**（这两行仅用于进行中的冲刺日志与 IDEO 日志交接），**也不设任何章节 `Gate` 阶段门**（产品日志是持续演进的活账本，而非线性闯关单）。
+### 1.2 奥卡姆剃刀去废话后的 `ProductBacklog.md` 实战规约
+> *按 PO `2026-12-12 12:43+08:00` 原则：凡看一眼主插件 `product-backlog-template.md` 纯格式骨架就已经一目了然的东西（如无顶部元数据行、无阶段门、章节名、7 列与 4 列的表头列名、`2.2` 放 `flowchart TD` 等），不再占篇幅复读；只保留模板表面看不出来的关键业务规矩：*
 
-## 2. 机制边界与豁免（原 `ProductBacklog` 20 条与剥离模板备注全集）
+1. **所有项目从唯一一份产品日志起步（`one-product-log`、`blank-page`）**：
+   - 新项目直接按 `product-backlog-template.md` 建 `scrum/ProductBacklog.md`；老项目从现有 `README`、代码、issues 提炼现状，历史留给 Git。
+   - **空白页先共情**：若尚写不出清晰的产品陈述（`§1.1`）或首个 `Product Goal`（`§1.2`），严禁填 `TBD`（`no-tbd`）或编空话——先拉 `ideo-kernel` 的 `Empathize` + `Define` 摸清人或 AI 用户的真实痛点再落笔（未知点一律转成 PBI 或开 `scrum/ideo-<suffix>/`）。
+2. **事实先自查，合并带推荐项提问（`facts-then-questions`）**：仓库里能查到的事实自己查；需请示的问题合并为一条编号消息，每题附推荐答案。
+3. **Product Goal 与全局 DoD 的硬标准（`§§1.2–1.3`）**：
+   - `§1.2 Product Goal` 只写**当前唯一一个中期可观察的产品未来价值状态**（完成或凭反面实证显式放弃前不开第二个；变更须在表下注明日期与推翻旧目标的证据，日常条目变更历史全归 Git，不设修订记录表）；
+   - `§1.3 Definition of Done` 只写**全产品通用、精确可核验**的 `Outcome Done` 信号与 `Output Done` 标准；单条 PBI 专属或试行标准写进该条目的验收条件（AC）。
+4. **`§2.1` 角色卡与 `§2.2` 顶层图边界**：
+   - `§2.1 Stakeholders` 每行是一张外部视角角色卡（供只读 `stakeholder` Agent 代入），空表时主动问清补齐；
+   - `§2.2 Architecture` 流程图须把**人类与 AI 参与方**都画进去，且**只画业务／交互顶层流向，严禁在产品日志里写模块接口等内部技术详设**（`no-technical-design`）。
+5. **PBI 表的非显而易见铁律（`§§3.1–3.2`）**：
+   - **编号仅计数，绝非优先级（`numbers-not-ranks`）**：`PBI-001`、`PBI-002` 永不重排复用；先后顺序由 PO 排位决定；
+   - **状态只存产品日志（`status-lives-here`）**：PBI 的 `Status`（如 `待选`、`在 Sprint NN`、`以后`）只写在 `ProductBacklog.md §3.1`，冲刺日志只引编号不抄状态；
+   - **`Size` 归 Developer 估算**，产品日志 `Refinement` 列只记来源、待决点与初步 AC，最终精化留到入选冲刺的 `SprintBacklog.md §2.2` 收口（`refine-in-sprint`，已有 AC 冲刺日志不重抄 `acceptance-written-once`）；
+   - **每次 Review 保鲜（`fresh-at-review`）**：完工条目移入 `§3.2`（`Source` 链向 `scrum/sprint/sprint-NN-<suffix>.md`），未完退回 `§3.1`，顺手删净过时文字。
 
-### 2.1 新旧项目起步与空白页共情（`one-product-log`、`write-product-log`、`blank-page`、`facts-then-questions`）
-- **统一入口**：无论全新项目还是接手老仓库，一律先建唯一一份 `scrum/ProductBacklog.md`；老仓库直接从现有 `README`、代码结构、issues 与计划中提炼现状入账，历史沿革留给 Git，不在产品日志里抄历史流水账。
-- **空白页先共情再定标（`blank-page`）**：若一时写不出清晰的产品陈述（`§1.1`）或首个 `Product Goal`（`§1.2`），说明对用户与痛点的共情还不够——严禁硬编空话或填 `TBD`（`no-tbd`），应先拉起 `ideo-kernel` 的 `Empathize` 与 `Define`（1–2 个方法直接记在日志内，多方法／跨会话则开 `scrum/ideo-<suffix>/IdeoBacklog.md`），摸清人或 AI 参与者卡在哪里后再落笔目标，并可用 `risk-questions` 做早期目标压力检验。
-- **事实先自查、提问一次性带推荐答案（`facts-then-questions`）**：AI 能从仓库或环境查到的事实绝不张口问 PO；必须请 PO 拍板的问题合并成一条编号消息，每题附上推荐选项与必要上下文。
+## 2. 产品日志流转图（解耦自原 `flow-maps.md` 并校准）
 
-### 2.2 第一章：产品陈述、Product Goal 与全产品 DoD（`§§1.1–1.3`）
-- **`§1.1 Product`**：单行承诺表写 1–2 句「这究竟是什么产品、服务谁」；边界补充说明放表下正文，不混入表格单元格。
-- **`§1.2 Product Goal`**：单行承诺表写**当前唯一一个中期可观察的产品未来价值状态**（参照 SG2020 *"describes a future state of the product"* 与 `end-state-goal`，先完成或显式放弃当前目标再开下一个，绝不写成遥远口号或功能任务表）。更改 `Product Goal` 须有推翻旧目标的实证（如 `Outcome Done` 观察信号变化），在表下记明变更日期与理由（日常条目调整历史归 Git 与归档日志，不在产品日志单开修订流水章，`SP-2`）。
-- **`§1.3 Definition of Done`（`dod-in-product-log`、`dod-standards`）**：
-  - 全项目唯一完整的 DoD 真源：**Outcome Done**（`Guardrail | Signal`，交付后用户／业务侧价值实现的观测信号）与 **Output Done**（`Guardrail | Standard`，每次增量出厂必须满足的硬质量标准）。
-  - **只放全产品通用硬标准**：表述精确可核验；仅针对单条 PBI 或暂定的要求放进该 PBI 的验收标准（AC），不塞进全局 DoD。各期冲刺在 `SprintBacklog.md §2.2` 链接本节并圈定当期核验重点，但**绝不豁免或弱化任何一条适用标准**。
-
-### 2.3 第二章：Stakeholder 角色卡与顶层架构图（`§§2.1–2.2`）
-- **`§2.1 Stakeholders`（`stakeholder-table`）**：用 `Who | What they want | When to summon` 三列表维护利益相关者角色卡（每行一张角色卡）；若为空须主动询问 PO。唤起只读 `stakeholder` Agent 时即取其中一行作为外部审视身份。
-- **`§2.2 Architecture`（`architecture-map`、`no-technical-design`）**：开篇放一张 **5–15 步自顶向下的 Mermaid `flowchart TD`**，顶部列出参与方（人类用户与 AI 会话／角色均列出），底部指向最终价值结果，仅在确有必要时补充简短子节。**严禁在产品日志中堆砌模块划分、函数签名等内部技术详设**（具体技术设计属于各期冲刺 `How` 与代码增量本体），也**不留 `TBD`**（未决点一律转成 `§3.1` 的 PBI 去冲刺或 IDEO 探索解决）。
-
-### 2.4 第三章：7 列当前条目表与 4 列完成归档表（`§§3.1–3.2`）
-- **`§3.1 Current items` 七列契约（`item-columns`）**：
-  - `#`：唯一递增枚举号 `PBI-001`、`PBI-002`……（**编号仅作唯一身份计数，绝不代表优先级 `numbers-not-ranks`**；需要排先后时由 PO 调整行序或置顶标注）；
-  - `Title`：简短标题；
-  - `User story`：`作为 <§2.1 中的角色>，我想要……，以便……`；
-  - `Place`：对应 `§2.2 Architecture` 流程图中的节点步骤或子节；
-  - `Status`：**全项目唯一记录 PBI 状态之处（`status-lives-here`）**——如 `待选`（`waiting`）、`在 Sprint NN`（`in Sprint NN`）、`以后`（`later`）；冲刺日志只写 `PBI-xxx` 编号，绝不复写状态列；
-  - `Size`：**专属 Developer 评估**（SGEP 原典原则；现行尺度：`S` 约 1–2 会话、`M` 约 3–5 会话、`L` 超过 5 会话且进冲刺精化时宜拆分或配清晰子边界）；
-  - `Refinement`：来源、前置依赖、待决点与初步验收条件（产品日志不单设 Refinement 章节，最终精化在入选冲刺的 `SprintBacklog.md §2.2` 收口，`refine-in-sprint`；已在产品日志写清的 AC 冲刺日志不重复抄写，`acceptance-written-once`；拆分出的子项直接变成新行，大文件放 `scrum/documents/` 并在本列挂链接，`where-refined-content`）。
-- **条目共决与保鲜（`items-with-sm`、`fresh-at-review`、`product-log-changes`）**：PO 与 Master 共同梳理条目（Master 与 Developer 负责提醒过载或过少）；每次 Sprint Review 时，已完成条目移入 `§3.2 Done and closed`（4 列：`# | Title | Result | Source`，`Source` 链向 `scrum/documents/` 归档冲刺日志），未完条目退回 `§3.1`，并顺手删掉已过时的描述文字，让产品日志永远只反映「此刻活着的真相」。
+```mermaid
+flowchart TD
+    START["新老项目起步：建唯一 scrum/ProductBacklog.md"] --> CHECK{"能写清 Product 与<br/>可观察 Product Goal 吗？"}
+    CHECK -- "尚不清晰（禁填 TBD）" --> EMP["拉起 IDEO Empathize + Define<br/>（1-2 方法内联，多步开 scrum/ideo-*/）"]
+    EMP --> FILL["填妥 §1.1 Product、§1.2 Product Goal 与 §1.3 双层全局 DoD"]
+    CHECK -- "已清晰" --> FILL
+    FILL --> CTX["§2.1 维护 Stakeholder 角色卡 + §2.2 顶层流程图（含人/AI，禁写内部技术详设）"]
+    CTX --> PBI["§3.1 登记 7 列 PBI（编号仅计数 / 状态唯一真源 / Dev 估 Size）"]
+    PBI -- "开启冲刺：入选条目进 SprintBacklog §2.2 终精化" --> SP["执行 Sprint（scrum/sprint-NN-*/）"]
+    SP -- "Sprint Review 保鲜" --> FRESH["已完移 §3.2（链向 scrum/sprint/ 归档）、未完回 §3.1、删净过时描述"]
+    FRESH --> PBI
+```
 
 ## 3. 主张 → 出处对照表（Provenance）
 
-| 主张 | 原始出处 | 状态 |
-| --- | --- | --- |
-| 删除 `ProductBacklog.md` 顶部 `> Product Owner \| Started` 行及全部模板注释 | Sprint 36 PO 结对原话（`2026-12-12T11:04+08:00`） | **PO 已拍板** |
-| `scrum/` 四层目录划分（含 `documents/feedback/` 一次性收件箱）与 `raws/`、`docs/` 正交隔离 | `PBI-126`、`SprintBacklog.md §3.3`、`details/folders.md` | **PO 已拍板** |
-| 产品日志不设阶段门、不设 `Now / Waiting for PO` 行，是唯一 PBI 状态源 | `Memory: product-log-header`、`status-lives-here`、Sprint 36 `§2.2` AC | **PO 已拍板** |
-| 空白页用 IDEO `Empathize/Define` 起步、不留 `TBD`、不写内部技术详设 | `Memory: blank-page`、`no-tbd`、`no-technical-design`、`details/product-log.md` | 现行定案 |
-| 7 列 PBI 表（编号仅计数不代优先级、Size 归 Dev 估、大文档外置 `scrum/documents/`） | 旧 `product-backlog-template.md` 注释、`details/product-log.md`、SGEP Refinement | 现行基线 |
-| 产品日志每次 Review 保鲜（完工入 `§3.2`、删过时文字、变更历史留给 Git 而非修订流水表） | `Memory: fresh-at-review`、`details/closing.md`、`PBI-109 (SP-2)` | 现行定案 |
-
-## 4. 待 PO 深聊拍板焦点
-
-1. **`Size`（`S / M / L`）的定义尺度**：现行 `details/product-log.md` 把 `S/M/L` 定义为「1–2 个会话 / 3–5 个会话 / >5 个会话须拆分」；结合你今天早上关于「AI 不会累，切分看结构复杂度与验证边界而不是工时」的反馈，`S / M / L` 在 Wiki 里要不要改成按**改动耦合面与验证复杂度**定义，而不是死数几个会话？
-2. **`§2.2 Architecture` 的 `5–15 步` 限制**：产品日志的 `2.2 Architecture` 顶层流程图你希望继续保留「参与方在顶、结果在底、5–15 步 `flowchart TD`」这条指引吗？
+| 主张 | 原始出处 |
+| --- | --- |
+| 彻底废除 `scrum/documents/`（含 `feedback/`）：`scrum/` 仅留 `ProductBacklog.md` + `ScrumBoard.html` + `sprint/` + 活跃 `sprint-NN-*/` 与 `ideo-*/`；大参考文档移归仓根 `docs/` | Sprint 36 PO 原话（`2026-12-12T13:06–13:10+08:00`） |
+| 删掉产品日志顶部 `> Product Owner \| Started` 行，并大胆砍除复读模板表头的低价值条款 | Sprint 36 PO 原话（`2026-12-12T11:04 & 12:43+08:00`） |
+| 空白页共情、不留 TBD、禁写技术详设、编号非优先级、状态唯一存产品日志、每次 Review 保鲜 | `Memory` 产品日志核心条款、`details/{product-log,closing}.md`、`PBI-109 (SP-2)` |
