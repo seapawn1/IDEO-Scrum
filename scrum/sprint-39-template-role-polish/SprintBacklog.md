@@ -1,8 +1,8 @@
 # Sprint Backlog — Sprint 39 (template-role-polish)
 
 > Started: 2026-12-13 | Branch: claude/ecstatic-rhodes-2bebab | PO: SeaPawn | SM: Master (main) | Dev: Sprint 39 Developer
-> Now: 3. How（PO 已签行 Gate (What → How)，等待 Developer 拟定方案后送审 Gate (How → Increment)）
-> Waiting for PO: None
+> Now: 3. How（Developer 已落盘轻量切片方案与微决策默认值，停待审阅并签行 Gate (How → Increment)）
+> Waiting for PO: 审阅 ## 3. How 切片方案与 4 项微决策默认值，并签行 Gate (How → Increment)（含本地提交边界）
 
 ## 1. Why
 
@@ -60,6 +60,25 @@ flowchart TD
 Gate (What → How): 2026-12-13T01:40:31+08:00 — PO SeaPawn 签行放行进入 3. How（确认 Size: M、薄核措辞与分支口径）。
 
 ## 3. How
+
+| Slice | Actionable Plan |
+| --- | --- |
+| L0 模板与看板回归 | 在 `plugins/ideo-scrum/template/sprint-backlog-template.md` `## 3. How` 补纯骨架 2 行表头 `\| Slice \| Actionable Plan \|` + `\| --- \| --- \|`（零占位行、零编号/状态/HTML 备注）；在 `scripts/board_check/check.py` `selftest` 补 1 条含 2 列 `Slice \| Actionable Plan` 表的回归用例验证安全返回 `blocks: []`。 |
+| L0 角色薄核与英文称呼 | `plugins/ideo-scrum/commands/supporter.md:9` 补「Product Owner's secretary」定位小注（`:11-13` SGEP 原文保 `0 B`），同步对齐英文公开文档（`README.md:15,93,143`、`docs/quick-start.md:87`、`docs/glossary.md:31`）；`plugins/ideo-scrum/commands/master.md:54` 补「未经 PO 明确授权」限定、`:55` 按 SG2020 限定为「未经 PO 约定兼任 Developer 且不代其他 Developer 定 How」、`:2` `description` 同步收口（`:11-36` SG2020 原文保 `0 B`），全 `plugins/ideo-scrum/**` 保零 `\b(memory\|wiki\|rules-layer)\b`。 |
+| L1 原料封板与 Schema 同步 | 先更新 `raws/_schema.md`（`:32,40` 将 `SKILL.md` 改为 `<= 6,144 B` / 单分片指向 `_index.md`），再封板不可变 `raws/09-template-role-wiki-entry-polish.md`（`RAW-01..08` 保 `0 B`，`supersedes_or_tensions` 覆写 `RAW-01 §1.1/§1.2`、`RAW-02 §1.2/§1.4`、`RAW-04 §1.3/§2`、`RAW-07 §1.1/§1.2/§1.3`、`RAW-08 §1.1/§2`），登记 `raws/README.md` 并追加 `raws/_log.md` `ingest` 记录。 |
+| 校验脚本与双端契约反转 | 更新 `scripts/wiki_lint.py`（强制 `SKILL.md <= 6,144 B` 且 `< 8,192 cp` 并路由 `_index.md`、保留 `_index.md` 21 节点分域覆盖、增 `has_raw09` 防回归红灯、同步合成夹具/`selftest`/`EXPECTED_SELFTEST_CASES` 及 `:1385` `RAW` 范围）并在编译前验证先红；同步更新 `scripts/check_dsh.mjs`（`:215-238` 与 `:611` 拆出 `wiki` 断言 1-chunk / `!skills.has('wiki-2')` / `simulatePruner === null`，3 核心内核保 `>= 2` 分片与剪枝正例）与中英 `docs/maintaining*.md:16`（`dsh/index.js:193` 保持泛化措辞不动）。 |
+| `RAW-09` 增量编译与自检停手 | 经轻量增量编译（并行域更新 + 单实例整理 + 只读核查）将 `plugins/ideo-scrum-wiki/skills/wiki/SKILL.md` 瘦身至 `<= 6,144 B`（保留核心规则、含 `Gate (Increment -> Test)` 且去 `table-free` 的总览 Mermaid 与 `_index.md` 入口），等量紧缩并更新受影响节点（`lightweight-how-and-build`、`stateless-board`、`five-roles`、`supporter-relay`、`terms-and-templates`、`_index.md`；核实 `dual-host-architecture.md` 保 `0 B`）确保全部 `<= 6,144 B` 纯 LF 且 frontmatter/正文溯源 1:1 相等，追加 `raws/_log.md` `compile`/`lint` 记录；跑齐 `§2.2` 离线机械自检记入 `## 4. Increment`，严守留空 `## 5. Test` 并停在 `Gate (Increment → Test): Pending`。 |
+
+- **需确认的微决策默认值（待 `Gate (How → Increment)` 一并确认）**：
+  1. **`supporter.md:2` frontmatter `description`**：默认保持 `0 B` 不动（仅改 `:9` `# Identity` 与英文公开文档）；若希望自然语言触发同步包含 `Product Owner's secretary` 可一并补入。
+  2. **L0 角色薄核拟稿措辞**（零 `\b(memory|wiki|rules-layer)\b`，`supporter.md:11-13` 与 `master.md:11-36` 保 `0 B`）：
+     - `supporter.md:9`：`You are a Supporter of the current project — acting as the Product Owner's secretary for operational chores and faithful relay.`
+     - `master.md:2` 末尾：`...without ranking the backlog unless explicitly delegated by the Product Owner, or implementing for Developers unless acting as a Developer by Product Owner agreement.`
+     - `master.md:54`：`**Never rank the backlog unilaterally**: backlog priority and value decisions belong to the Product Owner. Without explicit Product Owner delegation, you can advise and ask clarifying questions — never decide for them; when explicitly delegated, follow their stated scope while final accountability stays with the Product Owner.`
+     - `master.md:55`：`**Never implement for the Developers**: how to build belongs to the Developers — you may ask "is the Sprint Goal still clear with this approach?", not "you should write it this way", unless you are actively working on Sprint Backlog items as a Developer by explicit Product Owner agreement.`
+  3. **英文公开文档 `supporter` 称呼同步点**：默认对齐全部 5 处对应中文已有「秘书」的位置（`README.md:15,93,143`、`docs/quick-start.md:87`、`docs/glossary.md:31` Meaning 列），不碰 `check_docs.py` `selftest` 变异锚点且保中英结构完全同构。
+  4. **增量原料命名与提交切分**：原料文件定名 `raws/09-template-role-wiki-entry-polish.md`；施工阶段按「先红（封板 `RAW-09` + 改 `wiki_lint.py` 验红）→ 后绿（增量编译 + `check_dsh`/`board_check`/文档全绿）」分离源码提交与 `SprintBacklog.md` 日志提交；因 `master.md:2` 动到 frontmatter，自检同步校验 `--strict` ×3，留待 `## 5. Test` 派 `plugin-dev:plugin-validator`。
+- **施工期本地 Git 授权边界（供 `Gate (How → Increment)` 签注）**：授权仅在工作树分支 `claude/ecstatic-rhodes-2bebab` 逐文件暂存并本地提交本 `How` 范围内改动及 `SprintBacklog.md`；严禁改动 `scrum/ProductBacklog.md`、`raws/01..08-*.md`、SG2020/SGEP/Bootleg 原文摘录、版本号与 `scrum/ScrumBoard.html`，严禁 `merge`、`tag`、`push`。
 
 Gate (How → Increment): Pending
 
