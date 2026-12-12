@@ -248,6 +248,29 @@ test('register the four role bodies and three kernels with resolvable resource b
     }
   }
   assert.ok(verifiedLinkCount >= 95, `expected >=95 concrete relative links across chunks, got ${verifiedLinkCount}`)
+
+  // Every sub-document under skills/<skill>/**/*.md resolves concrete relative links against its skill Base directory
+  const walkMd = dir => readdirSync(dir, { withFileTypes: true }).flatMap(ent => {
+    const full = join(dir, ent.name)
+    return ent.isDirectory() ? walkMd(full) : ent.isFile() && ent.name.endsWith('.md') ? [full] : []
+  })
+  let verifiedSubdocLinkCount = 0
+  for (const baseName of [...kernels, 'memory'].filter(k => existsSync(join(plugin, 'skills', k)))) {
+    const skillDir = join(plugin, 'skills', baseName)
+    for (const mdPath of walkMd(skillDir)) {
+      if (mdPath === join(skillDir, 'SKILL.md')) continue
+      const text = readFileSync(mdPath, 'utf8')
+      for (const m of text.matchAll(relRefRe)) {
+        const rel = m[1]
+        if (rel.includes('<')) continue
+        const parentHops = (rel.match(/^\.\.\//) ? rel.split('/').filter(seg => seg === '..').length : 0)
+        assert.ok(parentHops <= 2, `${mdPath} relative link ${rel} exceeds 2 parent hops`)
+        assert.equal(existsSync(join(skillDir, rel)), true, `${mdPath} relative link ${rel} must exist relative to ${skillDir}`)
+        verifiedSubdocLinkCount++
+      }
+    }
+  }
+  assert.ok(verifiedSubdocLinkCount >= 100, `expected >=100 concrete relative links across skill sub-documents, got ${verifiedSubdocLinkCount}`)
   dispose()
   assert.equal(skills.size + contexts.size, 0)
 })

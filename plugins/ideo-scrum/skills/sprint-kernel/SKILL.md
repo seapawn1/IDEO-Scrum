@@ -5,10 +5,10 @@ description: "Use only when summoned to open, run, resume or close this plugin's
 
 # Sprint Kernel
 
-> Source: the events and Sprint Backlog excerpts are from the Scrum Guide Expansion Pack v2026.1 (Ralph Jocham, John Coleman, Jeff Sutherland); the rest is the plugin author's.
-> License: the quotations are CC BY-SA 4.0 (© 2025 Ralph Jocham, John Coleman, and Jeff Sutherland); the plugin's own text is MIT.
+> Source: the events and Sprint Backlog excerpts are from the Scrum Guide Expansion Pack v2026.1 (Ralph Jocham, John Coleman, Jeff Sutherland); the 3 Sprint methods in `methods/` and the rest of this guide are the plugin author's.
+> License: the quotations are CC BY-SA 4.0 (© 2025 Ralph Jocham, John Coleman, and Jeff Sutherland); the author-original methods and plugin text are MIT.
 
-A Sprint turns selected Product Backlog Items into a usable Increment toward the Product Goal. This kernel holds what running a Sprint takes: the five Scrum events in `events/`, the Sprint Backlog and Sprint Goal source text, the sprint log template (`../../template/sprint-backlog-template.md`), and on-demand links to the IDEO toolbox (`../ideo-kernel/SKILL.md`). The Product, Product Backlog, Product Goal, Definitions of Done, and roles stay in the scrum-kernel skill (`../scrum-kernel/SKILL.md`); load and read it first if it is not loaded yet.
+A Sprint turns selected Product Backlog Items into a usable Increment toward the Product Goal. This kernel holds what running a Sprint takes: the five Scrum events in `events/`, the Sprint Backlog and Sprint Goal source text, the three Sprint methods in `methods/`, the sprint log template (`../../template/sprint-backlog-template.md`), and on-demand links to the IDEO toolbox (`../ideo-kernel/SKILL.md`). The Product, Product Backlog, Product Goal, Definitions of Done, and roles stay in the scrum-kernel skill (`../scrum-kernel/SKILL.md`); load and read it first if it is not loaded yet.
 
 ## The Scrum Events in the Expansion Pack
 
@@ -58,14 +58,26 @@ If there are multiple objectives, as long as they are coherent with the Product 
 
 ---
 
+## Sprint Methods
+
+Each of the 3 Sprint methods is listed once; read its `methods/<file>.md` in full before use.
+
+| Method | Sprint Stage | Document | Trigger |
+| --- | --- | --- | --- |
+| End-State Goal | Why | `methods/end-state-goal.md` | When a draft Product Goal or Sprint Goal reads like a task checklist — reframe it into one observable post-delivery value outcome inside the commitment table. |
+| Risk & Fear Questions | Why | `methods/risk-questions.md` | Right after drafting a goal when happy-path optimism hides fragile premises — assume future failure and turn 2–5 risky assumptions into checkable risk-and-question pairs. |
+| Sprint Map | What | `methods/sprint-map.md` | When opening Sprint `§2.1` on demand and selected PBIs look like disconnected rows — sketch the 5–15 step target actor-to-outcome experience `flowchart TD` tagging affected `(PBI-xxx)`. |
+
+---
+
 ## Using IDEO Modes Across a Sprint
 
 The IDEO five modes (`../ideo-kernel/SKILL.md`) are the shared discovery toolbox behind every Sprint stage — pull them in on demand when a question has no ready answer, and skip extra ceremony when the path is already straightforward. For example, when `How` faces competing routes, architecture tradeoffs, or UX choices, reading `../ideo-kernel/modes/ideate.md` helps the team diverge before converging on a plan; any other mode or method tagged in `../ideo-kernel/SKILL.md`'s `Sprint Stage` catalog column can likewise be pulled into any stage where its trigger fits, and read in full before use.
 
 | Sprint stage | On-demand IDEO mode & focal methods | When to pull it in |
 | --- | --- | --- |
-| **Why** | Empathize / Define (`../ideo-kernel/modes/empathize.md`, `../ideo-kernel/methods/end-state-goal.md`, `../ideo-kernel/methods/risk-questions.md`) | User or actor needs are still unclear, or framing an observable end-state Sprint Goal and turning fragile premises into checkable risk questions |
-| **What** | Define (`../ideo-kernel/modes/define.md`, `../ideo-kernel/methods/sprint-map.md`, `../ideo-kernel/methods/how-might-we-questions.md`) | Synthesizing the problem frame, sketching the 5–15 step target Sprint Map, and pairing lightweight HMW questions with selected PBIs |
+| **Why** | Empathize / Define (`../ideo-kernel/modes/empathize.md`, `methods/end-state-goal.md`, `methods/risk-questions.md`) | User or actor needs are still unclear, or framing an observable end-state Sprint Goal and turning fragile premises into checkable risk questions |
+| **What** | Define (`../ideo-kernel/modes/define.md`, `methods/sprint-map.md`) | Synthesizing the problem frame and sketching the 5–15 step target experience Sprint Map on demand in `§2.1` |
 | **How** | Ideate (`../ideo-kernel/modes/ideate.md`, `../ideo-kernel/methods/cross-domain-reference-scan.md`, `../ideo-kernel/methods/independent-solution-sketches.md`) | Exploring precedent mechanisms, isolating divergent solution proposals in fresh subagents, and colliding concrete options with the Product Owner's taste before locking the plan |
 | **Increment** | Prototype (`../ideo-kernel/modes/prototype.md`, `../ideo-kernel/methods/prototype-to-decide.md`, `../ideo-kernel/methods/identify-a-variable.md`) | Building rough, quick, disposable mockups to test risky assumptions while keeping prototypes strictly out of the formal Increment |
 | **Test** | Test (`../ideo-kernel/modes/test.md`, `../ideo-kernel/methods/testing-with-users.md`, `../ideo-kernel/methods/feedback-capture-matrix.md`) | Running behavior-based learning with users, AI actors, or Stakeholder role cards — distinct from formal Definition of Output Done verification and Sprint Review acceptance |

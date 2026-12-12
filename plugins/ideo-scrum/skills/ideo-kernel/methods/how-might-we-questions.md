@@ -9,7 +9,7 @@
 
 ## Use Before
 
-Once a grounded Point of View or Sprint challenge is framed and you are transitioning from `Define` into `Ideate` (or pairing selected Sprint PBIs with problem angles in `§2.1`).
+Once a grounded Point of View or defined design challenge is framed and you are transitioning from `Define` into `Ideate`.
 
 ## Cleaned Transcription
 
@@ -25,7 +25,6 @@ Start with your design challenge and Point of View statement (see card #11). The
 
 - Generate 3–5 varied angles from one POV (alleviate tension, explore the opposite, question an assumption, draw an analogy) and calibrate scope between "dripless cone" (too narrow) and "redesign dessert" (too broad).
 - Keep every HMW strictly neutral regarding specific technologies, subagents, schemas, or UI widgets so genuine alternatives can compete.
-- In Sprint `§2.1 Map`, pair concise HMWs with selected `PBI-xxx` IDs in the `| HMW | PBI |` table (`methods/sprint-map.md`).
 
 ## Do Not Use When
 

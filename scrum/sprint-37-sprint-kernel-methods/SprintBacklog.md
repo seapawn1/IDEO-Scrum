@@ -1,8 +1,8 @@
 # Sprint Backlog — Sprint 37 (sprint-kernel-methods)
 
 > Started: 2026-12-12 | Branch: claude/sprint-37-sprint-kernel-methods-5b7529 | PO: SeaPawn | SM: # [master]-[main]-[manage sprint] | Dev: Sprint 37 Developer
-> Now: PO 已于 2026-12-12T10:53:38+08:00 放行进入 ## 4. Increment（授权本分支施工期本地 commit），Sprint 37 Developer 正在执行 PBI-127 施工与自检
-> Waiting for PO: None（待 Sprint 37 Developer 完成 Increment 并停在 Increment → Test 门禁后，由 SM 独立开启 Test 并呈 PO）
+> Now: Sprint 37 Developer 已完成 PBI-127（5 类 17 文件）施工与全套开发者自检（证据见 ## 4. Increment），停在阶段门（Increment → Test）等待 SM 独立执行 ## 5. Test
+> Waiting for PO: 待 SM 完成独立 ## 5. Test 后审定增量与验收结果，拍板收官优先合入 main
 
 ## 1. Why
 
@@ -120,7 +120,34 @@ flowchart TD
 
 ## 4. Increment
 
-<!-- 施工期间运行记录、认知修订、跨会话交接状态与阶段门决策。 -->
+### 施工交付记录（`2026-12-12`，`PBI-127` · 5 类 17 文件，零计划外偏离）
+
+1. **`sprint-kernel/methods/` 3 篇原创 MIT 方法归位与纯体验图瘦身（3 文件）**：
+   - `git mv` 迁入 `plugins/ideo-scrum/skills/sprint-kernel/methods/{end-state-goal,risk-questions,sprint-map}.md`（旧目录对应文件已移除；`end-state-goal.md` `48` LF 行 / `3,531 B` 与 `risk-questions.md` `44` LF 行 / `3,539 B` 均为 `R100` `0 B` 正文无损平移）。
+   - `sprint-map.md` 瘦身为 `44` LF 行（`2,873 B`，`≤ 50` LF 行），彻底移除 HMW 步骤、`| HMW | PBI |` 两列表、`NEW` 占位与看板抽取旧绑定，收敛为 `### 2.1 Map` 按需使用的 5–15 步纯目标态端到端体验流 `flowchart TD`（示例仅留紧凑 `Bookmark Checker` `flowchart TD`），跨核引用改为 `../ideo-kernel/methods/journey-map.md`。`sprint-kernel/` 全目录维持纯 `CC BY-SA 4.0 + MIT`，零 `CC BY-NC-SA 4.0` 文件或字样渗入。
+2. **`ideo-kernel/methods/` 留守 HMW 清理与 Bootleg 跨核引用同步（3 文件，原文区 `0 B`）**：
+   - `how-might-we-questions.md` 留守 `ideo-kernel/methods/`，仅清 `:12` `Use Before` 括号内冲刺 `§2.1` 尾巴并删 `:28` `Use Notes` 冲刺 `§2.1 Map` / `| HMW | PBI |` 整条注记；`point-of-view.md:32` 与 `journey-map.md:32` 跨核引用分别改为 `../sprint-kernel/methods/end-state-goal.md` 与 `../sprint-kernel/methods/sprint-map.md`。全部 38/38 篇 Bootleg 顶部 2 行许可头与 `## Cleaned Transcription` 逐字节 `0 B`（其中 35/38 篇整文件 `0 B`）。
+3. **三核心内核 `SKILL.md` 同步（3 文件）**：
+   - `sprint-kernel/SKILL.md`：`:8-9,:11` 涵盖 `methods/` 3 篇作者原创 MIT 方法；在 `:59`（即 `:39-58` 3 行 SGEP 头与 2,501 字 `## Sprint Backlog` 只读内联摘录分隔线之后，摘录区 `0 B`）新增 `## Sprint Methods` 3 行目录表；五阶段表 `Why` 挂 `methods/end-state-goal.md` + `methods/risk-questions.md` + `../ideo-kernel/modes/empathize.md`，`What` 仅挂 `methods/sprint-map.md` + `../ideo-kernel/modes/define.md`（移除 HMW）。
+   - `ideo-kernel/SKILL.md`：`:8,13,46` 方法计数 `45 → 42`（`38 of 42`，本核原创 MIT `7 → 4`）；`:19` 改指 `../sprint-kernel/methods/risk-questions.md`；`:69` `How Might We Questions` 的 `Sprint Stage` 列由 `What, How` 改为 `—` 并删 `Trigger` 末尾 `§2.1` 括号；删除原 `:73-75` 已迁出 3 行。
+   - `scrum-kernel/SKILL.md:86,92`：3 处旧路径改指 `../sprint-kernel/methods/{end-state-goal,risk-questions}.md`。
+4. **4 份并行共用 `memory/details/`、`4+3=7` 署名／README 位置校准与 `check_dsh.mjs` 子文件断言（8 文件）**：
+   - 最小化更新 `skills/memory/details/{goal-fixed,product-log,refinement,sprint}.md`（将 3 篇方法路径迁至 `../sprint-kernel/methods/...`，并在 `refinement.md:3,11` 与 `sprint.md:20,31` 移除 `What` 对 `how-might-we-questions.md` 与 `HMW | PBI` 表的旧绑定）。
+   - 更新 `ATTRIBUTION.md:5,44,64`（拆列 `ideo-kernel/methods/` 4 篇 + `sprint-kernel/methods/` 3 篇共 7 篇原创 MIT，`ideo-kernel/methods/` 总数 42 篇，`§3.2` Bootleg 位置保持仅在 `ideo-kernel/`）及 `README.md:171`、`README.zh-CN.md:171`（七份原创方法位置校准为分布在 `ideo-kernel/methods/` 与 `sprint-kernel/methods/`；`docs/glossary.md` 按实核保持 `0 B`）。
+   - 在 `scripts/check_dsh.mjs` 新增递归扫描 `plugins/ideo-scrum/skills/*/**/*.md` 子文件内部具体相对 `.md/.html` 链接（按所属 `skills/<skill>/` `Base directory` 解析，断言 `parentHops <= 2` 且目标实存）。
+
+### 开发者自检证据（非正式 `Sprint Test`，正式 `## 5. Test` 待 SM 独立执行）
+
+| 核验项 | 自检结果 |
+| --- | --- |
+| `claude plugin validate --strict plugins/ideo-scrum` | **PASS**（`✔ These checks found nothing to report` / `✔ Validation passed`） |
+| `node --test scripts/check_dsh.mjs` | **13/13 PASS**（含 SGEP 2,501 字内联摘录逐字节一致；分片 `chunkLinks=116` + 新增子文件 `subdocLinks=152` 共 **268 处**具体相对链接 100% 实存且 `parentHops <= 2`；260 字符深路径 `rendered cp`：`ideo-kernel` `7656 / 7931 / 4940`、`scrum-kernel` `7121 / 7058`、`sprint-kernel` `6905 / 6518`、`memory` `5929 / 7339 / 2114`，全部 `< 8,192` cp） |
+| `npm pack --dry-run --json --ignore-scripts` | **PASS**（`99` 文件，`211,043 B` / 解包 `594,424 B`，版本 `0.8.2`；`sprint-kernel/methods/` 3 篇完整入包，`ideo-kernel/methods/` 已迁出 3 篇 `0` 残留） |
+| `check_docs.py` / `--selftest` / `board_check selftest` | `check_docs.py` **184 链 `errors: []`**；`check_docs.py --selftest` **19/19 ok**；`board_check/check.py selftest` **111/111 ok** |
+| 旧路径、三核单向解耦与许可纯净度 | 全仓活跃文件扫描旧路径 `ideo-kernel/methods/{end-state-goal,risk-questions,sprint-map}.md` **`0` 命中**；三核心内核 `SKILL.md`、`sprint-kernel/methods/*.md` 与 `dsh/chunks.js` 短描述扫描 `memory \| wiki \| rules-layer` **`0` 命中**（三核全部子文件扫描 `../memory` / `../wiki` / `Memory` **`0` 命中**）；`sprint-kernel/**` 扫描 `BY-NC-SA` / `NonCommercial` **`0` 命中** |
+| 只读 `0 B`、篇幅与 LF／脱敏卫生 | 对照基线 `b5e27f8`：38/38 篇 Bootleg 许可头与 `Cleaned Transcription` **`0 B`**（35/38 整篇 `0 B`）；`end-state-goal.md`（48 行）与 `risk-questions.md`（44 行）`R100` **`0 B`**，`sprint-map.md` **44 行**（全 `≤ 50` LF 行）；5 篇 `modes/`、SG2020、SGEP、4 `references/`、5 `events/`、4 `commands/`、3 `template/`、`hooks/`、`board/`、`docs/glossary.md`、`docs/quick-start*.md`、`docs/maintaining*.md`、`dsh/*`、`plugin.json`/`package.json`（`0.8.2`）、`AGENTS.md`/`CLAUDE.md` 全量 `git diff` **`0 B`**；全部 18 个改动文件 UTF-8 无 BOM、`0 CR`、零零宽字符、脱敏扫描 `0` 命中；双端承诺与风险 hook 注入完全同构 |
+
+*(交接状态：代码与日志已在本分支提交，当前停在 `阶段门（Increment → Test）`，待 SM 独立执行 `## 5. Test` 并优先合入 `main`。)*
 
 ## 5. Test
 

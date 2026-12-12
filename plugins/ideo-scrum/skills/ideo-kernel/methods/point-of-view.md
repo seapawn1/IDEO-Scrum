@@ -29,4 +29,4 @@ After you’ve interpreted your user empathy interviews, try different ways of s
 
 ## Do Not Use When
 
-- Do not fabricate a formulaic POV out of thin guesswork or disguise a feature spec as a "need"; when defining a measurable post-delivery commitment row for a log, use `methods/end-state-goal.md`.
+- Do not fabricate a formulaic POV out of thin guesswork or disguise a feature spec as a "need"; when defining a measurable post-delivery commitment row for a log, use `../sprint-kernel/methods/end-state-goal.md`.
