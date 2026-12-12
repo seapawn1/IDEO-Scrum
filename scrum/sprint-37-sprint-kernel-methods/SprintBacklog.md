@@ -1,8 +1,8 @@
 # Sprint Backlog — Sprint 37 (sprint-kernel-methods)
 
 > Started: 2026-12-12 | Branch: claude/sprint-37-sprint-kernel-methods-5b7529 | PO: SeaPawn | SM: # [master]-[main]-[manage sprint] | Dev: Sprint 37 Developer
-> Now: 已按 PO 2026-12-12T10:41 终态定案重写 ## 1. Why 与 ## 2. What（仅迁 3 篇原创 MIT 方法、彻底剥离冲刺 HMW 耦合、取消复制 HMW 与专家会议），放行 Sprint 37 Developer 按纯 Scrum 轻量要求重写 ## 3. How
-> Waiting for PO: 待 Sprint 37 Developer 重写完成 ## 3. How 后汇总呈报，由 PO 审定并决定 How → Increment 放行
+> Now: 已按收敛终态（仅迁 3 篇原创 MIT + 彻底剥离冲刺 HMW 耦合）复核 Size: S 并重写落盘 ## 3. How，停在阶段门（How → Increment）等待 PO 审定放行
+> Waiting for PO: 审定重写后的 ## 3. How（纯 Scrum 轻量方案，Size: S）并决定 How → Increment 放行
 
 ## 1. Why
 
@@ -54,7 +54,7 @@ flowchart TD
 
 | PBI | 主题 | Size（待 Dev 复核） | Outcome Criteria（价值意图） | Acceptance Criteria（条目级产出标准，不重复产品级 DoD） |
 | --- | --- | --- | --- | --- |
-| `PBI-127` | `sprint-kernel` 方法库建置（迁入 3 篇原创 MIT 冲刺方法并剥离冲刺 HMW 耦合） | 待 Dev 复核 | 在冲刺 `Why` 与 `§2.1 Map` 可直接从 `sprint-kernel/methods/` 取用 3 篇专属原创方法，冲刺与 HMW / PBI 表彻底解耦，与 `ideo-kernel` 42 篇通用探索工具箱边界清晰且全仓零死链、零许可渗入 | ① 在 `plugins/ideo-scrum/skills/sprint-kernel/methods/` 迁入 3 篇原创 MIT 方法（`end-state-goal.md`、`risk-questions.md`、`sprint-map.md`，并从 `ideo-kernel/methods/` 移除；**不复制 `how-might-we-questions.md`，不新增专家会议方法**；`sprint-kernel/` 保持纯 `CC BY-SA 4.0 + MIT`，零 `CC BY-NC-SA 4.0` 渗入）；② `sprint-map.md` 瘦身为 `§2.1 Map` 纯目标态体验图方法（`≤ 50` LF 行，彻底删除 HMW 步骤、`\| HMW \| PBI \|` 表与看板抽取绑定，跨引 `journey-map.md` 改 `../ideo-kernel/methods/journey-map.md`）；`ideo-kernel/methods/how-might-we-questions.md` 留守 `ideo-kernel`，仅清理其 `Use Before`/`Use Notes` 中关于冲刺 `§2.1` 与 `\| HMW \| PBI \|` 的旧注记（`Cleaned Transcription` 保持 `0 B`）；③ 同步更新 `sprint-kernel/SKILL.md`（新增 3 篇 `## Sprint Methods` 表置于 2,501 字只读 `## Sprint Backlog` 摘录之后，五阶段表 `Why` 挂 `end-state-goal` + `risk-questions`、`What` 仅挂 `methods/sprint-map.md` + `../ideo-kernel/modes/define.md` 且移除 HMW）、`ideo-kernel/SKILL.md`（收为 42 篇：38 Bootleg + 4 MIT，更新行 19 路径、移出 3 行、清 `HMW` 行旧 `§2.1` 尾巴且 `Sprint Stage` 设为 `—` 或纯按需）、`scrum-kernel/SKILL.md`、`ideo-kernel/methods/{point-of-view,journey-map}.md` 跨引、共用 `memory/details/{goal-fixed,product-log,refinement,sprint}.md`、`ATTRIBUTION.md`、`README*.md:171` / `docs/glossary.md:3,5`（总数仍为 7 篇原创 MIT，位置校准为 `ideo-kernel` 4 篇 + `sprint-kernel` 3 篇），全仓活跃文件旧路径清零并补齐 `scripts/check_dsh.mjs` 子文件相对链接校验 |
+| `PBI-127` | `sprint-kernel` 方法库建置（迁入 3 篇原创 MIT 冲刺方法并剥离冲刺 HMW 耦合） | S | 在冲刺 `Why` 与 `§2.1 Map` 可直接从 `sprint-kernel/methods/` 取用 3 篇专属原创方法，冲刺与 HMW / PBI 表彻底解耦，与 `ideo-kernel` 42 篇通用探索工具箱边界清晰且全仓零死链、零许可渗入 | ① 在 `plugins/ideo-scrum/skills/sprint-kernel/methods/` 迁入 3 篇原创 MIT 方法（`end-state-goal.md`、`risk-questions.md`、`sprint-map.md`，并从 `ideo-kernel/methods/` 移除；**不复制 `how-might-we-questions.md`，不新增专家会议方法**；`sprint-kernel/` 保持纯 `CC BY-SA 4.0 + MIT`，零 `CC BY-NC-SA 4.0` 渗入）；② `sprint-map.md` 瘦身为 `§2.1 Map` 纯目标态体验图方法（`≤ 50` LF 行，彻底删除 HMW 步骤、`\| HMW \| PBI \|` 表与看板抽取绑定，跨引 `journey-map.md` 改 `../ideo-kernel/methods/journey-map.md`）；`ideo-kernel/methods/how-might-we-questions.md` 留守 `ideo-kernel`，仅清理其 `Use Before`/`Use Notes` 中关于冲刺 `§2.1` 与 `\| HMW \| PBI \|` 的旧注记（`Cleaned Transcription` 保持 `0 B`）；③ 同步更新 `sprint-kernel/SKILL.md`（新增 3 篇 `## Sprint Methods` 表置于 2,501 字只读 `## Sprint Backlog` 摘录之后，五阶段表 `Why` 挂 `end-state-goal` + `risk-questions`、`What` 仅挂 `methods/sprint-map.md` + `../ideo-kernel/modes/define.md` 且移除 HMW）、`ideo-kernel/SKILL.md`（收为 42 篇：38 Bootleg + 4 MIT，更新行 19 路径、移出 3 行、清 `HMW` 行旧 `§2.1` 尾巴且 `Sprint Stage` 设为 `—` 或纯按需）、`scrum-kernel/SKILL.md`、`ideo-kernel/methods/{point-of-view,journey-map}.md` 跨引、共用 `memory/details/{goal-fixed,product-log,refinement,sprint}.md`、`ATTRIBUTION.md`、`README*.md:171` / `docs/glossary.md:3,5`（总数仍为 7 篇原创 MIT，位置校准为 `ideo-kernel` 4 篇 + `sprint-kernel` 3 篇），全仓活跃文件旧路径清零并补齐 `scripts/check_dsh.mjs` 子文件相对链接校验 |
 
 #### 方法归位与留守清理矩阵（已定口径）
 
@@ -91,10 +91,32 @@ flowchart TD
 
 ## 3. How
 
-<!-- 已由 PO 于 2026-12-12T10:41:02+08:00[Asia/Shanghai] 放行按收敛后的 3 篇方案重写 ## 3. How（纯 Scrum 轻量方案）：
-     - 本节不再放 Map 与 HMW（Map 已归 §2.1，冲刺 HMW 已彻底删除），不再沿用旧 4 列 Work item 固定表；
-     - 去掉已取消的 expert-po-session.md 与复制版 HMW，复核 PBI-127 的 Size，精简给出 3 篇迁入与 sprint-map.md 瘦身、how-might-we-questions.md 留守清旧注记、三核 SKILL.md 与 4 份共用 memory/details/ 同步、ATTRIBUTION / README / glossary 4+3=7 位置校准、check_dsh.mjs 子文件链接断言与够开工的首批步骤；
-     - 完成后仅提交 SprintBacklog.md，停在阶段门（How → Increment）向 SM 回报呈 PO。 -->
+### 规模复核与核心技术方案（纯 Scrum 轻量方案，够开工即止）
+
+- **范围复核与 `Size` 确认**：已通读 `204381b` 重写后的 `## 1. Why`、`§2.1 Map` 与 `§2.2 Refinement`（对齐 `ProductBacklog.md` @ `666bc9a`）。砍去复制 HMW 与新增专家会议后，`sprint-kernel/` 零 `CC BY-NC-SA 4.0` 渗入、全仓零新写方法，改动完全确定，维持 **`Size: S`**（1 个施工会话一次闭环 + 1 次独立 `Sprint Test` 审阅收官；本节不再重复放 `Map` 或 `HMW`，亦不设旧 4 列 `Work item` 表）。
+- **1. `sprint-kernel/methods/` 3 篇原创 MIT 迁入与 `sprint-map.md` 瘦身（纯 `CC BY-SA 4.0 + MIT`）**：
+  - `end-state-goal.md`（`git mv` 迁入，`Why` + `Product Goal`，49 行 MIT）与 `risk-questions.md`（`git mv` 迁入，`Why`，45 行 MIT）：无旧 HMW 耦合，`:43` 同核 `methods/risk-questions.md` 原生直通，保留 `risk-questions.md:39` `### 2.2 Refinement` 提法。
+  - `sprint-map.md`（`git mv` 迁入并瘦身，`What` `§2.1 Map`，目标 `40–44 ≤ 50` LF 行 MIT）：**彻底删除** `Purpose`、`Steps` 第 2 步、`Neutral Example` 与 `Use Notes` 中的 `how-might-we-questions.md`、`| HMW | PBI |` 两列表、`NEW` 占位及看板从 `§2.1` `PBI` 列抽取选目的旧绑定；收束为在 `### 2.1 Map` 按需绘制 5–15 步纯目标态端到端体验流 `flowchart TD`（人与 AI／系统参与者置顶、主干体验流居中、实现结果置底，受影响节点标签内按需标 `(PBI-xxx)`），示例仅留紧凑 `Bookmark Checker` `flowchart TD`，`:49` 跨核引用按 `Base directory` 改为 `../ideo-kernel/methods/journey-map.md`。
+- **2. `ideo-kernel/methods/` 留守 HMW 清理与 Bootleg 跨核引用（38 篇 `Cleaned Transcription` 严守 `0 B`）**：
+  - `how-might-we-questions.md`（留守原位，不复制）：顶部 2 行 `CC BY-NC-SA 4.0` 头与 `:14-23` `## Cleaned Transcription` **`0 B`**；`:12` `Use Before` 删去括号内 `(or pairing selected Sprint PBIs with problem angles in §2.1)`；`:28` `Use Notes` 整条删除 `In Sprint §2.1 Map, pair concise HMWs with selected PBI-xxx IDs in the | HMW | PBI | table (methods/sprint-map.md).`。
+  - `point-of-view.md:32`：`methods/end-state-goal.md` → `../sprint-kernel/methods/end-state-goal.md`；`journey-map.md:32`：`methods/sprint-map.md` → `../sprint-kernel/methods/sprint-map.md`（两篇 `Cleaned Transcription` 均 `0 B`）。
+- **3. 三核心内核 `SKILL.md` 布局与 DSH `< 8,192` cp 分片预算**：
+  - `sprint-kernel/SKILL.md`：`:8,11` 顶部与导言点明本核含 `events/`、`Sprint Backlog` 原典与 `methods/` 3 篇作者原创 MIT 方法（不引入任何 d.school 许可声明）；在 `:59`（即 `:39-58` 3 行 SGEP 头与 2,501 字 `## Sprint Backlog` 只读内联摘录分隔线**之后**，摘录区 **`0 B`**）增设 `## Sprint Methods` 3 行目录表（`End-State Goal [Why]`、`Risk & Fear Questions [Why]`、`Sprint Map [What]`，声明用前通读全文）；`:67-68` 五阶段表更新为 `Why` 挂 `methods/end-state-goal.md` + `methods/risk-questions.md` + 按需 `../ideo-kernel/modes/empathize.md`，`What` 仅挂 `methods/sprint-map.md` + 按需 `../ideo-kernel/modes/define.md`（移除 `how-might-we-questions.md` 与配对 HMW 描述）。新增 3 行表约 `750–900` cp 落第 2 片（现 260 字符深路径 `6788 / 5759` cp），稳守 DSH **2 片** `< 8,192` cp。
+  - `ideo-kernel/SKILL.md`：`:8,13,46` 方法总数 `45 → 42`（`38 of 42`，原创 MIT `7 → 4`）；`:19` `methods/risk-questions.md` → `../sprint-kernel/methods/risk-questions.md`（其余盲区自然直问措辞不动）；`:69` `How Might We Questions` 的 `Sprint Stage` 列由 `What, How` 改为 `—`（通用按需探索工具），`Trigger` 删去 `(or pair lightweight HMWs with Sprint PBIs in §2.1)`；删除 `:73-75` 已迁出 3 行（稳守 DSH **3 片** `< 8,192` cp）。
+  - `scrum-kernel/SKILL.md:86,92`：3 处旧路径改指 `../sprint-kernel/methods/{end-state-goal,risk-questions}.md`（稳守 DSH **2 片** `< 8,192` cp）。三核顶层 `description` 与 `dsh/chunks.js` 短描述 `0 B` 免改，三核全文维持 `memory | wiki | rules-layer` **`0` 反向引用**。
+- **4. 并行共用文件、`4 + 3 = 7` 位置校准与 `scripts/check_dsh.mjs` 子文件链接断言**：
+  - **4 份共用 `memory/details/`（最小必要改动，优先合入 `main`）**：`goal-fixed.md:32`（1 处路径）与 `product-log.md:10`（2 处路径）改指 `../sprint-kernel/methods/...`；`refinement.md:3,11` 与 `sprint.md:19,20,30,31` 将 3 篇方法路径迁至 `../sprint-kernel/methods/...`，并同步去掉 `What` 必读与步骤中的 `../ideo-kernel/methods/how-might-we-questions.md` 及 `HMW | PBI` 表旧绑定（不动 `memory/SKILL.md:57`、`details/{board,flow-maps}.md`）。
+  - **署名与双语位置校准（总数维持 7 篇原创 MIT = `4 + 3`）**：`ATTRIBUTION.md:5,44,64` 拆列 `ideo-kernel/methods/` 4 篇 + `sprint-kernel/methods/` 3 篇原创 MIT，并将 `ideo-kernel/methods/` 总数更新为 42 篇（`§3.2` Bootleg 位置保持仅在 `ideo-kernel/`）；`README.md:171`、`README.zh-CN.md:171` 与 `docs/glossary.md:3,5` 保持「7 份（seven / 七份）原创 MIT 方法」总数不变，仅将原单一路径 `ideo-kernel/methods/` 校准为分布在 `ideo-kernel/methods/` 与 `sprint-kernel/methods/`（严格不动 `docs/glossary.md:19,42`、`docs/quick-start*.md:53` 与 `How it differs` 表）。
+  - **`scripts/check_dsh.mjs` 守卫补强**：在现有 `SKILL.md` 分片相对链接校验旁，增补递归扫描 `plugins/ideo-scrum/skills/*/**/*.md` 子文件内部具体相对 `.md/.html` 链接（按所属 `skills/<skill>/` `Base directory` 解析，断言 `parentHops <= 2` 且目标实存）。
+
+### 够开工的首批执行步骤（待 `How → Increment` 放行后启动）
+
+1. **迁入 3 篇方法并瘦身 `sprint-map.md`**：执行 `git mv` 将 `{end-state-goal,risk-questions,sprint-map}.md` 迁入 `plugins/ideo-scrum/skills/sprint-kernel/methods/`；完成 `sprint-map.md` 去 HMW 纯体验图瘦身（`≤ 50` LF 行，修 `:49` 跨核链）。
+2. **清理留守 HMW 并更新三核心内核与跨核引用**：清理 `ideo-kernel/methods/how-might-we-questions.md:12,28` 旧 `§2.1` 注记，更新 `point-of-view.md:32`、`journey-map.md:32` 与 `{sprint,ideo,scrum}-kernel/SKILL.md`，核验 38 篇 Bootleg 原文区与 2,501 字 SGEP 内联摘录 `0 B` diff。
+3. **同步共用文件、`4+3=7` 位置与 `check_dsh.mjs` 子文件断言**：更新 `memory/details/{goal-fixed,product-log,refinement,sprint}.md`、`ATTRIBUTION.md:5,44,64`、`README*.md:171`、`docs/glossary.md:3,5` 及 `scripts/check_dsh.mjs`。
+4. **全套自检并提请独立 `Sprint Test`**：跑齐 `claude plugin validate --strict plugins/ideo-scrum`、`node --test scripts/check_dsh.mjs`、`npm pack --dry-run --json --ignore-scripts`、`python -X utf8 -I scripts/check_docs.py`（含 `--selftest`）、`board_check selftest`、旧路径／三核零反向引用／`sprint-kernel` 零 `CC BY-NC-SA` grep 与 3 篇 MIT `≤ 50` LF 行检查，结果记入 `## 4. Increment` 后停在 `阶段门（Increment → Test）` 回报 SM。
+
+*(当前停在 `阶段门（How → Increment）`，等待 PO SeaPawn 审定放行前不改动任何插件源码与测试文件。)*
 
 ## 4. Increment
 
