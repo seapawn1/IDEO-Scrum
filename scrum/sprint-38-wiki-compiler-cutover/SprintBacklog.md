@@ -1,8 +1,8 @@
 # Sprint Backlog — Sprint 38 (wiki-compiler-cutover)
 
 > Started: 2026-12-12 | Branch: claude/sprint-38-wiki-compiler-cutover-c40ab6 | PO: SeaPawn | SM: # [master]-[main]-[manage sprint] | Dev: Sprint 38 Developer
-> Now: Dev 已完成 4. Increment 全部四批交付（2146684 随期尾项 -> 23f2ca8 四阶段 Knowledge Wiki 基线 Commit A -> 5474eaf 双模板 5-Gate + RAW-08 增量闭环 Commit B + 仓外临时语料物理清理 + 第 4 章自检账单），已在 Gate (Increment → Test) 前硬停手交回 SM 签门并执行独立 ## 5. Test
-> Waiting for PO: None（PO 于 2026-12-12T15:15:27+08:00 书面全权委托 SM，并于 15:26–15:47 补充 timed-waiting、第 5 道 Gate、Knowledge Wiki 原生深度重构与 Test 阶段 Codex 异构只读审阅；当前 Dev 执行 4. Increment，SM 完成独立 ## 5. Test 后严格停在 Gate Test → Close / Sprint Review 前向 PO 整批汇报）
+> Now: SM 已核验 Dev 第 4 章交接（c83554d，代码提交 5474eaf）并依 PO 书面授权代理签 Gate (Increment → Test)，正在按低内存顺序队列执行 SM 独立 ## 5. Test（确定性门禁 → plugin-validator → 干净 diff 审计 → Codex 异构只读审阅 → veteran-user）
+> Waiting for PO: None（PO 于 2026-12-12T15:15:27+08:00 书面全权委托 SM，并于 15:26–15:52 补充 timed-waiting、第 5 道 Gate、Knowledge Wiki 原生深度重构与 Test 阶段 Codex 异构只读审阅；当前 SM 独立执行 ## 5. Test，全绿后严格停在 Gate Test → Close / Sprint Review 前向 PO 整批汇报）
 
 ## 1. Why
 
@@ -206,7 +206,7 @@ Gate (How → Increment): `2026-12-12T15:50:00+08:00[Asia/Shanghai]` — SM `# [
   - `wiki_lint.py` 能机械保证图连通性、字节上限、符号出处实存、L0 零反向引用与已知淘汰词/隐私模式零回流，但**不替代对英文规则摘要语义准确度及真实角色会话检索顺手度的主观审读**（交由 SM 在 `## 5. Test` 结合 Codex 异构只读审阅与 `veteran-user` 外部视角独立检验）。
   - 因 `Gate (How → Increment)` 锁定 `AGENTS.md` 为 `0 B` 禁改红线，`AGENTS.md:61` 括号内仍有一处旧路径说明 `plugins/ideo-scrum-wiki/skills/wiki/details/closing.md`（及 `scrum/ProductBacklog.md` 中的旧 `details/` 与 4-Gate 描述），留待 SM 在收官／Review 阶段获权统一刷新。
 
-Gate (Increment → Test): 待定
+Gate (Increment → Test): `2026-12-12T22:45:00+08:00[Asia/Shanghai]` — SM `# [master]-[main]-[manage sprint]` 核验工作树干净、提交链完整（`2146684 → 23f2ca8 → 5474eaf → c83554d`）且 `## 5. Test` 保持完全留空，依 PO SeaPawn `2026-12-12T15:15:27+08:00` 全权授权与 `15:26–15:52` 补充指令代理签行放行进入 SM 独立 `## 5. Test`（冻结被审代码快照 `5474eaf` / 日志快照 `c83554d` 执行确定性门禁、Haiku `plugin-validator`、干净只读 diff 审计、Codex 异构只读审阅与新鲜 `veteran-user` 审阅）。放行当时 `§1.1` Sprint Goal 原文快照：「可自演进且有据可查的方法论 Wiki：用遵循 LLM-Wiki 与 Knowledge Wiki 溯源规范的互链维基百科正式替换伴生插件里的过渡规约，每条核心规约都能追到不可变原料或原典出处、单页紧凑易读且跨宿主校验全过，并跑通「新反馈入原料库 → AI 增量编译与 Lint 查矛盾 → diff 审阅」的长期维护闭环——照着就能在日常多项目里按图索骥调用全部方法论，也能随实战经验持续增量演进而不失真。」
 
 ## 5. Test
 
