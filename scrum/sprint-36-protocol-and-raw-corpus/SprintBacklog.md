@@ -1,8 +1,8 @@
 # Sprint Backlog — Sprint 36 (protocol-and-raw-corpus)
 
 > Started: 2026-12-12 | Branch: sprint-36-protocol-and-raw-corpus | PO: SeaPawn | SM: # [master]-[main]-[manage sprint] | Dev: SeaPawn + Sprint 36 Developer
-> Now: ## 4. Increment 全部三棒施工与第 4 章开发者自检已完成并本地提交，直接交接 SM 开启独立 ## 5. Test
-> Waiting for PO: None（待 SM 独立完成 ## 5. Test 后进入阶段门 Test → Close）
+> Now: SM 已于 2026-12-12T14:40+08:00 在 47c14b4 上完成独立 ## 5. Test（全绿、0 阻塞 / 0 警告），停在 Gate (Test → Close) 前呈 PO Review
+> Waiting for PO: Review 验收、2 处核心内核 Handback 处置、收官磁盘清理（临时中文翻译与残留反馈）及 Gate (Test → Close) / merge main 拍板
 
 ## 1. Why
 
@@ -193,4 +193,41 @@ flowchart TD
 
 ## 5. Test
 
-<!-- 正式独立核验、Output Done 与 AC 证据、Outcome 信号、§1.2 风险回标与收官决定。 -->
+> 独立测试执行方：Scrum Master（`# [master]-[main]-[manage sprint]`）+ `plugin-dev:plugin-validator`（显式 `model: haiku`，实报 `Gemini 4 Hydrogen (Medium)`）+ 独立只读 diff 复核子代理（`Explore`）。
+> 证据与审阅基准：首轮全量只读 diff 审阅与 `plugin-validator` 在 **`7536913`** 执行，抓出 `B1`/`B2` 与 `N1–N5`；Developer 在 **`47c14b4`**（`7536913..47c14b4`，14 文件，`plugins/ideo-scrum/`、`dsh/chunks.js`、`AGENTS.md`、`CLAUDE.md` 与 `0.8.2` 版本号均为 `0 B` diff）一次性完成修复并补强 PO 两项 `5. Test` 边界规约；以下门禁与实测证据均在 **`47c14b4`** 上独立重取验证（停在 `Gate (Test → Close)` 前，未执行 Review / Retro / merge / tag / push）。
+
+### 5.1 独立门禁与实测证据（基准：`47c14b4`；`7536913` 基线已承接）
+
+| 门禁 / 验收项 | 独立复验结果 |
+| --- | --- |
+| **插件严格校验（`--strict` x3）** | `plugins/ideo-scrum`、`plugins/ideo-scrum-wiki`、`.` 三处 `claude plugin validate --strict` 全部 **PASS**（`RC=0`，0 warning） |
+| **`plugin-dev:plugin-validator`（`model: haiku`）** | `7536913` 全量三目标 **PASS（0 阻塞 / 0 警告）**；`47c14b4` 针对更新后的 `wiki-trigger.sh`、`wiki` 技能与 `plugins/ideo-scrum/` `0 B` diff 复验 **PASS（0 阻塞 / 0 警告）** |
+| **独立只读 diff 复核（`Explore`）与回弹复测** | `7536913` 审出 `B1`、`B2` 与 `N1–N5`；`47c14b4` 逐项独立复测闭环：`B1` 完整恢复 `PBI-112`（13/13）与 Sprint 33 六项安全／同构回归；`B2` 实测 `#### Forecast`、`*Selected PBIs:*`、中文冒号内置加粗及 `Forecast:` 自由散文 4 组用例全过；`N1` 4 组加粗冒号拒放行用例均返回 `False`、放行返回 `True`；`N2` 实测 `tool_response` 伪造 `skill` 输出为空、多空行格式化 JSON 正常输出 JSON、`-L .git` 已补齐；`N3` 还原 ASCII `﻿`；`N4` / `N5` 口径已对齐 |
+| **双端单测（`node --test scripts/check_dsh.mjs`）** | **13/13 PASS**（`15.5s`；覆及双插件注册、`<=500` 描述、`<8,192` cp 分片、SGEP 2,501 字摘录 `0 B`、`Config` schema 与 `memory` 兼容别名、`commitments.sh`/`dsh/commitments.js` 同构、`wiki-trigger.sh` 正反例与伪造负例、Sprint 33 符号链接安全、`PBI-112` 分片极限） |
+| **DSH `0.2.3-alpha.4` 真运行时隔离验证** | 经 `ELECTRON_RUN_AS_NODE=1` 加载本机 DSH `0.2.3-alpha.4` `app.asar` 真 `@deepseek-ai/schemastery` 与 `js-yaml` 验证（零触碰用户 `desktop`/`web` profile）：`dsh/index.js` 导出 `Config`（`type: object`、`VOLATILE: false`，默认 `wiki`、`memory`/`off` 合法、非法值抛错拦截）；`apply()` 在 `off` 时彻底卸载 `wiki`/`wiki-2`/`wiki-3`；`cordis.patch.yml` `!!js` 单源剥离 `agents/stakeholder.md` frontmatter（`3,871` 字，`NO_FM: true`），`tool-fs` 锁死 `{ write: false, edit: false }`、`tool-stakeholder` `maxDepth: 1` |
+| **双端 Hook 语法与实时同构** | `sh -n` 两脚本均 **OK**；`commitments.sh` 与 `dsh/commitments.js` 在 Sprint 36 工作树实时输出逐字节一致（`PARITY: true`，`735` 字，含 `sprint-36` 承诺与 4 风险）；`wiki-trigger.sh` 仅对 `scrum-kernel`/`sprint-kernel` 及 `SessionStart: compact` 输出，对 `ideo-kernel`、`IDEO_SCRUM_RULES=off` 与 `tool_response` 伪造均静默 |
+| **打包边界（`npm pack --dry-run`）** | **`0.8.2` · 98 文件 · `205,856 B`**（`raws/` `0` 混入、旧 `skills/memory/` `0` 混入、CC `hooks/` `0` 混入；完整包含 `agents/stakeholder.md`、3 命令与 `plugins/ideo-scrum-wiki/` 14 份技能文件） |
+| **文档、看板与陌生人自测** | `scripts/check_docs.py` 7 文档 **204 链 `errors: []`** / `--selftest` **19/19 PASS**；`scrum/ProductBacklog.md` 34 条相对链接 **0 断链**；`scripts/board_check/check.py selftest` **117/117 PASS**（实读本仓抽出 `['PBI-116', 'PBI-125', 'PBI-126']`，0 warning）；`scripts/stranger_test/driver.py selftest` **ok** |
+| **红线、禁追踪与卫生（含门禁第 8 条）** | 6 处冻结路径（三核心内核、`dsh/chunks.js`、`AGENTS.md`、`CLAUDE.md`）相对 `refs/heads/main` 全部 **`0 B` diff**；`plugins/ideo-scrum/**` 规约层反向引用 **`0` 命中**；仓根 `raws/` 8 份（`01–07` 全标 `status: immutable-raw`、`0` 本机路径）；`git ls-files references/` = **`0`**（diff 中 `ideo-scrum-memory-zh` **`0` 命中**）；活跃旧值清零（仅余 `CHANGELOG` / 历史归档 / 本冲刺变更记录 / 冻结 `AGENTS.md`）；全部新增／修改文本文件 UTF-8 无 BOM 全 LF（`CRLF=0`），脱敏扫描实密 **`0` 命中** |
+
+### 5.2 DoD 与 `§1.2` 风险回标
+
+- **Output Done（`ProductBacklog.md §1.3`）**：**4/4 满足**（① 源文忠实与授权合规：`ATTRIBUTION.md` 已补 `ideo-backlog-template.md §2.1` POV 填空句式归属 d.school Bootleg 2018，原典 `0 B`；② 自足、无死链与旧值：跨插件零 `../` 逃逸、活跃旧值清零、204 链 + 34 链 0 错；③ 双端共正文且校验通过：`--strict` x3、`plugin-validator` 0/0、`check_dsh` 13/13、DSH `0.2.3-alpha.4` 真 `schemastery` 实测通过；④ 日志看板同步、零泄密：`board_check` 实读匹配、`0.8.2` 同步、脱敏 `0` 命中、`references/` `0` 追踪）。
+- **Outcome Done（`ProductBacklog.md §1.3`）**：**4/4 标「尚未观察」**（跨项目长期日常信号，待收官升级并在 Sprint 38 及后续实战中持续观察）。
+- **`§1.2` Risk & Fear Questions 回标（4/4「是」）**：
+  1. 阶段门禁、轻量 `How` 与 `go-ahead` 落点是否口径一致？→ **是**（3 纯骨架模板、3 命令、伴生 `wiki` 基板与 `raws/` 均对齐为 4 道冲刺 `Gate` + 4 道 IDEO `Gate` + 无孤立 `Go-ahead:` + 轻量 `How`，`verify.py` 经 `N1` 修复后实测通过）。
+  2. 拆双插件后跨插件唤起、链接与双端真开关是否全链路通过？→ **是**（CC 双插件市场校验通过、`wiki-trigger.sh` 深度感知精准唤起且禁用/关闭零残留；DSH 真 `schemastery` 非 volatile `Config` 与 `apply()` 实测 `off` 真卸载）。
+  3. `stakeholder` 下沉只读 Agent 后双端是否守住隔离、只读与角色卡边界？→ **是**（CC `agents/stakeholder.md` 锁死只读工具 + `disallowedTools`，DSH `cordis.patch.yml` 单源剥离 frontmatter + `write: false, edit: false` + `maxDepth: 1`；`.claude/agents/` 3 卡同步加固）。
+  4. `raws/` 是否排除在发布包外、结构化分篇且保留 PO 原始判断与出处？→ **是**（8 份分篇封板 `immutable-raw`、`npm pack` `0` 混入、`0` 本机路径）。
+
+### 5.3 留交 PO Review 拍板的遗留与收官清单
+
+1. **2 处核心内核冻结边界 `Handback`（本期严守 `0 B` 未改）**：
+   - `plugins/ideo-scrum/skills/ideo-kernel/SKILL.md:22` 既有句 `"with no stage gates between modes"`（与新 4 道 IDEO `Gate` 存在表述张力）；
+   - `plugins/ideo-scrum/skills/ideo-kernel/methods/cross-domain-reference-scan.md:42` 仍提及已退役的 `scrum/documents/`。
+2. **非阻塞留痕（`N6`）**：`scrum/sprint/` 下 15 份迁移后的历史冲刺归档保留 `R100` 不回改（符合 `AGENTS.md` 历史归档原则，内含 38 处旧 `../../` 相对链）。
+3. **收官合并时同步执行的磁盘清理确认**：
+   - 依门禁通过线第 8 条，收官合入 `main` 时彻底删除磁盘上的主检出与工作树未追踪目录 `references/ideo-scrum-memory-zh/`；
+   - 主检出未入库的 `scrum/documents/feedback/20261212-0903-solo-ai-sprint-sizing-not-human-fatigue.md` 已被收编进 `raws/04`，待 PO 在 Review 确认是否同步用 `feedback_tool.py done` 清理（未获确认前不动）。
+
+（待 PO 审阅后签 `Gate (Test → Close)` 并指示是否执行 Review、Retro、合入 `main` 与收官清理。）
