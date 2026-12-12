@@ -1,8 +1,8 @@
 # Sprint Backlog — Sprint 37 (sprint-kernel-methods)
 
 > Started: 2026-12-12 | Branch: claude/sprint-37-sprint-kernel-methods-5b7529 | PO: SeaPawn | SM: # [master]-[main]-[manage sprint] | Dev: Sprint 37 Developer
-> Now: 已按收敛终态（仅迁 3 篇原创 MIT + 彻底剥离冲刺 HMW 耦合）复核 Size: S 并重写落盘 ## 3. How，停在阶段门（How → Increment）等待 PO 审定放行
-> Waiting for PO: 审定重写后的 ## 3. How（纯 Scrum 轻量方案，Size: S）并决定 How → Increment 放行
+> Now: PO 已于 2026-12-12T10:53:38+08:00 放行进入 ## 4. Increment（授权本分支施工期本地 commit），Sprint 37 Developer 正在执行 PBI-127 施工与自检
+> Waiting for PO: None（待 Sprint 37 Developer 完成 Increment 并停在 Increment → Test 门禁后，由 SM 独立开启 Test 并呈 PO）
 
 ## 1. Why
 
@@ -116,7 +116,7 @@ flowchart TD
 3. **同步共用文件、`4+3=7` 位置与 `check_dsh.mjs` 子文件断言**：更新 `memory/details/{goal-fixed,product-log,refinement,sprint}.md`、`ATTRIBUTION.md:5,44,64`、`README*.md:171`、`docs/glossary.md:3,5` 及 `scripts/check_dsh.mjs`。
 4. **全套自检并提请独立 `Sprint Test`**：跑齐 `claude plugin validate --strict plugins/ideo-scrum`、`node --test scripts/check_dsh.mjs`、`npm pack --dry-run --json --ignore-scripts`、`python -X utf8 -I scripts/check_docs.py`（含 `--selftest`）、`board_check selftest`、旧路径／三核零反向引用／`sprint-kernel` 零 `CC BY-NC-SA` grep 与 3 篇 MIT `≤ 50` LF 行检查，结果记入 `## 4. Increment` 后停在 `阶段门（Increment → Test）` 回报 SM。
 
-*(当前停在 `阶段门（How → Increment）`，等待 PO SeaPawn 审定放行前不改动任何插件源码与测试文件。)*
+阶段门（How → Increment）：`2026-12-12T10:53:38+08:00[Asia/Shanghai]` — PO SeaPawn 显式放行进入 **`## 4. Increment`**，授权按上述 5 类 17 文件范围执行 `PBI-127` 施工、开发者自检（记入 `## 4. Increment`，不写正式 `## 5. Test`）及本分支本地 `commit`（**未授权**正式 `Test`、改版本 `0.8.2`、改 `AGENTS.md` / `CLAUDE.md`、`merge`、`tag`、`release` 或 `push`）。放行当时 `§1.1` Sprint Goal 快照：「**冲刺专属方法归位与冲刺 HMW 剥离**：在 `sprint-kernel` 下建置专属 `methods/` 目录，将目标、风险问题与纯体验 Map 三篇原创 MIT 方法从 `ideo-kernel` 迁回，并彻底剥离 `sprint-map` 及冲刺流程与 HMW / PBI 表的耦合（`HMW` 留守 `ideo-kernel` 纯按需调用）；全仓旧路径清零、只读原典 `0 B` 且三核单向零反向引用——照着就能在冲刺 `Why` 与 `§2.1 Map` 就近取用专属方法，与 IDEO 探索工具箱边界清晰。」
 
 ## 4. Increment
 
