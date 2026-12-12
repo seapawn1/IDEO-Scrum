@@ -8,7 +8,7 @@ settings.local.json
 # Claude Code 的 worktree（每个冲刺一个，见 CLAUDE.md）
 /.claude/worktrees/
 
-# 看板：由日志生成，不拥有任何事实，删了随时能重建（伴生插件 plugins/ideo-scrum-wiki/skills/wiki/details/board.md）
+# 看板：由日志生成，不拥有任何事实，删了随时能重建（伴生插件 plugins/ideo-scrum-wiki/skills/wiki/artifacts/stateless-board.md）
 /scrum/ScrumBoard.html
 
 .DS_Store

@@ -15,7 +15,7 @@
 /ideo-scrum:master
 ```
 
-这个 Claude Code 命令先依次调用 IDEO、Scrum 和 Sprint 内核（启用伴生插件时再加载 `ideo-scrum-wiki:wiki`），然后开始工作；不用你逐个调用。其他角色的顺序见[角色规矩](../plugins/ideo-scrum-wiki/skills/wiki/details/roles.md)。
+这个 Claude Code 命令先依次调用 IDEO、Scrum 和 Sprint 内核（启用伴生插件时再加载 `ideo-scrum-wiki:wiki`），然后开始工作；不用你逐个调用。其他角色的顺序见[角色规矩](../plugins/ideo-scrum-wiki/skills/wiki/roles/five-roles.md)。
 
 在项目目录里新开的 DSH **Standard** 会话中：
 

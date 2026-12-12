@@ -15,7 +15,7 @@ In a Claude Code session:
 /ideo-scrum:master
 ```
 
-This Claude Code command calls the IDEO, Scrum, and Sprint kernels in order (and loads `ideo-scrum-wiki:wiki` when the companion plugin is enabled) before starting work; you don't need to call them yourself. See the [role rules](../plugins/ideo-scrum-wiki/skills/wiki/details/roles.md) for the other roles.
+This Claude Code command calls the IDEO, Scrum, and Sprint kernels in order (and loads `ideo-scrum-wiki:wiki` when the companion plugin is enabled) before starting work; you don't need to call them yourself. See the [role rules](../plugins/ideo-scrum-wiki/skills/wiki/roles/five-roles.md) for the other roles.
 
 In a new DSH **Standard** session opened in your project directory:
 

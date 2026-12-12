@@ -744,7 +744,7 @@ def check_page(page, project, template_text=None):
     if re.search(r"</script|<!--", raw, re.I):
         errors.append("the data block holds a raw </script or <!--; every < must be written as backslash-u003c")
     elif "<" in raw:
-        warnings.append("the data block holds a raw <; details/board.md asks for backslash-u003c")
+        warnings.append("the data block holds a raw <; artifacts/stateless-board.md asks for backslash-u003c")
     try:
         D = json.loads(raw, parse_constant=_reject_json_constant)
     except ValueError as e:
@@ -789,7 +789,7 @@ def in_map(text, labels):
 
 
 def stop_warnings(text):
-    """A map stop is a few words (ideo-scrum-wiki details/board.md): flag a label copied whole."""
+    """A map stop is a few words (ideo-scrum-wiki artifacts/stateless-board.md): flag a label copied whole."""
     out = []
     if len(text) > 30:
         out.append("is %d characters long; cut it to a few words" % len(text))
