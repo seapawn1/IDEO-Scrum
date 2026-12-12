@@ -21,7 +21,7 @@ GO_AHEAD_LINE = re.compile(
     r"^(?:[-*>]\s*)?(?:\*\*)?(?:"
     r"(?:gate|阶段门)\s*[（(]\s*how\s*(?:→|->)\s*increment[^）)]*[）)]|"
     r"go-ahead|放行(?:记录|决定)?|施工放行"
-    r")(?:\*\*)?\s*[:：]\s*(.+)$",
+    r")(?:\*\*)?\s*[:：]\s*(?:\*\*)?\s*(.+)$",
     re.I,
 )
 GO_AHEAD_CLAUSE_SPLIT = re.compile(r"(?:[。；;\n]|\.(?:\s|$))")
@@ -301,7 +301,7 @@ def has_granted_go_ahead(text: str) -> bool:
         val = m.group(1).strip()
         if not val:
             continue
-        lead = GO_AHEAD_CLAUSE_SPLIT.split(val, maxsplit=1)[0].strip()
+        lead = GO_AHEAD_CLAUSE_SPLIT.split(val, maxsplit=1)[0].strip().strip("*_`~").strip()
         if not lead or ("<" in lead and ">" in lead):
             continue
         if not GO_AHEAD_HAS_WORD.search(lead):

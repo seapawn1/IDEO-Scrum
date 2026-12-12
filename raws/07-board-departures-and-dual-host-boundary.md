@@ -46,7 +46,7 @@ supersedes_or_tensions:
 - **适配新架构的读取规则**：
   1. **活跃路径**：读取工作区及本地 `refs/heads/` 分支（完整 `%(refname)%09%(objectname)%00` + `ls-tree -z`）中的 `scrum/ProductBacklog.md`、`scrum/sprint-*/SprintBacklog.md`（带横杠的活跃冲刺夹）与 `scrum/ideo-*/IdeoBacklog.md`；**忽略常驻归档夹 `scrum/sprint/`**（同时向后兼容忽略老仓库的 `scrum/documents/`）。
   2. **机械逐字提取**：所有带 `★` 的承诺、PBI 标题／状态／尺寸、冲刺 `Now`、IDEO 顶部 `>` 行的 `Question / For / Now`（仅在顶层反引号外管道符配 ASCII 键名切分）必须脚本逐字提取，禁手打缩写。
-  3. **兼容自由精化与轻量 `How`**：冲刺入选条目扫描整个 `## 2. What`（优先取首张含 `PBI` 列的表，次选 `Selected PBIs:` / `选中条目：` 行，再兜底提取 `## 2.` 正文／Map 节点引用的有效 `PBI-xxx`，绝不强制 `§2.2` 画表）；`## 3. How` 无旧 4 列工作项表时 `blocks` 合法置为 `[]`。
+  3. **兼容自由精化与轻量 `How`**：现行 `check.py` 与 `details/board.md` 对冲刺入选条目采用两级确定性抽取——扫描整个 `## 2. What`，**① 优先取首张含 `PBI` 列的合法表，② 无表时取显式 `Selected PBIs:` / `选中条目：` 行**（绝不强制 `§2.2` 画表，亦不拆自由 `Forecast:` 散文；至于从 `## 2.` 正文／Map 节点兜底捞 `PBI-xxx` 仅作后续 Wiki 演进可选方向，非当前 `check.py` 实现）；`## 3. How` 无旧 4 列工作项表时 `blocks` 合法置为 `[]`。
 
 ## 2. 无状态看板派生流转图（解耦自原 `flow-maps.md` 并校准）
 

@@ -25,10 +25,12 @@ Defines who does what, how multi-session orchestration protects the Master's con
 - **Dispatch without inventing plans**: when dispatching an independent Developer, pass raw log/file pointers, the active `Gate` reach, and a concise note (`<= 30` words; attach shared-file interface boundaries when two parallel Sprints run, and forbid unrequested multi-agent `Workflow` fan-out on locked-scope briefs) — never pre-author implementation plans for the Developer.
 - **Small-change and context-sharing splits**:
   - Tiny 1–2 file fixes may be completed directly by the Master without opening a separate Developer session, provided a fresh read-only subagent reviews the change adversarially (`reviewer-required`).
-  - When a short brief suffices, open a fresh Developer session; when the build leans heavily on live nuance from the current conversation, use a context-sharing Developer — neither may review its own formal `Test`.
-- **Orchestrate and route reviews**: the Master owns review orchestration and decides when to inspect directly versus when to delegate:
+  - When a short brief suffices, open a fresh Developer session; when the build leans heavily on live nuance from the current conversation, use a context-sharing Developer — every Developer must leave `## 5. Test` blank and hand back to the Master after chapter 4, never filling or self-dispatching formal `Test`.
+- **Orchestrate and route reviews (`5. Test` and Sprint Review)**: the Master owns `5. Test` verification and decides how to combine independent tools and subagents while protecting its own context (`details/sprint.md`):
   - Small diffs, process compliance, and commitment alignment → Master inspects directly;
+  - Automated suites, check scripts, or plugin validators with verbose output → dispatch a runner subagent to execute and return exit codes + concise evidence;
   - Large code diffs, specialized bug hunting, or any change the Master touched itself → dispatch a clean-context `review` / adversarial subagent;
+  - UI, CLI, or host-mounting behavior that static reading cannot prove → run browser tools or isolated temporary runtime sandboxes/profiles;
   - Product usability, documentation clarity, and user satisfaction gaps → summon a fresh read-only `stakeholder` agent (preferring project-local `.claude/agents/` role cards when present, otherwise passing one row of `ProductBacklog.md` `2.1`; at formal Sprint Review only the Product Owner or Master summons `stakeholder`, never the builder).
 
 ## Master Delegation Ceiling and Supporter Relay (`master-full-delegate`, `supporter-relay`)

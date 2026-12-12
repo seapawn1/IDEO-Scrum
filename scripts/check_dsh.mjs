@@ -12,9 +12,11 @@ import {
   DSH_CATALOG_MAX_LENGTH,
   DSH_COMPACT_DESCRIPTIONS,
   DSH_PRUNER_THRESHOLD_CP,
+  effectiveChunkBudget,
   expandModelSkill,
   normalizeCatalogDescription,
   renderDshSkillContent,
+  splitSkillBody,
 } from '../dsh/chunks.js'
 import { readCommitments } from '../dsh/commitments.js'
 
@@ -802,6 +804,17 @@ test('PBI-113 & PBI-125: commitments.sh and dsh/commitments.js extract §1.3 DoD
   // Companion wiki-trigger.sh PostToolUse(Skill) & SessionStart behavior
   assert.equal(runWikiHook({ hook_event_name: 'PostToolUse', tool_input: { skill: 'ideo-scrum:ideo-kernel' } }), '')
   assert.equal(runWikiHook({ hook_event_name: 'PostToolUse', tool_input: { skill: 'ideo-scrum-wiki:wiki' } }), '')
+  // N2 negative regression: tool_response carrying `"skill":"scrum-kernel"` (or multi-line blank lines) while tool_input is another skill must produce empty output
+  assert.equal(runWikiHook({
+    hook_event_name: 'PostToolUse',
+    tool_response: { skill: 'scrum-kernel', body: 'first paragraph\n\n{"skill":"ideo-scrum:sprint-kernel"}\n\nthird paragraph' },
+    tool_input: { skill: 'ideo-scrum:ideo-kernel' },
+  }), '')
+  assert.equal(runWikiHook({
+    hook_event_name: 'PostToolUse',
+    tool_input: { skill: 'ideo-scrum:ideo-kernel' },
+    tool_response: 'loaded text\n\n"skill": "scrum-kernel"',
+  }), '')
   for (const targetSkill of ['ideo-scrum:scrum-kernel', 'scrum-kernel', 'ideo-scrum:sprint-kernel', 'sprint-kernel']) {
     const parsed = JSON.parse(runWikiHook({ hook_event_name: 'PostToolUse', tool_input: { skill: targetSkill } }))
     assert.equal(parsed.hookSpecificOutput.hookEventName, 'PostToolUse')
@@ -1023,5 +1036,304 @@ test('Sprint 33 (PBI-118 B1/M1/M2/M3/M4): DoD variants, code fences, chapter sco
     assert.equal(runRawHook(dir, trickyPromptJson('UserPromptSubmit', 'm3-ok'), {
       CLAUDE_PLUGIN_DATA: linkedBase,
     }), '')
+    assert.ok(existsSync(join(realBase, 'ideo-scrum-commitments', 'm3-ok.fp')))
   }
+
+  // Symlinked state_dir pointing to outside victim directory: hook must refuse BOTH reading pre-planted .fp and writing
+  const victimDir = join(m3Root, 'victim-dir')
+  const sentinelFile = join(m3Root, 'sentinel.txt')
+  mkdirSync(victimDir, { recursive: true })
+  writeFileSync(join(victimDir, 'poison-sess.fp'), 'STALE_POISON')
+  writeFileSync(sentinelFile, 'DO_NOT_TRUNCATE')
+  const poisonedBase = join(m3Root, 'poisoned-base')
+  mkdirSync(poisonedBase, { recursive: true })
+  let dirLinkOk = false
+  try {
+    symlinkSync(victimDir, join(poisonedBase, 'ideo-scrum-commitments'), process.platform === 'win32' ? 'junction' : 'dir')
+    dirLinkOk = true
+  } catch { /* ignore if OS blocks link creation */ }
+  if (dirLinkOk) {
+    // RM2 (.fp): if check_state_dir did not block reading through the linked state_dir, UserPromptSubmit would see
+    // 'STALE_POISON' !== out and print commitments + overwrite poison-sess.fp; blocking both read and write keeps
+    // UserPromptSubmit silent (''), SessionStart printing without writing, and victimDir completely untouched.
+    assert.equal(runRawHook(dir, trickyPromptJson('UserPromptSubmit', 'poison-sess'), {
+      CLAUDE_PLUGIN_DATA: poisonedBase,
+    }), '')
+    assert.match(runRawHook(dir, trickyPromptJson('SessionStart', 'poison-sess', { source: 'startup' }), {
+      CLAUDE_PLUGIN_DATA: poisonedBase,
+    }), /Product: Subblock test\./)
+    assert.deepEqual(readdirSync(victimDir), ['poison-sess.fp'])
+    assert.equal(readFileSync(join(victimDir, 'poison-sess.fp'), 'utf8'), 'STALE_POISON')
+  }
+
+  // File/entry-level symlink inside real state_dir + RL3 prune_ext symlink immunity (neither counted toward 200 cap nor deleted)
+  const fileGuardBase = join(m3Root, 'file-guard-base')
+  const fileGuardDir = join(fileGuardBase, 'ideo-scrum-commitments')
+  mkdirSync(fileGuardDir, { recursive: true })
+  let entryLinkOk = false
+  let fileLinkOk = false
+  try {
+    symlinkSync(sentinelFile, join(fileGuardDir, 'victim.fp'))
+    fileLinkOk = true
+    entryLinkOk = true
+  } catch {
+    try {
+      symlinkSync(victimDir, join(fileGuardDir, 'victim.fp'), process.platform === 'win32' ? 'junction' : 'dir')
+      entryLinkOk = true
+    } catch { /* ignore if OS blocks all links */ }
+  }
+  if (fileLinkOk) {
+    runRawHook(dir, trickyPromptJson('SessionStart', 'victim', { source: 'startup' }), {
+      CLAUDE_PLUGIN_DATA: fileGuardBase,
+    })
+    assert.equal(readFileSync(sentinelFile, 'utf8'), 'DO_NOT_TRUNCATE')
+  }
+  if (entryLinkOk) {
+    const rl3BaseSec = Math.floor(Date.now() / 1000) - 300
+    for (let i = 0; i < 201; i++) {
+      const ff = join(fileGuardDir, `reg-${i}.fp`)
+      writeFileSync(ff, 'fp')
+      fs.utimesSync(ff, rl3BaseSec + i, rl3BaseSec + i)
+    }
+    runRawHook(dir, trickyPromptJson('SessionStart', 'reg-new', { source: 'startup' }), {
+      CLAUDE_PLUGIN_DATA: fileGuardBase,
+    })
+    const afterPrune = readdirSync(fileGuardDir).filter(f => f.endsWith('.fp'))
+    assert.ok(afterPrune.includes('victim.fp'), 'RL3: prune_ext must not delete symlink/junction entry')
+    assert.equal(afterPrune.filter(f => f !== 'victim.fp').length, 200, 'RL3: symlink/junction entries must not consume 200-file quota')
+    assert.equal(readFileSync(sentinelFile, 'utf8'), 'DO_NOT_TRUNCATE')
+  }
+
+  // 5. Codex Recheck RM1, RL1, RL2, RS2 regressions:
+  // RM1 + RL1: `# Architecture Tool` H1 title, `#### 1. Outcome Done` / `#### 2. Output Done` numbered subheadings,
+  // and `**Outcome Done→notes**` (U+2192 first UTF-8 byte 0xE2) followed by a `Standard` table.
+  put('scrum/ProductBacklog.md', [
+    '# Architecture Tool',
+    '',
+    '## 1. Product',
+    '### 1.1 Product',
+    '| Commitment | Architecture Tool: maps module boundaries cleanly. |',
+    '| --- | --- |',
+    '### 1.2 Product Goal',
+    '| Commitment | Zero cyclic dependencies across packages. |',
+    '| --- | --- |',
+    '### 1.3 Definition of Done',
+    '#### 1. Outcome Done',
+    '| Guardrail | Signal |',
+    '| --- | --- |',
+    '| Clean graph | New modules add 0 cycles |',
+    '#### 2. Output Done',
+    '| Guardrail | Standard |',
+    '| --- | --- |',
+    '| Strict lint | Boundary check exits 0 |',
+    '## 2. Context',
+    '| Commitment | Chapter 2 must not leak |',
+    '| --- | --- |',
+  ].join('\n'))
+  put('scrum/sprint-33-demo/SprintBacklog.md', [
+    '# Test Runner Upgrade',
+    '## 1. Why',
+    '### 1.1 Sprint Goal',
+    '| Commitment | Deterministic boundary checks. |',
+    '| --- | --- |',
+    '## 2. What',
+  ].join('\n'))
+  const rm1Js = readCommitments(dir)
+  const rm1Sh = runRawHook(dir, trickyPromptJson('SessionStart', 'rm1-sess', { source: 'startup' }))
+  assert.equal(rm1Sh, rm1Js)
+  assert.match(rm1Js, /Product: Architecture Tool: maps module boundaries cleanly\./)
+  assert.match(rm1Js, /Product Goal: Zero cyclic dependencies across packages\./)
+  assert.match(rm1Js, /Outcome Done: Clean graph/)
+  assert.match(rm1Js, /Output Done: Strict lint/)
+  assert.match(rm1Js, /Sprint Goal \(sprint-33-demo\): Deterministic boundary checks\./)
+  assert.doesNotMatch(rm1Js, /Chapter 2/)
+
+  put('scrum/ProductBacklog.md', [
+    '## 1. Product',
+    '### 1.1 Product',
+    '| Commitment | Arrow byte test. |',
+    '| --- | --- |',
+    '### 1.3 Definition of Done',
+    '**Outcome Done\u2192notes**',
+    '| Guardrail | Standard |',
+    '| --- | --- |',
+    '| Arrow-safe output | Classified by Standard column, not E2 byte |',
+  ].join('\n'))
+  const rl1Js = readCommitments(dir)
+  const rl1Sh = runRawHook(dir, trickyPromptJson('SessionStart', 'rl1-sess', { source: 'startup' }))
+  assert.equal(rl1Sh, rl1Js)
+  assert.match(rl1Js, /Output Done: Arrow-safe output/)
+  assert.doesNotMatch(rl1Js, /Outcome Done:/)
+
+  // RL2: norm_dir preserves literal backslashes on POSIX paths containing `:` when OS and MSYSTEM are unset
+  const normProbePath = join(m3Root, 'norm-probe.sh')
+  writeFileSync(normProbePath, readFileSync(hookScript, 'utf8').replace(/\nmain 2>\/dev\/null\nexit 0\s*$/, '\n'))
+  const rl2Probe = spawnSync('sh', [
+    '-c',
+    '. "$1"; OS= MSYSTEM= norm_dir "$2"; printf "posix=%s\\n" "$__path"; OS= MSYSTEM= norm_dir "$3"; printf "drive=%s\\n" "$__path"; OS= MSYSTEM= norm_dir "$4"; printf "unc=%s\\n" "$__path"',
+    'sh',
+    normProbePath,
+    '/tmp/a:b\\c/',
+    'C:\\repo\\sub\\',
+    '\\\\srv\\share\\dir\\',
+  ], { encoding: 'utf8' })
+  assert.equal(rl2Probe.status, 0, rl2Probe.stderr)
+  assert.equal(rl2Probe.stdout.replace(/\r\n/g, '\n'), [
+    'posix=/tmp/a:b\\c',
+    'drive=C:/repo/sub',
+    'unc=//srv/share/dir',
+    '',
+  ].join('\n'))
+
+  // RS2: duplicate top-level metadata keys follow last-value-wins (null / non-string / invalid clears earlier string)
+  const rs2First = join(stateBase, 'ideo-scrum-commitments', 'dup-first.fp')
+  assert.equal(existsSync(rs2First), false)
+  const rs2Out = runRawHook(
+    dir,
+    '{"hook_event_name":"SessionStart","source":"startup","session_id":"dup-first","session_id":null}',
+  )
+  assert.match(rs2Out, /Product: Arrow byte test\./)
+  assert.equal(existsSync(rs2First), false, 'RS2: trailing "session_id":null must clear earlier "dup-first"')
+  assert.equal(
+    runRawHook(dir, '{"hook_event_name":"SessionStart","hook_event_name":123,"session_id":"dup-ev"}'),
+    '',
+    'RS2: trailing non-string hook_event_name must clear earlier SessionStart',
+  )
+})
+
+test('PBI-112: chunker handles >=17.5KB 45+ method tables, SGEP attribution co-location, code fences, astral surrogates, and budget guards', () => {
+  // 1. Simulate Sprint 30+31+future growth: >=17.5 KB ideo-kernel with a >10,200-cp single ## Method Catalog table
+  const liveIdeoPath = join(plugin, 'skills', 'ideo-kernel', 'SKILL.md')
+  const liveIdeo = canonical(liveIdeoPath)
+  const extraRows = Array.from({ length: 24 }, (_, idx) => (
+    `| Synthetic Method ${idx + 1} | Ideate, Prototype | How | \`methods/synthetic-${idx + 1}.md\` | Use when stress-testing large single-section GFM tables across chunk boundaries without dropping rows or orphaning headers (${idx + 1}). |`
+  )).join('\n')
+  const grownBody = liveIdeo.content.replace(
+    /(\| Feedback Capture Matrix \|[^\r\n]+)/,
+    `$1\n${extraRows}`,
+  )
+  assert.ok(Buffer.byteLength(grownBody, 'utf8') >= 17500, 'grown ideo-kernel fixture must be >= 17.5 KB')
+  const grownParts = expandModelSkill({
+    name: 'ideo-kernel',
+    description: liveIdeo.description,
+    path: liveIdeoPath,
+    resourceBase: { kind: 'directory', path: dirname(liveIdeoPath) },
+    source: 'runtime',
+    content: grownBody,
+  })
+  assert.ok(grownParts.length >= 3, 'grown >=17.5 KB ideo-kernel must split into >= 3 chunks')
+  for (const part of grownParts) {
+    const rendered = renderDshSkillContent(part)
+    assert.ok(cpLen(rendered) < DSH_PRUNER_THRESHOLD_CP)
+    assert.equal(simulatePruner(rendered), null)
+    // No 0-row orphan table header at the tail of any chunk
+    assert.doesNotMatch(part.content, /\| --- \| --- \| --- \| --- \| --- \|\s*(\n\n---\n> \[Continued|$)/)
+  }
+  const contTableParts = grownParts.filter(p => p.content.includes('## Method Catalog (continued)'))
+  assert.ok(contTableParts.length >= 1, 'oversized ## Method Catalog must split cleanly with repeated heading and table header')
+  for (const p of contTableParts) {
+    assert.match(p.content, /## Method Catalog \(continued\)\n\n\| Method \| Modes \| Sprint Stage \| Document \| Trigger \|\n\| --- \| --- \| --- \| --- \| --- \|\n\| /)
+  }
+  assert.equal(
+    reassembleChunks(grownParts),
+    grownBody.replace(/\r\n?/g, '\n').trim().replace(/\n{3,}/g, '\n\n'),
+  )
+
+  // 2. SGEP CC BY-SA 4.0 attribution blockquote co-location right before ## Sprint Backlog
+  const liveSprint = canonical(join(plugin, 'skills', 'sprint-kernel', 'SKILL.md')).content
+  const paddedSprint = liveSprint.replace(
+    '## The Scrum Events in the Expansion Pack\n',
+    `## The Scrum Events in the Expansion Pack\n\n${'Padding paragraph to push section boundary right onto SGEP attribution. '.repeat(35)}\n`,
+  )
+  const sprintChunks = splitSkillBody(paddedSprint, 7200)
+  const sbChunk = sprintChunks.find(c => c.includes('## Sprint Backlog'))
+  assert.ok(sbChunk, 'must locate ## Sprint Backlog chunk')
+  assert.match(sbChunk, /> Source: Scrum Guide Expanded v2026\.1/)
+  assert.match(sbChunk, /> License: CC BY-SA 4\.0/)
+  for (const other of sprintChunks.filter(c => c !== sbChunk)) {
+    assert.doesNotMatch(other, /> Source: Scrum Guide Expanded v2026\.1/)
+  }
+
+  // 3. Fenced code blocks with fake '## ' / '|', CRLF invariance, and astral emoji surrogate-pair safety
+  const adversarial = [
+    '# Header',
+    '````markdown',
+    '## Fake H2 inside 4-backtick fence',
+    '```js',
+    '| Fake | Table |',
+    '| --- | --- |',
+    '```',
+    '````',
+    '## Real Section',
+    `${'🚀🧪'.repeat(2100)}`,
+  ].join('\r\n')
+  const advCrlf = splitSkillBody(adversarial, 2500)
+  const advLf = splitSkillBody(adversarial.replaceAll('\r\n', '\n'), 2500)
+  assert.deepEqual(advCrlf, advLf, 'CRLF and LF inputs must produce identical chunks')
+  for (const c of advCrlf) {
+    assert.ok(cpLen(c) <= 2500)
+    assert.equal(c.isWellFormed(), true, 'astral surrogate pairs must never be split')
+  }
+  assert.ok(!advCrlf.some(c => c.includes('## Fake H2 inside 4-backtick fence (continued)')))
+
+  // 4. Clamped-budget long skill name (>=38 chars, >=3 chunks), Tier-3 meta flush, post-slice fence packing, and unclosed EOF fence
+  const clampedPath = `S:\\${'a&b\\'.repeat(62)}skill`
+  const longName = 'synthetic-clamped-budget-kernel-module'
+  const clampedBudget = effectiveChunkBudget(longName, clampedPath)
+  assert.ok(clampedBudget >= 1000 && clampedBudget < 7200, `expected clamped budget, got ${clampedBudget}`)
+  const clampedChunks = expandModelSkill({
+    name: longName,
+    description: 'Use when testing clamped deep-path middle chunk banner reserve.',
+    path: liveIdeoPath,
+    resourceBase: { kind: 'directory', path: clampedPath },
+    source: 'runtime',
+    content: [1, 2, 3].map(n => `## Part ${n}\n\n${'word '.repeat(1300)}`).join('\n\n'),
+  }, {})
+  assert.ok(clampedChunks.length >= 3)
+  for (const c of clampedChunks) {
+    assert.ok(cpLen(renderDshSkillContent(c)) < DSH_PRUNER_THRESHOLD_CP)
+  }
+
+  const metaTbl = splitSkillBody([
+    `> Source: ${'S'.repeat(940)}`,
+    '## Wide Table',
+    '| Col A | Col B |',
+    '| --- | --- |',
+    `| ${'r'.repeat(900)} | ok |`,
+    '| second | row |',
+  ].join('\n'), 1000)
+  for (const c of metaTbl) {
+    assert.ok(cpLen(c) <= 1000, `meta-only prefix + table must never overflow budget (${cpLen(c)})`)
+  }
+  assert.ok(metaTbl.some(c => c.includes(`| ${'r'.repeat(900)} | ok |`)), 'fitting GFM table row must not be sliced mid-cell')
+
+  const fenceTail = splitSkillBody(`## Code\n\n\`\`\`sh\n${'x'.repeat(1100)}\necho second_line\n\`\`\``, 1000)
+  for (const c of fenceTail) {
+    assert.ok(cpLen(c) <= 1000)
+    assert.doesNotMatch(c, /```\n\n```sh/, 'Tier-3 slice must not close and reopen the same fence mid-chunk')
+  }
+  assert.equal(splitSkillBody('## Unclosed\n```', 1000)[0], '## Unclosed\n```\n```')
+
+  // 5. Single-chunk passthrough (0 continuation banners) and nit-3 diagnostic RangeError guards
+  const single = expandModelSkill({
+    name: 'tiny-skill',
+    description: 'Use when testing single-chunk passthrough.',
+    path: liveIdeoPath,
+    resourceBase: { kind: 'directory', path: dirname(liveIdeoPath) },
+    source: 'runtime',
+    content: '## Short\n\nFits in one chunk.',
+  }, {})
+  assert.equal(single.length, 1)
+  assert.doesNotMatch(single[0].content, /\[Part |\[Continued in part /)
+
+  assert.throws(() => splitSkillBody('## Body', 999), RangeError)
+  assert.throws(() => effectiveChunkBudget('ideo-kernel', 'S:\\' + 'a&b\\'.repeat(1800)), RangeError)
+  assert.throws(() => expandModelSkill({
+    name: 'unmapped-long',
+    description: 'x'.repeat(501),
+    path: liveIdeoPath,
+    resourceBase: { kind: 'directory', path: dirname(liveIdeoPath) },
+    source: 'runtime',
+    content: '## Body',
+  }, {}), RangeError)
 })

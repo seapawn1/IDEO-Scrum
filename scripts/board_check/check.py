@@ -483,7 +483,7 @@ PBI_COL_RE = re.compile(r"^pbi$", re.I)
 PURE_DASH_RE = re.compile(r"^[-—–]+$")
 UNREGISTERED_NEW_RE = re.compile(r"^new(?:-\d+)?$", re.I)
 SELECTED_PBIS_LINE_RE = re.compile(
-    r"^(?:[-*>]\s*)?(?:\*\*)?(?:selected\s+pbis?|forecast(?:\s+pbis?)?|选中条目|本期选中条目|入选条目)(?:\*\*)?\s*[:：]\s*(.+)$",
+    r"^(?:[-*>]\s*)?(?:\*\*)?(?:selected\s+pbis?|选中条目|本期选中条目|入选条目)(?:\*\*)?\s*[:：]\s*(?:\*\*)?\s*(.+)$",
     re.I,
 )
 
@@ -495,7 +495,7 @@ def _consume_pbi_tokens(raw_text, ident, items, warns, seen, warned_new, strip_p
         cleaned = re.sub(r"\([^()\n]*\)|（[^（）\n]*）", " ", cleaned)
     split_re = r"(?:[,，、/／;；+&]|(?:\band\b)|与|和|及)+|\s+" if strip_parens else r"[,，、/／;；]+|\s+"
     for part in re.split(split_re, cleaned, flags=re.I):
-        tok = part.strip().strip("`").strip("。.!！?？")
+        tok = part.strip().strip("*").strip("`").strip("*").strip("。.!！?？").strip("*")
         if not tok or PURE_DASH_RE.fullmatch(tok):
             continue
         if UNREGISTERED_NEW_RE.fullmatch(tok):
@@ -543,7 +543,7 @@ def sprint_selected_items(text, ident=""):
         if line is not None:
             if start_is_h2 and re.match(r"^#{1,2}\s+", line):
                 break
-            if not start_is_h2 and re.match(r"^#{1,2}\s+(?!2(?:\b|\.))|^###\s*(?![2]\.)", line):
+            if not start_is_h2 and re.match(r"^#{1,2}\s+(?!2(?:\b|\.))|^###\s+(?![2]\.)", line):
                 break
         section_lines.append("" if line is None else line)
 
@@ -1330,6 +1330,35 @@ def selftest():
             failures.append("PBI-126 §2.2 free-form 选中条目 line extraction failed: %r" % card_data(s36_ref, "sprint-02-beta"))
         check("PBI-126 §2.2 Forecast table and free-form Selected PBIs line pass (with NEW warning)",
               s36_ref, project=s36_proj, want_ok=True, expect_warning="unregistered placeholder")
+
+        # B2 regressions on sprint_selected_items:
+        # 1) no outer `## 2.` heading + `### 2.1` / `### 2.2` + `#### Forecast` subheading before PBI table;
+        # 2) bold colon-inside `- **Selected PBIs:**` / `**选中条目：**` without emitting fake `**` token;
+        # 3) prose `- **Forecast**: Sprint 38 builds PBI-109...` must not split English words into fake PBI tokens.
+        b2_h4_items, b2_h4_warns = sprint_selected_items(
+            "### 2.1 Map\n\nNo map.\n\n### 2.2 Refinement\n\n#### Forecast\n\n"
+            "| PBI | Title |\n| --- | --- |\n| `PBI-1` | One |\n| `PBI-3` | Three |\n\n### 3. How\n",
+            "sprint-b2-h4",
+        )
+        b2_bold_items, b2_bold_warns = sprint_selected_items(
+            "## 2. What\n\n### 2.2 Refinement\n\n"
+            "- **Forecast**: Sprint 38 builds PBI-109 and PBI-111 for cutover.\n"
+            "- **Selected PBIs:** `PBI-1`, **PBI-2**\n"
+            "**选中条目：** `PBI-2`、`PBI-4`、**—**\n\n## 3. How\n",
+            "sprint-b2-bold",
+        )
+        b2_prose_only_items, _ = sprint_selected_items(
+            "## 2. What\n\n### 2.2 Refinement\n\n"
+            "- **Forecast**: Sprint 38 builds PBI-109 and PBI-111 for cutover.\n\n## 3. How\n",
+            "sprint-b2-prose",
+        )
+        cases += 3
+        if b2_h4_items != ["PBI-1", "PBI-3"] or b2_h4_warns:
+            failures.append("B2 #### Forecast subheading without outer ## 2. failed: %r / %r" % (b2_h4_items, b2_h4_warns))
+        if b2_bold_items != ["PBI-1", "PBI-2", "PBI-4"] or b2_bold_warns:
+            failures.append("B2 bold colon-inside Selected PBIs / Forecast prose coexistence failed: %r / %r" % (b2_bold_items, b2_bold_warns))
+        if b2_prose_only_items != []:
+            failures.append("B2 Forecast prose without explicit Selected PBIs leaked fake tokens: %r" % (b2_prose_only_items,))
 
         # Regression ② & ③ & table_after code-fence guard:
         # Product-attached (with trailing `| Branch: ...` and backticked For), inline backtick pipe in Question,

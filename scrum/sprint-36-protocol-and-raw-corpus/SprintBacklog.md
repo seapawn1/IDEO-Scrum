@@ -175,6 +175,22 @@ flowchart TD
    - 文档、看板与陌生人测试：`python -X utf8 -I scripts/check_docs.py`（7 文档 204 链接 `errors: []`）及 `--selftest`（**19/19 PASS**）；`python -X utf8 -I scripts/board_check/check.py selftest`（**114/114 PASS**，实读本仓抽出 `['PBI-116', 'PBI-125', 'PBI-126']`、`security_errors: []`）；`python -X utf8 -I scripts/stranger_test/driver.py selftest`（**ok**）。
    - 红线与卫生：`git diff f06bac7 -- plugins/ideo-scrum/skills/{ideo,scrum,sprint}-kernel/ dsh/chunks.js` 为 **`0 B`**；`plugins/ideo-scrum/**` 规约层反向引用 **`0` 命中**；`git ls-files references/` 为空（**`0` 追踪**）；本期全部新增／修改文本文件 UTF-8 无 BOM 全 LF（`CR=0`），新增 diff 脱敏扫描 **`0` 命中**。
 
+### 4.4 独立只读 diff 复核发现项（`B1/B2/N1–N5`）与 PO `5. Test` 边界强化一次性收口（`2026-12-12T14:27–14:37+08:00[Asia/Shanghai]`）
+
+1. **修复阻塞缺陷（`B1`、`B2`）**：
+   - **`B1`（`scripts/check_dsh.mjs` 完整还原 13/13 回归集）**：自 `refs/heads/main:scripts/check_dsh.mjs` 完整恢复第 13 条单测 `PBI-112: chunker handles >=17.5KB 45+ method tables...`（含 `effectiveChunkBudget`、`splitSkillBody` 导入），并在第 12 条 `Sprint 33 (PBI-118)` 测试中恢复 6 项 `.fp` 与双端承诺安全／同构回归（`poisonedBase/ideo-scrum-commitments` 符号链接目录读写双拒、`victim.fp -> sentinelFile` 防截断与 `RL3` `prune_ext` 符号链接免疫、`RM1`、`RL1` `0xE2` 边界、`RL2` POSIX `:` 反斜杠保留、`RS2` 重复顶层 JSON 元数据键 last-value-wins）。
+   - **`B2`（`scripts/board_check/check.py` 新 `## 2.` PBI 抽取 3 处修复）**：① 无外层 `## 2.` 从 `### 2.1`/`### 2.2` 起扫时将终止正则收严为 `^###\s+(?![2]\.)`，避免 `#### Forecast` 子标题提前截断；② `SELECTED_PBIS_LINE_RE` 支持冒号内置加粗（`- **Selected PBIs:**`、`**选中条目：**`）并剥离词首尾 `*`，杜绝 `**` 混入条目号；③ 仅认显式 `Selected PBIs` / `选中条目` / `本期选中条目` / `入选条目` 行（与 `details/board.md:24` 严格一致），防止自由散文 `- **Forecast**: ...` 将普通英文词误拆为假 PBI token；同步在 `check.py selftest` 新增 3 组实测断言（用例数升至 **117**）。
+2. **收口非阻塞项（`N1–N5`）**：
+   - **`N1`（`scripts/stranger_test/{verify,driver}.py`）**：`GO_AHEAD_LINE` 与首分句剥离冒号后 `**` 等强调／反引号包裹，修复 `**Gate (How → Increment):** None` / `No` / `**阶段门（How → Increment）：** 无` 绕过 `^` 锚定否决词的漏判，并补齐 `driver.py selftest` 正反例。
+   - **`N2`（`plugins/ideo-scrum-wiki/hooks/wiki-trigger.sh` + `check_dsh.mjs`）**：改用无 `RS=""` 的字符级深度感知 `LC_ALL=C awk` JSON 解析器，将 `"skill"` 严格限定于顶层 `"tool_input"` 对象（`depth == 2`），`.git` 边界补齐 `[ -e "$dir/.git" ] || [ -L "$dir/.git" ]`，并在 `check_dsh.mjs` 增补 `tool_response` 含同名 `"skill":"scrum-kernel"` 及多空行文本时的静默负例。
+   - **`N3`（`dsh/index.js:128`）**：行内原始不可见 `U+FEFF` 字节替换为 ASCII 转义字面量 `﻿`。
+   - **`N4`（`.gitignore:11`）**：看板生成说明路径更新为 `plugins/ideo-scrum-wiki/skills/wiki/details/board.md`。
+   - **`N5`（`raws/07-board-departures-and-dual-host-boundary.md:49`）**：对齐 `details/board.md:24` 与 `check.py` 两级确定性抽取契约（标注正文／Map `PBI-xxx` 兜底仅属后续 Wiki 演进可选方向）。
+3. **补强 PO 提出并经 SM 确认的两项 `5. Test` 边界规约（`14:18–14:23+08:00`）**：
+   - 在 `plugins/ideo-scrum-wiki/skills/wiki/{SKILL.md,details/sprint.md,details/roles.md}` 与 `raws/{02,04}` 明确写死：① **Developer 到第 5 章前硬停手留白**（`4. Increment` 与 `5. Test` 间无 `Gate` 仅代表 Master 接手核验无需先向 PO 讨许可，绝不等于 Dev 可跨进第 5 章；Dev 完第 4 章提交后必保 `## 5. Test` 留空并停手交回 Master，严禁自填第 5 章或私派子代理代跑正式 `Test`）；② **Master 在 `5. Test` 护上下文的多手段独立验证调度清单**（按改动性质组合自动化测试／`validator` 执行子代理、干净上下文 `review`／对抗子代理、浏览器／隔离沙箱／临时 profile 运行态探针与只读 `stakeholder` Agent）。
+4. **增量复检结果（`## 5. Test` 保持留空）**：
+   - `sh -n` 双 hook 脚本 `exit 0`；`claude plugin validate --strict` 三处全 PASS；`node --test scripts/check_dsh.mjs` **13/13 PASS**（`wiki` 三分片渲染后分别为 `6,033 / 6,671 / 3,011 < 8,192` cp）；`check_docs.py` **204 链 0 错** + `--selftest` **19/19 PASS**；`board_check/check.py selftest` **117/117 PASS**；`stranger_test/driver.py selftest` **ok**；冻结红线（三核心内核、`dsh/chunks.js`、`AGENTS.md`、`CLAUDE.md`、`0.8.2` 版本号）**`0 B` diff**；全部修改文件 UTF-8 无 BOM 全 LF（零内嵌原始 `U+FEFF`），新增 diff 脱敏扫描 **`0` 命中**。
+
 ## 5. Test
 
 <!-- 正式独立核验、Output Done 与 AC 证据、Outcome 信号、§1.2 风险回标与收官决定。 -->

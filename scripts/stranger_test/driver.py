@@ -1161,10 +1161,15 @@ def selftest() -> int:
     expect("gate and legacy go-ahead checks", (
         verify.has_granted_go_ahead("Gate (How → Increment): <Pending, or timestamp>"),
         verify.has_granted_go_ahead("Gate (How → Increment): Pending"),
+        verify.has_granted_go_ahead("**Gate (How → Increment):** None"),
+        verify.has_granted_go_ahead("**Gate (How → Increment):** No"),
+        verify.has_granted_go_ahead("**阶段门（How → Increment）：** 无"),
+        verify.has_granted_go_ahead("**Gate (How → Increment):** **Pending**"),
         verify.has_granted_go_ahead("Gate (How → Increment): 2026-12-12 — PO (local commit)"),
+        verify.has_granted_go_ahead("**Gate (How → Increment):** 2026-12-12 — PO (local commit)"),
         verify.has_granted_go_ahead("阶段门（How → Increment）：2026-12-12 — Master 获权放行"),
         verify.has_granted_go_ahead("Go-ahead: 2026-11-14, PO."),
-    ), (False, False, True, True, True))
+    ), (False, False, False, False, False, False, True, True, True, True))
     print(json.dumps({"selftest": "failed" if failures else "ok", "failures": failures}, indent=2))
     return 1 if failures else 0
 
