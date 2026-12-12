@@ -1,8 +1,8 @@
 # Sprint Backlog — Sprint 36 (protocol-and-raw-corpus)
 
 > Started: 2026-12-12 | Branch: sprint-36-protocol-and-raw-corpus | PO: SeaPawn | SM: # [master]-[main]-[manage sprint] | Dev: SeaPawn + Sprint 36 Developer
-> Now: ## 3. How 已按纯 Scrum 轻量终态重写完成（复核确认 Size M/M/L、无 Map/HMW/旧 4 列表、锁定三棒结对节奏与 Sprint 37 零冲突边界），停在阶段门（How → Increment）待 PO 放行
-> Waiting for PO: 审定重写后的轻量 ## 3. How 并显式放行进入 ## 4. Increment（含授权本分支施工期本地 commit），随即开启第 1 棒 raws/ 深聊
+> Now: PO 已于 2026-12-12T10:53:38+08:00 放行进入 ## 4. Increment（授权本分支施工期本地 commit），正在开启第 1 棒 raws/ 结对深聊（已备齐中文对照 references/ideo-scrum-memory-zh/）
+> Waiting for PO: 在 Sprint 36 Developer 会话中开展第 1 棒 Memory 逐块深聊并落盘仓根 raws/
 
 ## 1. Why
 
@@ -127,7 +127,7 @@ flowchart TD
 5. **与并行 Sprint 37（`PBI-127`）一刀切零冲突卡点**：
    - 本冲刺**绝不触碰** `sprint-map.md`、`how-might-we-questions.md`、`end-state-goal.md`、`risk-questions.md` 及 `{ideo,scrum,sprint}-kernel/SKILL.md`；第 1、2 棒与 Sprint 37 零文件交集，第 3 棒执行 `skills/memory/ → plugins/ideo-scrum-wiki/skills/wiki/` 搬迁、改 `ATTRIBUTION.md` 与 `scripts/check_dsh.mjs` 前先对齐 `refs/heads/main`。
 
-阶段门（How → Increment）：Pending — 待 PO SeaPawn 审定本轻量 `## 3. How` 后显式放行进入 `## 4. Increment`（及明确本分支施工期本地 `commit` 授权边界）。
+阶段门（How → Increment）：`2026-12-12T10:53:38+08:00[Asia/Shanghai]` — PO SeaPawn 显式放行进入 **`## 4. Increment`**，授权按上述三棒节奏推进施工与本分支本地 `commit`（**未授权**正式 `Test`、改版本 `0.8.2`、改 `AGENTS.md` / `CLAUDE.md`、`merge`、`tag`、`release` 或 `push`；严格不碰 Sprint 37 独占的方法与三核心内核文件，第 3 棒拆包前先同步 `refs/heads/main`）。放行当时 `§1.1` Sprint Goal 快照：「协议定型、双插件可真关与个人意志原料成库：定稿精简的角色命令、双端通用只读外部视角与带显式阶段门禁的日志模板，把规约层拆成可真正启停的独立伴生插件骨架，并逐主题深度沉淀持久可溯源的个人方法论原料库，让新流程可立即真机试跑并为下期 Wiki 编译备齐高保真弹药。」
 
 ## 4. Increment
 
