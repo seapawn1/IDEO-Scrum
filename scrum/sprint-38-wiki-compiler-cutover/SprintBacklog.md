@@ -1,8 +1,8 @@
 # Sprint Backlog — Sprint 38 (wiki-compiler-cutover)
 
 > Started: 2026-12-12 | Branch: claude/sprint-38-wiki-compiler-cutover-c40ab6 | PO: SeaPawn | SM: # [master]-[main]-[manage sprint] | Dev: Sprint 38 Developer
-> Now: SM 已核验 Dev 第 4 章交接（c83554d，代码提交 5474eaf）并依 PO 书面授权代理签 Gate (Increment → Test)，正在按低内存顺序队列执行 SM 独立 ## 5. Test（确定性门禁 → plugin-validator → 干净 diff 审计 → Codex 异构只读审阅 → veteran-user）
-> Waiting for PO: None（PO 于 2026-12-12T15:15:27+08:00 书面全权委托 SM，并于 15:26–15:52 补充 timed-waiting、第 5 道 Gate、Knowledge Wiki 原生深度重构与 Test 阶段 Codex 异构只读审阅；当前 SM 独立执行 ## 5. Test，全绿后严格停在 Gate Test → Close / Sprint Review 前向 PO 整批汇报）
+> Now: SM 独立 ## 5. Test 已在终版代码提交 919a9c2 上 100% 全绿收口（5 层核验 0 阻塞 / 0 警告），并依 PO 2026-12-13T00:31:23+08:00 书面全权授权代理签 Gate (Test → Close)，进入收官归档、合入 main、v0.9.0 改号推送与本机双端升级
+> Waiting for PO: None（PO 于 2026-12-13T00:31:23+08:00 书面全权授权：「现在给你授权，直到全部做完，并且推送后，更新完本机插件之后结束。」）
 
 ## 1. Why
 
@@ -46,7 +46,8 @@ flowchart TD
 
 ### 2.2 Refinement
 
-- **选中条目与估点**：`Selected PBIs: PBI-109`（Developer 评估 `Size: L`，单期闭环收口）。
+Selected PBIs: PBI-109
+- **估点与单期收口**：Developer 评估 `Size: L`，单期闭环收口（注：`2026-12-13` 按 Codex `CM9` 将 `Selected PBIs: PBI-109` 独立成行，使 `board_check` 正确关联 `PBI-109`）。
 - **PO 书面授权与 `15:26–15:39` 当面纠偏全记录（按时间序留痕）**：
   1. **`2026-12-12T15:03:09+08:00` & `15:15:27+08:00` 既定口径与全权委托**：纯英文 Wiki、开启跨仓实战记忆脱敏轻捞、做好后由 PO 在 Sprint Review 整批通读成品、收官确认后合并发 `v0.9.0`；PO 原话——「现在我就开始授权。现在我都把后面的工作授权给你。我打算出去逛一会儿。哦，有问题的话向我报告。」SM 获权推进至独立 `## 5. Test` 完成，**精准停在 `Gate (Test → Close)`（Sprint Review）前向 PO 报告，严禁擅自 `merge main`、改 `0.8.2 → 0.9.0`、发版或 `git push`**。
   2. **`2026-12-12T15:26:19+08:00` 两项补充指令**：
@@ -210,4 +211,45 @@ Gate (Increment → Test): `2026-12-12T22:45:00+08:00[Asia/Shanghai]` — SM `# 
 
 ## 5. Test
 
-Gate (Test → Close): 待定
+> 独立核验主体：Scrum Master（`# [master]-[main]-[manage sprint]`）+ `plugin-dev:plugin-validator`（Haiku）+ 2 轮干净上下文只读 diff 审计子代理 + 新鲜只读 `veteran-user` stakeholder + 单遍只读 Codex 异构审阅（`gpt-6.2-astra` / `max`，`--no-daemon -s read-only --ephemeral`，原始报告落仓外 `S:\IDEO-Scrum-Archives\sprint-38-codex-review\report.md`）。
+> 终版验证提交：**`919a9c2`**（代码与文档提交链：`2146684` → `23f2ca8` 基线 Commit A → `5474eaf` `RAW-08` 增量 Commit B → `c83554d` 第 4 章 → `defce1d` `Gate (Increment → Test)` → `f94b885` 修 `B1–B3` → `5b7d14b` 修 `V-B1/V-B2` → **`919a9c2`** 全量闭环 Codex 23 项；本日志提交同步补齐 `CM9`）。
+
+### 5.1 多模态独立核验与返工闭环账单
+
+| 核验层 | 受审提交 | 结论 | 发现与闭环实证 |
+| --- | --- | --- | --- |
+| **1. SM 全套确定性门禁 + 运行态实证** | `defce1d` → `5b7d14b` → **`919a9c2`** | **PASS（0 错）** | 在 **`919a9c2`** 实跑：`claude plugin validate --strict` 三处（`plugins/ideo-scrum`、`plugins/ideo-scrum-wiki`、`.`）3/3 PASS；`python -X utf8 -I scripts/wiki_lint.py check` **`ok: true`**（21 节点 / 4 域、`has_raw08: true`、10 项图指标全 `0`、最大节点 `6,142 B <= 6,144 B`、`_index.md` `5,984 B <= 6,144 B`、`SKILL.md` `14,206 B` / `14,092 cp > 8,192 cp`、0 BOM/CRLF）；`wiki_lint.py --selftest` **`49/49` PASS**；`node --test scripts/check_dsh.mjs` **`13/13` PASS**（含 Test 4 递归 23 篇旧名扫描 + Test 11 双端 3 形态 `scrum/sprint/` 归档与纯基线逐字节对齐）；`npm pack --dry-run --json --ignore-scripts` **`107` 文件 / `231,608 B` / `0.8.2` / 23 份 Wiki / 0 `raws` / 0 `details` / 0 `hooks`**；`check_docs.py` **`222` 链 `0` 错** / `--selftest` **`19/19` ok**；`board_check selftest` **`117/117` ok**；`stranger_test selftest` **ok**；`sh -n` 双 hook OK；双端 `commitments` 实盘同构 **`HOOK_PARITY: true`（`793` 字）**；DSH `0.2.3-alpha.4` 真 `app.asar` `@deepseek-ai/schemastery` & `cordis.patch.yml` 冒烟 PASS（`VOLATILE: false`、`wiki/memory/off` 合法、非法值拒收、只读 `stakeholder`）；SM 亲测 `CB1`（拒绝 `~/.claude/projects` 重叠）与 `CB3`（UNC/MSYS/非 ASCII `D:/`/紧邻中文私有词/`github_pat_` 全拦截）通过；活跃文件 grep 旧 `skills/wiki/details/` = **`0`**；`037639f..919a9c2` 全部冻结文件 `0 B` diff。 |
+| **2. `plugin-dev:plugin-validator`（Haiku）** | `defce1d` → `5b7d14b` → **`919a9c2`** | **PASS（0 阻塞 / 0 警告）** | 对 `919a9c2` 独立复验双插件清单、3 命令、只读 `stakeholder`、3 核心内核（描述 `894–935` 字、0 反向引用）、伴生 `wiki`（描述 `385` 字、21 节点与修改项零断链/零超限）、双 hook（LF、零 `find`）与 `.claude-plugin/marketplace.json`，结论 **0 阻塞 / 0 警告**。 |
+| **3. 干净上下文只读 diff / 脚本 / `RAW-08` 审计** | Round 1 `defce1d`；Round 2 `5b7d14b..919a9c2` | **Round 1 抓出 `B1–B3` → Round 2 PASS（23/23 闭环）** | Round 1 抓出 `scripts/wiki_lint.py` 3 项阻塞（`B1` `subprocess.run` 误插 `newline="\n"` 致双根失效、`B2` `assert_external_out_dir` 漏拦父目录叠加 `shutil.rmtree` 风险、`B3` `read_text(newline="\n")` 毁 CRLF `RAW-01..07` 溯源与 Python ≤ 3.12 兼容）及 `N1–N3` → Dev 于 `f94b885` 全修、SM 亲测复现通过；Round 2 逐项核实 `919a9c2` **23/23 闭环**（含 Python 3.10 AST 语法校验、0 丢删测试、0 冻结文件改动）。 |
+| **4. 新鲜只读 `veteran-user` stakeholder 审阅** | `defce1d`（修复落地于 `5b7d14b`） | **有条件满意 → 2/2 阻塞全闭环** | 追查 6 条高频 solo+AI 路径，肯定 4 域深度拓扑、5-Gate 零注释模板与 `timed-waiting`/收官检查清单；抓出 **`V-B1`**（`lightweight-how-and-build.md:33` 返工时误写 `leaving ## 5. Test blank` 与保留 SM 编辑矛盾）与 **`V-B2`**（`docs/glossary.md:32` 死 slug `names-and-subagents` 及 `docs/` 13+ 处失效 `SKILL.md` 旧句柄）→ 均于 `5b7d14b` 闭环（同步 `independent-test.md:15`，`check_docs` 链数升至 `222` 且 0 错），并独立印证 PO 的 `_index.md` vs `SKILL.md` 冗余跳转观察（已在 `SKILL.md:12` 写明已加载 `SKILL.md` 时跳过 `_index.md`）。 |
+| **5. 单遍只读 Codex 异构审阅（`gpt-6.2-astra` / `max`）** | `5b7d14b`（修复落地于 `919a9c2` + 本日志 `CM9`） | **原判 `5 B / 15 M / 4 L` → `24/24` 全闭环** | 核实无新增工作树 `codex.exe` broker 进程、工作区 `0 B`；Dev 在 `919a9c2` 一次性闭环全部 **`CB1–CB5`**、**`CM1–CM8, CM10–CM15`** 与 **`CL1–CL4`**（自测扩至 `49/49` 全覆盖 10 项图指标）；SM 于本日志行 49 闭环最后 1 项 **`CM9`**（`board_check` 实测关联 `PBI-109`）。 |
+
+### 5.2 Output Done 与条目判据实证账（对照 `ProductBacklog.md §1.3`）
+
+| Output Done 护栏 / 判据 | 状态 | 证据（提交 `919a9c2`） |
+| --- | --- | --- |
+| **源文忠实与授权合规** | **满足** | 38 篇 Bootleg `Cleaned Transcription`、5 篇 `modes/*.md`、SG2020/SGEP 摘录与 `RAW-01..07` 全部 `0 B` diff；`ideo-kernel/SKILL.md:8-9` 对齐 `ATTRIBUTION.md:63`；`SKILL.md:71` 与 `dual-host-architecture.md:15` 准确注明 `ideo-backlog-template.md` §2.1 四段式 *We met…* 例外（`CM13`）；`departures.md` 双头强制且与 `README.md` 逐字一致（`CM5` + `check_docs`）。 |
+| **自足、无死链与旧值** | **满足** | `wiki_lint.py check` 10 项图指标全 `0`；`check_dsh.mjs` 递归实存校验与 Test 4 23 篇旧名扫描全过；`check_docs.py` **222 链 0 错**；活跃文件旧 `skills/wiki/details/` = **`0`**；L0 主插件 0 反向引用。 |
+| **双端共正文且校验通过** | **满足** | `claude plugin validate --strict` 3/3、`plugin-validator`（Haiku）0/0、`check_dsh.mjs` 13/13、DSH `0.2.3-alpha.4` 真 `schemastery` 通过、`npm pack` 107 文件（23 份 Wiki / 0 `raws` / 0 `details` / 0 `hooks`）。 |
+| **日志看板同步、零泄密** | **满足** | `board_check selftest` 117/117、`CM9` 修正后实测关联 `PBI-109`、双端 `commitments` 同构 `true`（`793` 字）；`wiki_lint.py` 共享强脱敏覆盖全部 `CB3` 向量 0 命中；仓外临时脱敏目录已物理删净，Codex 报告留仓外。 |
+| **真实增量维护闭环（`PBI-109`）** | **满足** | `git diff 23f2ca8..5474eaf`（25 文件 `+236/-124`）留存完整 `RAW-08` `ingest → compile → _log.md → lint（先红后绿）→ diff` 证据，`wiki_lint.py --selftest` 49/49 固化正反变异回归；双模板 5-Gate 同步落地。 |
+
+### 5.3 Outcome Done 信号账（对照 `ProductBacklog.md §1.3`）
+
+| Outcome Done 护栏 | 状态 | 实证与观察边界 |
+| --- | --- | --- |
+| **角色守规约、少靠口述** | **尚未观察（跨项目日常待验证）** | `veteran-user` 盲审 6 条高频路径确认 4 域语义检索与 5-Gate 清晰可用（`V-B1/V-B2` 已修清）；真实跨项目日常效果待 `v0.9.0` 升级后以 `PBI-128` 实跑观察。 |
+| **压缩重开与换端可续接** | **部分实证（静态与冒烟通过，长周期实跑待观察）** | `session-handoff.md`、`wiki-trigger.sh`、DSH `runtime-context` 双片重载与 21 节点 `<= 6,144 B`（免 10 KB MCP 截断）均通过门禁与实测；多期真实压缩续接留待升级后观察。 |
+| **IDEO 先发散、助拍板** | **尚未观察（跨项目日常待验证）** | `ideo-backlog-template.md` 补齐 5-Gate、`ideo-kernel/SKILL.md:21-22,56` 与 `ideo-discovery-and-prototypes.md` 口径对齐；真实探索会话待后续观察。 |
+| **凭公开文档可走通首冲刺** | **部分实证（文档一致，真陌生人无头未跑）** | `README*.md`、`docs/quick-start*.md`（含 `CM12`）、`docs/glossary.md`（222 链 0 错）与 `stranger_test selftest` 全绿；按 `AGENTS.md` 默认未跑无头体验测试。 |
+
+### 5.4 `§1.2` 风险验证问题回标
+
+| 风险 | 结论 | 依据 |
+| --- | --- | --- |
+| 1. 扫描大范围转录与旧记忆时混入已淘汰旧口径或本机隐私 | **是（风险已受控）** | 严格按 L0–L3 覆盖与 `RAW-08` 废止旧口径；Codex 抓出的 `CB1–CB5` 准备器与脱敏盲区已在 `919a9c2` 全闭环并经 `49/49` 自测 + SM 亲测验证；公开发布 Wiki 0 隐私/本机路径/兄弟仓名/淘汰词残留。 |
+| 2. Wiki 编成空泛百科或单页过胖导致检索漏读与双端截断 | **是（风险已受控）** | 4 域 21 个高内聚原子节点（`4,371–6,142 B <= 6,144 B`）+ `_index.md`（`5,984 B`）+ DSH 双分片 `< 8,192 cp` 的 `SKILL.md`；`veteran-user` 6 路径实测确认优于旧平铺规约。 |
+| 3. 溯源标注流于形式或与 L0 纯原典主插件口径打架 | **是（风险已受控）** | `wiki_lint.py` 机械校验行级 `[source: ... \| as-of: ...]`（含 `+`/缩进子列表与 `was` 行内溯源）与 frontmatter `sources` 双向 1:1 对齐并反查实存锚点；Codex 抓出的 `CM10/CM11/CM13/CM14/CL1` 语义张力已全部收平，L0 主插件 0 反向引用。 |
+| 4. 增量维护只停在纸面而跑不通真实闭环 | **是（风险已受控）** | Commit A（`23f2ca8`）→ `RAW-08` 先亮红灯 → 5-agent 增量工作流 + Commit B（`5474eaf`，25 文件 `+236/-124`）+ `raws/_log.md` 实证完整，且修复 `CB5`/`CM15` 使后续 `S38+` / `RAW-09+` 增量准备与动态 `as-of` 可靠。 |
+
+Gate (Test → Close): `2026-12-13T00:32:00+08:00[Asia/Shanghai]` — SM `# [master]-[main]-[manage sprint]` 核验终版代码 `919a9c2`（含 `CM9` 本日志补齐）5 层独立核验全部 0 阻塞 / 0 警告，依 PO SeaPawn `2026-12-13T00:31:23+08:00` 书面全权授权（「现在给你授权，直到全部做完，并且推送后，更新完本机插件之后结束。」）代理签行通过进入 Sprint Review / Retro 收官、合入 `main`、独立提交 `v0.9.0` 改号、推送 `origin` 及升级本机双端插件。代理 Review 决定记录：① `_index.md` vs `SKILL.md` 保持 `919a9c2` 已验态（`SKILL.md:12` 已明令跳过 `_index.md` 免运行时重复读，避免在 Codex 终审后做未复审结构大手术，将是否删 `_index.md` 单入口记入 `PBI-128` 可选评估项）；② 随收官刷新 `AGENTS.md:61` 与 `scrum/ProductBacklog.md`（并将 `veteran-user` 建议 #4 `commands/master.md:54-55` 措辞软化并入 `PBI-128` 备选说明）。放行当时 `§1.1` Sprint Goal 原文快照：「可自演进且有据可查的方法论 Wiki：用遵循 LLM-Wiki 与 Knowledge Wiki 溯源规范的互链维基百科正式替换伴生插件里的过渡规约，每条核心规约都能追到不可变原料或原典出处、单页紧凑易读且跨宿主校验全过，并跑通「新反馈入原料库 → AI 增量编译与 Lint 查矛盾 → diff 审阅」的长期维护闭环——照着就能在日常多项目里按图索骥调用全部方法论，也能随实战经验持续增量演进而不失真。」
