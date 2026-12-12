@@ -88,6 +88,7 @@ flowchart TD
   5. `sh -n plugins/ideo-scrum/hooks/commitments.sh` 与双端 hook 同构验证（含 `Product` / `Product Goal` / `§1.3` 护栏 / 单冲刺 `Sprint Goal` 与 `§1.2` 本期风险）。
   6. 真开关与只读边界实证：CC 禁用 `ideo-scrum-wiki` 后 `/` 菜单与模型技能列表零残留、启用后跨插件可唤起；DSH `Config` schema 挂载期启停可核验；`stakeholder` Agent 工具白名单仅限只读且禁写／禁 `Bash`／禁再委派。
   7. 红线与卫生：全部第三方只读原文 `0 B` diff、三核心内核 `memory | wiki | rules-layer` `0` 命中、退役词 `0` 回流、全量新增 diff 脱敏扫描 `0` 命中、UTF-8 无 BOM 全 LF。
+  8. 临时中文翻译禁入库与收官删除（PO `2026-12-12T12:11+08:00` 追加硬验收标准）：过渡用 Memory 中文翻译 `references/ideo-scrum-memory-zh/` 严禁进入 git 追踪或合入 `main`（`git ls-files`、分支 diff 与 `main` 合并树均 `0` 命中）；Sprint 36 收官合并时彻底删除主检出与工作树磁盘上的该目录。
 - **Outcome Done 与风险回标口径**：`ProductBacklog.md §1.3` 的 4 条 `Outcome Done` 属跨项目长期使用信号，本 Test 诚实记为「尚未观察」（不阻断本次 Test）；`§1.2` 的 4 条风险须逐条回标 `是 / 否 / 尚未观察` 且均不得为「否」。
 
 阶段门（What → How）：`2026-12-12T10:41:02+08:00[Asia/Shanghai]` — PO SeaPawn 拍板终态（保留 `§2.1 Map` 纯体验流、`§2.2 Refinement`，彻底删除冲刺 HMW 与 PBI 耦合，`## 3. How` 回归纯 Scrum 轻量要求），授权重组织本冲刺日志并放行 Sprint 36 Developer 按最新方案重写 `## 3. How`（仅授权修改并提交本冲刺日志 `SprintBacklog.md`；**未授权** `Increment` 源码施工、合并、打标或推送）。放行当时 `§1.1` Sprint Goal 快照：「协议定型、双插件可真关与个人意志原料成库：定稿精简的角色命令、双端通用只读外部视角与带显式阶段门禁的日志模板，把规约层拆成可真正启停的独立伴生插件骨架，并逐主题深度沉淀持久可溯源的个人方法论原料库，让新流程可立即真机试跑并为下期 Wiki 编译备齐高保真弹药。」
@@ -143,6 +144,7 @@ flowchart TD
 2. **`raws/` 初版全量落盘与阶段自检**：
    - 已建立 `raws/README.md` 与 `raws/01–07` 共 8 份结构化原料档（标 `status: draft-v1-awaiting-po-review`，完整收纳原 `Memory` 6 章 83 条 + 14 份 `details/*.md`、剥离自模板与命令的全部规约、SuperAgent 编排及 `20261212-0903` 冲刺切分反馈）。
    - 自检：`claude plugin validate --strict plugins/ideo-scrum` **PASS**（识别 `commands: developer, master, supporter` + `agents: stakeholder`）；全部新增／修改文件 UTF-8 无 BOM、全 LF（`CR=0`）。
+3. **PO 追加验收与收官红线（`2026-12-12T12:11:08+08:00[Asia/Shanghai]`）**：过渡用 `references/ideo-scrum-memory-zh/`（Memory 中文翻译文档）严禁进入 git 追踪或合入 `main`，Sprint 36 收官合并时同步彻底删除主检出与工作树磁盘副本（已同步落入 `§2.2` 门禁通过线第 8 条）。
 
 ## 5. Test
 
