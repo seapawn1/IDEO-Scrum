@@ -1,8 +1,8 @@
 # Sprint Backlog — Sprint 36 (protocol-and-raw-corpus)
 
-> Started: 2026-12-12 | Branch: sprint-36-protocol-and-raw-corpus | PO: SeaPawn | SM: # [master]-[main]-[manage sprint] | Dev: Sprint 36 Developer
-> Now: ## 3. How 已由 Sprint 36 Developer 落盘（含 Forecast Size 评估、Map+HMW、关键技术方案取舍与首批行动），停在 How → Increment 阶段门禁待 PO 审定放行
-> Waiting for PO: 审定 ## 3. How 方案与 3 项关键取舍（伴生技能名 wiki、统一阶段门行取代独立 Go-ahead、wiki-raw/ 7 篇深聊主题清单），并决定 How → Increment 放行
+> Started: 2026-12-12 | Branch: sprint-36-protocol-and-raw-corpus | PO: SeaPawn | SM: # [master]-[main]-[manage sprint] | Dev: SeaPawn + Sprint 36 Developer
+> Now: ## 3. How 已按人类 Developer（SeaPawn）意见重排为三棒顺序（① 先逐点深聊扩充敲定 Memory 全集 → ② 结对定稿 3 命令 + 1 Agent + 3 模板 → ③ AI Dev 独立收口全部工程与校验），待 PO 放行 How → Increment
+> Waiting for PO: 确认重排后的 ## 3. How 并显式放行进入 ## 4. Increment（含授权本分支本地 commit），随即开聊 Memory 第 1 块
 
 ## 1. Why
 
@@ -188,37 +188,29 @@ flowchart TD
 
 - **定位与物理隔离**：建于仓根 `wiki-raw/`（入 Git 追踪，借鉴 Karpathy LLM-Wiki 的**不可变真源层**与 Anthropic Knowledge Wiki 的 **Provenance 溯源头**）；CC 双插件目录在 `./plugins/*`、DSH `package.json` 用白名单 `files`，双端发布包天然且强制 `0` 混入。
 - **文件命名与单篇结构**：设 `wiki-raw/README.md`（说明不可变原则与字段约定）+ 编号主题文件 `wiki-raw/<NN>-<topic-slug>.md`。每篇采用统一 YAML frontmatter（`id`、`title`、`captured_at` 带 `+08:00[Asia/Shanghai]`、`participants`、`status: immutable-raw`、`sources` 列表含 `po-dialogue / memory / sprint-archive / external-reference` 精确锚点、`supersedes_or_tensions` 标注与旧规约的冲突或演进）+ 正文三段式（① **PO 核心判断与个人意志（含原话／取舍理由与反模式厌恶）**；② **机制边界、触发条件与豁免场景**；③ **主张 → 出处溯源对照表**，供 Sprint 38 Extractor / Analyzer 逐条核查）。
-- **拟与 PO 逐篇深聊采集的 7 个主题批次草案**：
-  1. `01-philosophy-and-commitments.md` — Solo + AI 注意力预算与经验主义哲学、四大承诺、双层 DoD 护栏与六项官方指南有意偏离（`departures`）。
-  2. `02-roles-and-superagent-orchestration.md` — 唯一人类 PO + 3 薄核命令 + 只读 `stakeholder` Agent 权责、Master 护上下文、原始引用短便签派单、不可变书面移交、超范围退单（`handback`）、`po-as-developer` 与 Refinement 召齐／worktree 解耦。
-  3. `03-product-log-and-scrum-architecture.md` — 一仓一产品日志、`Product Goal` 未来状态锚点、PBI 七列与唯一状态源、`scrum/` 四层目录与归档／反馈／看板职责边界。
-  4. `04-sprint-flow-gates-and-lightweight-how.md` — 五阶段流转、统一显式阶段门禁（取代独立 `Go-ahead`）、单节自由 `What`、够开工的轻量 `How`（`Map + HMW`）、并行小冲刺 WIP 护栏与无截止日检查点。
-  5. `05-ideo-toolbox-and-disposable-prototypes.md` — Scrum 唯一交付主轨与 IDEO 五模式按需挂载、内联 1–2 方法 vs 带阶段门的 `IdeoBacklog.md`、隔离发散与品味碰撞（禁投票）、一次性低保真原型不入增量与测试证据留存。
-  6. `06-closing-review-retro-and-release.md` — 独立审阅禁自评、Sprint Review 日志压缩归档与产品日志保鲜、Retro 仅写单条可复用记忆、单提交收官／tag／对外发布确认边界。
-  7. `07-dual-host-and-companion-wiki-boundary.md` — CC / DSH 单源共用、三核心内核零反向依赖、双插件真开关减载与从静态规则集到可自演进 Wiki 的维护观。
+- **以现行 `Memory` 全集为底表逐点扩充敲定（6 大章 73 条 + SuperAgent 吸收点 → 7 篇 `wiki-raw/` 原料档）**：以现行 `skills/memory/SKILL.md` 的 6 大板块与 14 份 `details/*.md` 为核对底表，逐条过筛（留／改／砍／扩充为什么），既沉淀为 `wiki-raw/` 不可变真源，也同步锁定第 2 棒协议定稿口径与第 3 棒伴生过渡规约微调清单：
+  1. **块 1（角色、权责与 SuperAgent 编排）**：对应 `Who does what, and who decides`（13 条 + `roles.md` / `gates.md` / `goal-fixed.md`）+ SuperAgent 吸收点 + 只读 `stakeholder` Agent → 落盘 `01-philosophy-and-commitments.md` 与 `02-roles-and-superagent-orchestration.md`。
+  2. **块 2（产品日志与 `scrum/` 目录全貌）**：对应 `The product log`（20 条 + `product-log.md`）与 `About these rules` 目录规则（`folders.md`）→ 落盘 `03-product-log-and-scrum-architecture.md`。
+  3. **块 3（冲刺运行、统一阶段门、轻量 `How` 与收官）**：对应 `Running a Sprint`（31 条 + `sprint.md` / `refinement.md` / `closing.md` / `handoff.md`）→ 落盘 `04-sprint-flow-gates-and-lightweight-how.md` 与 `06-closing-review-retro-and-release.md`。
+  4. **块 4（IDEO 五模式工具箱、IDEO 日志门禁与一次性原型）**：对应 `The five modes and the IDEO log`（5 条 + `ideo-ending.md`）→ 落盘 `05-ideo-toolbox-and-disposable-prototypes.md`。
+  5. **块 5（只读看板、术语偏离与双宿主／伴生 Wiki 边界）**：对应 `The Scrum board`（4 条 + `board.md`）与 `About these rules`（`names.md` / `flow-maps.md` / `departures.md` + 双端真开关与 Wiki 演进边界）→ 落盘 `07-board-departures-and-dual-host-boundary.md`。
 
 #### 6. 与并行 Sprint 37（`PBI-127`）的无冲突同步策略
 
-- **冲突面识别**：并行 Sprint 37（`sprint-37-sprint-kernel-methods`，计划优先合入 `main`）将修改 `plugins/ideo-scrum/skills/memory/details/{sprint,refinement,product-log,goal-fixed}.md`、`ATTRIBUTION.md` 及潜在 `scripts/check_dsh.mjs`，而本冲刺 `PBI-125` 需将 `plugins/ideo-scrum/skills/memory/` **整目录迁往** `plugins/ideo-scrum-wiki/skills/wiki/`。若在 Sprint 37 合入前提前 `git mv` 搬目录，合并时会触发整批 rename/modify 冲突。
-- **错峰与强制同步卡点（Sync Gate）**：
-  1. 本冲刺**绝不触碰** `plugins/ideo-scrum/skills/sprint-kernel/` 及任何 `PBI-127` 范围文件；
-  2. `Increment` 前半程先推进**与 Sprint 37 零文件交集**的工作（DSH 只读 `stakeholder` 挂载探路、3 份模板定稿、`check.py` 新锚点、3 个角色命令重写、`agents/stakeholder.md`、与 PO 逐主题采集 `wiki-raw/`）；
-  3. **在执行 `skills/memory/` → `plugins/ideo-scrum-wiki/` 目录搬迁、改 `ATTRIBUTION.md` 与 `scripts/check_dsh.mjs` 之前**，先与 SM 确认 Sprint 37 是否已合入本地 `refs/heads/main`——已合入则立即 `git merge refs/heads/main` 吸收 Sprint 37 最新 `details/*.md` / `ATTRIBUTION.md` / `check_dsh.mjs` 后再一次性拆包搬迁；若届时 Sprint 37 仍在途，则在最终合入 `main` 前再次同步 `refs/heads/main` 并重跑全套门禁。
+- **天然错峰优势**：按人类 Developer 拍板的顺序，第 1 棒（`wiki-raw/` 逐块深聊扩充）与第 2 棒（3 命令 + 1 Agent + 3 模板定稿）在前半程**完全不触碰**与并行 Sprint 37（`sprint-37-sprint-kernel-methods`）共用的 `skills/memory/details/{sprint,refinement,product-log,goal-fixed}.md`、`ATTRIBUTION.md` 与 `scripts/check_dsh.mjs`，为 Sprint 37 优先合入 `main` 留出充足时间窗。
+- **强制同步卡点（Sync Gate）**：本冲刺绝不触碰 `skills/sprint-kernel/` 及任何 `PBI-127` 范围；在第 3 棒动手执行 `skills/memory/` → `plugins/ideo-scrum-wiki/` 目录搬迁、改 `ATTRIBUTION.md` 与 `scripts/check_dsh.mjs` 前，先向 SM 核实并 `git merge refs/heads/main` 吸收 Sprint 37 已合入改动（若届时仍在途，则在最终合入 `main` 前再次同步并重跑全套校验）。
 
-### 待 PO 在 `How → Increment` 门禁拍板的 3 项关键取舍
+### 够开工的三棒结对推进顺序与分工（按人类 Developer 意见定案）
 
-1. **伴生插件内技能命名**：是否同意伴生插件 `ideo-scrum-wiki` 内的规约技能一步到位命名为 **`wiki`**（CC 为 `ideo-scrum-wiki:wiki`，DSH `config.rules` 默认 `'wiki'` 并兼容 `'memory'` 别名，免去 Sprint 38 二次改名）？
-2. **统一阶段门行取代独立 `Go-ahead:`**：是否同意冲刺与 IDEO 日志各执行章节末统一采用 `Gate (<当前章> → <下一章 / Close>): ...`（中文 `阶段门（…）：…`）显式门禁行，正式移除 `## 3. How` 末单独的 `Go-ahead:` 行并同步校准 `departures.md` 第 3 条？
-3. **`wiki-raw/` 7 篇深聊主题清单与开聊顺序**：是否同意上述 `01–07` 七篇主题划分与 `YAML frontmatter + 三段保真体` 规范，并在放行进入 `Increment` 后按 `01 → 07` 顺序（或 PO 指定的优先主题）开启第一轮深聊？
+> 核心原则：**先由人类 + AI 把方法论意志与 `Memory` 每一个点聊透敲死，再在完全对齐的基础上一起把 3 命令 + 1 Agent + 3 模板定死，最后所有工程拆包、宿主适配与脚本校验由 AI 独立全权收口**（彻底避免先写命令／模板、聊完思想又推倒重改）。
 
-### 够开工的首批行动拆解（执行中可随新认知与深聊演进）
+| 棒次 | 范围与交付物 | 结对分工 |
+| --- | --- | --- |
+| **第 1 棒（思想与规约先行）** | 按现行 `Memory` 6 大章 73 条 + SuperAgent 编排逐块深聊扩充，敲定每一条规则的去留、扩充意志与边界，逐篇落盘仓根 `wiki-raw/`（`README.md` + `01–07` 原料档）并锁定伴生过渡规约改动点 | **人类 Dev 深度介入（主讲意志与取舍）** + AI Dev 摆现行条目对照、追问盲区、核历史出处并成文落盘 |
+| **第 2 棒（核心协议原件定死）** | 承接第 1 棒已敲定的全部口径，逐份全文定稿 **3 个角色命令**（`scrum-master`、`developer`、`supporter`）、**1 个只读 Agent**（`agents/stakeholder.md`）与 **3 份日志模板**（`product`、`sprint`、`ideo`） | **人类 Dev 深度介入（亲自把关结构与字面定稿）** + AI Dev 起草全文供圈阅修订，确认即锁版 |
+| **第 3 棒（工程底座独立收口）** | 同步并行 Sprint 37 `main` 基线；完成临时 DSH 冒烟探路、拆出 `plugins/ideo-scrum-wiki/`（平移微调过渡规约并清零跨插件死链）、`.claude-plugin/marketplace.json`、DSH `export const Config` + `cordis.patch.yml` 只读 `stakeholder` 挂载 + `package.json`、`commitments.sh`、`board_check/check.py` 新锚点、原创方法备注、公开文档同步及全套自检（`--strict`、`check_dsh.mjs`、`npm pack`、`check_docs.py`、`check.py selftest`） | **AI Dev 独立全权收口**（零打扰人类注意力，全部跑绿后交主会话 SM 开启独立 `## 5. Test`） |
 
-1. **探路原型（一次性、不入增量）**：在临时 DSH profile 验证 `0.2.3-alpha.4` 下 `cordis.patch.yml` 挂载 `preset-stakeholder` + `ideo-scrum-tool-stakeholder` 与 `export const Config` 的实际行为，确认主路径或启用 `dsh/index.js` 直接注册委派工具的备选路径，验毕即删临时夹具。
-2. **协议底座先行（零 Sprint 37 交集区）**：定稿 3 份日志模板（`template/*.md`）、原创方法 `sprint-map.md` / `how-might-we-questions.md` 备注、3 个薄核角色命令（`commands/{scrum-master,developer,supporter}.md`，删 `commands/stakeholder.md`）、CC 只读 `agents/stakeholder.md`（及本仓 `.claude/agents/*.md` 对齐）与 `scripts/board_check/check.py` 双模 PBI 抽取锚点（跑通 `check.py selftest`）。
-3. **`wiki-raw/` 逐主题深度采集（与 PO 结对穿插推进）**：创建仓根 `wiki-raw/README.md`，按 PO 拍板的主题顺序逐篇深聊、逐篇落盘不可变原料文档，确保与已定稿协议完全自洽。
-4. **同步 Sprint 37 `main` 基线与双插件拆包收口**：对齐 `refs/heads/main`（吸收 Sprint 37 `PBI-127` 改动）后，拆出 `plugins/ideo-scrum-wiki/`（迁入过渡规约、清零跨插件相对死链、校准 `gates / sprint / refinement / ideo-ending / folders / board / departures`）、更新 `.claude-plugin/marketplace.json`、`commitments.sh`、`dsh/index.js`、`cordis.patch.yml`、`package.json`、公开文档（`README*.md` / `docs/*` / `ATTRIBUTION.md`）与 `scripts/{check_dsh.mjs,check_docs.py}`，跑通全套开发者自检后交 SM 独立开启 `## 5. Test`。
-
-阶段门（How → Increment）：Pending — 待 PO SeaPawn 审定 `## 3. How` 方案与上述 3 项取舍后显式放行进入 `## 4. Increment`（及明确施工期 git 授权边界）。
+阶段门（How → Increment）：Pending — 待 PO SeaPawn 确认重排后的三棒 `## 3. How`（及工程默认取舍：伴生插件技能名 `wiki`、统一阶段门行取代独立 `Go-ahead:`），显式放行进入 `## 4. Increment` 并授权本分支施工期本地 `commit`。
 
 ## 4. Increment
 
