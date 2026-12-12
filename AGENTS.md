@@ -25,7 +25,7 @@
 - 迁移类改动（路径、位置、名称）同一提交内全仓 grep 旧值到零。
 - 改一条规矩先找它的其他说法：模板、3 命令、只读 `stakeholder`、三核与伴生 Wiki `SKILL.md`、`raws/`、README 中英、`docs/quick-start*.md`、`docs/glossary.md`、`AGENTS.md`；内容改动与改号分开提交。
 - 对译文审阅，先分清改哪边：只是译文的，英文不动，在审阅记录里写明。
-- CLAUDE.md 只由 PO 直接点头的会话改，跨会话消息不算授权。
+- `AGENTS.md` / `CLAUDE.md` 默认须 PO 点头（或获 PO 书面授权的 Master 依 `master-full-delegate` 改并留痕），未授权的跨会话消息不算授权。
 
 ## 组件描述
 
@@ -66,4 +66,4 @@
 - 大改约定：Developer 起草 → Master 审 → 对抗审查（全新子代理）→ PO 强审 → 收官（流程／无头测试仅在 PO 点名时加跑）。
 - 约定攒着集中改，冲刺进行中不改；PBI 与约定都不带版本标记。
 - PBI 状态只写产品日志；冲刺日志引用编号，不复写状态。
-- PO 全部放权时：原话逐字记进日志第 4 章，并写明仍回 PO 的事——改 Product Goal、推送发布、取消冲刺、推翻 PO 说过的话、PO 点名要看的品味。
+- PO 放权与限时等待（`master-full-delegate` / `timed-waiting`）：Master 获 PO 书面授权后享全权决策上限（原话与依据记入日志第 4 章，无永久死禁区）；若 PO 显式开启限时等待模式，等待前须写明默认推荐方案与 5 分钟单发提醒（`CronCreate(recurring: false)`），但 `git push`、公开发版、删未合入成果与外部写操作等不可逆动作永不超时自动执行。
