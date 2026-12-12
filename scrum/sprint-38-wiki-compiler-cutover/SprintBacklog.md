@@ -1,8 +1,8 @@
 # Sprint Backlog — Sprint 38 (wiki-compiler-cutover)
 
 > Started: 2026-12-12 | Branch: claude/sprint-38-wiki-compiler-cutover-c40ab6 | PO: SeaPawn | SM: # [master]-[main]-[manage sprint] | Dev: Sprint 38 Developer
-> Now: Dev 已合并本地 main (037639f) 并落盘纯 Scrum 轻量 ## 3. How，停在 Gate (How → Increment) 前待 SM 审定放行
-> Waiting for PO: None（PO 于 2026-12-12T15:15:27+08:00 书面全权委托 SM 推进至独立 ## 5. Test 完成，停在 Gate Test → Close / Sprint Review 前待 PO 整批审定）
+> Now: SM 已审定 ## 3. How、并入 PO 15:26:19 两项补充指令（开启 timed-waiting + 双模板补齐第 5 道 Test 前 Gate）并依书面授权代理签 Gate (How → Increment)，Dev 正在执行 4. Increment（Batches 1–4）
+> Waiting for PO: None（PO 于 2026-12-12T15:15:27+08:00 书面全权委托 SM，并于 2026-12-12T15:26:19+08:00 补充开启限时等待模式 timed-waiting；SM 推进至独立 ## 5. Test 完成，严格停在 Gate Test → Close / Sprint Review 前向 PO 报告待整批审定）
 
 ## 1. Why
 
@@ -47,7 +47,9 @@ flowchart TD
 ### 2.2 Refinement
 
 - **选中条目与估点**：`Selected PBIs: PBI-109`（Developer 独立评估 `Size: L`，单期可控收口，不再拆期）。
-- **PO 书面授权记录（`2026-12-12T15:15:27+08:00[Asia/Shanghai]`）**：PO SeaPawn 原话——「现在我就开始授权。现在我都把后面的工作授权给你。我打算出去逛一会儿。哦，有问题的话向我报告。」结合 PO 同日 `15:03:09+08:00` 既定口径（纯英文 Wiki、开启跨仓记忆脱敏轻捞、做好后由 PO 在 Review 整批通读成品、收官确认后合并发 `v0.9.0`），SM 依 `master-full-delegate` 代理签行 `Gate (What → How)` 与 `Gate (How → Increment)` 并独立完成完整 `## 5. Test`（含 `veteran-user` 外部审阅），**精准停在 `Gate (Test → Close)`（Sprint Review）前交 PO 整批审定，绝不擅自 `merge main`、`v0.9.0` 改号、发版或 `git push`**。
+- **PO 书面授权记录（`2026-12-12T15:15:27+08:00[Asia/Shanghai]` + `2026-12-12T15:26:19+08:00[Asia/Shanghai]` 补充）**：
+  - `15:15:27+08:00` 全权授权原话——「现在我就开始授权。现在我都把后面的工作授权给你。我打算出去逛一会儿。哦，有问题的话向我报告。」结合 PO 同日 `15:03:09+08:00` 既定口径（纯英文 Wiki、开启跨仓记忆脱敏轻捞、做好后由 PO 在 Review 整批通读成品、收官确认后合并发 `v0.9.0`），SM 依 `master-full-delegate` 代理签行 `Gate (What → How)`、`Gate (How → Increment)`、`Gate (Increment → Test)` 并独立完成完整 `## 5. Test`（含 `veteran-user` 外部审阅），**精准停在 `Gate (Test → Close)`（Sprint Review）前向 PO 报告待整批审定，绝不擅自 `merge main`、`v0.9.0` 改号、发版或 `git push`**。
+  - `15:26:19+08:00` 两项补充指令原话——①「我希望你补充开启 Sprint 38 的『PO 限时等待授权模式（`timed-waiting`，按 `plugins/ideo-scrum-wiki/skills/wiki/details/gates.md` 现行规约执行）』，还是等到 review 之前，然后……向我报告，停止向我报告就可以。」（若 Review 前遇需 PO 裁决的未授权阻断点，按 `timed-waiting` 附默认推荐方案并设 5 分钟单发 `CronCreate`；Review 前停手报告、不可逆动作永不超时自动放行）；②「我还发现一个超级大 bug。就是我们之前定的是 increment 和 test 之间没有放 Gate，不不不，这个也是要放的……包括说原型和 test 之间也要放这个 Gate……反正就是这两个模板，test 之前都没有 Gate，这个要放的。这个点我希望先这一次就顺手修改掉。」→ 立即并入 Sprint 38 Batch 3 / `RAW-08`：双模板补齐第 5 道 Gate（`sprint-backlog-template.md` 增 `Gate (Increment → Test)`、`ideo-backlog-template.md` 增 `Gate (Prototype → <Next mode or Close>)`），`RAW-01..07` 保持不可变 `0 B`，由 `RAW-08` `supersedes_or_tensions` 正式覆盖旧「4 Gate / Test 前无门禁」条款并全仓同步（Wiki、`docs/quick-start*.md`、`docs/glossary.md`、`README*.md`、`scripts/board_check/check.py` 与 `scripts/wiki_lint.py` 反回流校验）。
 - **已拍板的双平面架构与 4 项综合决定**：
   1. **分发产物面 vs 仓内编译维护面物理分离**：
      - **分发产物面（入 CC 插件与 `npm pack`）**：`plugins/ideo-scrum-wiki/skills/wiki/SKILL.md`（纯英文，frontmatter 严守 `name` + `description <= 500` 字，正文兼任顶层全流程总图 + 分类 `_index` 目录 + 规则句柄总览，DSH 自动切分均 `< 8,192 cp`）+ **`15` 篇纯英文 `details/*.md`**（保留 `details/` 目录名兼容全部外部脚本与公开文档；仅拆分超 `6 KB` 的两页：`roles.md` → `roles.md` + `orchestration.md`，`sprint.md` → `sprint.md` + `verification.md`，**15 个子页全部硬卡 `<= 6,144 B`**，跨宿主单次 `Read` 拿全且免疫 DSH `8,192 cp` 剪枝）。
@@ -140,9 +142,19 @@ Gate (What → How): `2026-12-12T15:18:00+08:00[Asia/Shanghai]` — SM `# [maste
 4. **Batch 4 — 第 4 章自检续接记录与第 5 章前硬停手**：
    - 清理仓外临时脱敏转录文件，在 `SprintBacklog.md` `## 4. Increment` 完整记入提交链、14 → 16 页清账、增量闭环 `diff` 证据与开发者自检摘要并提交日志，**严格保持 `## 5. Test` 完全留空并立即停手交回 SM**。
 
-Gate (How → Increment): 待定
+Gate (How → Increment): `2026-12-12T15:28:00+08:00[Asia/Shanghai]` — SM `# [master]-[main]-[manage sprint]` 审定 `## 3. How`（`a245d36`）并依 PO SeaPawn `2026-12-12T15:15:27+08:00` 全权授权及 `2026-12-12T15:26:19+08:00` 两项补充指令（`timed-waiting` + 双模板补齐 Test 前第 5 道 Gate）代理签行放行进入 `4. Increment`。
+- **授予的 git 与动作范围**：仅授权在当前 Sprint 38 工作树分支 `claude/sprint-38-wiki-compiler-cutover-c40ab6` 本地提交（Batches 1–4 含独立基线 Commit A 与 `RAW-08` 增量 Commit B）；**严禁 `merge main`、`tag`、改版本号 `0.8.2 → 0.9.0`、发版、`git push`、改 `AGENTS.md`/`CLAUDE.md`/`dsh/chunks.js`、改 `RAW-01..07` 或任意第三方只读原典（38 篇 Bootleg `Cleaned Transcription` / 5 篇 `modes/*.md` / SG2020 & SGEP 摘录），严禁擅自启动多视角 `Workflow`**。
+- **并入 Batch 3（Commit B）的 PO `15:26:19` 5-Gate 修正与 5 条 SM 审定护栏**：
+  1. **双模板与全仓 5-Gate 同步**：在 `plugins/ideo-scrum/template/sprint-backlog-template.md` 的 `## 4. Increment` 后增 `Gate (Increment → Test): <Pending, or timestamp — decision>`，在 `plugins/ideo-scrum/template/ideo-backlog-template.md` 的 `## 4. Prototype` 后增 `Gate (Prototype → <Next mode or Close>): <Pending, or timestamp — decision>`；保持 `RAW-01..07` `0 B`，将 PO `15:26:19` 5-Gate 决定写入 **`RAW-08`** 并显式声明 `supersedes_or_tensions` 覆盖 `RAW-04`/`RAW-05` 旧「4 Gate / Test 前无门禁」条款；Commit B 增量编译 `SKILL.md` 及 `details/{gates,sprint,verification,ideo-ending,names}.md`（带演进注 `(was 4 gates with no gate before Test until 2026-12-12, [RAW-08 §...])`），并同步刷新 `docs/quick-start.md`、`docs/quick-start.zh-CN.md`（保持 EN/ZH 1:1 结构对齐）、`docs/glossary.md`、`README.md`、`README.zh-CN.md`、`scripts/board_check/check.py` 夹具及 `scripts/wiki_lint.py` 反回流禁词（严禁旧「four explicit gates / no gate between 4. Increment and 5. Test / no gate between 4. Prototype and 5. Test」回流正文）。
+  2. **`sanitize-transcripts --out-dir` 双根防入库守卫**：同时拒绝落在当前 worktree 根与 git common-dir 主仓根（`S:\IDEO-Scrum`）内的任何路径。
+  3. **互链与 `departures.md` 契约**：`details/*.md` 内跨页互链统一用反引号锚定 Skill 根写 `` `details/<slug>.md` ``（兼容 `check_dsh.mjs:279` 且不产生 GitHub 断链）；`details/departures.md` 保留原节标题及与 `README.md` `"How it differs from textbook Scrum"` 逐字一致的 `Here`/`Why` 列以通过 `check_docs.py`。
+  4. **体积与分片契约**：`SKILL.md` 严守 2 键 frontmatter（`description <= 500`）与 `> 8,192 cp`（目标 `10–13 KB` 满足 `check_dsh.mjs:209,229`）；15 篇 `details/*.md` 统一 4 键 frontmatter 且 100% `<= 6,144 B`；`RETRO:<slug>` 仅限纯通用方法论 slug（零仓名/机名），已入 `RAW-01..08` 的规约优先直引 `[RAW-NN §X.Y]`。
+  5. **测试条数守恒与第 5 章前硬停手**：`scripts/check_dsh.mjs` 严禁丢删既有测试与断言（保持 `>= 13` 项全绿）；Developer 写完 `## 4. Increment` 自检与清账后**必须严格停在 `Gate (Increment → Test)` 之前，保持 `Gate (Increment → Test): 待定` 与 `## 5. Test` 完全留空交回 SM**。
+- **放行当时 `§1.1` Sprint Goal 原文快照**：「可自演进且有据可查的方法论 Wiki：用遵循 LLM-Wiki 与 Knowledge Wiki 溯源规范的互链维基百科正式替换伴生插件里的过渡规约，每条核心规约都能追到不可变原料或原典出处、单页紧凑易读且跨宿主校验全过，并跑通「新反馈入原料库 → AI 增量编译与 Lint 查矛盾 → diff 审阅」的长期维护闭环——照着就能在日常多项目里按图索骥调用全部方法论，也能随实战经验持续增量演进而不失真。」
 
 ## 4. Increment
+
+Gate (Increment → Test): 待定
 
 ## 5. Test
 
