@@ -212,7 +212,7 @@ test('register the three role bodies, three kernels, and companion wiki with res
   for (const role of roles) {
     assert.ok(!keys.some(k => k.startsWith(`${role}-`)), `${role} must not emit continuation skills`)
   }
-  for (const baseName of [...kernels, 'wiki']) {
+  for (const baseName of kernels) {
     const parts = collectParts(skills, baseName)
     assert.ok(parts.length >= 2, `${baseName} (>12.5K chars) must split into >=2 chunks`)
     const firstIdx = keys.indexOf(baseName)
@@ -236,6 +236,20 @@ test('register the three role bodies, three kernels, and companion wiki with res
     })
     assert.match(simulatePruner(unsplitRendered) ?? '', /\[... tool result middle pruned ...\]/)
   }
+
+  // Companion wiki SKILL.md (<= 6,144 B native LLM-Wiki entry) stays single-chunk and never triggers ToolResultPruner
+  const wikiParts = collectParts(skills, 'wiki')
+  assert.equal(wikiParts.length, 1, 'slimmed wiki SKILL.md must fit in a single DSH chunk')
+  assert.ok(!skills.has('wiki-2'), 'slimmed wiki must not emit wiki-2 continuation chunk')
+  assert.doesNotMatch(wikiParts[0].content, /\[Part |\[Continued in part /)
+  const expectedWikiLf = canonical(skillFile('wiki')).content.replace(/\r\n?/g, '\n').trim()
+  assert.equal(wikiParts[0].content, expectedWikiLf, 'single-chunk wiki body must match canonical SKILL.md')
+  const unsplitWikiRendered = renderDshSkillContent({
+    name: 'wiki',
+    resourceBase: { kind: 'directory', path: skillDirOf('wiki') },
+    content: expectedWikiLf,
+  })
+  assert.equal(simulatePruner(unsplitWikiRendered), null, 'slimmed wiki must never be pruned by ToolResultPruner')
 
   // Semantic guardrails and zero-rules-layer reverse-reference sentinels on the 3 compact kernel descriptions
   assert.match(skills.get('ideo-kernel').description, /^Use when /)
@@ -608,7 +622,7 @@ test('PBI-108 & PBI-125: switch rules layer off in DSH via env or Config, map le
     if (envVal) process.env.IDEO_SCRUM_RULES = envVal
     else delete process.env.IDEO_SCRUM_RULES
     const m = mount(cfg)
-    assert.ok(m.skills.has('wiki') && m.skills.has('wiki-2') && m.contexts.has('ideo-scrum:wiki'))
+    assert.ok(m.skills.has('wiki') && !m.skills.has('wiki-2') && m.contexts.has('ideo-scrum:wiki'))
     const warn = m.contexts.get('ideo-scrum:rules')
     assert.ok(warn)
     assert.equal(warn.text({}), '')

@@ -2,8 +2,8 @@
 name: delegation-and-authority
 description: "Full parity between the Scrum Master's delegable authority ceiling and the human Product Owner, written handovers, and outward-action guards."
 aliases: ["master-full-delegate", "written handover", "outward-needs-po", "authority ceiling", "full-delegation-keep-the-checks", "immutable mandate", "context-only non-authorization", "candor on principle"]
-sources: [RAW-01#1.2, RAW-01#1.3, RAW-02#1.4, RAW-04#1.1, RAW-04#1.2, RAW-04#1.3, RAW-06#1.1, RAW-06#1.2, RAW-06#2.1, RAW-06#2.2, RAW-07#1.1, SG2020, SGEP-2026.1, S28, S30, S31, S32, S33, S34, S35, S36]
-updated: "2026-12-12"
+sources: [RAW-01#1.2, RAW-01#1.3, RAW-02#1.4, RAW-04#1.1, RAW-04#1.2, RAW-04#1.3, RAW-06#1.1, RAW-06#1.2, RAW-06#2.1, RAW-06#2.2, RAW-07#1.1, RAW-09#1.2, SG2020, SGEP-2026.1, S28, S30, S31, S32, S33, S34, S35, S36]
+updated: "2026-12-13"
 ---
 
 # Product Owner Delegation and Master Authority Ceiling
@@ -14,7 +14,7 @@ The Scrum Master's delegable authority ceiling matches the human Product Owner's
 
 - Without delegation, SM respects PO ownership — pausing at [[stage-gates]], scope changes, backlog ordering, and commitments (matching L0 `end-state-goal.md` barring unilateral Dev or un-delegated SM Goal edits, [[commitments-and-dod]]). [source: RAW-01 §1.2, RAW-01 §1.3, SG2020, S30 | as-of: 2026-12-12]
 - Even if PO suggests skipping a guardrail or mutating an active commitment (like rewriting `§1.1 Sprint Goal` mid-Sprint), AI roles state the principle and compliant options first (`candor on principle`), checking routes that redefine what counts as proof upfront while final power stays human. [source: RAW-01 §1.2, RAW-04 §1.1, SG2020, SGEP-2026.1, S36 | as-of: 2026-12-12]
-- Scrum Guide 2020 allows POs to delegate operational duties while keeping final accountability, so delegated Master execution aligns with Scrum ([[departures]]). [source: RAW-07 §1.1, SG2020 | as-of: 2026-12-12]
+- Scrum Guide 2020 allows POs to delegate operational duties while keeping final accountability (reflected in L0 `commands/master.md`, barring unilateral ranking and barring building for Developers unless acting as a Developer by explicit PO agreement), so delegated Master execution aligns with Scrum ([[departures]]). [source: RAW-07 §1.1, RAW-09 §1.2, SG2020 | as-of: 2026-12-13]
 - Delegated decision power belongs solely to SM, never to the zero-decision Supporter ([[supporter-relay]]). [source: RAW-02 §1.4 | as-of: 2026-12-12]
 
 ## Full Delegation Mode (`written handover`)

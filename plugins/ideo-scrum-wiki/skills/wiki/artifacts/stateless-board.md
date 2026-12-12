@@ -2,8 +2,8 @@
 name: stateless-board
 description: "Mechanical derivation of scrum/ScrumBoard.html from active logs across workspace and local branches while ignoring scrum/sprint/ archives."
 aliases: ["ScrumBoard.html", "board-data JSON", "stateless scrum board", "mechanical board extraction", "board-owns-nothing", "ideos board capsules"]
-sources: [RAW-02#1.4, RAW-05#1.1, RAW-07#1.3, RAW-07#2, S28, S29, S30, S33, S34, S36]
-updated: "2026-12-12"
+sources: [RAW-02#1.4, RAW-05#1.1, RAW-07#1.3, RAW-07#2, RAW-09#1.1, S28, S29, S30, S33, S34, S36]
+updated: "2026-12-13"
 ---
 
 # Stateless Scrum Board (`scrum/ScrumBoard.html`)
@@ -32,10 +32,10 @@ flowchart TD
 
 ## Verbatim Extraction and Free-Form Sprint Compatibility
 
-- Extract commitments, `§3.1` PBI titles/statuses/sizes, single-line Sprint `Now`, and IDEO top-quote `Question`/`For`/`Now` (before `## `) verbatim by script outside fences — splitting header `|` outside escaped pipes and backticks only on whitelisted ASCII keys with half-width `:` (warning on full-width key colons so URLs, `"Option B:"`, or CJK colons never truncate), and matching strict PBI ID bounds (`PBI-10` never credits `PBI-1`). [source: RAW-07 §1.3, S30, S33 | as-of: 2026-12-12]
+- Extract commitments, `§3.1` PBI titles/statuses/sizes, single-line Sprint `Now`, and IDEO top `>` `Question`/`For`/`Now` (before `## `) verbatim outside fences — splitting header `|` outside escapes/backticks only on whitelisted ASCII keys with half-width `:` (warning on full-width key colons so URLs, `"Option B:"`, or CJK colons never truncate), matching strict PBI bounds (`PBI-10` never credits `PBI-1`). [source: RAW-07 §1.3, S30, S33 | as-of: 2026-12-12]
 - Store verbatim Goals and PBI `Title` strings in `board-data` JSON: `scrum-board-template.html` renders `Product Goal` in full, trims `Sprint Goal` overview labels at the first colon (`:`/`：`, `<= 24` chars), and trims PBI titles only at em-dashes (`——` or ` — `, never colons or `--` flags, with `.panel { min-width: 0 }`). [source: RAW-07 §1.3, S29 | as-of: 2026-12-12]
-- Extract `## 2. What` selected PBIs in two tiers ([[team-and-refinement]]): (1) first valid `PBI`-column table — splitting multi-ID cells on commas, slashes, semicolons, CJK marks, or `<br/>` in deduplicated order, omitting `<...>`, dash-only, and unregistered `NEW` (`NEW-<n>`, non-blocking warning) IDs — or (2) an explicit `Selected PBIs:` (`选中条目：`) line (not `Forecast:` prose). [source: RAW-07 §1.3, S34, S36 | as-of: 2026-12-12]
-- Emit `blocks: []` cleanly when `## 3. How` uses table-free prose or option tables without work-item headers ([[lightweight-how-and-build]]). [source: RAW-07 §1.3, S28 | as-of: 2026-12-12]
+- Extract `## 2. What` selected PBIs in two tiers ([[team-and-refinement]]): (1) first valid `PBI`-column table — splitting multi-ID cells on commas, slashes, semicolons, CJK marks, or `<br/>` in deduped order, omitting `<...>`, dash-only, and unregistered `NEW`/`NEW-<n>` (warning) IDs — or (2) an explicit `Selected PBIs:` (`选中条目：`) line (not `Forecast:` prose). [source: RAW-07 §1.3, S34, S36 | as-of: 2026-12-12]
+- Emit `blocks: []` cleanly when `## 3. How` uses the 2-column `| Slice | Actionable Plan |` table, prose, or option tables without work-item headers (was table-free until 2026-12-13, [[lightweight-how-and-build]]). [source: RAW-07 §1.3, RAW-09 §1.1, S28 | as-of: 2026-12-13]
 
 ## Related nodes
 
