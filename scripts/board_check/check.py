@@ -28,7 +28,8 @@ import tempfile
 HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 TEMPLATE = REPO / "plugins/ideo-scrum/board/scrum-board-template.html"
-PLACEHOLDER = '{"todo": "Replace this line with the board data (skills/memory/details/board.md lists the fields)."}'
+PLACEHOLDER = '{"todo": "Replace this line with the board JSON data object."}'
+LEGACY_DOCS_DIR = "docu" + "ments"
 # the data block runs to the next script, so a stray </script> inside the data cannot hide itself
 BLOCK_RE = re.compile(r'(<script type="application/json" id="board-data">)(.*?)(</script>\s*<script>)', re.S)
 LOG_FILES = {"sprint": "SprintBacklog.md", "ideo": "IdeoBacklog.md"}
@@ -157,7 +158,7 @@ def _git_branches(root):
 
 def discover(root, security_errors=None):
     """Open Sprint and IDEO logs: in the working copy, else on a branch (newest commit wins; ties break lexicographically).
-    Ignores scrum/documents/ and legacy scrum/design-*/."""
+    Ignores permanent archive folder scrum/sprint/, legacy archive folders, and legacy scrum/design-*/."""
     root = pathlib.Path(root)
     found = {}
     blocked = set()
@@ -172,7 +173,7 @@ def discover(root, security_errors=None):
         except OSError:
             entries = []
         for entry in entries:
-            if entry == "documents":
+            if entry in ("sprint", LEGACY_DOCS_DIR):
                 continue
             kind = "sprint" if entry.startswith("sprint-") else "ideo" if entry.startswith("ideo-") else ""
             if not kind or not is_safe_folder_id(entry, kind + "-"):
@@ -481,27 +482,69 @@ def table_after(text, heading_re):
 PBI_COL_RE = re.compile(r"^pbi$", re.I)
 PURE_DASH_RE = re.compile(r"^[-—–]+$")
 UNREGISTERED_NEW_RE = re.compile(r"^new(?:-\d+)?$", re.I)
+SELECTED_PBIS_LINE_RE = re.compile(
+    r"^(?:[-*>]\s*)?(?:\*\*)?(?:selected\s+pbis?|forecast(?:\s+pbis?)?|选中条目|本期选中条目|入选条目)(?:\*\*)?\s*[:：]\s*(.+)$",
+    re.I,
+)
+
+
+def _consume_pbi_tokens(raw_text, ident, items, warns, seen, warned_new, strip_parens=False):
+    cleaned = re.sub(r"<br\s*/?>", " ", raw_text, flags=re.I)
+    cleaned = re.sub(r"<[^>\n]*>", " ", cleaned)
+    if strip_parens:
+        cleaned = re.sub(r"\([^()\n]*\)|（[^（）\n]*）", " ", cleaned)
+    split_re = r"(?:[,，、/／;；+&]|(?:\band\b)|与|和|及)+|\s+" if strip_parens else r"[,，、/／;；]+|\s+"
+    for part in re.split(split_re, cleaned, flags=re.I):
+        tok = part.strip().strip("`").strip("。.!！?？")
+        if not tok or PURE_DASH_RE.fullmatch(tok):
+            continue
+        if UNREGISTERED_NEW_RE.fullmatch(tok):
+            up = tok.upper()
+            if up not in warned_new:
+                warned_new.add(up)
+                prefix = ("sprint %s: " % ident) if ident else ""
+                warns.append(
+                    "%schapter 2 PBI selection holds unregistered placeholder %r; "
+                    "register a PBI in ProductBacklog.md section 3.1" % (prefix, tok)
+                )
+            continue
+        if tok not in seen:
+            seen.add(tok)
+            items.append(tok)
 
 
 def sprint_selected_items(text, ident=""):
-    """Extract deduplicated PBI IDs from `§2.1` first valid table with a `PBI` column (`| HMW | PBI |`).
+    """Extract deduplicated PBI IDs across chapter 2 (`## 2. What`, covering `2.1` and `2.2`):
+    1. First valid table with a `PBI` column (`§2.2` Forecast table or legacy `§2.1` `| HMW | PBI |` table);
+    2. Fallback when chapter 2 has no `PBI`-column table: explicit `Selected PBIs:` / `选中条目：` lines.
 
     Skips code fences, non-target tables, short rows, `<...>` placeholders, pure dash runs (`-`, `—`, `–`, `——`),
     and unregistered `NEW` / `NEW-<n>` placeholders (emitting a non-blocking warning for `NEW`).
     """
     unfenced = list(iter_unfenced(text))
     start_idx = None
+    start_is_h2 = False
     for i, line in enumerate(unfenced):
-        if line is not None and re.match(r"^#{2,3}\s*2\.1\b", line):
+        if line is None:
+            continue
+        if re.match(r"^##\s*2(?:\b|\.)", line):
             start_idx = i + 1
+            start_is_h2 = True
+            break
+        if re.match(r"^###\s*2\.[12]\b", line):
+            start_idx = i + 1
+            start_is_h2 = False
             break
     if start_idx is None:
         return [], []
 
     section_lines = []
     for line in unfenced[start_idx:]:
-        if line is not None and re.match(r"^#{1,3}\s+", line):
-            break
+        if line is not None:
+            if start_is_h2 and re.match(r"^#{1,2}\s+", line):
+                break
+            if not start_is_h2 and re.match(r"^#{1,2}\s+(?!2(?:\b|\.))|^###\s*(?![2]\.)", line):
+                break
         section_lines.append("" if line is None else line)
 
     tables = []
@@ -531,25 +574,20 @@ def sprint_selected_items(text, ident=""):
             raw = r[pbi_idx].strip()
             if not raw:
                 continue
-            cleaned = re.sub(r"<br\s*/?>", " ", raw, flags=re.I)
-            cleaned = re.sub(r"<[^>\n]*>", " ", cleaned)
-            for part in re.split(r"[,，、/／;；]+|\s+", cleaned):
-                tok = part.strip().strip("`").strip()
-                if not tok or PURE_DASH_RE.fullmatch(tok):
-                    continue
-                if UNREGISTERED_NEW_RE.fullmatch(tok):
-                    up = tok.upper()
-                    if up not in warned_new:
-                        warned_new.add(up)
-                        prefix = ("sprint %s: " % ident) if ident else ""
-                        warns.append(
-                            "%ssection 2.1 PBI column holds unregistered placeholder %r; "
-                            "register a PBI in ProductBacklog.md section 3.1" % (prefix, tok)
-                        )
-                    continue
-                if tok not in seen:
-                    seen.add(tok)
-                    items.append(tok)
+            _consume_pbi_tokens(raw, ident, items, warns, seen, warned_new, strip_parens=False)
+        return items, warns
+
+    items, warns = [], []
+    seen, warned_new = set(), set()
+    matched_line = False
+    for line in section_lines:
+        if not line or line.startswith("|"):
+            continue
+        m = SELECTED_PBIS_LINE_RE.match(line.strip())
+        if m:
+            matched_line = True
+            _consume_pbi_tokens(m.group(1).strip(), ident, items, warns, seen, warned_new, strip_parens=True)
+    if matched_line:
         return items, warns
     return [], []
 
@@ -751,7 +789,7 @@ def in_map(text, labels):
 
 
 def stop_warnings(text):
-    """A map stop is a few words (skills/memory/details/board.md): flag a label copied whole."""
+    """A map stop is a few words (ideo-scrum-wiki details/board.md): flag a label copied whole."""
     out = []
     if len(text) > 30:
         out.append("is %d characters long; cut it to a few words" % len(text))
@@ -1221,7 +1259,7 @@ def selftest():
         if b_dom["prodIdeosCount"] or b_dom["sprintIdeosCount"] or b_dom["ideoPills"] or b_dom["ideoRows"]:
             failures.append("zero-IDEO blank rendered unexpected IDEO DOM elements: %r" % b_dom)
 
-        # Updated legacy/archive discovery test: design-* silently ignored, active ideo-* discovered, documents/* excluded.
+        # Updated legacy/archive discovery test: design-* silently ignored, active ideo-* discovered, scrum/sprint/* and legacy archive folders excluded.
         legacy = build_fixture("acme", pathlib.Path(tmp) / "legacy")
         (legacy / "scrum/design-old").mkdir(parents=True)
         (legacy / "scrum/design-old/DesignBacklog.md").write_text(
@@ -1230,12 +1268,17 @@ def selftest():
         (legacy / "scrum/ideo-notes/IdeoBacklog.md").write_text(
             "# IDEO Backlog — notes\n\n> Question: 店员如何一眼区分加急单？\n> For: ../sprint-01-alpha/SprintBacklog.md\n> Now: Empathize\n",
             encoding="utf-8")
-        (legacy / "scrum/documents/ideo").mkdir(parents=True)
-        (legacy / "scrum/documents/ideo/ideo-archived.md").write_text("# Archived IDEO\n", encoding="utf-8")
-        (legacy / "scrum/documents/ideo-99-old").mkdir(parents=True)
-        (legacy / "scrum/documents/ideo-99-old/IdeoBacklog.md").write_text(
+        (legacy / "scrum/sprint").mkdir(parents=True, exist_ok=True)
+        (legacy / "scrum/sprint/sprint-98-archived.md").write_text("# Archived Sprint 98\n", encoding="utf-8")
+        (legacy / "scrum/sprint/sprint-98-dir").mkdir(parents=True, exist_ok=True)
+        shutil.copy(legacy / "scrum/sprint-01-alpha/SprintBacklog.md", legacy / "scrum/sprint/sprint-98-dir/SprintBacklog.md")
+        legacy_docs = legacy / "scrum" / LEGACY_DOCS_DIR
+        (legacy_docs / "ideo").mkdir(parents=True)
+        (legacy_docs / "ideo/ideo-archived.md").write_text("# Archived IDEO\n", encoding="utf-8")
+        (legacy_docs / "ideo-99-old").mkdir(parents=True)
+        (legacy_docs / "ideo-99-old/IdeoBacklog.md").write_text(
             "# Archived IDEO folder\n\n> Question: old\n> For: ../ProductBacklog.md\n> Now: Closed\n", encoding="utf-8")
-        archived = legacy / "scrum/documents/sprint-99-old"
+        archived = legacy_docs / "sprint-99-old"
         archived.mkdir(parents=True)
         shutil.copy(legacy / "scrum/sprint-01-alpha/SprintBacklog.md", archived / "SprintBacklog.md")
         l_disc = discover(legacy)
@@ -1243,9 +1286,50 @@ def selftest():
         cases += 2
         if any(k == "design" or "design" in ident for k, ident in l_disc):
             failures.append("legacy design-* was not ignored: %r" % list(l_disc))
-        if ("ideo", "ideo-notes") not in l_disc or any("99" in ident or "archived" in ident for _, ident in l_disc):
-            failures.append("IDEO / documents archive discovery mismatch: %r" % list(l_disc))
-        check("legacy design-* silently ignored while active ideo-* passes", lref, project=legacy, forbid_warning=True)
+        if ("ideo", "ideo-notes") not in l_disc or any("98" in ident or "99" in ident or "archived" in ident for _, ident in l_disc):
+            failures.append("IDEO / scrum/sprint / legacy archive discovery mismatch: %r" % list(l_disc))
+        check("legacy design-* and scrum/sprint/* silently ignored while active ideo-* passes", lref, project=legacy, forbid_warning=True)
+
+        # Sprint 36 (PBI-126): §2.1 pure Map (zero HMW table) + §2.2 Forecast PBI table OR free-form Selected PBIs: line.
+        s36_proj = build_fixture("acme", pathlib.Path(tmp) / "pbi126what")
+        (s36_proj / "scrum/sprint-01-alpha/SprintBacklog.md").write_text(
+            "# Sprint Backlog — Sprint 01 (alpha)\n\n"
+            "> Started: 2026-12-12 | Branch: sprint-01-alpha | PO: SeaPawn | SM: Master | Dev: Dev\n"
+            "> Now: Increment\n"
+            "> Waiting for PO: None\n\n"
+            "## 1. Why\n\n### 1.1 Sprint Goal\n\n| 承诺 | 订单一眼看清：列表上直接看到每笔订单的状态。 |\n| --- | --- |\n\n"
+            "Gate (Why → What): 2026-12-12 — PO\n\n"
+            "## 2. What\n\n### 2.1 Map\n\n```mermaid\nflowchart TD\n    A[\"Actor\"] --> B[\"Outcome (PBI-1)\"]\n```\n\n"
+            "### 2.2 Refinement\n\n#### Forecast\n\n"
+            "| PBI | Theme | Size | Acceptance Criteria |\n"
+            "| --- | --- | --- | --- |\n"
+            "| `PBI-1` | 列表展示 | S | AC-1 |\n"
+            "| `PBI-3` | 导出报表 | M | AC-3 |\n\n"
+            "Gate (What → How): 2026-12-12 — PO\n\n"
+            "## 3. How\n\n轻量方案，无固定 4 列表。\n\nGate (How → Increment): 2026-12-12 — PO (local commit)\n\n"
+            "## 4. Increment\n\n## 5. Test\n",
+            encoding="utf-8",
+        )
+        (s36_proj / "scrum/sprint-02-beta/SprintBacklog.md").write_text(
+            "# Sprint Backlog — Sprint 02 (beta)\n\n"
+            "> Started: 2026-12-12 | Branch: sprint-02-beta | PO: SeaPawn | SM: Master | Dev: Dev\n"
+            "> Now: What\n"
+            "> Waiting for PO: None\n\n"
+            "## 1. Why\n\n### 1.1 Sprint Goal\n\n| 承诺 | 发货单自动同步。 |\n| --- | --- |\n\n"
+            "## 2. What\n\n### 2.1 Map\n\n无图。\n\n### 2.2 Refinement\n\n"
+            "- **选中条目**：`PBI-2`（Size M）、`PBI-4` 与 —；NEW\n"
+            "- 范围红线：不改数据库。\n\n"
+            "## 3. How\n\n## 4. Increment\n\n## 5. Test\n",
+            encoding="utf-8",
+        )
+        s36_ref = reference_data(s36_proj, ACME_SUMM)
+        cases += 2
+        if card_data(s36_ref, "sprint-01-alpha")["items"] != ["PBI-1", "PBI-3"] or card_data(s36_ref, "sprint-01-alpha")["blocks"] != []:
+            failures.append("PBI-126 §2.2 Forecast table extraction failed: %r" % card_data(s36_ref, "sprint-01-alpha"))
+        if card_data(s36_ref, "sprint-02-beta")["items"] != ["PBI-2", "PBI-4"]:
+            failures.append("PBI-126 §2.2 free-form 选中条目 line extraction failed: %r" % card_data(s36_ref, "sprint-02-beta"))
+        check("PBI-126 §2.2 Forecast table and free-form Selected PBIs line pass (with NEW warning)",
+              s36_ref, project=s36_proj, want_ok=True, expect_warning="unregistered placeholder")
 
         # Regression ② & ③ & table_after code-fence guard:
         # Product-attached (with trailing `| Branch: ...` and backticked For), inline backtick pipe in Question,

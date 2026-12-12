@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "IDEO-Scrum",
-    "description": "Design thinking and Scrum Sprints for solo work with AI. In a Standard session, type /scrum-master, /developer, /stakeholder or /supporter, optionally followed by your task. The roles and methods share the Claude Code edition's source. Commitments (including section 1.3 DoD anchors) from the current project's logs enter model context, without a separate request. Set IDEO_SCRUM_COMMITMENTS=off before starting DSH to disable commitment reminders; set IDEO_SCRUM_RULES=off (or config.rules=\"off\", then reload) to disable the rules layer. Some included third-party material is non-commercial only."
+    "description": "Design thinking and Scrum Sprints for solo work with AI. In a Standard session, type /master, /developer or /supporter, optionally followed by your task, and summon an outside read-only view via the stakeholder tool or Stakeholder preset. The roles, agent and methods share the Claude Code edition's source. Commitments (including section 1.3 DoD guardrails and single-Sprint risks) from the current project's logs enter model context without a separate request. Set config.rules=\"off\" (or IDEO_SCRUM_RULES=off before starting DSH) to unmount the Wiki working-conventions layer; set IDEO_SCRUM_COMMITMENTS=off to disable commitment reminders. Some included third-party material is non-commercial only."
   }
 }

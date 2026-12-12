@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "IDEO-Scrum",
-    "description": "给一个人和 AI 做的项目带来设计思维与 Scrum 冲刺。在标准会话中输入 /scrum-master、/developer、/stakeholder 或 /supporter，可在后面接任务。角色和方法与 Claude Code 版共用正文。当前项目日志里的承诺（含 1.3 节 DoD 短锚点）会随会话进入模型上下文，不另发模型请求；启动 DSH 前设 IDEO_SCRUM_COMMITMENTS=off 可关闭承诺提醒，设 IDEO_SCRUM_RULES=off（或设 config.rules=\"off\" 后重载）可关闭规约层。部分第三方材料仅限非商业使用。"
+    "description": "给一个人和 AI 做的项目带来设计思维与 Scrum 冲刺。在标准会话中输入 /master、/developer 或 /supporter（可在后面接任务），并可通过 stakeholder 工具或 Stakeholder 预设唤起只读外部视角。角色、Agent 与方法与 Claude Code 版共用正文。当前项目日志里的承诺（含 1.3 节 DoD 护栏与单冲刺风险）会随会话进入模型上下文，不另发模型请求；设 config.rules=\"off\"（或启动 DSH 前设 IDEO_SCRUM_RULES=off）可在挂载期彻底卸载 Wiki 工作约定层，设 IDEO_SCRUM_COMMITMENTS=off 可关闭承诺提醒。部分第三方材料仅限非商业使用。"
   }
 }

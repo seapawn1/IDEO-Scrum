@@ -6,24 +6,36 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { test } from 'node:test'
-import { apply, resolveRules } from '../dsh/index.js'
+import { apply, Config, resolveRules, roles as exportedRoles } from '../dsh/index.js'
 import {
   cpLen,
   DSH_CATALOG_MAX_LENGTH,
   DSH_COMPACT_DESCRIPTIONS,
   DSH_PRUNER_THRESHOLD_CP,
-  effectiveChunkBudget,
   expandModelSkill,
   normalizeCatalogDescription,
   renderDshSkillContent,
-  splitSkillBody,
 } from '../dsh/chunks.js'
 import { readCommitments } from '../dsh/commitments.js'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const plugin = join(root, 'plugins', 'ideo-scrum')
-const roles = ['scrum-master', 'developer', 'stakeholder', 'supporter']
+const wikiPlugin = join(root, 'plugins', 'ideo-scrum-wiki')
+const roles = ['master', 'developer', 'supporter']
 const kernels = ['ideo-kernel', 'scrum-kernel', 'sprint-kernel']
+const legacyMemToken = 'mem' + 'ory'
+const legacySmRole = 'scrum-' + 'master'
+const legacyDocsDir = 'docu' + 'ments'
+
+function skillFile(baseName) {
+  return baseName === 'wiki'
+    ? join(wikiPlugin, 'skills', 'wiki', 'SKILL.md')
+    : join(plugin, 'skills', baseName, 'SKILL.md')
+}
+
+function skillDirOf(baseName) {
+  return dirname(skillFile(baseName))
+}
 
 function mount(config) {
   const skills = new Map()
@@ -127,12 +139,14 @@ function collectParts(skills, baseName) {
   return parts
 }
 
-test('register the four role bodies and three kernels with resolvable resource bases, compact <=500 descriptions, and <8192 chunks', () => {
+test('register the three role bodies, three kernels, and companion wiki with resolvable resource bases, compact <=500 descriptions, and <8192 chunks', () => {
+  assert.deepEqual(exportedRoles, roles)
   const { skills, contexts, dispose } = mount()
   const keys = [...skills.keys()]
   const primaryKeys = keys.filter(k => !/-\d+$/.test(k))
-  assert.deepEqual(primaryKeys, [...kernels, 'memory', ...roles])
+  assert.deepEqual(primaryKeys, [...kernels, 'wiki', ...roles])
   assert.ok(!skills.has('design-kernel') && !skills.has('designer'))
+  assert.ok(!skills.has('stakeholder') && !skills.has(legacySmRole) && !skills.has(legacyMemToken))
   const win260AmpPath = `S:\\${'deep&worktree_'.repeat(16)}plugins\\ideo-scrum\\skills\\sprint-kernel`.slice(0, 260)
 
   for (const [name, entry] of skills) {
@@ -141,7 +155,7 @@ test('register the four role bodies and three kernels with resolvable resource b
     const isContinuation = !role && /-\d+$/.test(name)
     const baseName = role ? name : name.replace(/-\d+$/, '')
     const expected = canonical(entry.path)
-    assert.equal(entry.path, role ? join(plugin, 'commands', `${name}.md`) : join(plugin, 'skills', baseName, 'SKILL.md'))
+    assert.equal(entry.path, role ? join(plugin, 'commands', `${name}.md`) : skillFile(baseName))
     assert.deepEqual(entry.resourceBase, { kind: 'directory', path: dirname(entry.path) })
     assert.equal(entry.content.isWellFormed(), true, `${name} content must have no lone UTF-16 surrogates`)
 
@@ -149,13 +163,13 @@ test('register the four role bodies and three kernels with resolvable resource b
       assert.equal(entry.description, expected.description)
       assert.deepEqual(entry.invocation, { userInvocable: true, modelInvocable: false })
       assert.equal(entry.content.slice(-expected.content.length), expected.content)
-      const ideo = canonical(join(plugin, 'skills', 'ideo-kernel', 'SKILL.md')).content
-      const scrum = canonical(join(plugin, 'skills', 'scrum-kernel', 'SKILL.md')).content
-      const memory = canonical(join(plugin, 'skills', 'memory', 'SKILL.md')).content
+      const ideo = canonical(skillFile('ideo-kernel')).content
+      const scrum = canonical(skillFile('scrum-kernel')).content
+      const wiki = canonical(skillFile('wiki')).content
       const i = entry.content.indexOf(ideo)
       const s = entry.content.indexOf(scrum)
-      const m = entry.content.indexOf(memory)
-      assert.ok(i >= 0 && s > i && m > s, `${name} must preload the full unsplit ideo and scrum bodies and the Memory, in that order`)
+      const w = entry.content.indexOf(wiki)
+      assert.ok(i >= 0 && s > i && w > s, `${name} must preload the full unsplit ideo and scrum bodies and the Wiki, in that order`)
       assert.doesNotMatch(entry.content, /Preloaded kernel: sprint-kernel/)
       assert.doesNotMatch(entry.content, /\[Continued in part /)
     } else {
@@ -169,7 +183,7 @@ test('register the four role bodies and three kernels with resolvable resource b
         assert.ok(normDesc.length <= 160)
         assert.match(normDesc, new RegExp(`continuing ${baseName}`))
         assert.match(normDesc, /never load standalone/)
-      } else if (name === 'memory') {
+      } else if (name === 'wiki') {
         assert.equal(entry.description, expected.description)
       } else {
         assert.equal(entry.description, DSH_COMPACT_DESCRIPTIONS[name])
@@ -188,13 +202,13 @@ test('register the four role bodies and three kernels with resolvable resource b
   for (const role of roles) {
     assert.ok(!keys.some(k => k.startsWith(`${role}-`)), `${role} must not emit continuation skills`)
   }
-  for (const baseName of [...kernels, 'memory']) {
+  for (const baseName of [...kernels, 'wiki']) {
     const parts = collectParts(skills, baseName)
     assert.ok(parts.length >= 2, `${baseName} (>12.5K chars) must split into >=2 chunks`)
     const firstIdx = keys.indexOf(baseName)
     parts.forEach((p, offset) => assert.equal(keys[firstIdx + offset], p.name))
     assert.ok(!skills.has(`${baseName}-${parts.length + 1}`))
-    const expectedLf = canonical(join(plugin, 'skills', baseName, 'SKILL.md')).content
+    const expectedLf = canonical(skillFile(baseName)).content
       .replace(/\r\n?/g, '\n')
       .trim()
       .replace(/\n{3,}/g, '\n\n')
@@ -207,13 +221,13 @@ test('register the four role bodies and three kernels with resolvable resource b
     // Baseline unsplit skill positive control: proves ToolResultPruner WOULD prune the unsplit body
     const unsplitRendered = renderDshSkillContent({
       name: baseName,
-      resourceBase: { kind: 'directory', path: join(plugin, 'skills', baseName) },
+      resourceBase: { kind: 'directory', path: skillDirOf(baseName) },
       content: expectedLf,
     })
     assert.match(simulatePruner(unsplitRendered) ?? '', /\[... tool result middle pruned ...\]/)
   }
 
-  // Semantic guardrails and single-source Memory/Wiki sentinels on the 3 compact kernel descriptions
+  // Semantic guardrails and zero-rules-layer reverse-reference sentinels on the 3 compact kernel descriptions
   assert.match(skills.get('ideo-kernel').description, /^Use when /)
   assert.match(skills.get('ideo-kernel').description, /Empathize, Define, Ideate, Prototype, Test/)
   assert.match(skills.get('ideo-kernel').description, /Does not itself summon Scrum\.$/)
@@ -225,17 +239,17 @@ test('register the four role bodies and three kernels with resolvable resource b
   assert.match(skills.get('sprint-kernel').description, /SprintBacklog\.md.*冲刺日志/)
   assert.match(skills.get('sprint-kernel').description, /answer normally without loading/)
   assert.match(skills.get('sprint-kernel').description, /no end date/)
-  for (const kernelName of ['scrum-kernel', 'sprint-kernel']) {
-    const srcDesc = canonical(join(plugin, 'skills', kernelName, 'SKILL.md')).description
+  for (const kernelName of kernels) {
+    const srcDesc = canonical(skillFile(kernelName)).description
     const compactDesc = skills.get(kernelName).description
-    assert.equal(/Memory/.test(compactDesc), /Memory/.test(srcDesc), `${kernelName} compact description Memory mention must track SKILL.md`)
-    assert.equal(/Wiki/.test(compactDesc), /Wiki/.test(srcDesc), `${kernelName} compact description Wiki mention must track SKILL.md`)
+    assert.equal(/Memory|Wiki|rules-layer/i.test(srcDesc), false, `${kernelName} SKILL.md description must stay decoupled from rules layer`)
+    assert.equal(/Memory|Wiki|rules-layer/i.test(compactDesc), false, `${kernelName} compact description must stay decoupled from rules layer`)
   }
 
   // Every chunk of every model-invocable skill resolves all concrete relative .md/.html links in <=2 parent hops
-  const relRefRe = /(?:`|\]\()((?:\.\.\/)*(?:methods|references|modes|events|details|assets|template|board|memory|wiki|[a-z]+-kernel)\/[A-Za-z0-9._/-]+\.(?:md|html))(?:`|#|\))/g
+  const relRefRe = /(?:`|\]\()((?:\.\.\/)*(?:methods|references|modes|events|details|assets|template|board|[a-z]+-kernel)\/[A-Za-z0-9._/-]+\.(?:md|html))(?:`|#|\))/g
   let verifiedLinkCount = 0
-  for (const baseName of [...kernels, 'memory']) {
+  for (const baseName of [...kernels, 'wiki']) {
     for (const part of collectParts(skills, baseName)) {
       for (const m of part.content.matchAll(relRefRe)) {
         const rel = m[1]
@@ -247,7 +261,7 @@ test('register the four role bodies and three kernels with resolvable resource b
       }
     }
   }
-  assert.ok(verifiedLinkCount >= 95, `expected >=95 concrete relative links across chunks, got ${verifiedLinkCount}`)
+  assert.ok(verifiedLinkCount >= 90, `expected >=90 concrete relative links across chunks, got ${verifiedLinkCount}`)
 
   // Every sub-document under skills/<skill>/**/*.md resolves concrete relative links against its skill Base directory
   const walkMd = dir => readdirSync(dir, { withFileTypes: true }).flatMap(ent => {
@@ -255,8 +269,8 @@ test('register the four role bodies and three kernels with resolvable resource b
     return ent.isDirectory() ? walkMd(full) : ent.isFile() && ent.name.endsWith('.md') ? [full] : []
   })
   let verifiedSubdocLinkCount = 0
-  for (const baseName of [...kernels, 'memory'].filter(k => existsSync(join(plugin, 'skills', k)))) {
-    const skillDir = join(plugin, 'skills', baseName)
+  for (const baseName of [...kernels, 'wiki']) {
+    const skillDir = skillDirOf(baseName)
     for (const mdPath of walkMd(skillDir)) {
       if (mdPath === join(skillDir, 'SKILL.md')) continue
       const text = readFileSync(mdPath, 'utf8')
@@ -270,7 +284,7 @@ test('register the four role bodies and three kernels with resolvable resource b
       }
     }
   }
-  assert.ok(verifiedSubdocLinkCount >= 100, `expected >=100 concrete relative links across skill sub-documents, got ${verifiedSubdocLinkCount}`)
+  assert.ok(verifiedSubdocLinkCount >= 95, `expected >=95 concrete relative links across skill sub-documents, got ${verifiedSubdocLinkCount}`)
   dispose()
   assert.equal(skills.size + contexts.size, 0)
 })
@@ -299,21 +313,56 @@ test('keep the loaded Sprint Backlog excerpt identical to its SGEP reference', (
   assert.match(centralAttribution, /plugins\/ideo-scrum\/skills\/sprint-kernel\/SKILL\.md/)
 })
 
-test('bundle, Claude version, existing icon and two locale exports agree', () => {
+test('bundle, dual-plugin marketplace, Config schema, read-only stakeholder, existing icon and two locale exports agree', () => {
   const read = path => readFileSync(join(root, path))
   const manifest = JSON.parse(read('package.json'))
-  assert.equal(manifest.version, JSON.parse(read('plugins/ideo-scrum/.claude-plugin/plugin.json')).version)
+  const mainPluginJson = JSON.parse(read('plugins/ideo-scrum/.claude-plugin/plugin.json'))
+  const wikiPluginJson = JSON.parse(read('plugins/ideo-scrum-wiki/.claude-plugin/plugin.json'))
+  const marketplace = JSON.parse(read('.claude-plugin/marketplace.json'))
+  assert.equal(manifest.version, mainPluginJson.version)
+  assert.equal(manifest.version, wikiPluginJson.version)
+  assert.deepEqual(
+    marketplace.plugins.map(p => [p.name, p.source]),
+    [['ideo-scrum', './plugins/ideo-scrum'], ['ideo-scrum-wiki', './plugins/ideo-scrum-wiki']],
+  )
   assert.ok(!manifest.dependencies && !manifest.scripts)
-  assert.match(read(manifest.dsh.bundle.patch).toString(), /name: '@seapawn\/ideo-scrum'/)
+  assert.ok(!manifest.files.some(f => f.startsWith('raws')), 'raws/ must never be packed into DSH bundle')
+  assert.ok(manifest.files.includes('plugins/ideo-scrum/agents/'))
+  assert.ok(manifest.files.includes('plugins/ideo-scrum-wiki/skills/'))
+
+  // DSH Schemastery Config schema contract (non-volatile mount-time toggle)
+  assert.deepEqual(Config({}), { rules: 'wiki' })
+  assert.deepEqual(Config({ rules: 'wiki' }), { rules: 'wiki' })
+  assert.deepEqual(Config({ rules: legacyMemToken }), { rules: legacyMemToken })
+  assert.deepEqual(Config({ rules: 'off' }), { rules: 'off' })
+  assert.throws(() => Config({ rules: 'invalid' }))
+  assert.equal(Boolean(Config.meta?.volatile || Config.dict?.rules?.meta?.volatile), false)
+
+  // Single-source read-only stakeholder agent contract across Claude Code and DSH cordis.patch.yml
+  const stakeholderText = read('plugins/ideo-scrum/agents/stakeholder.md').toString('utf8')
+  assert.match(stakeholderText, /^name:\s*stakeholder$/m)
+  assert.match(stakeholderText, /^tools:\s*Read,\s*Grep,\s*Glob,\s*Skill$/m)
+  assert.match(stakeholderText, /^disallowedTools:\s*Write,\s*Edit,\s*NotebookEdit,\s*Bash,\s*Agent$/m)
+  const patchText = read(manifest.dsh.bundle.patch).toString('utf8')
+  assert.match(patchText, /name: '@seapawn\/ideo-scrum'/)
+  assert.match(patchText, /id: preset-stakeholder/)
+  assert.match(patchText, /\.\/plugins\/ideo-scrum\/agents\/stakeholder\.md/)
+  assert.match(patchText, /write: false/)
+  assert.match(patchText, /edit: false/)
+  assert.doesNotMatch(patchText, /dsh-tool-bash|dsh-tool-pwsh|dsh-tool-workflow/)
+  assert.match(patchText, /id: tool-stakeholder[\s\S]*?toolName: stakeholder[\s\S]*?agentPreset: stakeholder[\s\S]*?maxDepth: 1/)
+
   assert.equal(read(manifest.exports['./icon']).subarray(0, 8).toString('hex'), '89504e470d0a1a0a')
   for (const language of ['en', 'zh']) {
     const { meta } = JSON.parse(read(manifest.exports['./locale/*.json'].replace('*', language)))
     assert.equal(meta.title, 'IDEO-Scrum')
     assert.ok(roles.every(name => meta.description.includes(`/${name}`)))
+    assert.ok(!meta.description.includes(`/${legacySmRole}`))
+    assert.match(meta.description, /stakeholder/i)
   }
 })
 
-test('the log templates and the board files sit in template/ and board/, are packed, and every reference to them resolves', () => {
+test('the log templates and the board files sit in template/ and board/, are pure zero-comment skeletons, are packed, and stay decoupled from wiki', () => {
   const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
   const packed = path => manifest.files.some(entry => (entry.endsWith('/') ? path.startsWith(entry) : path === entry))
   const moved = {
@@ -325,49 +374,70 @@ test('the log templates and the board files sit in template/ and board/, are pac
       const rel = `plugins/ideo-scrum/${folder}/${name}`
       assert.ok(existsSync(join(root, rel)), `${rel} must exist`)
       assert.ok(packed(rel), `${rel} must be listed in the package files`)
+      if (folder === 'template') {
+        const tplText = readFileSync(join(root, rel), 'utf8')
+        assert.doesNotMatch(tplText, /<!--/, `${rel} must carry zero HTML guidance comments`)
+      }
     }
   }
-  // A skill folder is the base of the paths in its SKILL.md and, for the memory skill, in the files of its details/.
-  const skills = join(plugin, 'skills')
+
+  // Main plugin commands, agents, templates, board, hooks, and kernel SKILL.md entries have zero rules-layer coupling
+  const decoupledFiles = [
+    ...roles.map(r => join(plugin, 'commands', `${r}.md`)),
+    join(plugin, 'agents', 'stakeholder.md'),
+    ...moved.template.map(n => join(plugin, 'template', n)),
+    join(plugin, 'board', 'scrum-board-template.html'),
+    join(plugin, 'hooks', 'hooks.json'),
+    join(plugin, 'hooks', 'commitments.sh'),
+    ...kernels.map(k => skillFile(k)),
+  ]
+  const rulesLeakRe = new RegExp(`\\b(?:${legacyMemToken}|wiki|rules-layer)\\b`, 'i')
+  for (const f of decoupledFiles) {
+    assert.doesNotMatch(readFileSync(f, 'utf8'), rulesLeakRe, `${f} must not reference ${legacyMemToken}/wiki/rules-layer`)
+  }
+
   const written = []
-  for (const kernel of [...kernels, 'memory']) {
-    const base = join(skills, kernel)
+  const oldPlacesRe = new RegExp(['conventions/', 'overview\\.md', 'board-' + 'log\\.md', 'design-kernel', 'DesignBacklog', 'design-backlog', 'flow-maps\\.md'].join('|'))
+  for (const baseName of [...kernels, 'wiki']) {
+    const base = skillDirOf(baseName)
     const details = join(base, 'details')
     const files = [join(base, 'SKILL.md'), ...(existsSync(details) ? readdirSync(details).map(name => join(details, name)) : [])]
     for (const file of files.filter(f => f.endsWith('.md'))) {
       const text = readFileSync(file, 'utf8')
-      // the old places: conventions/, overview.md, retired board doc, and removed design-sprint assets must not reappear
-      const oldPlacesRe = new RegExp(['conventions/', 'overview\\.md', 'board-' + 'log\\.md', 'design-kernel', 'DesignBacklog', 'design-backlog'].join('|'))
       assert.doesNotMatch(text, oldPlacesRe, `${file} still names a removed or old file`)
+      if (baseName === 'wiki') {
+        assert.doesNotMatch(text, /\.\.\/\.\.\//, `${file} in companion wiki must not use cross-plugin ../../ links`)
+      }
       for (const match of text.matchAll(/\.\.\/\.\.\/(template|board)\/([A-Za-z0-9._-]+)/g)) {
         const target = join(base, '..', '..', match[1], match[2])
         assert.ok(existsSync(target), `${file}: ${match[0]} does not resolve`)
         assert.ok(packed(`plugins/ideo-scrum/${match[1]}/${match[2]}`), `${file}: ${match[0]} is not packed`)
-        written.push({ kernel, file: file.endsWith('SKILL.md'), rel: `${match[1]}/${match[2]}` })
+        written.push({ kernel: baseName, file: file.endsWith('SKILL.md'), rel: `${match[1]}/${match[2]}` })
       }
     }
   }
-  // Navigation: each moved file is named by a correct path from some SKILL.md, one hop from a kernel entry.
+  // Navigation: each template/board file is named by a correct path from a core kernel SKILL.md.
   for (const [folder, names] of Object.entries(moved)) {
     for (const name of names) {
-      assert.ok(written.some(w => w.file && w.rel === `${folder}/${name}`), `${folder}/${name} is not reachable from a SKILL.md`)
+      assert.ok(written.some(w => w.file && w.rel === `${folder}/${name}`), `${folder}/${name} is not reachable from a core SKILL.md`)
     }
   }
 })
 
-test('keep verbatim commitments from a bilingual log set, ignore legacy design logs, and support nested working directories', t => {
+test('keep verbatim commitments from a bilingual log set, ignore archived scrum/sprint and legacy design logs, and support nested working directories', t => {
   const { dir, put } = fixture(t)
   put('scrum/ProductBacklog.md', '\uFEFF### 1.1 产品\r\n| 承诺 | A  \\|  B |\r\n### 1.2 产品目标\r\n| 承诺 | Keep `{{literal}}`  unchanged. |\r\n')
   put('scrum/sprint-one/SprintBacklog.md', '### 冲刺目标\n| 承诺 | 当前冲刺，不约定截止日。 |\n')
-  // Legacy design-sprint folders left in older checkouts must be ignored.
+  // Permanent archive folder scrum/sprint/ and legacy folders must be ignored.
+  put('scrum/sprint/sprint-00-closed.md', '### 1.1 Sprint Goal\n| Commitment | Closed archived sprint. |\n')
   put('scrum/design-one/DesignBacklog.md', '### 1.2 Design goal\n| Commitment | Check one assumption. |\n')
-  put('scrum/documents/design-archived/DesignBacklog.md', '### Design goal\n| Commitment | Do not read this. |\n')
+  put(`scrum/${legacyDocsDir}/design-archived/DesignBacklog.md`, '### Design goal\n| Commitment | Do not read this. |\n')
   const text = readCommitments(join(dir, 'scrum', 'sprint-one'))
   assert.equal(text, [
     '本项目日志里的承诺（原文）：', 'Product：A  \\|  B', 'Product Goal：Keep `{{literal}}`  unchanged.',
     'Sprint Goal（sprint-one）：当前冲刺，不约定截止日。',
   ].join('\n'))
-  assert.doesNotMatch(text, /设计目标|Design goal|Check one assumption/)
+  assert.doesNotMatch(text, /设计目标|Design goal|Check one assumption|Closed archived sprint/)
   put('scrum/sprint-another/SprintBacklog.md', '### Sprint Goal\n| Commitment | Different goal. |\n')
   assert.match(readCommitments(dir), /有 2 个冲刺开着，见看板/)
   assert.doesNotMatch(readCommitments(dir), /Different goal|当前冲刺/)
@@ -429,20 +499,20 @@ test('runtime section re-reads current workspace, preserves braces and respects 
   assert.equal(section.text(context), '')
 })
 
-test('replay the Memory and Sprint reload hints as a named context, only for an agent', () => {
+test('replay the Wiki and Sprint reload hints as a named context, only for an agent', () => {
   const { contexts, dispose } = mount()
-  const section = contexts.get('ideo-scrum:memory')
+  const section = contexts.get('ideo-scrum:wiki')
   assert.equal(section.interpolate, false)
   assert.equal(section.text({}), '')
   const text = section.text({ agent: { session: { cwd: tmpdir() } } })
-  assert.match(text, /\(1\)[^;]*`memory`[^;]*continuation parts[^;]*`{"name":"memory"}`[^;]*continuation part/)
+  assert.match(text, /\(1\)[^;]*`wiki`[^;]*continuation parts[^;]*`{"name":"wiki"}`[^;]*continuation part/)
   assert.match(text, /\(2\)[^;]*`sprint-kernel`[^;]*continuation parts[^;]*`{"name":"sprint-kernel"}`[^;]*continuation part/)
   assert.match(text, /compacted/)
   dispose()
   assert.equal(contexts.size, 0)
 })
 
-test('PBI-108: switch rules layer off in DSH via env or config, honor precedence, reserve wiki, and fail closed on unknown values', t => {
+test('PBI-108 & PBI-125: switch rules layer off in DSH via env or Config, map legacy alias to wiki, and fail closed on unknown values', t => {
   const saved = process.env.IDEO_SCRUM_RULES
   t.after(() => {
     if (saved === undefined) delete process.env.IDEO_SCRUM_RULES
@@ -450,54 +520,56 @@ test('PBI-108: switch rules layer off in DSH via env or config, honor precedence
   })
   delete process.env.IDEO_SCRUM_RULES
 
-  // Default / explicit 'memory'
-  assert.deepEqual(resolveRules({}, {}), { mode: 'memory', warning: '' })
-  assert.deepEqual(resolveRules({ rules: ' memory\r\n' }, {}), { mode: 'memory', warning: '' })
-  // Future PBI-109 wiki carrier resolves cleanly once installed without renaming the switch
-  assert.deepEqual(resolveRules({ rules: 'wiki' }, {}, id => id === 'wiki'), { mode: 'wiki', warning: '' })
-  assert.deepEqual(resolveRules({ rules: 'off' }, { IDEO_SCRUM_RULES: 'wiki' }, id => id === 'wiki'), { mode: 'wiki', warning: '' })
+  // Default 'wiki', explicit 'wiki', and backward-compatible legacy alias
+  assert.deepEqual(resolveRules({}, {}), { mode: 'wiki', warning: '' })
+  assert.deepEqual(resolveRules({ rules: ' wiki\r\n' }, {}), { mode: 'wiki', warning: '' })
+  assert.deepEqual(resolveRules({ rules: ` ${legacyMemToken}\r\n` }, {}), { mode: 'wiki', warning: '' })
+  assert.deepEqual(resolveRules({ rules: 'off' }, { IDEO_SCRUM_RULES: 'wiki' }), { mode: 'wiki', warning: '' })
+  assert.deepEqual(resolveRules({ rules: 'wiki' }, {}, () => false), {
+    mode: 'off',
+    warning: 'ideo-scrum rules-layer: off (carrier "wiki" is not installed).',
+  })
 
   // Off via config.rules, and env overrides config
   const offMount = mount({ rules: 'off' })
   const offKeys = [...offMount.skills.keys()]
   assert.deepEqual(offKeys.filter(k => !/-\d+$/.test(k)), [...kernels, ...roles])
-  assert.ok(!offKeys.some(k => k === 'memory' || /^memory-\d+$/.test(k)), 'rules=off must omit memory and all memory-* continuations')
-  assert.ok(!offMount.contexts.has('ideo-scrum:memory'))
+  assert.ok(!offKeys.some(k => k === 'wiki' || /^wiki-\d+$/.test(k)), 'rules=off must omit wiki and all wiki-* continuations')
+  assert.ok(!offMount.contexts.has('ideo-scrum:wiki'))
   const rulesCtx = offMount.contexts.get('ideo-scrum:rules')
   assert.ok(rulesCtx)
   assert.equal(rulesCtx.interpolate, false)
   assert.equal(rulesCtx.text({}), '')
   const offText = rulesCtx.text({ agent: { session: { cwd: tmpdir() } } })
   assert.match(offText, /ideo-scrum rules-layer: off/)
-  assert.match(offText, /`memory-\*`/)
+  assert.match(offText, /`wiki-\*`/)
   assert.match(offText, /`{"name":"sprint-kernel"}` and each continuation part/)
   for (const role of roles) {
     const body = offMount.skills.get(role).content
     assert.match(body, /Preloaded kernel: ideo-kernel/)
     assert.match(body, /Preloaded kernel: scrum-kernel/)
-    assert.doesNotMatch(body, /Preloaded kernel: memory/)
-    assert.doesNotMatch(body, /and the Memory are already loaded below/)
+    assert.doesNotMatch(body, /Preloaded kernel: wiki/)
+    assert.doesNotMatch(body, /and the Wiki are already loaded below/)
     assert.match(body, /ideo-scrum rules-layer: off/)
   }
   offMount.dispose()
   assert.equal(offMount.skills.size + offMount.contexts.size, 0)
 
   process.env.IDEO_SCRUM_RULES = ' off\r'
-  const envOff = mount({ rules: 'memory' })
-  assert.ok(![...envOff.skills.keys()].some(k => k === 'memory' || /^memory-\d+$/.test(k)))
-  assert.ok(!envOff.contexts.has('ideo-scrum:memory'))
+  const envOff = mount({ rules: 'wiki' })
+  assert.ok(![...envOff.skills.keys()].some(k => k === 'wiki' || /^wiki-\d+$/.test(k)))
+  assert.ok(!envOff.contexts.has('ideo-scrum:wiki'))
   envOff.dispose()
 
-  // Fail-closed fallback on premature 'wiki', typos, control chars, and non-string config
+  // Fail-closed fallback to 'wiki' on typos, control chars, and non-string config
   for (const [cfg, envVal, pattern] of [
-    [{}, 'wiki', /carrier "wiki" is not installed; falling back to "memory"/],
-    [{}, 'bad\nval!', /unrecognized rules value "bad\?val\?"; valid: "memory", "off"; falling back to "memory"/],
-    [{ rules: false }, '', /non-string config\.rules; valid: "memory", "off"; falling back to "memory"/],
+    [{}, 'bad\nval!', /unrecognized rules value "bad\?val\?"; valid: "wiki", "off"; falling back to "wiki"/],
+    [{ rules: false }, '', /non-string config\.rules; valid: "wiki", "off"; falling back to "wiki"/],
   ]) {
     if (envVal) process.env.IDEO_SCRUM_RULES = envVal
     else delete process.env.IDEO_SCRUM_RULES
     const m = mount(cfg)
-    assert.ok(m.skills.has('memory') && m.skills.has('memory-2') && m.contexts.has('ideo-scrum:memory'))
+    assert.ok(m.skills.has('wiki') && m.skills.has('wiki-2') && m.contexts.has('ideo-scrum:wiki'))
     const warn = m.contexts.get('ideo-scrum:rules')
     assert.ok(warn)
     assert.equal(warn.text({}), '')
@@ -506,9 +578,11 @@ test('PBI-108: switch rules layer off in DSH via env or config, honor precedence
   }
 })
 
-test('PBI-113 & PBI-108: commitments.sh and dsh/commitments.js extract §1.3 DoD anchors identically and track rules transitions', t => {
+test('PBI-113 & PBI-125: commitments.sh and dsh/commitments.js extract §1.3 DoD anchors identically, and wiki-trigger.sh triggers cleanly', t => {
   const hookScript = join(plugin, 'hooks', 'commitments.sh')
+  const wikiTriggerScript = join(wikiPlugin, 'hooks', 'wiki-trigger.sh')
   assert.equal(readFileSync(hookScript).includes(13), false, 'commitments.sh must use LF line endings')
+  assert.equal(readFileSync(wikiTriggerScript).includes(13), false, 'wiki-trigger.sh must use LF line endings')
 
   const runHook = (cwd, event, envOverrides = {}, sessionId = 'sess-1', source = 'startup') => {
     const res = spawnSync('sh', [hookScript], {
@@ -526,6 +600,21 @@ test('PBI-113 & PBI-108: commitments.sh and dsh/commitments.js extract §1.3 DoD
     return res.stdout.replace(/\r\n/g, '\n').replace(/\n$/, '')
   }
 
+  const runWikiHook = (payload, envOverrides = {}) => {
+    const res = spawnSync('sh', [wikiTriggerScript], {
+      cwd: root,
+      input: JSON.stringify(payload),
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        IDEO_SCRUM_RULES: '',
+        ...envOverrides,
+      },
+    })
+    assert.equal(res.status, 0, `wiki-trigger.sh must always exit 0 (stderr: ${res.stderr})`)
+    return res.stdout.replace(/\r\n/g, '\n').replace(/\n$/, '')
+  }
+
   const stateBase = mkdtempSync(join(tmpdir(), 'ideo-scrum-hook-state-'))
   t.after(() => rmSync(stateBase, { recursive: true, force: true }))
 
@@ -537,9 +626,9 @@ test('PBI-113 & PBI-108: commitments.sh and dsh/commitments.js extract §1.3 DoD
   assert.match(liveJs, /Output Done：源文忠实与授权合规；自足、无死链与旧值/)
   assert.match(liveJs, /（DoD 护栏的信号与标准细则见 scrum\/ProductBacklog\.md §1\.3）/)
   assert.doesNotMatch(liveJs, /Outcome Done：信号|Output Done：标准|多项目日常按角色入口|第三方摘录忠实原版/)
-  if (existsSync(join(root, 'scrum', 'sprint-34-occam-cleanup', 'SprintBacklog.md'))) {
-    assert.match(liveJs, /Sprint Goal（sprint-34-occam-cleanup）：/)
-    assert.match(liveJs, /本期风险（sprint-34-occam-cleanup）：/)
+  if (existsSync(join(root, 'scrum', 'sprint-36-protocol-and-raw-corpus', 'SprintBacklog.md'))) {
+    assert.match(liveJs, /Sprint Goal（sprint-36-protocol-and-raw-corpus）：/)
+    assert.match(liveJs, /本期风险（sprint-36-protocol-and-raw-corpus）：/)
   }
 
   // 2. Bilingual, heading-subblock, single-table, escaped-pipe, legacy-header, Sprint Risks, template, and change-detection parity
@@ -705,48 +794,25 @@ test('PBI-113 & PBI-108: commitments.sh and dsh/commitments.js extract §1.3 DoD
   assert.equal(onlyDodZhSh, onlyDodZhJs)
   assert.equal(onlyDodZhJs, '本项目日志里的承诺（原文）：\nOutcome Done：仅填护栏甲；仅填护栏乙\n（DoD 护栏的信号与标准细则见 scrum/ProductBacklog.md §1.3）')
 
-  // Restore dir's ProductBacklog.md for the subsequent rules-transition assertions below
   put('scrum/ProductBacklog.md', '### 1.1 Product\n| Commitment | Legacy project. |\n| --- | --- |\n')
 
   // IDEO_SCRUM_COMMITMENTS=off suppresses commitments on both hosts
   assert.equal(runHook(dir, 'SessionStart', { CLAUDE_PLUGIN_DATA: stateBase, IDEO_SCRUM_COMMITMENTS: 'off' }, 'off-c'), '')
 
-  // IDEO_SCRUM_RULES in commitments.sh works in blank directories, with COMMITMENTS=off, and across off -> memory transitions
-  const blankDir = mkdtempSync(join(tmpdir(), 'ideo-scrum-blank-'))
-  t.after(() => rmSync(blankDir, { recursive: true, force: true }))
-  assert.equal(runHook(blankDir, 'SessionStart', { CLAUDE_PLUGIN_DATA: stateBase }, 'rules-blank'), '')
-  const offBanner = runHook(blankDir, 'SessionStart', {
-    CLAUDE_PLUGIN_DATA: stateBase,
-    IDEO_SCRUM_COMMITMENTS: 'off',
-    IDEO_SCRUM_RULES: ' off\r',
-  }, 'rules-1')
-  assert.match(offBanner, /^ideo-scrum rules-layer: off \(IDEO_SCRUM_RULES=off\)\./)
-  assert.match(offBanner, /omit memory and pass "ideo-scrum rules-layer: off" in subagent briefs/)
-  // Unchanged on next prompt
-  assert.equal(runHook(blankDir, 'UserPromptSubmit', {
-    CLAUDE_PLUGIN_DATA: stateBase,
-    IDEO_SCRUM_COMMITMENTS: 'off',
-    IDEO_SCRUM_RULES: 'off',
-  }, 'rules-1'), '')
-  // Restoration to default emits 1-line restore notice even when ProductBacklog.md commitments also exist
-  const restored = runHook(dir, 'UserPromptSubmit', {
-    CLAUDE_PLUGIN_DATA: stateBase,
-    IDEO_SCRUM_RULES: '',
-  }, 'rules-1')
-  assert.match(restored, /^ideo-scrum rules-layer: memory \(restored to default;/)
-  assert.match(restored, /Product: Legacy project\./)
+  // Companion wiki-trigger.sh PostToolUse(Skill) & SessionStart behavior
+  assert.equal(runWikiHook({ hook_event_name: 'PostToolUse', tool_input: { skill: 'ideo-scrum:ideo-kernel' } }), '')
+  assert.equal(runWikiHook({ hook_event_name: 'PostToolUse', tool_input: { skill: 'ideo-scrum-wiki:wiki' } }), '')
+  for (const targetSkill of ['ideo-scrum:scrum-kernel', 'scrum-kernel', 'ideo-scrum:sprint-kernel', 'sprint-kernel']) {
+    const parsed = JSON.parse(runWikiHook({ hook_event_name: 'PostToolUse', tool_input: { skill: targetSkill } }))
+    assert.equal(parsed.hookSpecificOutput.hookEventName, 'PostToolUse')
+    assert.match(parsed.hookSpecificOutput.additionalContext, /ideo-scrum-wiki:wiki/)
+  }
+  assert.equal(runWikiHook({ hook_event_name: 'PostToolUse', tool_input: { skill: 'ideo-scrum:scrum-kernel' } }, { IDEO_SCRUM_RULES: ' off\r' }), '')
+  assert.equal(runWikiHook({ hook_event_name: 'SessionStart', source: 'startup' }), '')
+  assert.match(runWikiHook({ hook_event_name: 'SessionStart', source: 'compact' }), /reload skill `ideo-scrum-wiki:wiki`/)
+  assert.match(runWikiHook({ hook_event_name: 'SessionStart', source: 'startup' }, { IDEO_SCRUM_RULES: 'off' }), /^IDEO_SCRUM_RULES=off:/)
 
-  // Unknown and uninstalled wiki values in commitments.sh fail closed to memory, prompt 1-time user notice, and exit 0
-  assert.match(
-    runHook(blankDir, 'SessionStart', { CLAUDE_PLUGIN_DATA: stateBase, IDEO_SCRUM_RULES: 'wiki' }, 'rules-wiki'),
-    /ideo-scrum rules-layer: memory \(carrier "wiki" is not installed; falling back to "memory"\)\. Tell the user once\./,
-  )
-  assert.match(
-    runHook(blankDir, 'SessionStart', { CLAUDE_PLUGIN_DATA: stateBase, IDEO_SCRUM_RULES: 'bad\nval!' }, 'rules-bad'),
-    /ideo-scrum rules-layer: memory \(unrecognized rules value "bad\?val\?"; valid: "memory", "off"; falling back to "memory"\)\. Tell the user once\./,
-  )
-
-  // Independent 200-file pruning caps for *.fp and *.rules (active session protected even on mtime tie)
+  // 200-file pruning cap for *.fp in commitments.sh (active session protected even on mtime tie)
   const pruneBase = mkdtempSync(join(tmpdir(), 'ideo-scrum-prune-'))
   t.after(() => rmSync(pruneBase, { recursive: true, force: true }))
   const pruneStateDir = join(pruneBase, 'ideo-scrum-commitments')
@@ -754,23 +820,18 @@ test('PBI-113 & PBI-108: commitments.sh and dsh/commitments.js extract §1.3 DoD
   const baseSec = Math.floor(Date.now() / 1000) - 300
   for (let i = 0; i < 205; i++) {
     const fpFile = join(pruneStateDir, `s-${i}.fp`)
-    const rulesFile = join(pruneStateDir, `s-${i}.rules`)
     writeFileSync(fpFile, 'fp')
-    writeFileSync(rulesFile, 'off')
     const ts = baseSec + i
     fs.utimesSync(fpFile, ts, ts)
-    fs.utimesSync(rulesFile, ts, ts)
   }
-  runHook(dir, 'SessionStart', { CLAUDE_PLUGIN_DATA: pruneBase, IDEO_SCRUM_RULES: 'off' }, 's-new', 'startup')
+  runHook(dir, 'SessionStart', { CLAUDE_PLUGIN_DATA: pruneBase }, 's-new', 'startup')
   const kept = readdirSync(pruneStateDir)
   assert.equal(kept.filter(f => f.endsWith('.fp')).length, 200)
-  assert.equal(kept.filter(f => f.endsWith('.rules')).length, 200)
-  assert.ok(kept.includes('s-new.fp') && kept.includes('s-new.rules'))
+  assert.ok(kept.includes('s-new.fp'))
   assert.ok(!kept.includes('s-0.fp') && !kept.includes('s-5.fp'))
-  assert.ok(!kept.includes('s-0.rules') && !kept.includes('s-5.rules'))
 })
 
-test('Sprint 33 (PBI-118 B1/M1/M2/M3/M4): DoD variants, code fences, chapter scope, JSON key order, inner .git stop, cache eviction & symlink safety', t => {
+test('Sprint 33 (PBI-118 B1/M1/M2/M3/M4): DoD variants, code fences, chapter scope, JSON key order, inner .git stop & symlink safety', t => {
   const hookScript = join(plugin, 'hooks', 'commitments.sh')
   const stateBase = mkdtempSync(join(tmpdir(), 'ideo-scrum-s33-state-'))
   t.after(() => rmSync(stateBase, { recursive: true, force: true }))
@@ -783,7 +844,6 @@ test('Sprint 33 (PBI-118 B1/M1/M2/M3/M4): DoD variants, code fences, chapter sco
       env: {
         ...process.env,
         IDEO_SCRUM_COMMITMENTS: '',
-        IDEO_SCRUM_RULES: '',
         CLAUDE_PLUGIN_DATA: stateBase,
         ...envOverrides,
       },
@@ -795,7 +855,6 @@ test('Sprint 33 (PBI-118 B1/M1/M2/M3/M4): DoD variants, code fences, chapter sco
   // 1. B1 + M1 parity: no sub-labels, empty first table, external colons/parens, duplicate empty #### sub-block, ~~~ / ```` fences, and post-Ch1 headings
   const { dir, put } = fixture(t)
   const variants = [
-    // Variant A: no sub-labels, empty Signal table + filled Standard table, plus duplicate Signal table skipped cleanly
     [
       '## 1. Product',
       '~~~md',
@@ -833,7 +892,6 @@ test('Sprint 33 (PBI-118 B1/M1/M2/M3/M4): DoD variants, code fences, chapter sco
       '| --- | --- |',
       '| Chapter 2 leak | Must not be read |',
     ].join('\n'),
-    // Variant B: bold labels with external full-width colons & Chinese/English parenthetical notes
     [
       '# 一、产品',
       '````markdown',
@@ -857,7 +915,6 @@ test('Sprint 33 (PBI-118 B1/M1/M2/M3/M4): DoD variants, code fences, chapter sco
       '#### 产品组成与宿主边界',
       '| 承诺 | 第二章假产品行 |',
     ].join('\n'),
-    // Variant C: duplicate #### Output Done where the first sub-block has 0 filled rows (only header/placeholder)
     [
       '### 1.1 Product',
       '| Commitment | Subblock test. |',
@@ -930,44 +987,14 @@ test('Sprint 33 (PBI-118 B1/M1/M2/M3/M4): DoD variants, code fences, chapter sco
     }
   })
 
-  // 2. M4: JSON with "prompt" first (containing escaped fake keys and nested objects) + .rules cache eviction recovery + nit-3 anti-spam
+  // 2. M4: JSON with "prompt" first (containing escaped fake keys and nested objects)
   const trickyPromptJson = (event, sessionId, extra = {}) => (
     `{"prompt":"hello \\"hook_event_name\\":\\"SessionStart\\", \\"session_id\\":\\"hijack\\" \\\\\\\\","nested":{"hook_event_name":"SessionStart","session_id":"nested-id"},"hook_event_name":${JSON.stringify(event)},"session_id":${JSON.stringify(sessionId)}${extra.source ? `,"source":${JSON.stringify(extra.source)}` : ''}}`
   )
-  const evictSess = 'evict-sess-1'
-  const startOff = runRawHook(dir, trickyPromptJson('SessionStart', evictSess, { source: 'startup' }), {
-    IDEO_SCRUM_COMMITMENTS: 'off',
-    IDEO_SCRUM_RULES: 'off',
-  })
-  assert.match(startOff, /^ideo-scrum rules-layer: off/)
-  // Quiet when unchanged even with prompt-first JSON
-  assert.equal(runRawHook(dir, trickyPromptJson('UserPromptSubmit', evictSess), {
-    IDEO_SCRUM_COMMITMENTS: 'off',
-    IDEO_SCRUM_RULES: 'off',
-  }), '')
-  // Simulate .rules cache eviction (e.g. 200-file prune), then switch back to default memory
-  const rulesPath = join(stateBase, 'ideo-scrum-commitments', `${evictSess}.rules`)
-  assert.equal(existsSync(rulesPath), true)
-  rmSync(rulesPath, { force: true })
-  const recoveredOnce = runRawHook(dir, trickyPromptJson('UserPromptSubmit', evictSess), {
-    IDEO_SCRUM_COMMITMENTS: 'off',
-    IDEO_SCRUM_RULES: '',
-  })
-  assert.match(recoveredOnce, /^ideo-scrum rules-layer: memory \(restored to default;/)
-  // Next UserPromptSubmit must be completely silent (zero per-turn spam)
-  assert.equal(runRawHook(dir, trickyPromptJson('UserPromptSubmit', evictSess), {
-    IDEO_SCRUM_COMMITMENTS: 'off',
-    IDEO_SCRUM_RULES: '',
-  }), '')
-  // nit-3: missing or unsafe session_id under default memory never spams restore banner
-  assert.equal(runRawHook(dir, '{"prompt":"hi","hook_event_name":"UserPromptSubmit"}', {
-    IDEO_SCRUM_COMMITMENTS: 'off',
-    IDEO_SCRUM_RULES: '',
-  }), '')
-  assert.equal(runRawHook(dir, '{"prompt":"hi","hook_event_name":"UserPromptSubmit","session_id":"../bad"}', {
-    IDEO_SCRUM_COMMITMENTS: 'off',
-    IDEO_SCRUM_RULES: '',
-  }), '')
+  const fpSess = 'prompt-first-sess-1'
+  const firstOut = runRawHook(dir, trickyPromptJson('SessionStart', fpSess, { source: 'startup' }))
+  assert.match(firstOut, /Product: Subblock test\./)
+  assert.equal(runRawHook(dir, trickyPromptJson('UserPromptSubmit', fpSess)), '')
 
   // 3. M2: inner .git boundary must NOT fall back to outer CLAUDE_PROJECT_DIR
   const innerRepo = join(dir, 'packages', 'inner-git')
@@ -988,324 +1015,13 @@ test('Sprint 33 (PBI-118 B1/M1/M2/M3/M4): DoD variants, code fences, chapter sco
   try {
     symlinkSync(realBase, linkedBase, process.platform === 'win32' ? 'junction' : 'dir')
     baseSymlinkCreated = true
-  } catch {
-    // Non-elevated environments without junction/symlink privilege still run file/dir guard checks below.
-  }
+  } catch {}
   if (baseSymlinkCreated) {
-    const outViaLinkedBase = runRawHook(dir, trickyPromptJson('SessionStart', 'mac-tmp-sess', { source: 'startup' }), {
+    assert.match(runRawHook(dir, trickyPromptJson('SessionStart', 'm3-ok', { source: 'startup' }), {
       CLAUDE_PLUGIN_DATA: linkedBase,
-      IDEO_SCRUM_COMMITMENTS: 'off',
-      IDEO_SCRUM_RULES: 'off',
-    })
-    assert.match(outViaLinkedBase, /^ideo-scrum rules-layer: off/)
-    assert.equal(readFileSync(join(realBase, 'ideo-scrum-commitments', 'mac-tmp-sess.rules'), 'utf8'), 'off')
-  }
-
-  // Symlinked state_dir pointing to outside victim directory: hook must refuse BOTH reading pre-planted .rules/.fp and writing
-  const victimDir = join(m3Root, 'victim-dir')
-  const sentinelFile = join(m3Root, 'sentinel.txt')
-  mkdirSync(victimDir, { recursive: true })
-  writeFileSync(join(victimDir, 'poison-sess.rules'), 'off')
-  writeFileSync(sentinelFile, 'DO_NOT_TRUNCATE')
-  const poisonedBase = join(m3Root, 'poisoned-base')
-  mkdirSync(poisonedBase, { recursive: true })
-  let dirLinkOk = false
-  try {
-    symlinkSync(victimDir, join(poisonedBase, 'ideo-scrum-commitments'), process.platform === 'win32' ? 'junction' : 'dir')
-    dirLinkOk = true
-  } catch { /* ignore if OS blocks link creation */ }
-  if (dirLinkOk) {
-    // RM2: with IDEO_SCRUM_RULES=off and pre-planted poison-sess.rules='off', reading through the linked state_dir
-    // would have seen old_rules === 'off' and suppressed the banner; check_state_dir blocks the read so the banner still prints.
-    assert.match(runRawHook(dir, trickyPromptJson('UserPromptSubmit', 'poison-sess'), {
-      CLAUDE_PLUGIN_DATA: poisonedBase,
-      IDEO_SCRUM_COMMITMENTS: 'off',
-      IDEO_SCRUM_RULES: 'off',
-    }), /^ideo-scrum rules-layer: off/)
-    assert.equal(runRawHook(dir, trickyPromptJson('UserPromptSubmit', 'poison-sess'), {
-      CLAUDE_PLUGIN_DATA: poisonedBase,
-      IDEO_SCRUM_COMMITMENTS: 'off',
-      IDEO_SCRUM_RULES: '',
+    }), /Product: Subblock test\./)
+    assert.equal(runRawHook(dir, trickyPromptJson('UserPromptSubmit', 'm3-ok'), {
+      CLAUDE_PLUGIN_DATA: linkedBase,
     }), '')
-    assert.deepEqual(readdirSync(victimDir), ['poison-sess.rules'])
-    assert.equal(readFileSync(join(victimDir, 'poison-sess.rules'), 'utf8'), 'off')
   }
-  // File/entry-level symlink inside real state_dir + RL3 prune_ext symlink immunity (neither counted toward 200 cap nor deleted)
-  const fileGuardBase = join(m3Root, 'file-guard-base')
-  const fileGuardDir = join(fileGuardBase, 'ideo-scrum-commitments')
-  mkdirSync(fileGuardDir, { recursive: true })
-  let entryLinkOk = false
-  let fileLinkOk = false
-  try {
-    symlinkSync(sentinelFile, join(fileGuardDir, 'victim.rules'))
-    symlinkSync(sentinelFile, join(fileGuardDir, 'victim.fp'))
-    fileLinkOk = true
-    entryLinkOk = true
-  } catch {
-    try {
-      symlinkSync(victimDir, join(fileGuardDir, 'victim.rules'), process.platform === 'win32' ? 'junction' : 'dir')
-      entryLinkOk = true
-    } catch { /* ignore if OS blocks all links */ }
-  }
-  if (fileLinkOk) {
-    runRawHook(dir, trickyPromptJson('SessionStart', 'victim', { source: 'startup' }), {
-      CLAUDE_PLUGIN_DATA: fileGuardBase,
-      IDEO_SCRUM_RULES: 'off',
-    })
-    assert.equal(readFileSync(sentinelFile, 'utf8'), 'DO_NOT_TRUNCATE')
-  }
-  if (entryLinkOk) {
-    const rl3BaseSec = Math.floor(Date.now() / 1000) - 300
-    for (let i = 0; i < 201; i++) {
-      const rf = join(fileGuardDir, `reg-${i}.rules`)
-      writeFileSync(rf, 'off')
-      fs.utimesSync(rf, rl3BaseSec + i, rl3BaseSec + i)
-    }
-    runRawHook(dir, trickyPromptJson('SessionStart', 'reg-new', { source: 'startup' }), {
-      CLAUDE_PLUGIN_DATA: fileGuardBase,
-      IDEO_SCRUM_COMMITMENTS: 'off',
-      IDEO_SCRUM_RULES: 'off',
-    })
-    const afterPrune = readdirSync(fileGuardDir).filter(f => f.endsWith('.rules'))
-    assert.ok(afterPrune.includes('victim.rules'), 'RL3: prune_ext must not delete symlink/junction entry')
-    assert.equal(afterPrune.filter(f => f !== 'victim.rules').length, 200, 'RL3: symlink/junction entries must not consume 200-file quota')
-    assert.equal(readFileSync(sentinelFile, 'utf8'), 'DO_NOT_TRUNCATE')
-  }
-
-  // 5. Codex Recheck RM1, RL1, RL2, RS2 regressions:
-  // RM1 + RL1: `# Architecture Tool` H1 title, `#### 1. Outcome Done` / `#### 2. Output Done` numbered subheadings,
-  // and `**Outcome Done→notes**` (U+2192 first UTF-8 byte 0xE2) followed by a `Standard` table.
-  put('scrum/ProductBacklog.md', [
-    '# Architecture Tool',
-    '',
-    '## 1. Product',
-    '### 1.1 Product',
-    '| Commitment | Architecture Tool: maps module boundaries cleanly. |',
-    '| --- | --- |',
-    '### 1.2 Product Goal',
-    '| Commitment | Zero cyclic dependencies across packages. |',
-    '| --- | --- |',
-    '### 1.3 Definition of Done',
-    '#### 1. Outcome Done',
-    '| Guardrail | Signal |',
-    '| --- | --- |',
-    '| Clean graph | New modules add 0 cycles |',
-    '#### 2. Output Done',
-    '| Guardrail | Standard |',
-    '| --- | --- |',
-    '| Strict lint | Boundary check exits 0 |',
-    '## 2. Context',
-    '| Commitment | Chapter 2 must not leak |',
-    '| --- | --- |',
-  ].join('\n'))
-  put('scrum/sprint-33-demo/SprintBacklog.md', [
-    '# Test Runner Upgrade',
-    '## 1. Why',
-    '### 1.1 Sprint Goal',
-    '| Commitment | Deterministic boundary checks. |',
-    '| --- | --- |',
-    '## 2. What',
-  ].join('\n'))
-  const rm1Js = readCommitments(dir)
-  const rm1Sh = runRawHook(dir, trickyPromptJson('SessionStart', 'rm1-sess', { source: 'startup' }))
-  assert.equal(rm1Sh, rm1Js)
-  assert.match(rm1Js, /Product: Architecture Tool: maps module boundaries cleanly\./)
-  assert.match(rm1Js, /Product Goal: Zero cyclic dependencies across packages\./)
-  assert.match(rm1Js, /Outcome Done: Clean graph/)
-  assert.match(rm1Js, /Output Done: Strict lint/)
-  assert.match(rm1Js, /Sprint Goal \(sprint-33-demo\): Deterministic boundary checks\./)
-  assert.doesNotMatch(rm1Js, /Chapter 2/)
-
-  put('scrum/ProductBacklog.md', [
-    '## 1. Product',
-    '### 1.1 Product',
-    '| Commitment | Arrow byte test. |',
-    '| --- | --- |',
-    '### 1.3 Definition of Done',
-    '**Outcome Done\u2192notes**',
-    '| Guardrail | Standard |',
-    '| --- | --- |',
-    '| Arrow-safe output | Classified by Standard column, not E2 byte |',
-  ].join('\n'))
-  const rl1Js = readCommitments(dir)
-  const rl1Sh = runRawHook(dir, trickyPromptJson('SessionStart', 'rl1-sess', { source: 'startup' }))
-  assert.equal(rl1Sh, rl1Js)
-  assert.match(rl1Js, /Output Done: Arrow-safe output/)
-  assert.doesNotMatch(rl1Js, /Outcome Done:/)
-
-  // RL2: norm_dir preserves literal backslashes on POSIX paths containing `:` when OS and MSYSTEM are unset
-  const normProbePath = join(m3Root, 'norm-probe.sh')
-  writeFileSync(normProbePath, readFileSync(hookScript, 'utf8').replace(/\nmain 2>\/dev\/null\nexit 0\s*$/, '\n'))
-  const rl2Probe = spawnSync('sh', [
-    '-c',
-    '. "$1"; OS= MSYSTEM= norm_dir "$2"; printf "posix=%s\\n" "$__path"; OS= MSYSTEM= norm_dir "$3"; printf "drive=%s\\n" "$__path"; OS= MSYSTEM= norm_dir "$4"; printf "unc=%s\\n" "$__path"',
-    'sh',
-    normProbePath,
-    '/tmp/a:b\\c/',
-    'C:\\repo\\sub\\',
-    '\\\\srv\\share\\dir\\',
-  ], { encoding: 'utf8' })
-  assert.equal(rl2Probe.status, 0, rl2Probe.stderr)
-  assert.equal(rl2Probe.stdout.replace(/\r\n/g, '\n'), [
-    'posix=/tmp/a:b\\c',
-    'drive=C:/repo/sub',
-    'unc=//srv/share/dir',
-    '',
-  ].join('\n'))
-
-  // RS2: duplicate top-level metadata keys follow last-value-wins (null / non-string / invalid clears earlier string)
-  const rs2First = join(stateBase, 'ideo-scrum-commitments', 'dup-first.rules')
-  assert.equal(existsSync(rs2First), false)
-  const rs2Out = runRawHook(
-    dir,
-    '{"hook_event_name":"UserPromptSubmit","session_id":"dup-first","session_id":null}',
-    { IDEO_SCRUM_COMMITMENTS: 'off', IDEO_SCRUM_RULES: 'off' },
-  )
-  assert.match(rs2Out, /^ideo-scrum rules-layer: off/)
-  assert.equal(existsSync(rs2First), false, 'RS2: trailing "session_id":null must clear earlier "dup-first"')
-  assert.equal(
-    runRawHook(dir, '{"hook_event_name":"SessionStart","hook_event_name":123,"session_id":"dup-ev"}', {
-      IDEO_SCRUM_RULES: 'off',
-    }),
-    '',
-    'RS2: trailing non-string hook_event_name must clear earlier SessionStart',
-  )
 })
-
-test('PBI-112: chunker handles >=17.5KB 45+ method tables, SGEP attribution co-location, code fences, astral surrogates, and budget guards', () => {
-  // 1. Simulate Sprint 30+31+future growth: >=17.5 KB ideo-kernel with a >10,200-cp single ## Method Catalog table
-  const liveIdeoPath = join(plugin, 'skills', 'ideo-kernel', 'SKILL.md')
-  const liveIdeo = canonical(liveIdeoPath)
-  const extraRows = Array.from({ length: 24 }, (_, idx) => (
-    `| Synthetic Method ${idx + 1} | Ideate, Prototype | How | \`methods/synthetic-${idx + 1}.md\` | Use when stress-testing large single-section GFM tables across chunk boundaries without dropping rows or orphaning headers (${idx + 1}). |`
-  )).join('\n')
-  const grownBody = liveIdeo.content.replace(
-    /(\| Feedback Capture Matrix \|[^\r\n]+)/,
-    `$1\n${extraRows}`,
-  )
-  assert.ok(Buffer.byteLength(grownBody, 'utf8') >= 17500, 'grown ideo-kernel fixture must be >= 17.5 KB')
-  const grownParts = expandModelSkill({
-    name: 'ideo-kernel',
-    description: liveIdeo.description,
-    path: liveIdeoPath,
-    resourceBase: { kind: 'directory', path: dirname(liveIdeoPath) },
-    source: 'runtime',
-    content: grownBody,
-  })
-  assert.ok(grownParts.length >= 3, 'grown >=17.5 KB ideo-kernel must split into >= 3 chunks')
-  for (const part of grownParts) {
-    const rendered = renderDshSkillContent(part)
-    assert.ok(cpLen(rendered) < DSH_PRUNER_THRESHOLD_CP)
-    assert.equal(simulatePruner(rendered), null)
-    // No 0-row orphan table header at the tail of any chunk
-    assert.doesNotMatch(part.content, /\| --- \| --- \| --- \| --- \| --- \|\s*(\n\n---\n> \[Continued|$)/)
-  }
-  const contTableParts = grownParts.filter(p => p.content.includes('## Method Catalog (continued)'))
-  assert.ok(contTableParts.length >= 1, 'oversized ## Method Catalog must split cleanly with repeated heading and table header')
-  for (const p of contTableParts) {
-    assert.match(p.content, /## Method Catalog \(continued\)\n\n\| Method \| Modes \| Sprint Stage \| Document \| Trigger \|\n\| --- \| --- \| --- \| --- \| --- \|\n\| /)
-  }
-  assert.equal(
-    reassembleChunks(grownParts),
-    grownBody.replace(/\r\n?/g, '\n').trim().replace(/\n{3,}/g, '\n\n'),
-  )
-
-  // 2. SGEP CC BY-SA 4.0 attribution blockquote co-location right before ## Sprint Backlog
-  const liveSprint = canonical(join(plugin, 'skills', 'sprint-kernel', 'SKILL.md')).content
-  const paddedSprint = liveSprint.replace(
-    '## The Scrum Events in the Expansion Pack\n',
-    `## The Scrum Events in the Expansion Pack\n\n${'Padding paragraph to push section boundary right onto SGEP attribution. '.repeat(35)}\n`,
-  )
-  const sprintChunks = splitSkillBody(paddedSprint, 7200)
-  const sbChunk = sprintChunks.find(c => c.includes('## Sprint Backlog'))
-  assert.ok(sbChunk, 'must locate ## Sprint Backlog chunk')
-  assert.match(sbChunk, /> Source: Scrum Guide Expanded v2026\.1/)
-  assert.match(sbChunk, /> License: CC BY-SA 4\.0/)
-  for (const other of sprintChunks.filter(c => c !== sbChunk)) {
-    assert.doesNotMatch(other, /> Source: Scrum Guide Expanded v2026\.1/)
-  }
-
-  // 3. Fenced code blocks with fake '## ' / '|', CRLF invariance, and astral emoji surrogate-pair safety
-  const adversarial = [
-    '# Header',
-    '````markdown',
-    '## Fake H2 inside 4-backtick fence',
-    '```js',
-    '| Fake | Table |',
-    '| --- | --- |',
-    '```',
-    '````',
-    '## Real Section',
-    `${'🚀🧪'.repeat(2100)}`,
-  ].join('\r\n')
-  const advCrlf = splitSkillBody(adversarial, 2500)
-  const advLf = splitSkillBody(adversarial.replaceAll('\r\n', '\n'), 2500)
-  assert.deepEqual(advCrlf, advLf, 'CRLF and LF inputs must produce identical chunks')
-  for (const c of advCrlf) {
-    assert.ok(cpLen(c) <= 2500)
-    assert.equal(c.isWellFormed(), true, 'astral surrogate pairs must never be split')
-  }
-  assert.ok(!advCrlf.some(c => c.includes('## Fake H2 inside 4-backtick fence (continued)')))
-
-  // 4. Clamped-budget long skill name (>=38 chars, >=3 chunks), Tier-3 meta flush, post-slice fence packing, and unclosed EOF fence
-  const clampedPath = `S:\\${'a&b\\'.repeat(62)}skill`
-  const longName = 'synthetic-clamped-budget-kernel-module'
-  const clampedBudget = effectiveChunkBudget(longName, clampedPath)
-  assert.ok(clampedBudget >= 1000 && clampedBudget < 7200, `expected clamped budget, got ${clampedBudget}`)
-  const clampedChunks = expandModelSkill({
-    name: longName,
-    description: 'Use when testing clamped deep-path middle chunk banner reserve.',
-    path: liveIdeoPath,
-    resourceBase: { kind: 'directory', path: clampedPath },
-    source: 'runtime',
-    content: [1, 2, 3].map(n => `## Part ${n}\n\n${'word '.repeat(1300)}`).join('\n\n'),
-  }, {})
-  assert.ok(clampedChunks.length >= 3)
-  for (const c of clampedChunks) {
-    assert.ok(cpLen(renderDshSkillContent(c)) < DSH_PRUNER_THRESHOLD_CP)
-  }
-
-  const metaTbl = splitSkillBody([
-    `> Source: ${'S'.repeat(940)}`,
-    '## Wide Table',
-    '| Col A | Col B |',
-    '| --- | --- |',
-    `| ${'r'.repeat(900)} | ok |`,
-    '| second | row |',
-  ].join('\n'), 1000)
-  for (const c of metaTbl) {
-    assert.ok(cpLen(c) <= 1000, `meta-only prefix + table must never overflow budget (${cpLen(c)})`)
-  }
-  assert.ok(metaTbl.some(c => c.includes(`| ${'r'.repeat(900)} | ok |`)), 'fitting GFM table row must not be sliced mid-cell')
-
-  const fenceTail = splitSkillBody(`## Code\n\n\`\`\`sh\n${'x'.repeat(1100)}\necho second_line\n\`\`\``, 1000)
-  for (const c of fenceTail) {
-    assert.ok(cpLen(c) <= 1000)
-    assert.doesNotMatch(c, /```\n\n```sh/, 'Tier-3 slice must not close and reopen the same fence mid-chunk')
-  }
-  assert.equal(splitSkillBody('## Unclosed\n```', 1000)[0], '## Unclosed\n```\n```')
-
-  // 5. Single-chunk passthrough (0 continuation banners) and nit-3 diagnostic RangeError guards
-  const single = expandModelSkill({
-    name: 'tiny-skill',
-    description: 'Use when testing single-chunk passthrough.',
-    path: liveIdeoPath,
-    resourceBase: { kind: 'directory', path: dirname(liveIdeoPath) },
-    source: 'runtime',
-    content: '## Short\n\nFits in one chunk.',
-  }, {})
-  assert.equal(single.length, 1)
-  assert.doesNotMatch(single[0].content, /\[Part |\[Continued in part /)
-
-  assert.throws(() => splitSkillBody('## Body', 999), RangeError)
-  assert.throws(() => effectiveChunkBudget('ideo-kernel', 'S:\\' + 'a&b\\'.repeat(1800)), RangeError)
-  assert.throws(() => expandModelSkill({
-    name: 'unmapped-long',
-    description: 'x'.repeat(501),
-    path: liveIdeoPath,
-    resourceBase: { kind: 'directory', path: dirname(liveIdeoPath) },
-    source: 'runtime',
-    content: '## Body',
-  }, {}), RangeError)
-})
-

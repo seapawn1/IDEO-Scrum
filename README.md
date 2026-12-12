@@ -12,16 +12,16 @@ A plugin for Claude Code and DeepSeek Harness (DSH) that brings Design Thinking 
 
 When you build a project alone with an AI, the rules and the state of the work live in your head and in the chat. A session ends or is compacted, and they go with it. The AI can drift, and no one but the builder looks at what it built.
 
-IDEO-Scrum puts a Scrum team around the work. You are the Product Owner: you decide the direction, the goals, which items enter a Sprint, and when building may start. The AI plays the Scrum Master, the Developer, the Stakeholder and the Supporter, one role per command. When the question is what people want, or what counts as good, it brings the IDEO five modes from Stanford's d.school as a shared toolbox across every Sprint. Everything is written into plain Markdown logs in your repository, so a new session reads the log and carries on.
+IDEO-Scrum puts a Scrum team around the work. You are the Product Owner: you decide the direction, the goals, which items enter a Sprint, and when a stage Gate opens (or delegate authority explicitly to the Master). The AI plays the Scrum Master (`master`), the Developer (`developer`), and the Supporter (`supporter`) — three role commands — plus a read-only `stakeholder` agent for outside views. Core methodology lives in `ideo-scrum`, while optional personal working conventions live in the companion plugin `ideo-scrum-wiki` so you can switch them on or off cleanly. When the question is what people want, or what counts as good, it brings the IDEO five modes from Stanford's d.school as a shared toolbox across every Sprint. Everything is written into plain Markdown logs in your repository, so a new session reads the log and carries on.
 
 It is not a project-management tool: no JIRA or Linear integration, and not a platform for a team.
 
 ## A session, shortened
 
-A shortened Claude Code example, not a transcript; the wording will differ. The stops are the point: the work waits for your permission before starting or returning to a Sprint stage, not just for approval of the previous result.
+A shortened Claude Code example, not a transcript; the wording will differ. The explicit Gates are the point: by default the work waits for stage permission at each Gate before starting the next stage, not just for approval of the previous result.
 
 ```text
-You:            /ideo-scrum:scrum-master
+You:            /ideo-scrum:master
                 I'm building a small CLI that prints one quote a day. Help me get started.
 Scrum Master:   First the product log: what is the product, and what should it achieve next?
 You:            It prints a quote every morning. Done means I still enjoy it after a month.
@@ -29,12 +29,12 @@ Scrum Master:   Written to scrum/ProductBacklog.md: the product, the Product Goa
                 Shall we open a Sprint?
 You:            Open it and start Why.
 Scrum Master:   Why, the Sprint Goal: "Daily quote: it prints one quote from a list; adding a quote
-                takes one command." That is the goal. Do you decide it, and move on to What?
-You:            Set that goal and start What.
-                ... What: you pick and refine the items; you then authorize How, and the Developer writes a plan ...
-Developer:      The plan is in chapter 3 of the sprint log. I won't build until you give the go-ahead.
-You:            Go ahead.
-                ... the Developer builds, checks, and keeps notes; you authorize Test; someone else reviews; you decide when to close ...
+                takes one command." Do you sign Gate (Why -> What) and move on to What?
+You:            Sign it and start What.
+                ... What: items are refined in 2.2; Gate (What -> How) opens How, where the Developer writes a lightweight plan ...
+Developer:      The plan is in chapter 3 of the sprint log. Ready for Gate (How -> Increment)?
+You:            Sign Gate (How -> Increment) for local commits.
+                ... the Developer builds, checks in chapter 4, and hands off directly to chapter 5 Test for independent review; Gate (Test -> Close) closes the Sprint ...
 ```
 
 What this leaves in your repository is plain Markdown you can read and edit: `scrum/ProductBacklog.md` and `scrum/sprint-01-<name>/SprintBacklog.md`. The [quick start](docs/quick-start.md) walks through the whole thing, step by step.
@@ -49,28 +49,29 @@ A good fit:
 Not a fit:
 
 - You need JIRA or Linear integration, or a platform for a whole team.
-- You want the AI to run a project on its own: by default, starting or returning to a Sprint stage waits for your permission.
+- You want the AI to run a project without human value accountability: unless you explicitly delegate to the Master, stage Gates wait for your permission.
 - You want Scrum to the letter of the Scrum Guide: see [How it differs from textbook Scrum](#how-it-differs-from-textbook-scrum).
 
 ## Install
 
 A git repository for your project is recommended; the Scrum Master can set one up for you.
 
-**Claude Code.** In a Claude Code session:
+**Claude Code.** In a Claude Code session (install the core framework `ideo-scrum`, plus the optional working-conventions companion `ideo-scrum-wiki` if you want the multi-session orchestration and log conventions):
 
 ```text
 /plugin marketplace add seapawn1/IDEO-Scrum
 /plugin install ideo-scrum@ideo-scrum
+/plugin install ideo-scrum-wiki@ideo-scrum
 /reload-plugins
 ```
 
-To check, run `claude plugin list` in a terminal: it shows `ideo-scrum@ideo-scrum` as enabled.
+To check, run `claude plugin list` in a terminal: it shows `ideo-scrum@ideo-scrum` (and `ideo-scrum-wiki@ideo-scrum` if installed) as enabled.
 
-**DeepSeek Harness (DSH `0.2.2-rc.5`).** The number in these instructions is the DSH host version, not the IDEO-Scrum plugin version (`0.8.2`). Clone this repository to a location you plan to keep. In the DSH sidebar, open **Plugins → Add plugin**. Enter the absolute path to the repository root (the folder with `package.json`) in **Package name or address** and select **Install**. DSH links `@seapawn/ideo-scrum` to that directory rather than copying it. Open a new **Standard** session in the project you want to work on.
+**DeepSeek Harness (DSH `0.2.2-rc.5`+).** The number in these instructions is the DSH host version, not the IDEO-Scrum plugin version (`0.8.2`). Clone this repository to a location you plan to keep. In the DSH sidebar, open **Plugins → Add plugin**. Enter the absolute path to the repository root (the folder with `package.json`) in **Package name or address** and select **Install**. DSH links `@seapawn/ideo-scrum` to that directory rather than copying it. Open a new **Standard** session in the project you want to work on.
 
 ## Upgrade
 
-**Claude Code.** Run this in a terminal:
+**Claude Code.** Run this in a terminal (and run `claude plugin update ideo-scrum-wiki@ideo-scrum` as well if you installed the companion Wiki plugin):
 
 ```sh
 claude plugin update ideo-scrum@ideo-scrum
@@ -84,27 +85,25 @@ The update from `0.6.3` to `0.7.0` is verified on Claude Code `2.1.326` (`claude
 
 ## Your first sentence
 
-In a Claude Code session, call a role:
+In a Claude Code session, call one of the three role commands:
 
 ```text
-/ideo-scrum:scrum-master    # facilitates Planning, checkpoints, Review and Retro; pairs with you on Empathize and Test; reviews the work
-/ideo-scrum:developer       # runs a Sprint: solution plan, Increment, sprint log; handles IDEO Ideate, Prototype and Test
-/ideo-scrum:stakeholder     # an outside view of the product
-/ideo-scrum:supporter       # chores that touch no source: the board, summaries, relaying what is decided, gathering what waits for you
+/ideo-scrum:master          # Scrum Master: orchestrates Planning, Gates, Review and Retro; protects context; routes reviews
+/ideo-scrum:developer       # Product Developer: sizes items, shapes lightweight How, runs disposable prototypes, builds the Increment
+/ideo-scrum:supporter       # Supporter: decision-free chores (the board, summaries) and verbatim relay for the Product Owner
 ```
 
-Each Claude Code role command calls its required kernels, then the Memory, in order before starting work (see the [role rules](plugins/ideo-scrum/skills/memory/details/roles.md)).
+Each Claude Code role command calls its required core kernels in order, and when `ideo-scrum-wiki` is enabled its `PostToolUse` hook prompts loading `ideo-scrum-wiki:wiki` next (see the [role rules](plugins/ideo-scrum-wiki/skills/wiki/details/roles.md)). For an outside critique of the product, summon the read-only [`stakeholder`](plugins/ideo-scrum/agents/stakeholder.md) agent in a fresh subagent with one role card from `scrum/ProductBacklog.md` section 2.1.
 
 In a DSH **Standard** session, use its native skill entries:
 
 ```text
-/scrum-master
+/master
 /developer
-/stakeholder
 /supporter
 ```
 
-Type the entry or choose it from the `/` suggestions. You can add the request in the same message: `/scrum-master Help me plan the next Sprint.` In DSH, the role brings in IDEO, Scrum and the Memory in order; Sprint loads as needed (or explicitly with `/scrum-master /sprint-kernel`). DSH also recognizes a standalone `/name` in the middle of a sentence; wrap it in backticks when you are only mentioning it.
+Type the entry or choose it from the `/` suggestions (and call the read-only `stakeholder` tool or `Stakeholder` preset when an outside view is needed). You can add the request in the same message: `/master Help me plan the next Sprint.` In DSH, the role brings in IDEO, Scrum and (unless `config.rules="off"`) the Wiki in order; Sprint loads as needed (or explicitly with `/master /sprint-kernel`). DSH also recognizes a standalone `/name` in the middle of a sentence; wrap it in backticks when you are only mentioning it.
 
 In Claude Code, you can also say it in your own words:
 
@@ -113,62 +112,57 @@ Use ideo-scrum to plan the next Sprint; I have five items to refine.
 I'm not sure this feature is worth building. Run a round of user research first.
 ```
 
-What loads, and when: the Scrum and Sprint material, and the Memory, come only when summoned, by a role, by naming ideo-scrum, one of its kernels or the Memory, or by asking to create or change its logs; a general question about Scrum is answered as usual. In Claude Code, the IDEO methods often step in by themselves for prototyping and testing. For brainstorming and defining a problem the model usually answers directly: name `ideo-kernel` if you want its methods (a known limitation).
+What loads, and when: the Scrum and Sprint material, and the companion Wiki, come only when summoned — by a role, by naming `ideo-scrum`, one of its kernels or `ideo-scrum-wiki`, or by asking to create or change its logs; a general question about Scrum is answered as usual. In Claude Code, the IDEO methods often step in by themselves for prototyping and testing. For brainstorming and defining a problem the model usually answers directly: name `ideo-kernel` if you want its methods (a known limitation).
 
 ## How it differs from textbook Scrum
 
-The plugin departs from the official guides in six places, on purpose. Each is stated once, with its reason, in [`departures.md`](plugins/ideo-scrum/skills/memory/details/departures.md#departures-from-the-official-guides); this is the short version.
+IDEO-Scrum departs from the official Scrum and SGEP guides on purpose in one foundational place, stated with its reason in [`departures.md`](plugins/ideo-scrum-wiki/skills/wiki/details/departures.md#departures-from-the-official-guides):
 
 | Here | Why |
 | --- | --- |
-| Only the Product Owner must be human | One person works with AI and keeps the value decisions |
-| The Product Owner decides the items with the Scrum Master | The Product Owner sets the value direction, and the others say how much fits |
-| Building waits for the go-ahead | The Scrum Master and the Product Owner review the plan, and building waits for the go-ahead because AI may drift |
-| Checkpoints replace the Daily Scrum | AI works by session, not by day |
-| A reviewer is required | A Developer may drift, and a second look catches it |
-| No Sprint end date | AI works by session, so the Product Owner watches at checkpoints for a Sprint that drags on |
+| Only the Product Owner must be human | One person works with AI, and keeps the value decisions |
 
-## Where the work lives
+## Where your work lives
 
-Your project grows a `scrum/` folder. This is the author's layout; use your project's own places if it has them.
+Your project grows one `scrum/` folder with zero nested `documents/` clutter. This is the companion convention's layout; if your project already has places of its own, use those.
 
-| Path | What it holds |
+| Path | What is in it |
 | --- | --- |
-| `scrum/ProductBacklog.md` | The product log: the product, the Product Goal, the items |
-| `scrum/sprint-NN-<name>/SprintBacklog.md` | One Sprint, from Why to Test, with its notes |
-| `scrum/ideo-<name>/IdeoBacklog.md` | One multi-method run of the IDEO five modes |
-| `scrum/ScrumBoard.html` | The board: a one-page view of the product, open Sprints, and active-path IDEO logs (`scrum/ideo-*/`, whether attached, unattached, or concluded awaiting archival), written from the logs; it keeps no state of its own |
-| `scrum/documents/` | Archived Sprint and IDEO logs (with test evidence in `documents/ideo/`), and files serving the whole project |
+| `scrum/ProductBacklog.md` | The product log: the product, the Product Goal, section 1.3 DoD, stakeholder role cards, and items |
+| `scrum/sprint-NN-<name>/SprintBacklog.md` | One active Sprint bound 1-to-1 to its Git branch, from Why to Test, with its running notes |
+| `scrum/sprint/` | Permanent archive folder holding compressed closed Sprint Review logs (`sprint-NN-<name>.md`) |
+| `scrum/ideo-<name>/IdeoBacklog.md` | A parallel multi-method IDEO five-mode discovery folder (kept while prototypes remain unlanded, deleted upon IDEO closeout) |
+| `scrum/ScrumBoard.html` | The board: a stateless one-page view of the product, open Sprints, and active `scrum/ideo-*/` logs, derived from the logs |
 
-The plugin calls these files logs: the product log is the Product Backlog, the sprint log is the Sprint Backlog. A real example is this repository's own `scrum/` folder, written in Chinese: start with [`ProductBacklog.md`](scrum/ProductBacklog.md) and one archived sprint log, [`sprint-19-board-hook.md`](scrum/documents/sprint/sprint-19-board-hook.md).
+The plugin calls these files logs: the product log is the Product Backlog, the sprint log is the Sprint Backlog. Lasting large reference documents live in repository-root `docs/` rather than inside `scrum/`. A real example is this repository's own `scrum/` folder, written in Chinese: start with [`ProductBacklog.md`](scrum/ProductBacklog.md) and one archived sprint log, [`sprint-19-board-hook.md`](scrum/sprint/sprint-19-board-hook.md).
 
 ## Board and hook
 
 Two small things help you find your place when a project has several logs.
 
-**The board.** Ask the Supporter, or the Scrum Master, for the board: it writes `scrum/ScrumBoard.html` from your logs. Open it in a browser. A flow diagram shows the product, the items not done, the Sprint each one flows into, and every active-path IDEO discovery log (`scrum/ideo-*/`) — attached to the product or an open Sprint via `For:`, shown at the product level as unattached when `For:` is missing or points to a closed Sprint, and kept visible until archived into `scrum/documents/`. Open a Sprint card for its goal, route, and work items done so far, or an IDEO capsule for its question, progress, and host log. It is made to be read at a glance, on a wide screen, a portrait screen, or a phone, and it follows your system's light or dark setting. A cheap model can write it, following [`skills/memory/details/board.md`](plugins/ideo-scrum/skills/memory/details/board.md); delete it any time and ask again.
+**The board.** Ask the Supporter, or the Scrum Master, for the board: it writes `scrum/ScrumBoard.html` from your logs. Open it in a browser. A flow diagram shows the product, the items not done, the Sprint each one flows into, and every active-path IDEO discovery log (`scrum/ideo-*/`, ignoring the permanent archive folder `scrum/sprint/`) — attached to the product or an open Sprint via `For:`, or shown at the product level as unattached when `For:` is missing or points to a closed Sprint. Open a Sprint card for its goal, route, and optional work blocks, or an IDEO capsule for its question, progress, and host log. It is made to be read at a glance, on a wide screen, a portrait screen, or a phone, and it follows your system's light or dark setting. A cheap model can write it, following [`details/board.md`](plugins/ideo-scrum-wiki/skills/wiki/details/board.md); delete it any time and ask again.
 
 ![The board of this repository, drawn from its own logs, in the light setting](docs/images/board-overview-light.png)
 
 ![The same board in the dark setting](docs/images/board-overview.png)
 
-**Commitments.** The product, Product Goal and Sprint Goal come from the logs’ one-row commitment tables, word for word; Outcome Done and Output Done short guardrails come from the `Guardrail` (`护栏`) column of section 1.3 in `scrum/ProductBacklog.md` (with a short pointer back to section 1.3 for full signals and standards); and when a single Sprint is open, section 1.2's `Risk` (`风险`) column is added alongside its Sprint Goal as a non-commitment risk reminder. The reminders look for Sprint logs at active paths (`scrum/sprint-*/`), where a concluded log awaiting archival may still sit; current multiple-log notices still phrase that count as `"open"`, so neither presence nor that count proves work is open or authorized: check `Now` and the recorded permission.
+**Commitments.** The product, Product Goal and Sprint Goal come from the logs’ one-row commitment tables, word for word; Outcome Done and Output Done short guardrails come from the `Guardrail` (`护栏`) column of section 1.3 in `scrum/ProductBacklog.md` (with a short pointer back to section 1.3 for full signals and standards); and when a single Sprint is open, section 1.2's `Risk` (`风险`) column is added alongside its Sprint Goal as a non-commitment risk reminder. The reminders look for Sprint logs at active paths (`scrum/sprint-*/`, ignoring archived `scrum/sprint/`), where a concluded log awaiting archival may still sit; neither presence nor count proves a stage Gate is signed: check `Now` and the recorded `Gate` line.
 
-- **Claude Code:** A small hook puts them in context when a session starts, resumes, or is compacted, and when a commitment changes. The hook needs a POSIX `sh`: on Windows, install Git for Windows. It has not been tried on macOS.
+- **Claude Code:** A small hook in `ideo-scrum` puts commitments in context when a session starts, resumes, or is compacted, and when a commitment changes. The hook needs a POSIX `sh`: on Windows, install Git for Windows. It has not been tried on macOS.
 - **DSH:** Before a model step, the plugin reads the current checkout's logs. It adds the commitment snapshot on first use, when the text changes, or when compaction removes the previous snapshot. Compaction re-injection was verified live on DSH `0.2.2-rc.5` with plugin `0.6.3`. If it finds several Sprint logs at active paths, it gives that count rather than picking one goal. If the automatic read cannot supply a commitment, have the role reread its source log. No shell hook is needed.
-- To switch commitments off, set `IDEO_SCRUM_COMMITMENTS=off` in the `env` of a Claude Code settings file or in its shell, or in the environment before starting DSH. To switch the rules layer (currently Memory) off, set `IDEO_SCRUM_RULES=off` (or `config: { "rules": "off" }` in DSH, where a non-empty `IDEO_SCRUM_RULES` environment variable overrides `config.rules`): in DSH this takes effect at plugin mount time (reload the plugin or restart DSH after changing it) and unregisters `memory`, omits it from role preloads and removes its compaction hint; in Claude Code, once the host loads updated settings `env`, the hook picks up the new value on the next prompt (whereas changing a shell environment variable requires starting a new process or `claude --resume` to inherit it) so roles and subagents skip loading or reading `memory`, though `ideo-scrum:memory` remains listed under `/` because Claude Code discovers plugin skills statically on disk. A misspelled or uninstalled `IDEO_SCRUM_RULES` / `config.rules` value falls back to `memory` and adds a one-line diagnostic to context (prompting Claude Code to tell you once, or emitting an `ideo-scrum:rules` runtime diagnostic in DSH).
+- To switch commitments off, set `IDEO_SCRUM_COMMITMENTS=off` in the `env` of a Claude Code settings file or in its shell, or in the environment before starting DSH. To switch the working-conventions layer (`ideo-scrum-wiki`) off cleanly: in Claude Code, disable or uninstall `ideo-scrum-wiki@ideo-scrum` via `/plugin` — its skill and hooks unload completely from the `/` menu and model skill list with zero residue (`IDEO_SCRUM_RULES=off` is also honored for headless control runs); in DSH, set `config: { "rules": "off" }` on the `ideo-scrum` plugin entry (or set `IDEO_SCRUM_RULES=off` before starting DSH, which overrides `config.rules`), which restarts the plugin and unmounts `wiki` (`config.rules` defaults to `"wiki"` and accepts `"memory"` as a backward-compatible alias).
 
 ## Learn more
 
 - [Quick start](docs/quick-start.md): one page, from installing to your first closed Sprint
 - [Glossary](docs/glossary.md): the plugin's own terms
 - [Maintaining IDEO-Scrum](docs/maintaining.md): two hosts on one source, where repository rules load from, and how to migrate and check a candidate
-- [Memory](plugins/ideo-scrum/skills/memory/SKILL.md): the rules every role follows, one line each; every departure from the official guides is in its `details/departures.md`
+- [Wiki](plugins/ideo-scrum-wiki/skills/wiki/SKILL.md): the optional working conventions shared across roles, with our single departure from the official guides in `details/departures.md`
 - [Changelog](CHANGELOG.md): what changed in each release
 
 ## License and attribution
 
-The original parts of this repository (the plugin's structure, how its skills are organized, seven original methods across `ideo-kernel/methods/` and `sprint-kernel/methods/`, and the work records in `scrum/`) are released under the [MIT license](LICENSE). The third-party methods and excerpts the plugin carries come from three sources, each under its own terms, which MIT does not cover:
+The original parts of this repository (the dual-plugin structure, how skills are organized, seven original methods across `ideo-kernel/methods/` and `sprint-kernel/methods/`, `raws/`, and the work records in `scrum/`) are released under the [MIT license](LICENSE). The third-party methods and excerpts the plugin carries come from three sources, each under its own terms, which MIT does not cover:
 
 | Source | License |
 | --- | --- |
@@ -188,10 +182,12 @@ Found a problem, or have an idea? Open an [issue](https://github.com/seapawn1/ID
 
 | Path | What it is |
 | --- | --- |
-| `plugins/ideo-scrum/` | The Claude Code plugin and the shared source for the four roles, the three kernels (ideo, scrum, sprint) and the Memory (`skills/memory/`), with the three log templates in `template/` and the board template in `board/` |
-| `dsh/`, `package.json`, `cordis.patch.yml` | The DSH integration and bundle entry points |
-| `docs/` | Quick start, glossary, and maintenance guide |
-| `scrum/` | This project's own Scrum work, in Chinese: its product log and its archived sprint logs |
+| `plugins/ideo-scrum/` | The core Claude Code plugin and shared framework source: three role commands (`master`, `developer`, `supporter`), read-only `stakeholder` agent, three kernels (`ideo`, `scrum`, `sprint`), pure-skeleton log templates in `template/`, and the board template in `board/` |
+| `plugins/ideo-scrum-wiki/` | Optional companion Claude Code plugin (`ideo-scrum-wiki:wiki`) holding working conventions, role delegation, stage Gates, `scrum/` layout, and board extraction rules |
+| `dsh/`, `package.json`, `cordis.patch.yml` | The DSH integration (`Config` rules toggle, single-source read-only `stakeholder` preset & tool, and bundle entry points) |
+| `docs/` | Quick start, glossary, maintenance guide, and lasting project reference documents |
+| `raws/` | Structured personal methodology raw corpus (excluded from distributed packages) |
+| `scrum/` | This project's own Scrum work, in Chinese: `ProductBacklog.md`, active `sprint-NN-*/`, and archived Sprint logs in `scrum/sprint/` |
 | `scripts/` | Documentation and board checks, and tests for a first Sprint |
-| `.claude-plugin/` | The Claude Code marketplace list |
+| `.claude-plugin/` | The Claude Code marketplace list (`ideo-scrum` and `ideo-scrum-wiki`) |
 | `LICENSE`, `ATTRIBUTION.md`, `CHANGELOG.md`, `AGENTS.md`, `CLAUDE.md` | The license, the sources and their terms, the release notes, and the instructions for working on this repository (`AGENTS.md` holds them; `CLAUDE.md` imports it) |

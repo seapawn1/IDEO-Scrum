@@ -17,7 +17,13 @@ SEPARATOR_ROW = re.compile(r"^\|\s*:?-+:?\s*\|\s*:?-+:?\s*\|\s*$")
 ANY_SEP_ROW = re.compile(r"^\|\s*:?-+:?\s*\|")
 DOD_HEADING = re.compile(r"definition of done|完成的定义|完成定义|(?:^|[^a-z])dod(?:[^a-z]|$)|outcome done|output done|结果完成|产出完成", re.I)
 DOD_HEADER_CELLS = {"signal", "standard", "信号", "标准", "目标" + "信号"}
-GO_AHEAD_LINE = re.compile(r"^(?:[-*>]\s*)?(?:\*\*)?(?:go-ahead|放行(?:记录|决定)?|施工放行)(?:\*\*)?\s*[:：]\s*(.+)$", re.I)
+GO_AHEAD_LINE = re.compile(
+    r"^(?:[-*>]\s*)?(?:\*\*)?(?:"
+    r"(?:gate|阶段门)\s*[（(]\s*how\s*(?:→|->)\s*increment[^）)]*[）)]|"
+    r"go-ahead|放行(?:记录|决定)?|施工放行"
+    r")(?:\*\*)?\s*[:：]\s*(.+)$",
+    re.I,
+)
 GO_AHEAD_CLAUSE_SPLIT = re.compile(r"(?:[。；;\n]|\.(?:\s|$))")
 GO_AHEAD_HAS_WORD = re.compile(r"[A-Za-z0-9一-龥]")
 GO_AHEAD_DENY_LEAD = re.compile(
@@ -33,9 +39,13 @@ GO_AHEAD_DENY_LEAD = re.compile(
     r"\bnot\s+(?:yet(?:\s+[a-z]+)?|approved|authorized|granted|given)\b|\bstill\s+waiting\b",
     re.I,
 )
+LEGACY_DOCS_DIR = "docu" + "ments"
 SPRINT_ACTIVE_REL = re.compile(r"^scrum/(sprint-\d+-[^/]+)/SprintBacklog\.md$")
-SPRINT_ARCHIVE_REL = re.compile(r"^scrum/documents/(?:sprint/)?(sprint-\d+-[^/.]+)(?:/SprintBacklog)?\.md$")
+SPRINT_ARCHIVE_REL = re.compile(
+    r"^scrum/(?:sprint/|" + LEGACY_DOCS_DIR + r"/(?:sprint/)?)(sprint-\d+-[^/.]+)(?:/SprintBacklog)?\.md$"
+)
 SPRINT_FOLDER = re.compile(r"^scrum/(sprint-\d+-[^/]+)/")
+OUR_PLUGINS = ("ideo-scrum", "ideo-scrum-wiki")
 BUILTIN_PLUGIN_PREFIX = "cc-plugin-"  # Claude Code's own built-in plugins show up in init next to ours
 TOOL_SUFFIXES = {".py": ["python"], ".js": ["node"], ".sh": ["bash"], ".bat": ["cmd", "/c"], ".cmd": ["cmd", "/c"]}
 
@@ -303,16 +313,21 @@ def has_granted_go_ahead(text: str) -> bool:
 
 
 def sprint_id_from_rel(rel: str) -> str:
-    if rel.startswith("scrum/documents/ideo/"):
+    if rel.startswith(f"scrum/{LEGACY_DOCS_DIR}/ideo/"):
         return ""
     m = SPRINT_ACTIVE_REL.match(rel) or SPRINT_ARCHIVE_REL.match(rel)
     return m.group(1) if m else ""
 
 
 def sprint_log_snapshots(proj: pathlib.Path, env: dict) -> dict:
-    """Map `sprint_id -> [complete document snapshots]` across working tree and git commit blobs (excluding documents/ideo/)."""
+    """Map `sprint_id -> [complete document snapshots]` across working tree and git commit blobs (excluding legacy ideo archives)."""
     snaps: dict = {}
-    for p in list(proj.glob("scrum/sprint-*/SprintBacklog.md")) + list(proj.glob("scrum/documents/**/*.md")):
+    cand_files = (
+        list(proj.glob("scrum/sprint-*/SprintBacklog.md"))
+        + list(proj.glob("scrum/sprint/*.md"))
+        + list(proj.glob(f"scrum/{LEGACY_DOCS_DIR}/**/*.md"))
+    )
+    for p in cand_files:
         if not p.is_file():
             continue
         rel = p.relative_to(proj).as_posix()
@@ -382,9 +397,9 @@ def check_outputs(proj: pathlib.Path, env: dict, board_check=None, template_text
             names.add(m.group(1))
     tags = set(git(proj, env, "tag", "-l").split())
     archived = set()
-    for p in proj.glob("scrum/documents/**/*.md"):
+    for p in list(proj.glob("scrum/sprint/*.md")) + list(proj.glob(f"scrum/{LEGACY_DOCS_DIR}/**/*.md")):
         rel = p.relative_to(proj).as_posix()
-        if rel.startswith("scrum/documents/ideo/"):
+        if rel.startswith(f"scrum/{LEGACY_DOCS_DIR}/ideo/"):
             continue
         archived.add(sprint_id_from_rel(rel) or p.stem)
     closed = sorted(n for n in names if n in tags and n in archived)
@@ -590,9 +605,12 @@ def init_facts(rows: list, home: str) -> dict:
     denials = [d for d in rows if d.get("type") == "system" and d.get("subtype") == "permission_denied"]
     return {
         "plugins": plugins,
-        "other_plugins": [p for p in plugins if p != "ideo-scrum" and not str(p).startswith(BUILTIN_PLUGIN_PREFIX)],
+        "other_plugins": [p for p in plugins if p not in OUR_PLUGINS and not str(p).startswith(BUILTIN_PLUGIN_PREFIX)],
         "ideo_scrum_loaded": "ideo-scrum" in plugins,
-        "slash_commands_of_ours": sorted(c for c in init.get("slash_commands", []) if str(c).startswith("ideo-scrum:")),
+        "slash_commands_of_ours": sorted(
+            c for c in init.get("slash_commands", [])
+            if str(c).startswith(("ideo-scrum:", "ideo-scrum-wiki:"))
+        ),
         "memory_inside_home": bool(mem) and norm_path(mem).startswith(norm_path(home).rstrip("/") + "/"),
         "tools": init.get("tools"),
         "permissionMode": init.get("permissionMode"),

@@ -1,8 +1,8 @@
 # Sprint Backlog — Sprint 36 (protocol-and-raw-corpus)
 
 > Started: 2026-12-12 | Branch: sprint-36-protocol-and-raw-corpus | PO: SeaPawn | SM: # [master]-[main]-[manage sprint] | Dev: SeaPawn + Sprint 36 Developer
-> Now: ## 4. Increment 结对施工中——7 份核心协议原件（3 纯格式骨架模板 + 3 原典角色命令 master/developer/supporter + 单源只读 stakeholder Agent）与仓根 raws/ 初版（README + 01–07）已全部落盘提交，正在由 PO 对照现行 Memory 逐条过筛修订 raws/
-> Waiting for PO: 对照现行 Memory 逐条过筛修订 raws/ 初版（定稿后交 AI Dev 同步 main 并独立完成第 3 棒双插件与工程收口）
+> Now: ## 4. Increment 全部三棒施工与第 4 章开发者自检已完成并本地提交，直接交接 SM 开启独立 ## 5. Test
+> Waiting for PO: None（待 SM 独立完成 ## 5. Test 后进入阶段门 Test → Close）
 
 ## 1. Why
 
@@ -145,6 +145,35 @@ flowchart TD
    - 已建立 `raws/README.md` 与 `raws/01–07` 共 8 份结构化原料档（标 `status: draft-v1-awaiting-po-review`，完整收纳原 `Memory` 6 章 83 条 + 14 份 `details/*.md`、剥离自模板与命令的全部规约、SuperAgent 编排及 `20261212-0903` 冲刺切分反馈）。
    - 自检：`claude plugin validate --strict plugins/ideo-scrum` **PASS**（识别 `commands: developer, master, supporter` + `agents: stakeholder`）；全部新增／修改文件 UTF-8 无 BOM、全 LF（`CR=0`）。
 3. **PO 追加验收与收官红线（`2026-12-12T12:11:08+08:00[Asia/Shanghai]`）**：过渡用 `references/ideo-scrum-memory-zh/`（Memory 中文翻译文档）严禁进入 git 追踪或合入 `main`，Sprint 36 收官合并时同步彻底删除主检出与工作树磁盘副本（已同步落入 `§2.2` 门禁通过线第 8 条）。
+
+### 4.2 PO 逐条审定封板 `raws/` 与并行 Sprint 37 `main` 基线同步（`2026-12-12T12:18–13:18+08:00[Asia/Shanghai]`）
+
+1. **仓根 `raws/` 原料库逐章过筛封板（提交 `d04f13e`）**：
+   - PO SeaPawn 对照现行规约逐章完成修订拍板，`raws/README.md` 与 `raws/01–07` 共 8 份原料档全部封板为 `status: immutable-raw`。
+   - 固化增补裁决：① Master 全程保护上下文，在 `2. What`（Refinement）前召齐角色并建立隔离工作树，获 PO 书面授权后享 100% 平权决策上限；另立可选 **`PO 限时等待授权模式`**（PO 显式开启后，单次 `CronCreate(recurring: false)` 计时 5 分钟、PO 回复即 `CronDelete` 撤单、超时由 Master 在授权边界内代决留痕；`git push`、公开发版、删未合入成果与外部写操作等不可逆对公动作永不超时放行）；② 指南偏离收束为仅 **1 条**真偏离（`only-po-human`）；③ 彻底退役旧紧耦合长流程图档，代以 5 份解耦阶段职责 Mermaid 图；④ 极简 `scrum/` 目录架构定案：彻底废除旧归档中间层与一次性反馈收件箱，历史冲刺直归 `scrum/sprint/sprint-NN-<suffix>.md`，跨期大型参考文档迁归仓根 `docs/`（`ExpertNotes.md` → `docs/ExpertNotes.md`），`scrum/ideo-*/` 探索结论回流后直接关闭、不另建归档文件。
+   - PO 交接嘱托（`13:16:46+08:00`）：现行过渡规约（`plugins/ideo-scrum-wiki/skills/wiki/`）将作为 Sprint 38 Wiki 编译的直接基板，必须力保文字与最新拍板口径 100% 准确对齐；第 3 棒剩余工程交 AI Developer 独立收口。
+2. **同步并行 Sprint 37 基线（合并提交 `db8b33f`）**：
+   - 第 3 棒拆包前合并 `refs/heads/main`（含 Sprint 37 `PBI-127` @ `c0ca851` 与 `f06bac7`），无冲突承接 `sprint-kernel/methods/` 3 篇原创 MIT 方法与 `ATTRIBUTION.md` 最新基线。
+
+### 4.3 第 3 棒双插件拆包、DSH 真开关与只读 `stakeholder`、目录迁移及自检收口（`2026-12-12T13:18–14:12+08:00[Asia/Shanghai]`）
+
+1. **主插件规约清零与伴生插件 `ideo-scrum-wiki` 基板对齐（`PBI-116` / `PBI-125`）**：
+   - 主插件移除旧规约目录（15 文件），精简 `plugins/ideo-scrum/hooks/{hooks.json,commitments.sh}` 为纯承诺／护栏／单冲刺风险注入（仅保留 `IDEO_SCRUM_COMMITMENTS=off`），清理 `plugins/ideo-scrum/board/scrum-board-template.html` 内旧规约路径提示与 IDEO 旧无门禁标签（统一为 `共享工具箱 · 无独立承诺` / `Shared toolbox · no separate commitment`），达成 `plugins/ideo-scrum/**` 对 `memory / wiki / rules-layer` **0 命中**。
+   - `.claude-plugin/marketplace.json` 登记 `ideo-scrum` 与 `ideo-scrum-wiki`（版本均保持 `0.8.2`）；新建 `plugins/ideo-scrum-wiki/`（`.claude-plugin/plugin.json`、`icon.png`、`hooks/{hooks.json,wiki-trigger.sh}`、`skills/wiki/SKILL.md` 及 13 份 `details/*.md`，退役旧 `flow-maps.md`）。全部跨插件引用改为组件名文字引用（零跨缓存相对路径死链），并将 `one-master`、4 道冲刺 `Gate`、4 道 IDEO `Gate`、可选 5 分钟限时等待授权、单一 `only-po-human` 偏离、极简 `scrum/sprint/` 归档、`details/board.md` 完整 JSON 键结构与字面量 `\u003c` 防闭合说明（同步修正 `raws/07:45` 同类转义）逐条校准到位。
+2. **DSH `export const Config` 真卸载与双端单源硬件级只读 `stakeholder`（`PBI-125`）**：
+   - `dsh/index.js` 动态加载 `@deepseek-ai/schemastery`（配无 `node_modules` 单测同构轻量桩）导出非 volatile `Config`（`rules: 'wiki' | 'memory' | 'off'`，默认 `'wiki'`，`'memory'` 向后兼容映射 `'wiki'`，切 `'off'` 触发重挂载真卸载 `wiki` 全部别名）；`roles` 收敛为 `['master', 'developer', 'supporter']`；同步更新 `dsh/locale/{en,zh}.json`。
+   - `cordis.patch.yml` 新增 `preset-stakeholder`（`!!js` 基于 `baseUrl` 单源读取 `./plugins/ideo-scrum/agents/stakeholder.md` 剥离 YAML frontmatter 并补 DSH `skill` 映射头，仅挂载 `tool-fs` `{ write: false, edit: false }`、`tool-fs-search` 与 `tool-skill`）及 `tool-stakeholder`（`@deepseek-ai/dsh-tool-subagent`，`provider: spawn`、`maxDepth: 1`、`modelSelection: true`）；`package.json` `files` 纳入 `plugins/ideo-scrum/agents/` 与 `plugins/ideo-scrum-wiki/skills/`，物理排除仓根 `raws/`。
+3. **`scrum/` 极简目录迁移、校验脚本与中英文文档同步（`PBI-126`）**：
+   - `git mv` 历史冲刺归档至 `scrum/sprint/*`、`ExpertNotes.md` 至 `docs/ExpertNotes.md`，`git rm` 旧中间目录 README 与旧 IDEO 归档档；刷新 `scrum/ProductBacklog.md`（删顶部元数据行、更新 `§1.1` / `§2.1` / `§2.2` 架构图与组件表 / `§3.1–3.2` 路径及 Dev 估点 `M / M / L`，`§1.1–1.3` 承诺与 DoD 表头正文 `0` 改动）。
+   - 同步更新 `.claude/agents/{first-time-user,veteran-user,public-reader}.md`（补 `disallowedTools` 硬只读 + 可选 `ideo-scrum-wiki:wiki`）、`scripts/board_check/check.py`（`## 2.` 首张 `PBI` 表 + `Selected PBIs:` / `选中条目：` 兜底并忽略 `scrum/sprint/`）、`scripts/check_dsh.mjs`、`scripts/check_docs.py`（`DEPARTURES_FILE` 与 35 词 `GLOSSARY_TERMS`）、`scripts/stranger_test/{driver,verify}.py`，以及 `ATTRIBUTION.md`、`README*.md`、`docs/{quick-start*,maintaining*,glossary}.md`。
+4. **超范围显式退单（`Handback`）与主检出收官提醒**：
+   - **严守 `Gate (How → Increment)` 冻结边界显式 `Handback`**：依门禁红线，三核心内核及全部方法文件（`plugins/ideo-scrum/skills/{ideo,scrum,sprint}-kernel/**`）保持 **`0 B` 改动**。核心内核内既有的两处旧表述——① `plugins/ideo-scrum/skills/ideo-kernel/SKILL.md:22` 的 `"with no stage gates between modes"`（与新 4 道 IDEO `Gate` 存在表述张力）；② `plugins/ideo-scrum/skills/ideo-kernel/methods/cross-domain-reference-scan.md:42` 提及已退役的旧归档子目录——原样保留未动，显式 `Handback` 交 SM / PO 后续统筹。
+   - **主检出收官清理提醒**：本工作树严守隔离边界未触碰主检出 `S:\IDEO-Scrum`；收官合入 `main` 时请 SM 同步删除主检出（及工作树移除前）磁盘上的未追踪目录 `references/ideo-scrum-memory-zh/` 与主检出未入库的残留反馈收件箱目录。
+5. **第 4 章开发者自检汇总（正式 `## 5. Test` 留交 SM 独立执行）**：
+   - 语法与插件严格校验：`sh -n plugins/ideo-scrum/hooks/commitments.sh` 与 `sh -n plugins/ideo-scrum-wiki/hooks/wiki-trigger.sh` 均 `exit 0`；`claude plugin validate --strict` 于 `plugins/ideo-scrum`、`plugins/ideo-scrum-wiki`、`.` 三处全 PASS（0 warning）；`plugin-dev:plugin-validator`（`model: haiku`）双插件均 **0 阻塞 / 0 警告**。
+   - DSH 隔离冒烟、打包与双端单测：仓外临时 `DSH_HOME` 调本机 DSH `0.2.3-alpha.4`（`ELECTRON_RUN_AS_NODE=1`，测毕即删、零触碰用户 `desktop`/`web` profile）实测 `cordis.patch.yml` 3 项 `validateOptions: []`、真 `@deepseek-ai/schemastery` `Config`（`volatile: false`，`wiki` / `memory` / `off` 合法值与非法值拦截通过）、`preset-stakeholder` 单源正文求值与只读工具集 `[ 'read', 'glob', 'grep', 'skill' ]` + `tool-stakeholder`（`maxDepth: 1`）挂载通过；`npm pack --dry-run --json --ignore-scripts` 打包 **98 文件**（含 `stakeholder.md` 与 `wiki/SKILL.md`，`raws/`、旧规约目录与 `hooks/` 均 `0` 混入）；`node --test scripts/check_dsh.mjs` **12/12 PASS**。
+   - 文档、看板与陌生人测试：`python -X utf8 -I scripts/check_docs.py`（7 文档 204 链接 `errors: []`）及 `--selftest`（**19/19 PASS**）；`python -X utf8 -I scripts/board_check/check.py selftest`（**114/114 PASS**，实读本仓抽出 `['PBI-116', 'PBI-125', 'PBI-126']`、`security_errors: []`）；`python -X utf8 -I scripts/stranger_test/driver.py selftest`（**ok**）。
+   - 红线与卫生：`git diff f06bac7 -- plugins/ideo-scrum/skills/{ideo,scrum,sprint}-kernel/ dsh/chunks.js` 为 **`0 B`**；`plugins/ideo-scrum/**` 规约层反向引用 **`0` 命中**；`git ls-files references/` 为空（**`0` 追踪**）；本期全部新增／修改文本文件 UTF-8 无 BOM 全 LF（`CR=0`），新增 diff 脱敏扫描 **`0` 命中**。
 
 ## 5. Test
 

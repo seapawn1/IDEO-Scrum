@@ -42,7 +42,7 @@ supersedes_or_tensions:
   - **DSH 端**：`dsh/index.js` 导出非 volatile 的 Schemastery `export const Config`（`rules: 'wiki' | 'memory' | 'off'`，默认 `'wiki'`）：设为 `'off'` 时触发重挂载真卸载，不注册、不预载、不注入 `wiki`；启用时按 `< 8,192` UTF-16 码点安全分片。同时以 `plugins/ideo-scrum/agents/stakeholder.md` 为双端唯一真源挂载硬件级只读 `stakeholder` 工具（`write: false, edit: false, maxDepth: 1`）。
 
 ### 1.3 无状态看板（`scrum/ScrumBoard.html`）适配新目录与新模板的契约
-- **纯单向无状态视图**：需要看全局或日志更新时，由便宜模型或 `supporter` 复制主插件 `scrum-board-template.html` 到 `scrum/ScrumBoard.html`，仅替换 `<script type="application/json" id="board-data">` 占位行（每个 `<` 转义为 `<`，纯离线无外链）。看板不存任何状态，删了随时重算（远期整体重设计见 `PBI-124`）。
+- **纯单向无状态视图**：需要看全局或日志更新时，由便宜模型或 `supporter` 复制主插件 `scrum-board-template.html` 到 `scrum/ScrumBoard.html`，仅替换 `<script type="application/json" id="board-data">` 占位行（每个 `<` 转义为 `\u003c`，纯离线无外链）。看板不存任何状态，删了随时重算（远期整体重设计见 `PBI-124`）。
 - **适配新架构的读取规则**：
   1. **活跃路径**：读取工作区及本地 `refs/heads/` 分支（完整 `%(refname)%09%(objectname)%00` + `ls-tree -z`）中的 `scrum/ProductBacklog.md`、`scrum/sprint-*/SprintBacklog.md`（带横杠的活跃冲刺夹）与 `scrum/ideo-*/IdeoBacklog.md`；**忽略常驻归档夹 `scrum/sprint/`**（同时向后兼容忽略老仓库的 `scrum/documents/`）。
   2. **机械逐字提取**：所有带 `★` 的承诺、PBI 标题／状态／尺寸、冲刺 `Now`、IDEO 顶部 `>` 行的 `Question / For / Now`（仅在顶层反引号外管道符配 ASCII 键名切分）必须脚本逐字提取，禁手打缩写。
