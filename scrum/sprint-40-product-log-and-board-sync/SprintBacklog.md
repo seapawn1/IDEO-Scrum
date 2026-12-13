@@ -1,8 +1,8 @@
 # Sprint Backlog — Sprint 40 (product-log-and-board-sync)
 
 > Started: 2026-12-13 | Branch: claude/sprint-40-product-log-and-board-sync-05d97b | PO: SeaPawn | SM: Master | Dev: sprint-40-developer
-> Now: Increment：Gate (How → Increment) 已签发，Developer 正在工作树分支施工 ## 4. Increment
-> Waiting for PO: None（Developer 施工中，待完成第 4 章自检停在 Gate (Increment → Test)）
+> Now: Increment 已完工并完成全量自检，已停在 Gate (Increment → Test): Pending，待 Master / PO 签发进入 ## 5. Test
+> Waiting for PO: 请审阅 Sprint 40 增量与第 4 章自检，决定是否签发 Gate (Increment → Test) 进入第 5 章独立 Test
 
 ## 1. Why
 
@@ -82,11 +82,11 @@ Gate (What → How): 2026-12-13T17:40:10+08:00 — PO 签发进入 How，交由�
 
 | Slice | Actionable Plan |
 | --- | --- |
-| L0 分块产品日志模板与归档总索引契约 (PBI-129) | 改造 `plugins/ideo-scrum/template/product-backlog-template.md` 为零注释纯骨架分块 `§3.1` 并删除 `### 3.2`，定义 `scrum/sprint/README.md` 归档总索引与未迁移旧日志硬报错契约。 |
-| 看板现态渲染与 2 列 How / 5-Gate / IDEO 对齐 (PBI-131) | 更新 `plugins/ideo-scrum/board/scrum-board-template.html`（离线纯 `textContent`），支持 2 列切片完成态与条目归因、5 道 Sprint Gate、`Waiting for PO` 直显、IDEO 5 模式 Gate（撤 `ideoNoGate`）及「已归档 N 组」文案。 |
-| 校验器、夹具与双端 Hook 回归升级 (PBI-129, PBI-131) | 升级 `scripts/board_check/check.py`、迁移 `acme`/`blank` 夹具及 `scripts/stranger_test/{driver,verify}.py`，并在 `scripts/check_dsh.mjs` 增补分块产品日志与 `scrum/sprint/README.md` 的双端承诺逐字节一致回归。 |
-| RAW-10 封板、伴生 Wiki 22 节点编译与公开文档同步 (PBI-129, PBI-131) | 封板 `raws/10-product-log-chunking-and-board-sync.md`（`RAW-01..09` 保持 `0 B`），拆分 `artifacts/board-extraction.md` 增量编译伴生 Wiki（全员 `<= 6,144 B`、`SKILL.md` 单分片），先红后绿升级 `wiki_lint.py` 并成对同步中英公开文档、`docs/glossary.md` 与 `AGENTS.md`。 |
-| 本仓产品日志迁移、看板刷新与第 4 章自检收口 (PBI-129, PBI-131) | 迁移 `scrum/ProductBacklog.md`（Ch 1–2 `0 B`）并新建 41 行 `scrum/sprint/README.md`，刷新未入库 `scrum/ScrumBoard.html` 完成离线 `--render` 实测，全量自检记入 `## 4. Increment` 后于 `Gate (Increment → Test)` 前硬停手。 |
+| ✓ L0 分块产品日志模板与归档总索引契约 (PBI-129) | 改造 `plugins/ideo-scrum/template/product-backlog-template.md` 为零注释纯骨架分块 `§3.1` 并删除 `### 3.2`，定义 `scrum/sprint/README.md` 归档总索引与未迁移旧日志硬报错契约。 |
+| ✓ 看板现态渲染与 2 列 How / 5-Gate / IDEO 对齐 (PBI-131) | 更新 `plugins/ideo-scrum/board/scrum-board-template.html`（离线纯 `textContent`），支持 2 列切片完成态与条目归因、5 道 Sprint Gate、`Waiting for PO` 直显、IDEO 5 模式 Gate（撤 `ideoNoGate`）及「已归档 N 组」文案。 |
+| ✓ 校验器、夹具与双端 Hook 回归升级 (PBI-129, PBI-131) | 升级 `scripts/board_check/check.py`、迁移 `acme`/`blank` 夹具及 `scripts/stranger_test/{driver,verify}.py`，并在 `scripts/check_dsh.mjs` 增补分块产品日志与 `scrum/sprint/README.md` 的双端承诺逐字节一致回归。 |
+| ✓ RAW-10 封板、伴生 Wiki 22 节点编译与公开文档同步 (PBI-129, PBI-131) | 封板 `raws/10-product-log-chunking-and-board-sync.md`（`RAW-01..09` 保持 `0 B`），拆分 `artifacts/board-extraction.md` 增量编译伴生 Wiki（全员 `<= 6,144 B`、`SKILL.md` 单分片），先红后绿升级 `wiki_lint.py` 并成对同步中英公开文档、`docs/glossary.md` 与 `AGENTS.md`。 |
+| ✓ 本仓产品日志迁移、看板刷新与第 4 章自检收口 (PBI-129, PBI-131) | 迁移 `scrum/ProductBacklog.md`（Ch 1–2 `0 B`）并新建 41 行 `scrum/sprint/README.md`，刷新未入库 `scrum/ScrumBoard.html` 完成离线 `--render` 实测，全量自检记入 `## 4. Increment` 后于 `Gate (Increment → Test)` 前硬停手。 |
 
 **Ideate 方法留痕**：涉及 `§3.1` 骨架、`scrum/sprint/README.md` 结构与 2 列 `How` 完成标记三处契约权衡，已按 `ideo-kernel` 规约通读 `modes/ideate.md` 与 `methods/independent-solution-sketches.md`，在隔离上下文并行生成独立备选并经对抗审阅核查边界（注：宿主自动注入共享 `CLAUDE.md`/`AGENTS.md` 与承诺提醒）。
 
@@ -149,6 +149,37 @@ Gate (What → How): 2026-12-13T17:40:10+08:00 — PO 签发进入 How，交由�
 Gate (How → Increment): 2026-12-13T18:02:28+08:00 — PO 批准 3 项微决策（全选备选 A，且 #1 中文标题与属性项兼容半角 `:` 与全角 `：`）并签发进入 Increment；Git 范围：仅限本工作树分支 `claude/sprint-40-product-log-and-board-sync-05d97b` 本地逐文件 `git add`/`git commit` 与刷新未入库 `ScrumBoard.html`，禁 `push`/改号/发版/`merge`/`tag`/写第 5 章及触碰只读红线
 
 ## 4. Increment
+
+施工时间：`2026-12-13T18:02:28+08:00` ～ `2026-12-13T18:30:00+08:00`（工作树分支 `claude/sprint-40-product-log-and-board-sync-05d97b`，基线 `ddbbc09`）。全部 5 步拆分提交按序落盘，严守逐文件 `git add`（未暂存 `scrum/ScrumBoard.html`）与全部只读红线 `0 B`。
+
+### 4.1 拆分提交链与核心增量
+
+| 步序 | Commit | 内容摘要 |
+| --- | --- | --- |
+| 1 | `fd5d1d2` | `feat(template,board,check)`：改造 `plugins/ideo-scrum/template/product-backlog-template.md` 为零注释纯骨架 Uniform Bullet Card（`#### <ID>: <Title>` + 5 项粗体属性，删 `### 3.2`）；升级 `plugins/ideo-scrum/board/scrum-board-template.html`（2 列 `How` 完成态与条目归因 / 0 完成降级、Sprint 5 道 Gate + `Waiting for PO`、IDEO 5 模式 Gate + `Waiting for PO`、撤旧无门文案、`已归档 N 组`）；升级 `scripts/board_check/check.py`（同源读取 `scrum/sprint/README.md`、严格路径越界核验、末次 Gate / ISO 日期判签 / `isWaiting()` 过滤、未迁移旧日志可操作硬报错）并迁 `acme`/`blank` 夹具及 `scripts/stranger_test/{driver,verify}.py`。 |
+| 2 | `8aba184` | `test(dsh)`：为 `scripts/check_dsh.mjs` 增补分块 `§3.1` 产品日志 + `scrum/sprint/README.md` + 活冲刺双端承诺逐字节一致回归与空白新模板静默回归（`commitments.sh` 与 `dsh/commitments.js` 保持 `0 B`）。 |
+| 3 | `bfffa71` | `docs(raws,wiki)`：封板不可变 `raws/10-product-log-chunking-and-board-sync.md`（`RAW-01..09` 保持 `0 B`），更新 `raws/{README,_schema,_log}.md`；先红后绿扩展 `scripts/wiki_lint.py`（新增 `has_raw10`、`check_raw10_contract()` 与 8 条变异自测，`EXPECTED_SELFTEST_CASES` `58 -> 66`）；从 `artifacts/stateless-board.md` 拆出独立原子节点 `artifacts/board-extraction.md`（21 → 22 节点）并增量编译 `SKILL.md`、`_index.md` 与 6 篇专题节点。 |
+| 4 | `b840b2e` | `docs(public,agents)`：成对更新 `README{,.zh-CN}.md`、`docs/quick-start{,.zh-CN}.md`、`docs/maintaining{,.zh-CN}.md`、`docs/glossary.md`（含 `:14` PBI 行改分块卡片、看板与归档索引对齐）；依 PO 书面授权仅微调 `AGENTS.md:13,15` 注明 `scrum/sprint/README.md`。 |
+| 5 | 本提交 | `scrum(sprint-40)`：迁移 `scrum/ProductBacklog.md`（第 1–2 章 `1–119` 行 `0 B`，LF 体积由 `58,533 B` 降至 `18,098 B`，缩减 `69.1%`；`§3.1` 6 条转 Uniform Bullet Card，`PBI-129`/`PBI-131` 状态更新为 `在冲刺中` / 规模 `M`，彻底删除 `§3.2`）；新建 `scrum/sprint/README.md`（`40,511 B`，`## 1` 已归档冲刺 35 行 + `## 2` 非冲刺关闭与整理项 6 行 = 41 行，35 条相对链接 0 断链）；给 `SprintBacklog.md` `## 3. How` 已完成 5 条切片加行首 `✓ ` 并刷新未入库 `scrum/ScrumBoard.html`。 |
+
+### 4.2 开发者全量自检结果（留痕于第 4 章，不替代第 5 章独立 Test）
+
+- **看板与夹具校验**：
+  - `python -X utf8 -I scripts/board_check/check.py selftest` → `{"selftest": "ok", "cases": 146, "failures": []}`（较基线 `119` 增 `27` 条，覆盖分块解析、全/半角冒号、无 `README.md` 空白项目、未迁移旧 7 列/`§3.2`/4 列 `How`/3+ 列 `Slice` 硬报错、2 列 `How` `✓ ` 与单/多 PBI 归因、0 完成降级、Sprint/IDEO 5-Gate 末次生效与 `timed-waiting`、`Waiting for PO` 过滤与 DOM 断言）。
+  - `python -X utf8 -I scripts/stranger_test/driver.py selftest` → `{"selftest": "ok", "failures": []}`。
+  - **本仓离线看板实测**（gitignored `scrum/ScrumBoard.html`，`45,668 B`，含 `§2.2` 10 站主干 `map`）：`python -X utf8 -I scripts/board_check/check.py check --project . --render` → `{"ok": true, "errors": [], "warnings": [], "render": {"pbi": 6, "nodes": 1, "ideo_pills": 0, "fail": false, "cards": 2}}`；`board-data` 与 DOM 实测核对：`product.name == "IDEO-Scrum"`、`product.closed == 41`（`已归档 41 组`）、`sprints[0].blocks` 5/5 `done: true`（总览 `Gate 3/5`、`切片 ✓ 5 / 5`、`等 PO`；`PBI-129`/`PBI-131` 均 `✓ 4 / 4 块` `100%` `.pn.done` 与 `.mchain .full`）、5 道 Gate `3/5` 已签（`why-what`/`what-how`/`how-increment` 已签、`increment-test`/`test-close` 待签）、`Waiting for PO` 盒正常显示。
+  - **`acme` 夹具离线 `--render` 实测**（外部临时目录）：`errors: []`、`warnings: []`、`render: {"pbi": 5, "nodes": 2, "ideo_pills": 1, "fail": false, "cards": 4}`（覆盖 IDEO 5 模式 Gate + 0 完成降级 + 部分完成态）。
+- **双端分发与 Hook 回归**：
+  - `node --test scripts/check_dsh.mjs` → `13/13` PASS（含新分块产品日志 + `scrum/sprint/README.md` 双端承诺逐字节一致与空白新模板静默回归，`wiki` 维持单分片、`3` 核心内核保持 `>= 2` 分片正例）。
+  - `claude plugin validate --strict` → `plugins/ideo-scrum`、`plugins/ideo-scrum-wiki`、`.` 三方全过（`✔ Validation passed`）。
+  - `npm pack --dry-run --json --ignore-scripts` → `108` 文件（新增 `board-extraction.md`），`0` 个 `raws/` 文件。
+- **Knowledge Wiki 先红后绿与 24 文件体积台账**：
+  - 先红验证（编译前运行 `python -X utf8 -I scripts/wiki_lint.py check`，`has_raw10: true`）→ `EXIT_CODE=1`，精准报出 **10 处错误**（覆盖 `SKILL.md`、`product-log`、`stateless-board`、`terms-and-templates`、`lightweight-how-and-build`、`sprint-close-and-retro`、`sprint-setup-and-splitting`）。
+  - 编译后转绿：`python -X utf8 -I scripts/wiki_lint.py check` → `ok: true`、`topic_nodes: 22`、`has_raw08/09/10: true`、10 项图健康指标全 `0`、`errors: []`；`python -X utf8 -I scripts/wiki_lint.py --selftest` → `PASSED`，`66` 用例全绿。
+  - **22 节点 + 双入口纯 LF UTF-8 体积**（全员 `<= 6,144 B`，无 BOM，`SKILL.md` 正文 **`3,667 cp < 7,200 cp`** 单分片）：`SKILL.md` `4,090 B`、`_index.md` `6,136 B`、`architecture/departures.md` `4,371 B`、`architecture/dual-host-architecture.md` `6,142 B`、`artifacts/board-extraction.md` `5,845 B`、`artifacts/commitments-and-dod.md` `5,880 B`、`artifacts/product-log.md` `6,142 B`、`artifacts/scrum-workspace.md` `5,951 B`、`artifacts/stateless-board.md` `5,401 B`、`artifacts/terms-and-templates.md` `6,114 B`、`roles/context-protection.md` `6,106 B`、`roles/delegation-and-authority.md` `6,099 B`、`roles/five-roles.md` `6,122 B`、`roles/stakeholder-review.md` `5,786 B`、`roles/supporter-relay.md` `5,011 B`、`workflows/ideo-discovery-and-prototypes.md` `6,107 B`、`workflows/independent-test.md` `6,098 B`、`workflows/lightweight-how-and-build.md` `6,131 B`、`workflows/session-handoff.md` `6,004 B`、`workflows/sprint-close-and-retro.md` `6,114 B`、`workflows/sprint-setup-and-splitting.md` `5,839 B`、`workflows/stage-gates.md` `6,070 B`、`workflows/team-and-refinement.md` `6,059 B`、`workflows/timed-waiting.md` `5,773 B`。
+- **文档、只读红线与卫生核查**：
+  - `python -X utf8 -I scripts/check_docs.py` → `227` 链 `0` 错；`--selftest` → `19/19` ok。
+  - L0 卫生与只读红线：`plugins/ideo-scrum/` 零 `<!--`、零 `\b(memory|wiki|rules-layer)\b` 反向引用、看板零 `innerHTML` 与旧无门标记；`commitments.sh`、`dsh/commitments.js`、`{sprint,ideo}-backlog-template.md`、`plugins/ideo-scrum/{commands,agents,skills}/**`、`icon.png`、`raws/0[1-9]-*.md`、`scrum/ProductBacklog.md` 第 1–2 章（`1–119` 行）全程 `0 B` diff；全仓活文档旧 `seven-column` / `七列` / 旧无门标记归零，新增内容零凭据/私钥/本机路径泄露。
 
 Gate (Increment → Test): Pending
 
