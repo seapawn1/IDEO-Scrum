@@ -83,6 +83,8 @@ The update from `0.6.3` to `0.7.0` is verified on Claude Code `2.1.326` (`claude
 
 **DSH.** On DSH `0.2.2-rc.5`, a link to a local directory has no in-place update button in the plugin details, only **Uninstall**. The path verified for `6.0.3 → 0.6.3` is: in **Plugins**, **Uninstall** the old link, then **Add plugin** with the new path, restart DSH, and open a new **Standard** session. Updating a linked checkout in place is not separately tested.
 
+**Migrating existing project logs.** When upgrading a repository whose `scrum/ProductBacklog.md` still uses a 7-column `3.1` table or inline `3.2` archive, or whose `SprintBacklog.md ## 3. How` uses a 4-column work-item table, convert `3.1` rows into chunked `#### <ID>: <Title>` cards (see [`product-backlog-template.md`](plugins/ideo-scrum/template/product-backlog-template.md)), move archived and closed rows into `scrum/sprint/README.md`, and switch `## 3. How` to the 2-column `| Slice | Actionable Plan |` table (prefixing completed slices with `✓ `); see [`artifacts/board-extraction.md`](plugins/ideo-scrum-wiki/skills/wiki/artifacts/board-extraction.md).
+
 ## Your first sentence
 
 In a Claude Code session, call one of the three role commands:
@@ -130,7 +132,7 @@ Your project grows one `scrum/` folder with zero nested `documents/` clutter. Th
 | --- | --- |
 | `scrum/ProductBacklog.md` | The product log: the product, the Product Goal, section 1.3 DoD, stakeholder role cards, and items |
 | `scrum/sprint-NN-<name>/SprintBacklog.md` | One active Sprint bound 1-to-1 to its Git branch, from Why to Test, with its running notes |
-| `scrum/sprint/` | Permanent archive folder holding compressed closed Sprint Review logs (`sprint-NN-<name>.md`) |
+| `scrum/sprint/` | Permanent archive folder holding compressed closed Sprint Review logs (`sprint-NN-<name>.md`) and the sole archive index (`README.md`) |
 | `scrum/ideo-<name>/IdeoBacklog.md` | A parallel multi-method IDEO five-mode discovery folder (kept while prototypes remain unlanded, deleted upon IDEO closeout) |
 | `scrum/ScrumBoard.html` | The board: a stateless one-page view of the product, open Sprints, and active `scrum/ideo-*/` logs, derived from the logs |
 
@@ -140,7 +142,7 @@ The plugin calls these files logs: the product log is the Product Backlog, the s
 
 Two small things help you find your place when a project has several logs.
 
-**The board.** Ask the Supporter (the Product Owner's secretary), or the Scrum Master, for the board: it writes `scrum/ScrumBoard.html` from your logs. Open it in a browser. A flow diagram shows the product, the items not done, the Sprint each one flows into, and every active-path IDEO discovery log (`scrum/ideo-*/`, ignoring the permanent archive folder `scrum/sprint/`) — attached to the product or an open Sprint via `For:`, or shown at the product level as unattached when `For:` is missing or points to a closed Sprint. Open a Sprint card for its goal, route, and optional work blocks, or an IDEO capsule for its question, progress, and host log. It is made to be read at a glance, on a wide screen, a portrait screen, or a phone, and it follows your system's light or dark setting. A cheap model can write it, following [`artifacts/stateless-board.md`](plugins/ideo-scrum-wiki/skills/wiki/artifacts/stateless-board.md); delete it any time and ask again.
+**The board.** Ask the Supporter (the Product Owner's secretary), or the Scrum Master, for the board: it writes `scrum/ScrumBoard.html` from your logs. Open it in a browser. A flow diagram shows the product (short name, chunked `3.1` items, and archived group count from `scrum/sprint/README.md`), the Sprint each item flows into, and every active-path IDEO discovery log (`scrum/ideo-*/`, ignoring individual archived Sprint files under `scrum/sprint/`) — attached to the product or an open Sprint via `For:`, or shown at the product level as unattached when `For:` is missing or points to a closed Sprint. Open a Sprint card for its goal, route, five Gates, `Waiting for PO`, and 2-column `How` slice progress (`✓ `), or an IDEO capsule for its question, progress, five mode Gates, `Waiting for PO`, and host log. It is made to be read at a glance, on a wide screen, a portrait screen, or a phone, and it follows your system's light or dark setting. A cheap model can write it, following [`artifacts/stateless-board.md`](plugins/ideo-scrum-wiki/skills/wiki/artifacts/stateless-board.md) and [`artifacts/board-extraction.md`](plugins/ideo-scrum-wiki/skills/wiki/artifacts/board-extraction.md); delete it any time and ask again.
 
 ![The board of this repository, drawn from its own logs, in the light setting](docs/images/board-overview-light.png)
 
@@ -187,7 +189,7 @@ Found a problem, or have an idea? Open an [issue](https://github.com/seapawn1/ID
 | `dsh/`, `package.json`, `cordis.patch.yml` | The DSH integration (`Config` rules toggle, single-source read-only `stakeholder` preset & tool, and bundle entry points) |
 | `docs/` | Quick start, glossary, maintenance guide, and lasting project reference documents |
 | `raws/` | Structured personal methodology raw corpus (excluded from distributed packages) |
-| `scrum/` | This project's own Scrum work, in Chinese: `ProductBacklog.md`, active `sprint-NN-*/`, and archived Sprint logs in `scrum/sprint/` |
+| `scrum/` | This project's own Scrum work, in Chinese: `ProductBacklog.md`, active `sprint-NN-*/`, and archived Sprint logs plus `README.md` index in `scrum/sprint/` |
 | `scripts/` | Documentation and board checks, and tests for a first Sprint |
 | `.claude-plugin/` | The Claude Code marketplace list (`ideo-scrum` and `ideo-scrum-wiki`) |
 | `LICENSE`, `ATTRIBUTION.md`, `CHANGELOG.md`, `AGENTS.md`, `CLAUDE.md` | The license, the sources and their terms, the release notes, and the instructions for working on this repository (`AGENTS.md` holds them; `CLAUDE.md` imports it) |

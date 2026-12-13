@@ -51,7 +51,7 @@ Scrum Master 和你一起写 `scrum/ProductBacklog.md`：产品、Product Goal�
 | --- | --- | --- |
 | Why | 定下 Sprint Goal（`1.1`）与风险验证问题对（`1.2`），产品日志 `1.3` DoD 全程生效 | `Gate (Why → What)`（通过后 Master 先拉齐所需团队会话与各 worktree） |
 | What | 按需画纯目标态体验图（`2.1`，零 HMW），在 `2.2` 自由完成 Scrum 精化并冻结 Test 通过线 | `Gate (What → How)` |
-| How | Developer 拟定够开工即止的轻量涌现方案（存在多路线取舍时拉入 IDEO Ideate） | `Gate (How → Increment)`（一并记下施工放行与 git 授权边界） |
+| How | Developer 拟定够开工即止的极简 2 列 `\| Slice \| Actionable Plan \|` 方案（存在多路线取舍时拉入 IDEO Ideate；施工完成后在首列行首标 `✓ `） | `Gate (How → Increment)`（一并记下施工放行与 git 授权边界） |
 | Increment | 施工构建（一次性探路原型严禁混入增量），在第 4 章记下自检与续接笔记后停手 | `Gate (Increment → Test)`（交接进入非施工方独立核验） |
 | Test | 非施工方独立核验 Output Done、条目 AC、Outcome 信号与 `1.2` 风险回答 | `Gate (Test → Close)`（收官，或退回返工） |
 
@@ -63,7 +63,7 @@ Scrum Master 和你一起写 `scrum/ProductBacklog.md`：产品、Product Goal�
 
 ## 5. 收官
 
-`Test` 达标并签下 `Gate (Test → Close)` 后，Review 把冲刺日志压缩归档到 `scrum/sprint/sprint-01-<名字>.md`，删除活跃夹 `scrum/sprint-01-<名字>/`（一并清理冲刺内临时探路原型），并刷新 `scrum/ProductBacklog.md`。Retro 只把高杠杆可复用教训一条一档写进项目记忆——绝不写进指令文件或按冲刺打包的汇总档（没有重要教训就不写）。独立 `scrum/ideo-<名字>/` 探索夹在原型尚未落地前一直驻留在 `scrum/` 顶层，落地或废弃后同样经 Review 动作 + Retro 记忆收尾并彻底删除 `scrum/ideo-<名字>/`（不留 IDEO 归档文件）。一个收官提交装入 Review 与 Retro 实际产生的仓内改动，打上 `sprint-01-<名字>` 同名 tag 并合入 `main`；推送仍等明确授权。
+`Test` 达标并签下 `Gate (Test → Close)` 后，Review 把冲刺日志压缩归档到 `scrum/sprint/sprint-01-<名字>.md`，将已关闭条目追加进统一归档总索引 `scrum/sprint/README.md`，删除活跃夹 `scrum/sprint-01-<名字>/`（一并清理冲刺内临时探路原型），并刷新 `scrum/ProductBacklog.md`（从 `3.1` 移出已完成卡片）。Retro 只把高杠杆可复用教训一条一档写进项目记忆——绝不写进指令文件或按冲刺打包的汇总档（没有重要教训就不写）。独立 `scrum/ideo-<名字>/` 探索夹在原型尚未落地前一直驻留在 `scrum/` 顶层，落地或废弃后同样经 Review 动作 + Retro 记忆收尾并彻底删除 `scrum/ideo-<名字>/`（不留 IDEO 归档文件）。一个收官提交装入 Review 与 Retro 实际产生的仓内改动，打上 `sprint-01-<名字>` 同名 tag 并合入 `main`；推送仍等明确授权。
 
 ## 值得记住的规矩
 

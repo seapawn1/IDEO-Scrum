@@ -9,9 +9,9 @@
 | 主插件 `plugins/ideo-scrum/` | 公共标准框架 + 纯格式骨架 | 三大原典内核（`ideo-kernel`、`scrum-kernel`、`sprint-kernel`）、零备注纯格式模板（`template/*.md`）、原典角色入口（`commands/{master,developer,supporter}.md` + 只读 `agents/stakeholder.md`）、事实承诺提取钩子 | **是**（主发布物；对 `wiki` 与个人私货 **0 引用**） |
 | 仓根 `raws/`（本目录） | 个人意志与实战规约不可变原料层 | PO 逐条审定拍板的方法论意志、权力与限时等待机制、全新精简 `scrum/` 目录架构、SuperAgent 编排纪律、解耦后的 5 张校准流程图及唯一官方指南偏离 | **否**（仅入本仓 Git 版本控制；严格排除在 `docs/` 外部文档、CC 双插件目录与 DSH `package.json` `files` 之外） |
 | 伴生插件 `plugins/ideo-scrum-wiki/` | 编译产物层（工作约定，可真关） | 承载由 `raws/` 编译维护的互链方法论 Wiki（现行 `Memory` 的「顶层高密度 `SKILL.md` 导航 + 下层专题页」正是其同构雏形；Sprint 36 先按新定案重写同步过渡规约，Sprint 38 跑通自动化 Wiki 编译切流） | **是**（独立可选伴生插件；在 CC 禁用或 DSH `Config.rules="off"` 时物理卸载零残留） |
-| 项目工作区 `scrum/` 与 `docs/` | 项目开发账本与持久文档 | `scrum/` 仅放 `ProductBacklog.md`、`ScrumBoard.html`、常驻冲刺归档夹 `sprint/` 及活跃分支工作夹 `sprint-NN-*/`、`ideo-*/`（**已废除 `scrum/documents/` 与 `feedback/`**）；大型长期参考文档一律归仓根 `docs/` | `scrum/` **否**；公开手册按需入 `docs/` |
+| 项目工作区 `scrum/` 与 `docs/` | 项目开发账本与持久文档 | `scrum/` 仅放 `ProductBacklog.md`、`ScrumBoard.html`、常驻冲刺归档夹 `sprint/`（含唯一归档总索引 `README.md`）及活跃分支工作夹 `sprint-NN-*/`、`ideo-*/`（**已废除 `scrum/documents/` 与 `feedback/`**）；大型长期参考文档一律归仓根 `docs/` | `scrum/` **否**；公开手册按需入 `docs/` |
 
-## 2. 已封板篇目索引（`01–09`，含校准流程图）
+## 2. 已封板篇目索引（`01–10`，含校准流程图）
 
 | 编号与文件 | 核心内容 | 内嵌校准流程图 |
 | --- | --- | --- |
@@ -24,7 +24,8 @@
 | [07-board-departures-and-dual-host-boundary.md](07-board-departures-and-dual-host-boundary.md) | 无状态看板适配 `scrum/sprint/` 与自由 `## 2. What` 提取契约、CC `PostToolUse(Skill)` + DSH `Config` 双端真开关、**唯一 1 条官方指南有意偏离（`only-po-human`）** 与常规 AI 协作注意事项区分 | 图 5：无状态看板派生图 |
 | [08-five-gates-workflow-and-field-lessons.md](08-five-gates-workflow-and-field-lessons.md) | **双模板补齐第 5 道 `Test` 前 `Gate`（冲刺 5-Gate 与 IDEO 5-Gate，覆盖 `RAW-04/05` 无门条款）**、**废止禁开 `Workflow` 错误旧规**、`sprint-kernel/methods/` 3 篇冲刺 MIT 方法归位、Dev 硬停手与 Master 多手段 `Test` 调度、**11 条全脱敏跨项目通用实战原则** | 5-Gate Sprint & IDEO 校准流转图 |
 | [09-template-role-wiki-entry-polish.md](09-template-role-wiki-entry-polish.md) | **冲刺模板 `## 3. How` 极简两列切片表（`\| Slice \| Actionable Plan \|`）**、**`supporter.md`「PO 秘书」小注与 `master.md` 原典授权限定**、**LLM-Wiki 原生双入口瘦身（`SKILL.md <= 6,144 B` 单分片 + `_index.md` 唯一目录）** 与双端校验契约同步 | 轻量两列 `How` 与双入口检索校准图 |
+| [10-product-log-chunking-and-board-sync.md](10-product-log-chunking-and-board-sync.md) | **`ProductBacklog.md §3.1` 统一卡片分块（`#### <ID>: <Title>` + 5 项粗体属性）与彻底删 `§3.2`**、**`scrum/sprint/README.md` 两节分表唯一归档总索引**、**2 列 `How` 第 1 列 `✓ ` 标记与 Sprint 5-Gate / IDEO 5-Gate / Waiting / 短产品名看板对齐**、**伴生 Wiki 拆出 `artifacts/board-extraction.md`（21 → 22 节点）** | 分块产品日志、归档总索引与看板提取校准图 |
 
 ## 3. 封板与演进规矩
 
-本批 `01–09` 均标记为 `status: immutable-raw`（`01–08` 保持 `0 B` 只读不回改；新增 `09` 按增量演进规矩声明 `supersedes_or_tensions` 覆盖旧条款），配套 `raws/_schema.md` 与 `raws/_log.md` 驱动 Knowledge Wiki 增量编译与机械 Lint。
+本批 `01–10` 均标记为 `status: immutable-raw`（`01–09` 保持 `0 B` 只读不回改；新增 `10` 按增量演进规矩声明 `supersedes_or_tensions` 覆盖旧条款），配套 `raws/_schema.md` 与 `raws/_log.md` 驱动 Knowledge Wiki 增量编译与机械 Lint。

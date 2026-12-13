@@ -1,7 +1,7 @@
 # Sprint Backlog — Sprint 02 (beta)
 
 > Started: 2026-11-13 | Branch: sprint-02-beta | PO: SeaPawn | SM: Master | Dev: Dev
-> Now: Increment: block 1 done, block 2 under way
+> Now: Increment: slice 1 done, slice 2 under way
 > Waiting for PO: None
 
 ## 1. Why
@@ -17,6 +17,8 @@
 | --- | --- |
 | Browser print sheet clips A4 paper (first-hand) | Does clicking Print produce a single clean page with no cut-off items? |
 
+Gate (Why → What): 2026-11-13T11:00:00+08:00 — Approved by PO
+
 ## 2. What
 
 ### 2.1 Map
@@ -26,27 +28,29 @@ flowchart TD
     C(["Clerk"]) --> S1["1. Open fulfilled order & click Print slip (PBI-2)"] --> E(["Attach single-page slip to parcel"])
 ```
 
-| HMW | PBI |
-| --- | --- |
-| How might we print a one-page packing slip from any fulfilled order in two clicks? | PBI-2 |
-
 ### 2.2 Refinement
 
-See Definition of Done: `../ProductBacklog.md#13-definition-of-done` (verification focus: broken-link check and one-page print layout).
+Selected PBIs: PBI-2
+
+See Definition of Done: `../ProductBacklog.md` (`§1.3`, verification focus: broken-link check and one-page print layout).
+
+Gate (What → How): 2026-11-13T11:20:00+08:00 — Scope locked
 
 ## 3. How
 
-| # | Work item | Output | Done when |
-| --- | --- | --- | --- |
-| H1 | Packing slip template | template | ✓ 2026-11-13 renders |
-| H2 | Print button | button | prints one page |
+| Slice | Actionable Plan |
+| --- | --- |
+| ✓ Packing slip template (PBI-2) | Build single-page A4 packing slip template |
+| Print button (PBI-2) | Wire two-click Print action from any fulfilled order |
 
-Go-ahead: Master 2026-11-13 放行。
+Gate (How → Increment): 2026-11-13T11:40:00+08:00 — Master approved (local commits)
 
 ## 4. Increment
 
-none.
+Slice 1 built and self-checked.
+
+Gate (Increment → Test): Pending
 
 ## 5. Test
 
-none.
+Gate (Test → Close): Pending

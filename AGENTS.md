@@ -10,9 +10,9 @@
 | 伴生 Wiki 插件 | `plugins/ideo-scrum-wiki/` | 可选独立伴生插件。承载工作约定 `wiki` 技能与 `wiki-trigger.sh`（关闭后零残留） |
 | 方法论原料库 | `raws/` | PO 拍板的不可变原料层（供 LLM-Wiki 编译，排除在 `docs/` 与双端发布包外） |
 | DSH 分发包 | `dsh/`、`package.json`、`cordis.patch.yml` | 从仓库根目录安装的 bundle；与 Claude 版共用方法论正文 |
-| 工作记录 | `scrum/` | `ProductBacklog.md`、常驻冲刺归档 `scrum/sprint/` 及活跃 `sprint-*/`、`ideo-*/` |
+| 工作记录 | `scrum/` | `ProductBacklog.md`、常驻冲刺归档 `scrum/sprint/`（含统一归档总索引 `README.md`）及活跃 `sprint-*/`、`ideo-*/` |
 
-现状看 `scrum/ProductBacklog.md` 与 `git log`；开着的冲刺与 IDEO 研究看 `scrum/sprint-*/`、`scrum/ideo-*/`；已完成冲刺归档在 `scrum/sprint/`（历史归档不回改，事实错误除外）。
+现状看 `scrum/ProductBacklog.md` 与 `git log`；开着的冲刺与 IDEO 研究看 `scrum/sprint-*/`、`scrum/ideo-*/`；已完成冲刺与非冲刺关闭项统一索引在 `scrum/sprint/README.md`、冲刺详情归档在 `scrum/sprint/`（历史归档不回改，事实错误除外）。
 
 ## 本仓库的规矩
 

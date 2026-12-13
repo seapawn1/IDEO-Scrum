@@ -907,6 +907,92 @@ test('PBI-113 & PBI-125: commitments.sh and dsh/commitments.js extract §1.3 DoD
   assert.match(archPlusLiveJs, /Sprint Risks \(sprint-38-live\): Archive isolation holds/)
   assert.doesNotMatch(archPlusLiveJs, /ARCHIVED_/)
 
+  // Sprint 40 (PBI-129 & PBI-131): chunked §3.1 ProductBacklog.md (no §3.2) + scrum/sprint/README.md
+  // must yield byte-for-byte identical commitments/risks on both hosts without leaking §3.1 or README.md content
+  const chunkFix = fixture(t)
+  chunkFix.put('scrum/ProductBacklog.md', [
+    '# Product Backlog — ChunkDemo',
+    '## 1. 产品',
+    '### 1.1 Product',
+    '| 承诺 | ChunkDemo——分块产品日志双端同构测试。 |',
+    '| --- | --- |',
+    '### 1.2 Product Goal',
+    '| 承诺 | 轻薄日志与忠实看板。 |',
+    '| --- | --- |',
+    '### 1.3 Definition of Done',
+    '**Outcome Done**',
+    '| 护栏 | 信号 |',
+    '| --- | --- |',
+    '| 日志轻薄易读 | 不触发大文件截断 |',
+    '**Output Done**',
+    '| 护栏 | 标准 |',
+    '| --- | --- |',
+    '| 双端逐字节一致 | commitments.sh 与 dsh/commitments.js 输出全等 |',
+    '## 2. Context',
+    '### 2.2 Architecture',
+    '```mermaid',
+    'flowchart TD',
+    '    A["PO"] --> B["Board"]',
+    '```',
+    '## 3. Product Backlog Items',
+    '### 3.1 当前的 PBI',
+    '#### PBI-129：分块产品日志与归档迁出',
+    '- **状态**：在冲刺中',
+    '- **规模**：M',
+    '- **位置**：核心模板',
+    '- **用户故事**：作为 PO，我想产品日志长期轻薄。',
+    '- **精化**：不应泄露此行下方伪表',
+    '  | 承诺 | LEAK_FROM_CHUNKED_31 |',
+  ].join('\n'))
+  chunkFix.put('scrum/sprint/README.md', [
+    '# 冲刺与条目归档总索引',
+    '## 1. 已归档冲刺',
+    '| 冲刺 | 条目 | 结果 | 出处 |',
+    '| --- | --- | --- | --- |',
+    '| Sprint 39 | PBI-128 | 模板打磨 | [sprint-39.md](sprint-39.md) |',
+    '### 1.1 Sprint Goal',
+    '| 承诺 | ARCHIVED_README_GOAL |',
+    '| --- | --- |',
+    '## 2. 非冲刺关闭与整理项',
+    '| 记录 | 条目 | 结果 | 出处 |',
+    '| --- | --- | --- | --- |',
+    '| 整理（2026-12-13） | PBI-130 | 关闭（不做） | git 历史 |',
+  ].join('\n'))
+  chunkFix.put('scrum/sprint-40-sync/SprintBacklog.md', [
+    '## 1. Why',
+    '### 1.1 Sprint Goal',
+    '| 承诺 | 轻薄产品日志与忠实看板。 |',
+    '| --- | --- |',
+    '### 1.2 Risk & Fear Questions',
+    '| 风险 | 验证问题 |',
+    '| --- | --- |',
+    '| 产品日志重排波及双端承诺注入 | 双端输出是否逐字节一致？ |',
+    'Gate (Why → What): 2026-12-13 — PO',
+    '## 3. How',
+    '| Slice | Actionable Plan |',
+    '| --- | --- |',
+    '| ✓ 分块产品日志 (PBI-129) | 迁出归档索引 |',
+  ].join('\n'))
+  const chunkJs = readCommitments(chunkFix.dir)
+  const chunkSh = runHook(chunkFix.dir, 'SessionStart', { CLAUDE_PLUGIN_DATA: stateBase }, 'chunk-s40')
+  assert.equal(chunkSh, chunkJs)
+  assert.equal(chunkJs, [
+    '本项目日志里的承诺（原文）：',
+    'Product：ChunkDemo——分块产品日志双端同构测试。',
+    'Product Goal：轻薄日志与忠实看板。',
+    'Outcome Done：日志轻薄易读',
+    'Output Done：双端逐字节一致',
+    '（DoD 护栏的信号与标准细则见 scrum/ProductBacklog.md §1.3）',
+    'Sprint Goal（sprint-40-sync）：轻薄产品日志与忠实看板。',
+    '本期风险（sprint-40-sync）：产品日志重排波及双端承诺注入',
+  ].join('\n'))
+  assert.doesNotMatch(chunkJs, /LEAK_FROM_CHUNKED_31|ARCHIVED_README_GOAL/)
+  // Unfilled new chunked product-backlog-template.md remains silent on both hosts
+  const tplFix = fixture(t)
+  tplFix.put('scrum/ProductBacklog.md', readFileSync(join(plugin, 'template', 'product-backlog-template.md'), 'utf8'))
+  assert.equal(readCommitments(tplFix.dir), '')
+  assert.equal(runHook(tplFix.dir, 'SessionStart', { CLAUDE_PLUGIN_DATA: stateBase }, 'chunk-empty-tpl'), '')
+
   // Companion wiki-trigger.sh PostToolUse(Skill) & SessionStart behavior
   assert.equal(runWikiHook({ hook_event_name: 'PostToolUse', tool_input: { skill: 'ideo-scrum:ideo-kernel' } }), '')
   assert.equal(runWikiHook({ hook_event_name: 'PostToolUse', tool_input: { skill: 'ideo-scrum-wiki:wiki' } }), '')

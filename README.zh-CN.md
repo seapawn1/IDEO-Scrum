@@ -83,6 +83,8 @@ claude plugin update ideo-scrum@ideo-scrum
 
 **DSH。** 在 DSH `0.2.2-rc.5` 上，指向本地目录的链接在插件详情页没有原地更新按钮，只有**卸载**。`6.0.3 → 0.6.3` 实测通过的路径是：在**插件**页**卸载**旧链接，再用**添加插件**填新路径，重启 DSH，然后新开一个 **Standard** 会话。原地更新链接仓库未单独实测。
 
+**迁移旧仓库日志。** 升级已有项目时，若 `scrum/ProductBacklog.md` 仍在使用 7 列 `3.1` 宽表或内联 `3.2` 归档，或 `SprintBacklog.md ## 3. How` 仍在使用 4 列工作项表，请将 `3.1` 条目转为分块 `#### <ID>: <Title>` 卡片（见 [`product-backlog-template.md`](plugins/ideo-scrum/template/product-backlog-template.md)），把历史归档与关闭项迁出至 `scrum/sprint/README.md`，并将 `## 3. How` 改为 2 列 `| Slice | Actionable Plan |` 表（已完成切片在首列行首加 `✓ `）；细则见 [`artifacts/board-extraction.md`](plugins/ideo-scrum-wiki/skills/wiki/artifacts/board-extraction.md)（英文）。
+
 ## 第一句话怎么说
 
 在 Claude Code 会话里，叫出三个角色命令之一：
@@ -130,7 +132,7 @@ IDEO-Scrum 有意在一处根本设定上和官方 Scrum／SGEP 指南不一样�
 | --- | --- |
 | `scrum/ProductBacklog.md` | 产品日志：产品、Product Goal、1.3 节 DoD、利益相关者角色卡与条目 |
 | `scrum/sprint-NN-<名字>/SprintBacklog.md` | 与分支 1:1 绑定的当前活跃冲刺，从 Why 到 Test，连同施工笔记 |
-| `scrum/sprint/` | 唯一的常驻历史归档夹，存放已收官压缩的冲刺日志（`sprint-NN-<名字>.md`） |
+| `scrum/sprint/` | 唯一的常驻历史归档夹，存放已收官压缩的冲刺日志（`sprint-NN-<名字>.md`）与唯一归档总索引（`README.md`） |
 | `scrum/ideo-<名字>/IdeoBacklog.md` | 并行的多方法 IDEO 五模式探索夹（原型未落地前一直驻留，收口后清理目录） |
 | `scrum/ScrumBoard.html` | 看板：一页看清产品、开着的冲刺及活跃 `scrum/ideo-*/` 日志的无状态派生视图 |
 
@@ -140,7 +142,7 @@ IDEO-Scrum 有意在一处根本设定上和官方 Scrum／SGEP 指南不一样�
 
 项目里日志一多，有两样小东西帮你找回方位。
 
-**看板。** 请 Supporter（秘书）或 Scrum Master 要一份看板：它照你的日志写出 `scrum/ScrumBoard.html`，用浏览器打开。一张流向图画出产品、没做完的条目、每条流进哪个冲刺，以及活动路径（`scrum/ideo-*/`，自动忽略常驻归档夹 `scrum/sprint/`）下的全部 IDEO 探索日志——按 `For:` 挂在产品或开着的冲刺下，`For:` 未填或指向已关闭冲刺时以「未挂靠」列在产品层。点冲刺卡看目标、路线和可选工作块，点 IDEO 胶囊看探索问题、当前进展与服务的日志。它是为瞥一眼做的：宽屏、竖屏、手机上都读得顺，配色跟着系统的浅色或深色。便宜的模型就能写，照 [`artifacts/stateless-board.md`](plugins/ideo-scrum-wiki/skills/wiki/artifacts/stateless-board.md)（英文）的约定；随时可以删掉再要一份。
+**看板。** 请 Supporter（秘书）或 Scrum Master 要一份看板：它照你的日志写出 `scrum/ScrumBoard.html`，用浏览器打开。一张流向图画出产品（短名、分块 `3.1` 条目与来自 `scrum/sprint/README.md` 的已归档组数）、每条流进哪个冲刺，以及活动路径（`scrum/ideo-*/`，忽略 `scrum/sprint/` 下单篇冲刺归档文件）下的全部 IDEO 探索日志——按 `For:` 挂在产品或开着的冲刺下，`For:` 未填或指向已关闭冲刺时以「未挂靠」列在产品层。点冲刺卡看目标、路线、五道 Gate、`Waiting for PO` 与 2 列 `How` 切片进展（`✓ `），点 IDEO 胶囊看探索问题、当前进展、五模式 Gate、`Waiting for PO` 与服务的日志。它是为瞥一眼做的：宽屏、竖屏、手机上都读得顺，配色跟着系统的浅色或深色。便宜的模型就能写，照 [`artifacts/stateless-board.md`](plugins/ideo-scrum-wiki/skills/wiki/artifacts/stateless-board.md) 与 [`artifacts/board-extraction.md`](plugins/ideo-scrum-wiki/skills/wiki/artifacts/board-extraction.md)（英文）的约定；随时可以删掉再要一份。
 
 ![本仓库的看板，由它自己的日志画出，浅色](docs/images/board-overview-light.png)
 
@@ -187,7 +189,7 @@ d.school 的许可禁止商业使用，所以本仓库不算 OSI 意义上的开
 | `dsh/`、`package.json`、`cordis.patch.yml` | DSH 适配与插件包入口（`Config` 规约开关、单源只读 `stakeholder` 预设与工具） |
 | `docs/` | 快速上手、词汇表、维护说明与常驻项目参考文档 |
 | `raws/` | 结构化个人方法论原料库（不打入双端分发包） |
-| `scrum/` | 本项目自己的 Scrum 工作，中文写的：`ProductBacklog.md`、活跃 `sprint-NN-*/` 与归档在 `scrum/sprint/` 下的历史冲刺日志 |
+| `scrum/` | 本项目自己的 Scrum 工作，中文写的：`ProductBacklog.md`、活跃 `sprint-NN-*/` 与归档在 `scrum/sprint/` 下的历史冲刺日志及 `README.md` 总索引 |
 | `scripts/` | 文档和看板检查、首次冲刺体验测试 |
 | `.claude-plugin/` | Claude Code 市场清单（含 `ideo-scrum` 与 `ideo-scrum-wiki`） |
 | `LICENSE`、`ATTRIBUTION.md`、`CHANGELOG.md`、`AGENTS.md`、`CLAUDE.md` | 许可、来源和它们的条款、更新记录、改这个仓库时用的指令（正文在 `AGENTS.md`，`CLAUDE.md` 导入它） |
