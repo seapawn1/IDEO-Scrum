@@ -1,8 +1,8 @@
 # Sprint Backlog — Sprint 40 (product-log-and-board-sync)
 
 > Started: 2026-12-13 | Branch: claude/sprint-40-product-log-and-board-sync-05d97b | PO: SeaPawn | SM: Master | Dev: sprint-40-developer
-> Now: Increment 已完工并完成全量自检，已停在 Gate (Increment → Test): Pending，待 Master / PO 签发进入 ## 5. Test
-> Waiting for PO: 请审阅 Sprint 40 增量与第 4 章自检，决定是否签发 Gate (Increment → Test) 进入第 5 章独立 Test
+> Now: Test：Gate (Increment → Test) 已签发，Master 正在冻结提交 ac69e6f 上独立执行 ## 5. Test 全套核验
+> Waiting for PO: None（Master 正在执行 ## 5. Test 独立核验）
 
 ## 1. Why
 
@@ -181,7 +181,7 @@ Gate (How → Increment): 2026-12-13T18:02:28+08:00 — PO 批准 3 项微决策
   - `python -X utf8 -I scripts/check_docs.py` → `227` 链 `0` 错；`--selftest` → `19/19` ok。
   - L0 卫生与只读红线：`plugins/ideo-scrum/` 零 `<!--`、零 `\b(memory|wiki|rules-layer)\b` 反向引用、看板零 `innerHTML` 与旧无门标记；`commitments.sh`、`dsh/commitments.js`、`{sprint,ideo}-backlog-template.md`、`plugins/ideo-scrum/{commands,agents,skills}/**`、`icon.png`、`raws/0[1-9]-*.md`、`scrum/ProductBacklog.md` 第 1–2 章（`1–119` 行）全程 `0 B` diff；全仓活文档旧 `seven-column` / `七列` / 旧无门标记归零，新增内容零凭据/私钥/本机路径泄露。
 
-Gate (Increment → Test): Pending
+Gate (Increment → Test): 2026-12-13T18:47:08+08:00 — PO 签发进入 Test，冻结增量提交 `ac69e6f` 交由 Master 独立编排第 5 章全套核验
 
 ## 5. Test
 
