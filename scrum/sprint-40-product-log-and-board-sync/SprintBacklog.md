@@ -1,8 +1,8 @@
 # Sprint Backlog — Sprint 40 (product-log-and-board-sync)
 
 > Started: 2026-12-13 | Branch: claude/sprint-40-product-log-and-board-sync-05d97b | PO: SeaPawn | SM: Master | Dev: sprint-40-developer
-> Now: Test：Gate (Increment → Test) 已签发，Master 正在冻结提交 ac69e6f 上独立执行 ## 5. Test 全套核验
-> Waiting for PO: None（Master 正在执行 ## 5. Test 独立核验）
+> Now: Test：SM 已于 ac69e6f → bdbe7a2 完成 5 层独立核验与 R1–R9 复验全绿，等待 PO 审阅三份台账并签发 Gate (Test → Close)
+> Waiting for PO: 审阅 ## 5. Test 三份台账并签发 Gate (Test → Close) 进入 Sprint 40 Review / Retro 收官
 
 ## 1. Why
 
@@ -202,5 +202,40 @@ Gate (How → Increment): 2026-12-13T18:02:28+08:00 — PO 批准 3 项微决策
 Gate (Increment → Test): 2026-12-13T18:47:08+08:00 — PO 签发进入 Test，冻结增量提交 `ac69e6f` 交由 Master 独立编排第 5 章全套核验
 
 ## 5. Test
+
+核验时间：`2026-12-13T18:47:08+08:00` ～ `2026-12-13T19:33:00+08:00`（执行方：Master 独立编排，Dev 未介入）。初审冻结于 **`ac69e6f`** 完成 5 层独立核验（确定性门禁 + `plugin-validator` Haiku + 干净 diff 审计 + 新鲜只读 `veteran-user` + 单遍只读 Codex `corvus/gpt-6.3-astra` / `max`，原始报告留仓外临时目录且核实零残留进程），汇总确认的 9 项有界返工（`R1–R9`）交由 Dev 闭环于 `ac18109` + **`bdbe7a2`**；SM 已于终版 **`bdbe7a2`** 独立重跑全部门禁并逐行审计 `16497d9..bdbe7a2` diff，未改动项（41 行历史迁移逐字零丢失、6 条活跃 PBI 逐字迁移、插件清单与只读红线）沿用 `ac69e6f` 审计结论。
+
+### 5.1 台账一：Output Done（`ProductBacklog.md §1.3`）与 AC 核验（终版 `bdbe7a2`）
+
+| 护栏 / 门禁 | 独立核验结果（终版 `bdbe7a2`） | 结论 |
+| --- | --- | --- |
+| 源文忠实与授权合规 | `RAW-01..09`、38 篇 Bootleg、5 篇 `modes/`、SG2020/SGEP 摘录全 `0 B`；`raws/10` 勘误 `<` 与 `### 3.1 Current items` 完成；L0 零 `<!--`、零规约反向引用 | **满足** |
+| 自足、无死链与旧值 | `check_docs.py` **231 链 0 错** / `--selftest` **19/19**；`scrum/sprint/README.md` 35 链接全实存；`wiki_lint` 22 节点 10 项图健康指标全 `0` / **66/66**；活跃改动文件旧术语归零；`stranger_test/driver.py selftest` **ok** | **满足** |
+| 双端共正文且校验通过 | `claude plugin validate --strict`（主插件、伴生插件、`.`）**3/3 PASS**；`plugin-validator`（`haiku`，`ac69e6f` 沿用，返工未动清单/hooks/frontmatter）**0 阻塞 / 0 警告**；`check_dsh.mjs` **13/13 PASS**（双端 hook `0 B`、新格式双端逐字节一致、`wiki` 单分片 `3,667 cp < 7,200 cp`）；`npm pack` **108 文件、0 `raws/`** | **满足** |
+| 日志看板同步、零泄密 | `board_check selftest` **166/166 PASS**（较 `119` 增 `47` 条、0 误删）；本仓离线看板 `check --project . --render` **`ok: true` / 0 错 0 警**（`generated: 2026-12-13 19:26`）；Headless Edge `file://` DOM 实测确认零外链、零 `innerHTML`、`class="br here"`、`已归档 41 组`、`Gate 4/5`、`切片 ✓ 5 / 5`、`✓ 4 / 4 切片`、`<details>` 默认折叠、无 `Waiting` 误显；全 diff 零凭据/令牌/个人路径泄露，Ch 1–2 `1–119` 行 `0 B` | **满足** |
+
+### 5.2 台账二：Outcome Done（`ProductBacklog.md §1.3`）
+
+| 护栏 | 本期观察（长期信号不阻塞 Test） |
+| --- | --- |
+| 角色守规约、少靠口述 | **尚未观察**（待发版升级后跨项目实战观察；已补齐 `board-extraction.md` 下游 AI 角色停手迁移与 `product-log.md` 防撞号规约） |
+| 压缩重开与换端可续接 | **初见正向，长期尚未观察**（本仓 `ProductBacklog.md` `58.5 KB → 18.1 KB` `-69.1%`、超长单行表清零，双端承诺 hook 逐字节一致） |
+| IDEO 先发散、助拍板 | **本期已实证，长期持续观察**（`How` 阶段以隔离 `Ideate` 备选收敛 3 项微决策） |
+| 凭公开文档可走通首冲刺 | **尚未观察**（`stranger_test` 自测通过、中英 `README` 升级迁移与 `docs/glossary.md` 已同步；全流程无头陌生人体验未点名加跑） |
+
+### 5.3 台账三：`§1.2` 风险验证问题回答（4/4「是」）
+
+| 风险 | 验证结论与证据（`bdbe7a2`） |
+| --- | --- |
+| 旧格式产品日志兼容与迁移断档 | **是** — 直切新格式不留静默回退；`board_check` 对旧 7 列、残留归档节、4 列 `How`、3+ 列 `Slice` 均报可操作迁移指引，对缺 `scrum/sprint/README.md` 空白新仓按 `closed = 0` 通过；`board-extraction.md` 要求无脚本下游仓的 AI 角色停手提示，中英 `README` 升级段已补迁移说明 |
+| 非冲刺关闭项归档位与计数失真 | **是** — 本仓 41 行（35 冲刺 + 6 非冲刺关闭）逐字无损迁入 `scrum/sprint/README.md` 两节分表；`count_archive_rows` 与 `ProductBacklog.md` 同源读取且限定归档语义 `>= 3` 列表头，非空零归档表硬报错，文案改「`已归档 N 组` / `Archived · N groups`」；`product-log.md` 与导语锁定取新 PBI 号同核 `§3.1` 与 `README.md` 最大号 `+1` |
+| 2 列 How 进度提取回引复杂表或误判 | **是** — `sprint-backlog-template.md` `0 B` 保持纯 2 列骨架；首列行首 `^✓[ \t]+` 零推理驱动 `③ How` 与 `② 路线`，单 PBI 混标切片全量归因、0 完成退化纯计划、`names()` 禁带前缀 ID 裸数字回退；5 道 Sprint Gate 与 IDEO 5 模式 Gate 末次生效并兼容角色主语驳回词与 `timed-waiting`，`Waiting for PO` 剥外层修饰过滤空/无 |
+| 产品日志重排波及双端承诺注入 | **是** — `ProductBacklog.md` Ch 1–2 与 `commitments.sh`/`dsh/commitments.js` 全程 `0 B`；`check_dsh.mjs` **13/13** 含分块日志 + `README.md` 双端逐字节一致回归；`raws/10` 封板、`RAW-01..09` `0 B`，24 篇 Wiki 全员纯 LF `<= 6,144 B`，`SKILL.md` `3,667 cp < 7,200 cp` 单分片 |
+
+### 5.4 多视角审查与缺陷处置汇总
+
+- **干净独立 diff 审计（`ac69e6f`）**：`2 B / 5 M / 6 N` → `B1`（`count_archive_rows` 非空无表静默 0）、`B2`（`raws/10:28,48` 标题与 `<`）、`M1–M5`（`wiki_lint` 真实旧表头、加粗键值吞 `**`、H2 下 `####` 误拆、单 PBI 混标切片、纯数字 ID）、`N1–N5` 全部于 `ac18109` 闭环并独立复核；`N6`（`ProductBacklog.md:116,118` Ch 2 指向）因增量红线留 Sprint 40 Review 刷新。
+- **新鲜只读 `veteran-user`（`ac69e6f`，「有条件满意」）**：`4 B / 6 N` → `B1`（下游 AI 角色停手提示 + README 迁移段）、`B2`（新号防撞）、`B3`（Gate 角色主语驳回词）、`B4`（`board-extraction.md` 精确 `gates`/`generated` 契约）及 `N1–N6`（`.br.here` 高亮、`ref` 当前 UTC+8 时间、可选 `Size`、全角冒号/近似勾号 warning、`supporter-relay`/`lightweight-how-and-build` 互链）全部于 `ac18109` + `bdbe7a2` 闭环。
+- **单遍只读 Codex（`corvus/gpt-6.3-astra` / `max`，`ac69e6f`）**：`1 B / 1 M / 1 L` → `B`（无关表虚增 `closed`）与 `M`（无正文畸形表静默计 0）均于 `ac18109` 闭环；`L`（禁 `*` 列表符）SM 裁定**不采纳**，保留 `[-*]` 避免误伤合法 Markdown。
 
 Gate (Test → Close): Pending
