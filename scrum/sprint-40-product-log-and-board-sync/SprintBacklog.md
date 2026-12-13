@@ -1,8 +1,8 @@
 # Sprint Backlog — Sprint 40 (product-log-and-board-sync)
 
 > Started: 2026-12-13 | Branch: claude/sprint-40-product-log-and-board-sync-05d97b | PO: SeaPawn | SM: Master | Dev: sprint-40-developer
-> Now: How：Developer 已完成 ## 3. How 草案与契约提案，等待 SM 审阅与 PO 确认微决策并签发 Gate (How → Increment)
-> Waiting for PO: 确认 ## 3. How 的 3 项微决策默认方案（§3.1 统一属性项分块 / scrum/sprint/README.md 两节分表 / 2 列 How 切片首字 ✓ 标记）并签发 Gate (How → Increment)（含本地提交权限）
+> Now: Increment：Gate (How → Increment) 已签发，Developer 正在工作树分支施工 ## 4. Increment
+> Waiting for PO: None（Developer 施工中，待完成第 4 章自检停在 Gate (Increment → Test)）
 
 ## 1. Why
 
@@ -113,7 +113,7 @@ Gate (What → How): 2026-12-13T17:40:10+08:00 — PO 签发进入 How，交由�
      - **精化**: 来源：2026-12-13 PO 拍板（合入 `fb-002`）。
      ```
    - **备选 B：Header-Quote Card（标题 + `>` 管道属性条 + 加粗正文段）**——`> Status: ... | Size: ... | Place: ...` 配 `**User story**:` / `**Refinement**:`（纵向少 1 行，但 `Place` 含 `|` 易冲突且改状态会改动整行）。
-   - **确定性解析边界**：按 `3.1` 标题级 `L`（2 或 3）切片至下个 `#{1,L}`，匹配 `L+1` 级条目头（支持 `:`/` — `/`——`/空格分隔，显式跳过未填 `<...>` 模板占位块，畸形标题与全角 `：` 均显式报错）；属性键认中英双语（`Status|状态|当前状态`、`Size|规模|大小`、`Place|位置|架构定位`、`User story|用户故事`、`Refinement|精化`，同时兼容 `**Key**:` 与 `**Key:**`）。
+   - **确定性解析边界**：按 `3.1` 标题级 `L`（2 或 3）切片至下个 `#{1,L}`，匹配 `L+1` 级条目头（支持 `:`/`：`/` — `/`——`/空格分隔，显式跳过未填 `<...>` 模板占位块，畸形标题显式报错）；属性键认中英双语（`Status|状态|当前状态`、`Size|规模|大小`、`Place|位置|架构定位`、`User story|用户故事`、`Refinement|精化`，同时兼容 `**Key**:`、`**Key:**` 及中文全角 `：`）。
 
 2. **`scrum/sprint/README.md` 唯一归档总索引结构（PBI-129）**
    - **备选 A（推荐默认）：两节分表**——`## 1. 已归档冲刺`（`Completed Sprints`，承接本仓 35 行）+ `## 2. 非冲刺关闭与整理项`（`Closed Outside Sprint`，承接本仓 6 行含 `PBI-130`，逐字保留原行内容，仅将相对链接 `sprint/X.md` 转为 `X.md`）。
@@ -146,7 +146,7 @@ Gate (What → How): 2026-12-13T17:40:10+08:00 — PO 签发进入 How，交由�
 4. **`docs(public,agents)`**：成对同步 `README{,.zh-CN}.md`、`docs/quick-start{,.zh-CN}.md`、`docs/maintaining{,.zh-CN}.md`、`docs/glossary.md`（含 `:14` `PBI` 行）与 `AGENTS.md:13,15`。自检：`check_docs.py`（0 错）+ `--selftest`（19/19）、`--strict` 三方、`npm pack --dry-run --json --ignore-scripts`（0 `raws/`）。
 5. **`scrum(sprint-40)`**：迁移本仓 `scrum/ProductBacklog.md` + 新建 `scrum/sprint/README.md`（41 行）+ 更新 `SprintBacklog.md` 第 4 章自检；刷新未跟踪 `scrum/ScrumBoard.html` 并跑 `board_check check --project . --render`（`product.name == "IDEO-Scrum"`, `closed == 41`），确认 `Gate (Increment → Test): Pending` 且 `## 5. Test` 留空硬停手。
 
-Gate (How → Increment): Pending
+Gate (How → Increment): 2026-12-13T18:02:28+08:00 — PO 批准 3 项微决策（全选备选 A，且 #1 中文标题与属性项兼容半角 `:` 与全角 `：`）并签发进入 Increment；Git 范围：仅限本工作树分支 `claude/sprint-40-product-log-and-board-sync-05d97b` 本地逐文件 `git add`/`git commit` 与刷新未入库 `ScrumBoard.html`，禁 `push`/改号/发版/`merge`/`tag`/写第 5 章及触碰只读红线
 
 ## 4. Increment
 
