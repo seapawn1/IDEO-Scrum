@@ -21,12 +21,12 @@ flowchart TD
 
 ## Starting Clean and Blank-Page Discovery
 
-- Keep one `scrum/ProductBacklog.md` (`one-product-log`): init from `product-backlog-template.md` or distill `README`/code/issues; keep state in Markdown/Git (no tracker sync) and file fixes as small-Sprint PBIs ([[sprint-setup-and-splitting]]), not a `Product Goal`. [source: RAW-01 §1.1, RAW-03 §1.2, RAW-04 §1.1, S28 | as-of: 2026-12-12]
+- Keep one `scrum/ProductBacklog.md` (`one-product-log`): init from `product-backlog-template.md` or distill `README`/code/issues; state lives in Markdown/Git (no tracker sync); file fixes as small-Sprint PBIs ([[sprint-setup-and-splitting]]), not a `Product Goal`. [source: RAW-01 §1.1, RAW-03 §1.2, RAW-04 §1.1, S28 | as-of: 2026-12-12]
 - Never write `TBD` (`no-tbd`) or placeholders when `§1.1`/`§1.2` is unclear (`blank-page`): pull `Empathize` + `Define` for human/AI needs, filing unknowns as PBIs or `scrum/ideo-<suffix>/` ([[ideo-discovery-and-prototypes]]). [source: RAW-03 §1.2, S28 | as-of: 2026-12-12]
-- Listen to PO intent first (`listen-first product log`), keeping `§1.1 Product` crisp on what, who, and how with lists/bounds below ([[commitments-and-dod]]). [source: RAW-01 §1.3, RAW-03 §1.2, RAW-08 §1.5, SGEP-2026.1, S29, S36 | as-of: 2026-12-12]
-- Hold one medium-term `§1.2 Product Goal` stating an observable target state (read full `scrum-kernel` sources + `end-state-goal.md` first, [[commitments-and-dod]]; no grab-bag; fulfill/abandon on evidence with a dated note below), vision below, Git history, no revision table. [source: RAW-01 §1.3, RAW-03 §1.2, SG2020, SGEP-2026.1, S29, S34, S35, S37 | as-of: 2026-12-12]
-- Keep `§1.3 Definition of Done` selective ([[commitments-and-dod]]): bar bugs, open PBIs, role habits, disabled suites, or mixed axes from `Outcome Done`; limit `Output Done` to universal quality/secret hygiene, not `AGENTS.md`/Git. [source: RAW-01 §1.3, RAW-03 §1.2, SGEP-2026.1, S29, S36 | as-of: 2026-12-12]
-- Trace repo facts and PBI origin commits before asking PO or opening a Sprint, batching human decisions with defaults (`facts-then-questions`) and closing satisfied PBIs to `scrum/sprint/README.md` §2 on `main` ([[sprint-setup-and-splitting]]). [source: RAW-03 §1.2, RAW-04 §1.1, RAW-08 §1.5, RAW-10 §1.2, S30 | as-of: 2026-12-13]
+- Listen to PO intent first (`listen-first product log`), keeping `§1.1 Product` crisp on what, who, and how with lists below ([[commitments-and-dod]]). [source: RAW-01 §1.3, RAW-03 §1.2, RAW-08 §1.5, SGEP-2026.1, S29, S36 | as-of: 2026-12-12]
+- Hold one medium-term `§1.2 Product Goal` stating an observable state (read `scrum-kernel` sources + `end-state-goal.md` first, [[commitments-and-dod]]; no grab-bag; fulfill/abandon on evidence with dated note), vision below, Git history, no revision table. [source: RAW-01 §1.3, RAW-03 §1.2, SG2020, SGEP-2026.1, S29, S34, S35, S37 | as-of: 2026-12-12]
+- Keep `§1.3 Definition of Done` selective ([[commitments-and-dod]]): bar bugs, open PBIs, role habits, disabled suites, or mixed axes from `Outcome Done`; limit `Output Done` to quality/secret hygiene, not `AGENTS.md`/Git. [source: RAW-01 §1.3, RAW-03 §1.2, SGEP-2026.1, S29, S36 | as-of: 2026-12-12]
+- Trace repo facts and PBI origin commits before asking PO or opening a Sprint, batching decisions with defaults (`facts-then-questions`) and closing satisfied PBIs to `scrum/sprint/README.md` §2 on `main` ([[sprint-setup-and-splitting]]). [source: RAW-03 §1.2, RAW-04 §1.1, RAW-08 §1.5, RAW-10 §1.2, S30 | as-of: 2026-12-13]
 
 ## Context Chapter (`§§2.1–2.2`)
 
@@ -35,12 +35,12 @@ flowchart TD
 
 ## PBI Ledger Invariants (`§3.1` & `scrum/sprint/README.md`)
 
-- Treat PBI IDs (`PBI-001`, ...) as permanent counters never renumbered/recycled (`numbers-not-ranks`), locating cards by ID; top-down order sets priority. [source: RAW-03 §1.2, RAW-10 §1.1, SG2020, S31 | as-of: 2026-12-13]
-- Write `§3.1` as Uniform Bullet Cards (`#### <ID>: <Title>` + bold `Status`/`Size`/`Place`/`User story`/`Refinement`, `:`/`：`, no inline archive; was 7-column table and inline §3.2 until 2026-12-13, [source: RAW-10 §1.1 | as-of: 2026-12-13]); store `Status` solely here (`status-lives-here`; Sprints cite IDs only). [source: RAW-03 §1.2, RAW-10 §1.1 | as-of: 2026-12-13]
-- Leave `Size` to Dev (blank ok); put decisions, origin, open points, `docs/`, and initial AC in `Refinement`/`精化` (was `Notes` until 2026-12-10) — leaving plans to `How` and Sprint scope/tests to `SprintBacklog.md §2.2` ([[team-and-refinement]]). [source: RAW-03 §1.1, RAW-03 §1.2, RAW-10 §1.1, SGEP-2026.1, S34, S36 | as-of: 2026-12-13]
-- Refresh at Review ([[sprint-close-and-retro]]): append done items to `scrum/sprint/README.md` (linking `sprint-NN-<suffix>.md`, paraphrasing retired terms, [[terms-and-templates]]), return open items to `§3.1`, and prune stale text. [source: RAW-03 §1.2, RAW-06 §1.2, RAW-10 §1.2, S28, S31, S36 | as-of: 2026-12-13]
-- Keep `ProductBacklog.md` at `0 B` in normal Dev worktrees (stage notes in `SprintBacklog.md` for SM at Review), except atomic schema-cutover Sprints ([[lightweight-how-and-build]], [[commitments-and-dod]]). [source: RAW-01 §1.3, RAW-03 §1.2, RAW-06 §1.2, S33, S34 | as-of: 2026-12-12]
-- On mid-Sprint requests (or via [[supporter-relay]]), append a `§3.1` card on `main` (`next`, blank `Size`, `Refinement`) and refresh `ScrumBoard.html` without changing Sprint scope unless asked. [source: RAW-02 §1.4, RAW-03 §1.2, RAW-10 §1.1, S33, S34 | as-of: 2026-12-13]
+- Treat PBI IDs (`PBI-001`, ...) as permanent counters never renumbered/recycled (`numbers-not-ranks`): check BOTH `§3.1` and `scrum/sprint/README.md` for `max + 1` (never `§3.1` alone), locate cards by ID, rank top-down. [source: RAW-03 §1.2, RAW-10 §1.1, RAW-10 §1.2, SG2020, S31 | as-of: 2026-12-13]
+- Write `§3.1` as Uniform Bullet Cards (`#### <ID>: <Title>` + bold `Status`/`Size`/`Place`/`User story`/`Refinement`, `:`/`：`, no inline archive; was 7-column table and inline §3.2 until 2026-12-13, [source: RAW-10 §1.1 | as-of: 2026-12-13]); store `Status` solely here (`status-lives-here`; Sprints cite IDs). [source: RAW-03 §1.2, RAW-10 §1.1 | as-of: 2026-12-13]
+- Leave `Size` to Dev (blank ok); put decisions, origin, open points, `docs/`, and initial AC in `Refinement`/`精化` (was `Notes` until 2026-12-10), leaving plans to `How` and Sprint scope/tests to `SprintBacklog.md §2.2` ([[team-and-refinement]]). [source: RAW-03 §1.1, RAW-03 §1.2, RAW-10 §1.1, SGEP-2026.1, S34, S36 | as-of: 2026-12-13]
+- Refresh at Review ([[sprint-close-and-retro]]): append done items to `scrum/sprint/README.md` (link `sprint-NN-<suffix>.md`, paraphrase retired terms, [[terms-and-templates]]), return open items to `§3.1`, prune stale text. [source: RAW-03 §1.2, RAW-06 §1.2, RAW-10 §1.2, S28, S31, S36 | as-of: 2026-12-13]
+- Keep `ProductBacklog.md` at `0 B` in normal Dev worktrees (stage SM notes in `SprintBacklog.md`), except atomic cutover Sprints ([[lightweight-how-and-build]], [[commitments-and-dod]]). [source: RAW-01 §1.3, RAW-03 §1.2, RAW-06 §1.2, S33, S34 | as-of: 2026-12-12]
+- On mid-Sprint requests (or [[supporter-relay]]), append a `§3.1` card on `main` (`next`, blank `Size`, `Refinement`) and refresh `ScrumBoard.html` without altering Sprint scope unless asked. [source: RAW-02 §1.4, RAW-03 §1.2, RAW-10 §1.1, S33, S34 | as-of: 2026-12-13]
 
 ## Related nodes
 

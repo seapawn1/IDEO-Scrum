@@ -65,3 +65,7 @@ Append-only chronological record of raw-corpus ingests, four-phase Knowledge Wik
 ## [2026-12-13T18:23:00+08:00[Asia/Shanghai]] lint | Post-`RAW-10` Knowledge Wiki, selftest, and cross-host check
 - Verified `scripts/wiki_lint.py check` (`ok: true`, `topic_nodes: 22`, `has_raw08/09/10: true`, all 10 graph metrics `0`, all 24 files `<= 6,144 B` LF, `SKILL.md` `3,667 cp < 7,200 cp`) and `--selftest` (`PASSED`, 66 cases).
 - Verified `node --test scripts/check_dsh.mjs` (`13/13` pass) and `claude plugin validate --strict plugins/ideo-scrum-wiki` passed.
+
+## [2026-12-13T19:20:00+08:00[Asia/Shanghai]] lint | Bounded `## 5. Test` remediation hardening (R1–R9)
+- Fixed pre-seal errata in `raws/10-product-log-chunking-and-board-sync.md` (`:28` `### 3.1 Current items`, `:48` literal `\u003c`, plus `R4` max+1 PBI ID check & `R5` AI-role legacy-halt / exact `gates` JSON contract) while keeping `RAW-01..09` at `0 B` diff.
+- Hardened `scripts/wiki_lint.py` (`R6`: real retired 7-col header `| # | Title | ...` check & selftest #39, Mermaid `Board` node, active `### 3.2` / `section 3.2`) and synchronized `artifacts/product-log.md` (`R4`), `artifacts/board-extraction.md` & `artifacts/stateless-board.md` (`R5`), `roles/supporter-relay.md` & `workflows/lightweight-how-and-build.md` (`R9`), keeping all 24 Wiki files `<= 6,144 B` pure LF and `SKILL.md` at `3,667 cp`.

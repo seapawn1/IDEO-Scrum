@@ -19,22 +19,23 @@ Developers draft a 2-column `| Slice | Actionable Plan |` `## 3. How` (`Ideate` 
 
 ## Scoped Build and Out-of-Scope Handback (`handback out-of-scope`)
 
-- Preflight builds: check tools (`TOOL_UNMOUNTED` stop) and worktree `cwd`/branch/`HEAD` (ff `main`), halting at `0 B` on mismatch (`change_directory` only with SM auth + re-check) or turn-end drift (no `main` edits/home reads). [source: RAW-02 §1.1, RAW-02 §1.3, RAW-02 §2, S29, S30, S31, S32, S33 | as-of: 2026-12-12]
-- Honor scope, `Gate (How -> Increment)` Git bounds ([[stage-gates]]), and [[sprint-setup-and-splitting]] shared-file barriers (merge `main`, re-locate by ID/heading), staging per file (`per-file git staging`, `git add <file>`, never `ScrumBoard.html`) with zero mid-build verifiers ([[context-protection]]). [source: RAW-02 §1.2, RAW-02 §2, RAW-04 §1.1, RAW-04 §1.2, S29, S30, S31, S34 | as-of: 2026-12-12]
-- Under a fixed `Sprint Goal`, absorb tiny in-scope tweaks mid-build, handing new items back to SM/PO for `ProductBacklog.md` ([[product-log]]) before re-scoping (`0 B` out-of-bounds diff). [source: RAW-02 §2, RAW-04 §1.1, RAW-04 §2, S32, S36 | as-of: 2026-12-12]
+- Preflight builds: verify tools (`TOOL_UNMOUNTED` stop) and worktree `cwd`/branch/`HEAD` (ff `main`), halting at `0 B` on mismatch (`change_directory` only with SM auth + re-check) or drift (no `main` edits/home reads). [source: RAW-02 §1.1, RAW-02 §1.3, RAW-02 §2, S29, S30, S31, S32, S33 | as-of: 2026-12-12]
+- Honor scope, `Gate (How -> Increment)` Git bounds ([[stage-gates]]), and [[sprint-setup-and-splitting]] shared-file barriers (merge `main`, re-locate by ID/heading), staging per file (`per-file git staging`, `git add <file>`, never `ScrumBoard.html`), zero mid-build verifiers ([[context-protection]]). [source: RAW-02 §1.2, RAW-02 §2, RAW-04 §1.1, RAW-04 §1.2, S29, S30, S31, S34 | as-of: 2026-12-12]
+- Under a fixed `Sprint Goal`, absorb tiny in-scope tweaks, handing new items to SM/PO for `ProductBacklog.md` ([[product-log]]) before re-scoping (`0 B` out-of-bounds diff). [source: RAW-02 §2, RAW-04 §1.1, RAW-04 §2, S32, S36 | as-of: 2026-12-12]
 - On template/hook/board edits, keep `SprintBacklog.md` on installed schema through `How`, migrating atomically in ch 4 (`0 B` on other `ProductBacklog.md` rows). [source: RAW-01 §1.3, RAW-04 §1.2, S34 | as-of: 2026-12-12]
 - Probe assumptions via disposable `Prototype <-> Test` outside Increments, deleting Sprint prototypes at close ([[ideo-discovery-and-prototypes]], [[sprint-close-and-retro]]). [source: RAW-02 §2, RAW-05 §1.1, RAW-05 §1.3 | as-of: 2026-12-12]
-- Log edits, self-checks, pivots, and deviations in ch 4 ([[session-handoff]], [[terms-and-templates]]), separating `scrum/` log commits from product commits (`separate log and product commits`). [source: RAW-01 §1.1, RAW-04 §1.2, RAW-04 §1.3, RAW-08 §1.5, S35, S36 | as-of: 2026-12-12]
-- In `po-as-developer` walkthroughs, fork a worktree worker on a settled slice (`0` outside/`SprintBacklog.md` edits) while the lead keeps context and merges later ([[context-protection]]). [source: RAW-02 §1.2, RAW-04 §1.3, S35 | as-of: 2026-12-12]
+- Log edits, checks, pivots, and deviations in ch 4 ([[session-handoff]], [[terms-and-templates]]), separating `scrum/` log commits from product commits (`separate log and product commits`). [source: RAW-01 §1.1, RAW-04 §1.2, RAW-04 §1.3, RAW-08 §1.5, S35, S36 | as-of: 2026-12-12]
+- In `po-as-developer` runs, fork a worktree worker on a settled slice (`0` outside/`SprintBacklog.md` edits) while the lead keeps context and merges later ([[context-protection]]). [source: RAW-02 §1.2, RAW-04 §1.3, S35 | as-of: 2026-12-12]
 
 ## Hard Stop Before `Gate (Increment -> Test)` (`stop before chapter 5`)
 
-- Devs finish code, ch 4 self-checks, cleanup, and local commits, stopping hard BEFORE `Gate (Increment -> Test)` with it pending and `## 5. Test` blank (was ungated until 2026-12-12, [source: RAW-08 §1.1, RAW-08 §1.4 | as-of: 2026-12-12]) — zero `## 5. Test` prose or `Test` subagents ([[stage-gates]], [[independent-test]]). [source: RAW-02 §2, RAW-04 §1.2, RAW-08 §1.1, RAW-08 §1.4, S29, S31, S32, S33, S34, S36, S37 | as-of: 2026-12-12]
-- Hold `0 B` diff during SM audits; on `bounded Test remediation`, check `git status` to preserve uncommitted SM `SprintBacklog.md` edits ([[session-handoff]]), commit whitelisted fixes after serial checks, and log only in `## 4. Increment`, keeping `## 5. Test` untouched. [source: RAW-02 §2, RAW-04 §1.2, RAW-04 §2, RAW-06 §1.1, S30, S31, S32, S33, S36 | as-of: 2026-12-12]
+- Devs finish code, ch 4 checks, cleanup, and local commits, stopping hard BEFORE `Gate (Increment -> Test)` with it pending and `## 5. Test` blank (was ungated until 2026-12-12, [source: RAW-08 §1.1, RAW-08 §1.4 | as-of: 2026-12-12]) — zero ch 5 prose or `Test` subagents ([[stage-gates]], [[independent-test]]). [source: RAW-02 §2, RAW-04 §1.2, RAW-08 §1.1, RAW-08 §1.4, S29, S31, S32, S33, S34, S36, S37 | as-of: 2026-12-12]
+- Hold `0 B` diff during SM audits; on `bounded Test remediation`, check `git status` to keep uncommitted SM `SprintBacklog.md` edits ([[session-handoff]]), commit whitelisted fixes after serial checks, logging only in ch 4 (`## 5. Test` untouched). [source: RAW-02 §2, RAW-04 §1.2, RAW-04 §2, RAW-06 §1.1, S30, S31, S32, S33, S36 | as-of: 2026-12-12]
 
 ## Related nodes
 
 - [[stage-gates]] (`workflows/stage-gates.md`) — `How -> Increment`
+- [[board-extraction]] (`artifacts/board-extraction.md`) — 2-col `How` ticks
 - [[sprint-setup-and-splitting]] (`workflows/sprint-setup-and-splitting.md`) — barriers
 - [[five-roles]] (`roles/five-roles.md`) — Dev bounds
 - [[delegation-and-authority]] (`roles/delegation-and-authority.md`) — proof

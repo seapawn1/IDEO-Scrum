@@ -33,7 +33,7 @@ flowchart TD
 
 ## Security, DOM Safety, and Verification
 
-- Reject `scrum/` symlinks/junctions escaping repo root (sparing cloud reparse points) on both active logs and `scrum/sprint/README.md`, use prototype-less maps (`#toString`/`constructor`-safe), validate JSON (no `NaN`/`Infinity`, duplicate PBI IDs, or `sprint`/`next`/`later` mismatches), keep exact `class="card"` and `<span>` overview badges, and run headless `file://` checks (`--render`) after structural checks pass ([[board-extraction]]). [source: RAW-07 §1.3, RAW-10 §1.4, S33 | as-of: 2026-12-13]
+- Reject `scrum/` symlinks/junctions escaping repo root (sparing cloud reparse points) on both active logs and `scrum/sprint/README.md`, use prototype-less maps (`#toString`/`constructor`-safe), validate JSON (no `NaN`/`Infinity`, duplicate PBI IDs, or `sprint`/`next`/`later` mismatches), keep exact `class="card"` and `<span>` overview badges, halt with migration guidance if AI roles or `board_check` meet unmigrated legacy logs, and run headless `file://` checks (`--render`) after structural checks pass ([[board-extraction]]). [source: RAW-07 §1.3, RAW-10 §1.4, S33 | as-of: 2026-12-13]
 
 ## Related nodes
 

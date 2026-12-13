@@ -83,6 +83,8 @@ claude plugin update ideo-scrum@ideo-scrum
 
 **DSH。** 在 DSH `0.2.2-rc.5` 上，指向本地目录的链接在插件详情页没有原地更新按钮，只有**卸载**。`6.0.3 → 0.6.3` 实测通过的路径是：在**插件**页**卸载**旧链接，再用**添加插件**填新路径，重启 DSH，然后新开一个 **Standard** 会话。原地更新链接仓库未单独实测。
 
+**迁移旧仓库日志。** 升级已有项目时，若 `scrum/ProductBacklog.md` 仍在使用 7 列 `3.1` 宽表或内联 `3.2` 归档，或 `SprintBacklog.md ## 3. How` 仍在使用 4 列工作项表，请将 `3.1` 条目转为分块 `#### <ID>: <Title>` 卡片（见 [`product-backlog-template.md`](plugins/ideo-scrum/template/product-backlog-template.md)），把历史归档与关闭项迁出至 `scrum/sprint/README.md`，并将 `## 3. How` 改为 2 列 `| Slice | Actionable Plan |` 表（已完成切片在首列行首加 `✓ `）；细则见 [`artifacts/board-extraction.md`](plugins/ideo-scrum-wiki/skills/wiki/artifacts/board-extraction.md)（英文）。
+
 ## 第一句话怎么说
 
 在 Claude Code 会话里，叫出三个角色命令之一：

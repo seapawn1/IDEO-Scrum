@@ -25,9 +25,9 @@ supersedes_or_tensions:
 
 ### 1.1 `ProductBacklog.md §3.1` 统一卡片分块结构与彻底删除 `§3.2`
 - **废止 7 列宽表与内联历史尾巴**：长期演进的 7 列宽表会导致单行超长触发读取截断，内联 `§3.2` 使历史归档永久滞留于每次必读的产品日志中。现直切为 **Uniform Bullet Card（统一卡片分块）** 并彻底删除 `### 3.2`：
-  1. **纯骨架模板形态**：`plugins/ideo-scrum/template/product-backlog-template.md` 保持第 1–2 章及双端承诺/DoD 护栏表不变（零 `<!--` HTML 注释、零 `wiki` 反向引用），`### 3.1 Current PBIs` 内置单张占位卡片：`#### <ID>: <Title>` 下挂 5 项粗体属性 `- **Status**:` / `- **Size**:` / `- **Place**:` / `- **User story**:` / `- **Refinement**:`（模板不含 `### 3.2`）。
+  1. **纯骨架模板形态**：`plugins/ideo-scrum/template/product-backlog-template.md` 保持第 1–2 章及双端承诺/DoD 护栏表不变（零 `<!--` HTML 注释、零 `wiki` 反向引用），`### 3.1 Current items` 内置单张占位卡片：`#### <ID>: <Title>` 下挂 5 项粗体属性 `- **Status**:` / `- **Size**:` / `- **Place**:` / `- **User story**:` / `- **Refinement**:`（模板不含 `### 3.2`）。
   2. **中英双语与冒号兼容**：实际项目日志可用英文键名或中文键名（`状态` / `规模` / `位置` / `用户故事` / `精化`），卡片标题与属性项同时兼容半角 `:` 与全角 `：`（以及 `**Key**:` 与 `**Key:**` 两种粗体冒号写法）；`Size` 允许空值（未定规模前留空，不写 `TBD`）；单条 `Refinement` 可多行续写或内嵌短表，但严禁在 `§3.1` 放回旧 7 列大表。
-  3. **排序与状态真理不变**：PBI 编号仍为永不复用的顺序号；卡片自上而下顺序即 PO 优先级；PBI `Status` 仍唯一活在 `ProductBacklog.md §3.1`，冲刺日志仅引用编号不复写状态；双端承诺 hook（`commitments.sh`、`dsh/commitments.js`）仅扫第 1 章，零代码改动即可保逐字节一致。
+  3. **排序、编号防撞号与状态真理**：PBI 编号仍为永不复用的顺序号——**新开 PBI 编号必须同时核对 `§3.1` 活跃卡片与 `scrum/sprint/README.md` 历史归档表取最大编号 `+ 1`（绝不可仅看活跃 `§3.1` 顺延，防收官清空后撞号）**；卡片自上而下顺序即 PO 优先级；PBI `Status` 仍唯一活在 `ProductBacklog.md §3.1`，冲刺日志仅引用编号不复写状态；双端承诺 hook（`commitments.sh`、`dsh/commitments.js`）仅扫第 1 章，零代码改动即可保逐字节一致。
 
 ### 1.2 `scrum/sprint/README.md` 两节分表唯一归档总索引
 - **统一承接全部已归档冲刺与非冲刺关闭项**：
@@ -45,10 +45,10 @@ supersedes_or_tensions:
   2. **归档组计数**：`board_check` 与看板严格与 `ProductBacklog.md` 同源读取 `scrum/sprint/README.md`（同一工作区或同一 git `<sha>`，经路径越界安全校验），合计所有合法 `>= 3` 列表有效非占位数据行，文案标为「已归档 N 组」/ `Archived · N groups`。
   3. **Sprint 5 道 Gate 与 `Waiting for PO`**：机械提取 `why-what`、`what-how`、`how-increment`、`increment-test`、`test-close` 5 道 Gate 状态与正文，以及单行 `Waiting for PO`；同门多次出现取**末次生效**；占位符仅判整值 `^<[^>\n]+>$`（保护含 `<=` / `->` 的真实签字）；ISO 日期开头默认已签（仅决策段首显式拒绝/Pending 判未签，保护 `timed-waiting` / `限时等待`）；`Waiting` 过滤空值、`None`/`无`/`暂无` 及其后缀括号说明与占位符。
   4. **IDEO 5 模式 Gate 与 `Waiting for PO`**：机械提取 `Empathize`、`Define`、`Ideate`、`Prototype`、`Test` 5 模式 Gate（含 `next` 下一跳与末次生效，适配非线性 `Prototype ↔ Test` 回环）及非空 `Waiting for PO`，彻底移除过时的「IDEO 无 Gate」提示。
-  5. **离线与安全红线不变**：看板保持 100% 离线、纯 `textContent`（零 `innerHTML`）、`<` 转义为 `<`、`scrum/ScrumBoard.html` 保持 gitignored 不入库。
+  5. **离线与安全红线不变**：看板保持 100% 离线、纯 `textContent`（零 `innerHTML`）、`<` 转义为 `\u003c`、`scrum/ScrumBoard.html` 保持 gitignored 不入库。
 
 ### 1.4 直切新格式可操作报错、伴生 Wiki 拆页与跨宿主校验
-- **直切新格式、无静默回退**：`scripts/board_check/check.py` 面对未迁移旧日志（`§3.1` 旧 7 列表、残留 `§3.2`、旧 4 列 `Work item / Done when`、3+ 列 `Slice` 表、或无合法数据表的 `scrum/sprint/README.md`）一律硬报错并附可操作迁移提示（指向目标模板与 `scrum/sprint/README.md`），绝不静默漏项或崩溃。
+- **直切新格式、无静默回退（AI 角色与校验脚本同责）**：无论是 `scripts/board_check/check.py` 还是无校验脚本的下游项目 AI 角色（`Supporter` / `Master`），面对未迁移旧日志（`§3.1` 旧 7 列表、残留 `§3.2`、旧 4 列 `Work item / Done when`、3+ 列 `Slice` 表、孤立属性行、或非空却无任何合法 `>= 3` 列归档表的 `scrum/sprint/README.md`），一律停手并输出可操作迁移指引（指向目标模板与 `scrum/sprint/README.md`），绝不静默产出空条目、崩溃或越权改写项目日志；同时明确 `board-data` 精确字段契约（`generated: "YYYY-MM-DD HH:MM"`、`sprints[].gates: [{id, signed, text}]` 固定 5 个 `id`：`why-what`/`what-how`/`how-increment`/`increment-test`/`test-close`、`ideos[].gates: [{mode, signed, next, text}]` 固定 5 模式、`scrum/sprint/README.md` 归档表须 `>= 3` 列且含归档语义表头）。
 - **伴生 Wiki 拆页保 `<= 6,144 B`**：从贴顶的 `artifacts/stateless-board.md` 拆出独立原子节点 `artifacts/board-extraction.md` 承接 `board-data` 契约、2 列 `How`/5-Gate/IDEO/归档提取与旧格式报错规约（全库 21 → 22 节点），全员严格维持 `<= 6,144 B` 纯 LF 且 `SKILL.md` 保 `< 7,200 cp` 单分片，不以电报压缩牺牲规则完整性。
 - **校验体系同步升级**：`scripts/wiki_lint.py` 新增 `has_raw10` 防回归规则（检验 `product-backlog-template.md` 分块结构与零 `§3.2`、全库 Mermaid 禁留 `7-col`/`-> 3.2`/看板忽略 `scrum/sprint/`、活跃正文禁留 `§3.2`/7 列/无勾选 `How`/`ideoNoGate`）；`scripts/check_dsh.mjs` 增补分块产品日志 + `scrum/sprint/README.md` 双端承诺逐字节一致回归。
 

@@ -147,6 +147,8 @@
   .metro li.here::before { border-color:var(--now); background:var(--now); box-shadow:0 0 10px var(--glow); }
   .metro li.br { padding-left:3rem; color:var(--dim); font-size:.78rem; }
   .metro li.br::before { left:1.5rem; top:.6rem; width:.6rem; height:.6rem; border-color:var(--node); }
+  .metro li.br.here { color:var(--now); font-weight:700; }
+  .metro li.br.here::before { border-color:var(--now); background:var(--now); box-shadow:0 0 10px var(--glow); }
   .metro li em { flex:none; font-style:normal; font-size:.7rem; font-weight:400; color:var(--dim); }
   .metro li.here em { color:var(--now); }
   .grp { margin:.7rem 0 .2rem; font-size:.68rem; color:var(--dim); }
@@ -244,7 +246,7 @@
       sprintL2: '② 路线 · 条目往前走',
       sprintL3: function (d, t) { return d ? ('③ How · 切片 ✓ ' + d + ' / ' + t) : ('③ How · 切片（计划 ' + t + ' 项）'); },
       doneOf: function (d, t) { return d ? ('✓ ' + d + ' / ' + t) : ('计划 ' + t + ' 项'); },
-      perItem: function (d, t) { return d ? ('✓ ' + d + ' / ' + t + ' 块') : ('0 / ' + t + ' 块'); },
+      perItem: function (d, t) { return d ? ('✓ ' + d + ' / ' + t + ' 切片') : ('0 / ' + t + ' 切片'); },
       gateShort: { 'why-what': 'Why→What', 'what-how': 'What→How', 'how-increment': 'How→Inc', 'increment-test': 'Inc→Test', 'test-close': 'Test→Close' },
       gateCount: function (d, t) { return 'Gate ' + d + '/' + t; },
       waiting: '待 PO 拍板 · Waiting for PO', waitBadge: '等 PO',
@@ -329,9 +331,9 @@
     return String(id);
   }
   function isWaiting(w) {
-    var s = String(w || '').trim();
+    var s = String(w || '').trim().replace(/^[*_`~\s]+|[*_`~\s]+$/g, '');
     if (!s || /^<[^>\n]+>$/.test(s) || /^[-—–]+$/.test(s)) { return false; }
-    if (/^(?:none|no|nothing|nil|n\/a|无|暂无|没有|否)(?:$|[\s.,;:，。；：、!！?？（(—–-])/i.test(s)) { return false; }
+    if (/^(?:none|no|nothing|nil|n\/a|无|暂无|没有|否)[*_`~]*(?:$|[\s.,;:，。；：、!！?？（(—–-])/i.test(s)) { return false; }
     return true;
   }
   /* A slice names a product item when its text holds the item's full id on a token boundary; bare-number fallback applies only to numeric-only ids. */
@@ -352,8 +354,16 @@
       blocks.forEach(function (b) { if (names(b, it)) { t++; if (b.done) { d++; } } });
       out.per[id] = { t: t, d: d };
     });
-    if (sItems.length === 1 && out.total > 0 && out.per[sItems[0]].t === 0) {
-      out.per[sItems[0]] = { t: out.total, d: out.done };
+    if (sItems.length === 1 && out.total > 0) {
+      var soleId = sItems[0], soleIt = findItem(soleId) || { id: soleId };
+      var otherItems = items.filter(function (x) { return x.id !== soleId; });
+      var t1 = 0, d1 = 0;
+      blocks.forEach(function (b) {
+        var namesSole = names(b, soleIt);
+        var namesOther = !namesSole && otherItems.some(function (o) { return names(b, o); });
+        if (namesSole || !namesOther) { t1++; if (b.done) { d1++; } }
+      });
+      out.per[soleId] = { t: t1, d: d1 };
     }
     return out;
   }
@@ -621,7 +631,8 @@
     arr(P.map).forEach(function (n) {
       var hereNames = arr(n.here).map(function (id) { return nameOf(id) + ' ' + S.here; });
       var note = [n.note].concat(hereNames).filter(Boolean).join(' · ');
-      var li = h('li', n.branch ? 'br' : (hereNames.length ? 'here' : ''));
+      var cls = [n.branch ? 'br' : '', hereNames.length ? 'here' : ''].filter(Boolean).join(' ');
+      var li = h('li', cls);
       add(li, h('span', '', n.text), note ? h('em', '', note) : null);
       ul.appendChild(li);
     });

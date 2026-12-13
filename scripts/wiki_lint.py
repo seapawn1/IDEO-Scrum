@@ -670,7 +670,7 @@ def check_raw10_contract(repo_root: Path, files: dict[str, str], errors: list[st
             errors.append(
                 "plugins/ideo-scrum/template/product-backlog-template.md: retired '### 3.2' section must be removed (RAW-10)"
             )
-        if re.search(r"^\|\s*ID\s*\|\s*Title\s*\|\s*Status\s*\|", pb_txt, flags=re.M | re.I):
+        if re.search(r"^\|\s*(?:#|ID|Number|编号)\s*\|\s*(?:Title|标题)\s*\|", pb_txt, flags=re.M | re.I):
             errors.append(
                 "plugins/ideo-scrum/template/product-backlog-template.md: retired 7-column §3.1 table must be replaced by chunked cards (RAW-10)"
             )
@@ -695,7 +695,7 @@ def check_raw10_contract(repo_root: Path, files: dict[str, str], errors: list[st
                 errors.append(
                     f"skills/wiki/{rel}: Mermaid flowchart must not retain superseded 7-col or §3.2 wording (RAW-10)"
                 )
-            if re.search(r"(?:ScrumBoard\.html|Active logs)[^\n]*(?:ignoring|not)\s+scrum/sprint/", mb, re.I):
+            if re.search(r"(?:ScrumBoard\.html|Active logs|Board)[^\n]*(?:ignoring|not)\s+scrum/sprint/", mb, re.I):
                 errors.append(
                     f"skills/wiki/{rel}: Mermaid board flowchart must reflect reading scrum/sprint/README.md rather than ignoring all scrum/sprint/ (RAW-10)"
                 )
@@ -895,7 +895,7 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
         retired_checks.extend([
             (
                 "superseded ProductBacklog §3.2 archive claim (RAW-10)",
-                re.compile(r"ProductBacklog\.md\s*§\s*3\.2|(?<!\w)§\s*3\.2\b|§§\s*3\.1[–-]3\.2", re.I),
+                re.compile(r"ProductBacklog\.md\s*§\s*3\.2|(?<!\w)§\s*3\.2\b|§§\s*3\.1[–-]3\.2|###\s*3\.2\b|\bsection\s+3\.2\b", re.I),
             ),
             (
                 "superseded 7-column ProductBacklog §3.1 claim (RAW-10)",
@@ -2537,12 +2537,12 @@ def run_selftest() -> int:
             ),
             "retired '### 3.2' section must be removed",
         )
-        # 39. RAW-10 product-backlog-template.md old 7-col table rejected
+        # 39. RAW-10 product-backlog-template.md real retired 7-col table rejected
         expect_fail(
             "raw10_template_old_7col",
             lambda d: write_lf(
                 d / "plugins" / "ideo-scrum" / "template" / "product-backlog-template.md",
-                "# Product Backlog\n\n## 3. Product Backlog Items\n\n### 3.1 Current PBIs\n\n| ID | Title | Status | Size | Place | User story | Refinement |\n| --- | --- | --- | --- | --- | --- | --- |\n",
+                "# Product Backlog\n\n## 3. Product Backlog Items\n\n### 3.1 Current items\n\n| # | Title | User story | Place | Status | Size | Refinement |\n| --- | --- | --- | --- | --- | --- | --- |\n",
             ),
             "retired 7-column §3.1 table",
         )

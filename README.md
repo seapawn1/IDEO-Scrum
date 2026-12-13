@@ -83,6 +83,8 @@ The update from `0.6.3` to `0.7.0` is verified on Claude Code `2.1.326` (`claude
 
 **DSH.** On DSH `0.2.2-rc.5`, a link to a local directory has no in-place update button in the plugin details, only **Uninstall**. The path verified for `6.0.3 → 0.6.3` is: in **Plugins**, **Uninstall** the old link, then **Add plugin** with the new path, restart DSH, and open a new **Standard** session. Updating a linked checkout in place is not separately tested.
 
+**Migrating existing project logs.** When upgrading a repository whose `scrum/ProductBacklog.md` still uses a 7-column `3.1` table or inline `3.2` archive, or whose `SprintBacklog.md ## 3. How` uses a 4-column work-item table, convert `3.1` rows into chunked `#### <ID>: <Title>` cards (see [`product-backlog-template.md`](plugins/ideo-scrum/template/product-backlog-template.md)), move archived and closed rows into `scrum/sprint/README.md`, and switch `## 3. How` to the 2-column `| Slice | Actionable Plan |` table (prefixing completed slices with `✓ `); see [`artifacts/board-extraction.md`](plugins/ideo-scrum-wiki/skills/wiki/artifacts/board-extraction.md).
+
 ## Your first sentence
 
 In a Claude Code session, call one of the three role commands:
