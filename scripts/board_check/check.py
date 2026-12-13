@@ -34,18 +34,79 @@ LEGACY_DOCS_DIR = "docu" + "ments"
 BLOCK_RE = re.compile(r'(<script type="application/json" id="board-data">)(.*?)(</script>\s*<script>)', re.S)
 LOG_FILES = {"sprint": "SprintBacklog.md", "ideo": "IdeoBacklog.md"}
 PRODUCT_LOG = "scrum/ProductBacklog.md"
+ARCHIVE_INDEX = "scrum/sprint/README.md"
 PATHS = {k: re.compile(r"^scrum/(%s-[^/]+)/%s$" % (k, v)) for k, v in LOG_FILES.items()}
 GROUPS = ("sprint", "next", "later")
 LATER_STATUS_RE = re.compile(r"以后|\blater\b", re.I)
 WORK_ITEM_COL_RE = re.compile(r"^(?:work[ \t]+item|工作项)$", re.I)
 DONE_WHEN_COL_RE = re.compile(r"^(?:done[ \t]+when|完成条件)$", re.I)
+SLICE_COL_RE = re.compile(r"^(?:slice|切片)$", re.I)
+PLAN_COL_RE = re.compile(r"^(?:actionable[ \t]+plan|plan|行动计划|可执行计划)$", re.I)
+SLICE_DONE_RE = re.compile(r"^✓[ \t]+(.+)$")
+PLACEHOLDER_VAL_RE = re.compile(r"^<[^>\n]+>$")
+PRODUCT_NAME_SPLIT_RE = re.compile(r"——| — |：|: ")
+PBI_PLACEHOLDER_HEADING_RE = re.compile(
+    r"^<[^>\n]+>(?:[ \t]*[:：][ \t]*<[^>\n]+>|[ \t]+(?:——|[—–-])[ \t]+<[^>\n]+>|[ \t]+<[^>\n]+>)?$"
+)
+PBI_HEADING_RE = re.compile(
+    r"^`?([A-Za-z][A-Za-z0-9_-]*)`?(?:[ \t]*[:：][ \t]*|[ \t]+(?:——|[—–-])[ \t]+|[ \t]+)(.+?)\s*$"
+)
+PBI_FIELD_RE = re.compile(
+    r"^[-*][ \t]+(?:\*\*)?(Status|状态|当前状态|Size|规模|大小|Place|位置|架构定位|"
+    r"User[ \t]+story|用户故事|Refinement|精化)(?:\*\*)?[ \t]*[:：][ \t]*(?:\*\*)?[ \t]*(.*)$",
+    re.I,
+)
+PBI_FIELD_CANON = {
+    "status": "status", "状态": "status", "当前状态": "status",
+    "size": "size", "规模": "size", "大小": "size",
+    "place": "place", "位置": "place", "架构定位": "place",
+    "user story": "user_story", "用户故事": "user_story",
+    "refinement": "refinement", "精化": "refinement",
+}
+SPRINT_GATE_SPECS = (
+    ("why-what", "why", "what"),
+    ("what-how", "what", "how"),
+    ("how-increment", "how", "increment"),
+    ("increment-test", "increment", "test"),
+    ("test-close", "test", "close"),
+)
+SPRINT_GATE_MAP = {(a, b): gid for gid, a, b in SPRINT_GATE_SPECS}
+SPRINT_GATE_LINE_RE = re.compile(
+    r"^(?:[-*>][ \t]*)?(?:\*\*)?(?:Gate|阶段门)[ \t]*[（(][ \t]*"
+    r"(Why|What|How|Increment|Test)[ \t]*(?:→|->)[ \t]*(What|How|Increment|Test|Close)"
+    r"[ \t]*[）)](?:\*\*)?[ \t]*[:：][ \t]*(?:\*\*)?[ \t]*(.*)$",
+    re.I,
+)
+IDEO_MODES = ("Empathize", "Define", "Ideate", "Prototype", "Test")
+IDEO_MODE_MAP = {m.lower(): m for m in IDEO_MODES}
+IDEO_GATE_LINE_RE = re.compile(
+    r"^(?:[-*>][ \t]*)?(?:\*\*)?(?:Gate|阶段门)[ \t]*[（(][ \t]*"
+    r"(Empathize|Define|Ideate|Prototype|Test)[ \t]*(?:→|->)[ \t]*([^）)\n]+?)"
+    r"[ \t]*[）)](?:\*\*)?[ \t]*[:：][ \t]*(?:\*\*)?[ \t]*(.*)$",
+    re.I,
+)
+GATE_ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2})?(?:Z|[+-]\d{2}:\d{2})?)?")
+GATE_HAS_WORD_RE = re.compile(r"[A-Za-z0-9一-龥]")
+GATE_REFUSE_LEAD_RE = re.compile(
+    r"^(?:"
+    r"pending|tbd|todo|none|n/?a|no(?:\b|[\s,.:;—–-])|no[-\s]+go|"
+    r"denied|rejected|declined|refused|withheld|blocked|unapproved|unauthorized|"
+    r"not\s+(?:yet(?:\s+[a-z]+)?|approved|authorized|granted|given)|"
+    r"(?:still\s+)?awaiting|(?<!timed-)waiting|hold\b|"
+    r"待定|待签|待放行|待批准|待授权|待审|待\s*po\b|"
+    r"尚未(?:放行|批准|授权|签发)?|暂未(?:放行|批准|授权|签发)?|未获?(?:放行|批准|授权|签发)|"
+    r"暂缓|暂无(?:决定)?|拒绝|驳回|打回|不(?:予)?(?:放行|批准|同意)|"
+    r"(?<!限时)等待|(?:无|否)(?:$|[\s，,、。：:（(—–-])"
+    r")",
+    re.I,
+)
 HEADER_META_KEY_RE = re.compile(
     r"^(?:(?:Question|For|Now|Opened|Started|Closed|Archived|Updated|Status|Branch|"
     r"Product Owner|PO|Scrum Master|SM|Developers?|Owner|Author|Facilitator|Participants|"
     r"Waiting for PO|Full Definition of Done)\s*:(?!//)|"
     r"Closes when\b|Opened\s+\d)"
 )
-FULLWIDTH_HEADER_KEY_RE = re.compile(r"^(Question|For|Now)\s*：")
+FULLWIDTH_HEADER_KEY_RE = re.compile(r"^(Question|For|Now|Waiting for PO)\s*：")
 UNSAFE_FOLDER_RE = re.compile(r"[/\\\x00-\x1f\x7f]")
 REPARSE_LINK_TAGS = (0xA000000C, 0xA0000003)
 BROWSERS = [r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
@@ -245,20 +306,20 @@ def read_log(root, path, source, commit=""):
 
 
 def find_product_log(root, security_errors=None):
-    """(text, source) of the product log: from the working copy when present, else from the newest branch holding it."""
+    """(text, source, commit) of the product log: from the working copy when present, else from the newest branch holding it."""
     root = pathlib.Path(root)
     _, scrum_err = inspect_workspace_path(root, "scrum", expect_dir=True)
     if scrum_err:
         if security_errors is not None:
             security_errors.append(scrum_err)
-        return None, None
+        return None, None, ""
     in_copy, err = inspect_workspace_path(root, PRODUCT_LOG, expect_dir=False)
     if err:
         if security_errors is not None:
             security_errors.append(err)
-        return None, None
+        return None, None, ""
     if in_copy is not None:
-        return norm_nl(in_copy.read_text(encoding="utf-8")), "working copy"
+        return norm_nl(in_copy.read_text(encoding="utf-8")), "working copy", ""
     if (root / ".git").exists():
         best = None
         want_bytes = PRODUCT_LOG.encode("utf-8")
@@ -271,8 +332,34 @@ def find_product_log(root, security_errors=None):
                 best = (stamp, branch, sha)
         if best:
             source = "branch %s @ %s" % (best[1], best[2][:7])
-            return read_log(root, PRODUCT_LOG, source, commit=best[2]), source
-    return None, None
+            return read_log(root, PRODUCT_LOG, source, commit=best[2]), source, best[2]
+    return None, None, ""
+
+
+def find_archive_index(root, product_source, product_commit="", security_errors=None):
+    """Read scrum/sprint/README.md strictly coupled to ProductBacklog.md's source (working copy or same git commit).
+    Returns None when absent (blank repo -> closed = 0)."""
+    root = pathlib.Path(root)
+    if product_source == "working copy":
+        _, sp_err = inspect_workspace_path(root, "scrum/sprint", expect_dir=True)
+        if sp_err:
+            if security_errors is not None:
+                security_errors.append(sp_err)
+            return None
+        arch_file, err = inspect_workspace_path(root, ARCHIVE_INDEX, expect_dir=False)
+        if err:
+            if security_errors is not None:
+                security_errors.append(err)
+            return None
+        if arch_file is not None:
+            return norm_nl(arch_file.read_text(encoding="utf-8"))
+        return None
+    if product_commit and (root / ".git").exists():
+        want_bytes = ARCHIVE_INDEX.encode("utf-8")
+        tree_raw = git_raw(root, "ls-tree", "--name-only", "-z", product_commit, "--", ARCHIVE_INDEX)
+        if want_bytes in (tree_raw or b"").split(b"\0"):
+            return read_log(root, ARCHIVE_INDEX, product_source, commit=product_commit)
+    return None
 
 
 def _fence_open(line):
@@ -392,9 +479,26 @@ def split_header_segments(body):
     return [s for s in segs if s]
 
 
+def waiting_line(text):
+    """Extract Waiting for PO from top `>` lines before the first `## ` heading (outside fences)."""
+    for line in iter_unfenced(text):
+        if line is None:
+            continue
+        if re.match(r"^##\s+", line):
+            break
+        m = re.match(r"^>\s*(.*)$", line)
+        if not m:
+            continue
+        for seg in split_header_segments(m.group(1)):
+            km = re.match(r"^Waiting for PO\s*:\s*(.*)$", seg)
+            if km:
+                return km.group(1).strip()
+    return ""
+
+
 def ideo_header(text):
-    """Extract Question, For, and Now strictly from header `>` lines before the first `## ` heading (skipping code fences)."""
-    out = {"question": "", "for": "", "now": "", "warnings": []}
+    """Extract Question, For, Now, and Waiting for PO strictly from header `>` lines before the first `## ` heading (skipping code fences)."""
+    out = {"question": "", "for": "", "now": "", "waiting": "", "warnings": []}
     seen = set()
     fw_seen = set()
     for line in iter_unfenced(text):
@@ -406,9 +510,10 @@ def ideo_header(text):
         if not m:
             continue
         for seg in split_header_segments(m.group(1)):
-            km = re.match(r"^(Question|For|Now)\s*:\s*(.*)$", seg)
+            km = re.match(r"^(Question|For|Now|Waiting for PO)\s*:\s*(.*)$", seg)
             if km:
-                key = km.group(1).lower()
+                raw_key = km.group(1)
+                key = "waiting" if raw_key == "Waiting for PO" else raw_key.lower()
                 if key not in seen:
                     out[key] = km.group(2).strip()
                     seen.add(key)
@@ -592,12 +697,247 @@ def sprint_selected_items(text, ident=""):
     return [], []
 
 
-def work_item_table(text):
-    """Find the chapter 3 work-item table by header (Work item/工作项 + Done when/完成条件), skipping solution tables.
+def is_gate_signed(val):
+    """Determine whether a Gate line's decision value represents an actual sign-off (not Pending/placeholder/refusal)."""
+    s = (val or "").strip().strip("*_`~").strip()
+    if not s or PLACEHOLDER_VAL_RE.fullmatch(s) or PURE_DASH_RE.fullmatch(s):
+        return False
+    if not GATE_HAS_WORD_RE.search(s):
+        return False
+    m_iso = GATE_ISO_DATE_RE.match(s)
+    if m_iso:
+        rest = s[m_iso.end():].lstrip(" \t—–-:：")
+        if not rest:
+            return True
+        head = re.split(r"[；;。\n]", rest, maxsplit=1)[0].strip().strip("*_`~").strip()
+        if head and GATE_REFUSE_LEAD_RE.match(head):
+            return False
+        return True
+    head = re.split(r"[；;。\n]", s, maxsplit=1)[0].strip().strip("*_`~").strip()
+    if not head or GATE_REFUSE_LEAD_RE.match(head):
+        return False
+    return True
 
-    Scans all Markdown tables inside `## 3.` up to the next `## ` heading (ignoring fenced code blocks). Returns
-    `[(n, title, done_bool), ...]` for the matching 4+ column table, or `[]` if chapter 3 has no work-item table.
-    """
+
+def sprint_gates(text):
+    """Extract the 5 canonical Sprint Gates outside code fences; last match wins per transition."""
+    by_id = {gid: {"id": gid, "signed": False, "text": ""} for gid, _, _ in SPRINT_GATE_SPECS}
+    for line in iter_unfenced(text):
+        if line is None:
+            continue
+        m = SPRINT_GATE_LINE_RE.match(line.strip())
+        if not m:
+            continue
+        gid = SPRINT_GATE_MAP.get((m.group(1).lower(), m.group(2).lower()))
+        if not gid:
+            continue
+        val = m.group(3).strip()
+        by_id[gid] = {"id": gid, "signed": is_gate_signed(val), "text": val}
+    return [by_id[gid] for gid, _, _ in SPRINT_GATE_SPECS]
+
+
+def ideo_gates(text):
+    """Extract the 5 non-linear IDEO mode Gates outside code fences; last match wins per mode."""
+    by_mode = {mode: {"mode": mode, "signed": False, "next": "", "text": ""} for mode in IDEO_MODES}
+    for line in iter_unfenced(text):
+        if line is None:
+            continue
+        m = IDEO_GATE_LINE_RE.match(line.strip())
+        if not m:
+            continue
+        mode = IDEO_MODE_MAP.get(m.group(1).lower())
+        if not mode:
+            continue
+        raw_next = m.group(2).strip()
+        val = m.group(3).strip()
+        if PLACEHOLDER_VAL_RE.fullmatch(raw_next):
+            by_mode[mode] = {"mode": mode, "signed": False, "next": "", "text": val}
+        else:
+            by_mode[mode] = {"mode": mode, "signed": is_gate_signed(val), "next": raw_next, "text": val}
+    return [by_mode[mode] for mode in IDEO_MODES]
+
+
+def extract_product_name(statement):
+    s = (statement or "").strip()
+    if not s:
+        return ""
+    return PRODUCT_NAME_SPLIT_RE.split(s, maxsplit=1)[0].strip()
+
+
+def parse_product_items(text):
+    """Parse chunked §3.1 PBI blocks (Uniform Bullet Card) and reject legacy 7-column §3.1 tables or inline §3.2 sections.
+    Returns `(items_list, format_errors)` where `items_list` is `[(id, title, status, size), ...]`."""
+    errors = []
+    unfenced = list(iter_unfenced(text))
+    for line in unfenced:
+        if line is not None and re.match(r"^#{2,3}\s*3\.2\b", line):
+            errors.append(
+                "product log still contains legacy section 3.2; move archived rows to scrum/sprint/README.md "
+                "and delete section 3.2 from scrum/ProductBacklog.md"
+            )
+            break
+
+    start_idx = None
+    sec_lvl = 3
+    for i, line in enumerate(unfenced):
+        if line is None:
+            continue
+        hm = re.match(r"^(#{2,3})\s*3\.1\b", line)
+        if hm:
+            start_idx = i + 1
+            sec_lvl = len(hm.group(1))
+            break
+    if start_idx is None:
+        return [], errors
+
+    sec_lines = []
+    stop_re = re.compile(r"^#{1,%d}\s+" % sec_lvl)
+    for line in unfenced[start_idx:]:
+        if line is not None and stop_re.match(line):
+            break
+        sec_lines.append("" if line is None else line)
+
+    # Detect legacy PBI tables inside §3.1 (before any item block, or any >=4-col PBI table)
+    tbl_cur = []
+    tables_top = []
+    seen_item_heading = False
+    item_lvls = {sec_lvl + 1} | ({4} if sec_lvl == 2 else set())
+    for line in sec_lines:
+        hm = re.match(r"^(#{1,6})\s+", line)
+        if hm and len(hm.group(1)) in item_lvls:
+            if tbl_cur:
+                tables_top.append((tbl_cur, seen_item_heading))
+                tbl_cur = []
+            seen_item_heading = True
+            continue
+        if line.startswith("|"):
+            tbl_cur.append(line)
+        elif tbl_cur:
+            tables_top.append((tbl_cur, seen_item_heading))
+            tbl_cur = []
+    if tbl_cur:
+        tables_top.append((tbl_cur, seen_item_heading))
+
+    for tbl_lines, after_item in tables_top:
+        rows = parse_table_rows(tbl_lines)
+        if not is_valid_table(rows):
+            continue
+        hdr = [c.strip().lower() for c in rows[0]]
+        is_legacy_pbi_tbl = (not after_item) or (
+            len(hdr) >= 4 and any(c in ("#", "编号", "number", "id") for c in hdr)
+            and any(c in ("title", "标题") for c in hdr)
+        )
+        if is_legacy_pbi_tbl:
+            errors.append(
+                "product log section 3.1 uses the legacy table format; migrate each PBI row to a "
+                "#### <ID>: <Title> block with Status/Size/Place/User story/Refinement bullets "
+                "(see plugins/ideo-scrum/template/product-backlog-template.md)"
+            )
+            return [], errors
+
+    items = []
+    cur = None
+    in_placeholder = False
+
+    def flush_cur():
+        nonlocal cur
+        if cur is None:
+            return
+        fields = cur["fields"]
+        status_val = fields.get("status")
+        if not status_val or PLACEHOLDER_VAL_RE.fullmatch(status_val):
+            errors.append("product log section 3.1 item %s: missing required field 'Status' (or '状态')" % cur["id"])
+            status_val = status_val or ""
+        if "size" not in fields:
+            errors.append("product log section 3.1 item %s: missing required field 'Size' (or '规模')" % cur["id"])
+        size_val = fields.get("size", "")
+        if PLACEHOLDER_VAL_RE.fullmatch(size_val):
+            size_val = ""
+        items.append((cur["id"], cur["title"], status_val, size_val))
+        cur = None
+
+    for line in sec_lines:
+        hm = re.match(r"^(#{1,6})[ \t]+(.+?)\s*$", line)
+        if hm and len(hm.group(1)) in item_lvls:
+            flush_cur()
+            in_placeholder = False
+            htext = re.sub(r"[ \t]+#+[ \t]*$", "", hm.group(2).strip())
+            if PBI_PLACEHOLDER_HEADING_RE.fullmatch(htext):
+                in_placeholder = True
+                continue
+            pm = PBI_HEADING_RE.match(htext)
+            if not pm:
+                errors.append(
+                    "product log section 3.1 has malformed item heading %r; expected '#### <ID>: <Title>'" % htext
+                )
+                continue
+            cur = {"id": pm.group(1).strip(), "title": pm.group(2).strip(), "fields": {}}
+            continue
+        if in_placeholder or cur is None:
+            continue
+        fm = PBI_FIELD_RE.match(line)
+        if fm:
+            raw_key = re.sub(r"\s+", " ", fm.group(1).strip()).lower()
+            canon = PBI_FIELD_CANON.get(raw_key, raw_key)
+            val = fm.group(2).strip()
+            if canon in cur["fields"]:
+                errors.append("product log section 3.1 item %s: duplicate field %r" % (cur["id"], fm.group(1).strip()))
+            else:
+                cur["fields"][canon] = val
+    flush_cur()
+    return items, errors
+
+
+def count_archive_rows(text):
+    """Count total non-empty, non-placeholder data rows across all valid >=3-col unfenced Markdown tables in scrum/sprint/README.md.
+    Returns `(count, format_errors)`."""
+    if text is None:
+        return 0, []
+    unfenced = list(iter_unfenced(text))
+    tables = []
+    cur = []
+    has_body_prose = False
+    for line in unfenced:
+        if line is None:
+            if cur:
+                tables.append(cur)
+                cur = []
+            continue
+        s = line.strip()
+        if s.startswith("|"):
+            cur.append(line)
+        else:
+            if cur:
+                tables.append(cur)
+                cur = []
+            if s and not s.startswith("#") and not s.startswith(">"):
+                has_body_prose = True
+    if cur:
+        tables.append(cur)
+
+    valid_tables = 0
+    count = 0
+    for tbl in tables:
+        rows = parse_table_rows(tbl)
+        if not is_valid_table(rows) or len(rows[0]) < 3:
+            continue
+        valid_tables += 1
+        for r in rows[2:]:
+            if not r:
+                continue
+            c0 = r[0].strip()
+            if not c0 or PLACEHOLDER_VAL_RE.fullmatch(c0) or PURE_DASH_RE.fullmatch(c0):
+                continue
+            count += 1
+    if valid_tables == 0 and has_body_prose:
+        return 0, ["scrum/sprint/README.md exists but has no valid archive table (>= 3 columns)"]
+    return count, []
+
+
+def how_slices(text, ident=""):
+    """Extract 2-column `| Slice | Actionable Plan |` slices inside `## 3. How` (skipping solution comparison tables),
+    and reject legacy 4-column `Work item / Done when` or invalid 3+-column `Slice` tables with actionable migration errors.
+    Returns `([(n, title, done_bool), ...], format_errors)`."""
     unfenced = list(iter_unfenced(text))
     start_idx = None
     for i, line in enumerate(unfenced):
@@ -605,7 +945,7 @@ def work_item_table(text):
             start_idx = i + 1
             break
     if start_idx is None:
-        return []
+        return [], []
 
     section_lines = []
     for line in unfenced[start_idx:]:
@@ -624,25 +964,48 @@ def work_item_table(text):
     if cur:
         tables.append(cur)
 
+    errors = []
+    prefix = ("sprint %s: " % ident) if ident else ""
+    parsed_slices = None
     for tbl in tables:
         rows = parse_table_rows(tbl)
         if not is_valid_table(rows):
             continue
-        header = rows[0]
-        if len(header) < 4:
+        header = [c.strip() for c in rows[0]]
+        if len(header) >= 4 and any(WORK_ITEM_COL_RE.fullmatch(c) for c in header) and any(DONE_WHEN_COL_RE.fullmatch(c) for c in header):
+            errors.append(
+                "%slegacy 4-column Work item / Done when table in ## 3. How is no longer supported; "
+                "migrate to the 2-column | Slice | Actionable Plan | table and prefix completed slices with '✓ ' in the Slice cell" % prefix
+            )
             continue
-        if any(WORK_ITEM_COL_RE.fullmatch(c) for c in header) and any(DONE_WHEN_COL_RE.fullmatch(c) for c in header):
-            id_idx = next((idx for idx, c in enumerate(header) if c.strip() == "#"), 0)
-            wi_idx = next((idx for idx, c in enumerate(header) if WORK_ITEM_COL_RE.fullmatch(c)), 1)
-            dw_idx = next((idx for idx, c in enumerate(header) if DONE_WHEN_COL_RE.fullmatch(c)), 3)
+        if len(header) != 2 and any(SLICE_COL_RE.fullmatch(c) for c in header):
+            errors.append(
+                "%sSlice table in ## 3. How must have strictly 2 columns (| Slice | Actionable Plan |), got %d columns" % (prefix, len(header))
+            )
+            continue
+        if parsed_slices is None and len(header) == 2 and SLICE_COL_RE.fullmatch(header[0]) and PLAN_COL_RE.fullmatch(header[1]):
             out = []
+            seq = 0
             for r in rows[2:]:
-                if len(r) > id_idx and r[id_idx]:
-                    title = r[wi_idx] if len(r) > wi_idx else ""
-                    done = len(r) > dw_idx and r[dw_idx].startswith("✓")
-                    out.append((r[id_idx], title, done))
-            return out
-    return []
+                if not r:
+                    continue
+                col0 = r[0].strip()
+                if not col0 or PLACEHOLDER_VAL_RE.fullmatch(col0) or PURE_DASH_RE.fullmatch(col0):
+                    continue
+                seq += 1
+                dm = SLICE_DONE_RE.match(col0)
+                if dm:
+                    out.append((str(seq), dm.group(1).strip(), True))
+                else:
+                    out.append((str(seq), col0, False))
+            parsed_slices = out
+    return (parsed_slices if parsed_slices is not None else []), errors
+
+
+def work_item_table(text):
+    """Backward-compatible wrapper returning the 2-column `## 3. How` slices list."""
+    slices, _ = how_slices(text)
+    return slices
 
 
 def map_labels(text, heading_re):
@@ -684,16 +1047,20 @@ def squash(s):
 def read_project(root):
     root = pathlib.Path(root)
     sec_errors = []
-    P = {"product": None, "sprints": {}, "ideos": {}, "security_errors": sec_errors}
-    text, product_source = find_product_log(root, security_errors=sec_errors)
+    fmt_errors = []
+    P = {"product": None, "sprints": {}, "ideos": {}, "security_errors": sec_errors, "format_errors": fmt_errors}
+    text, product_source, product_commit = find_product_log(root, security_errors=sec_errors)
     if text is None:
         discover(root, security_errors=sec_errors)
         return P
     c = commitments(text)
-    items = [(r[0], r[1] if len(r) > 1 else "", r[4] if len(r) > 4 else "", r[5] if len(r) > 5 else "")
-             for r in table_after(text, r"^#{2,3}\s*3\.1\b") if r and r[0]]
+    items, item_errs = parse_product_items(text)
+    fmt_errors.extend(item_errs)
+    arch_text = find_archive_index(root, product_source, product_commit, security_errors=sec_errors)
+    closed_count, arch_errs = count_archive_rows(arch_text)
+    fmt_errors.extend(arch_errs)
     P["product"] = {"statement": c.get("product", ""), "goal": c.get("product_goal", ""), "items": items,
-                    "closed": len([r for r in table_after(text, r"^#{2,3}\s*3\.2\b") if r and r[0]]),
+                    "closed": closed_count,
                     "map_labels": map_labels(text, r"^#{2,3}\s*2\.2\b"), "source": product_source}
     found = discover(root, security_errors=sec_errors)
     for (kind, ident) in sorted(found):
@@ -704,9 +1071,12 @@ def read_project(root):
         if body is None:
             continue
         sel_items, sp_warns = sprint_selected_items(body, ident)
+        blocks, how_errs = how_slices(body, ident)
+        fmt_errors.extend(how_errs)
         P["sprints"][ident] = {
             "source": info["source"], "goal": commitments(body).get("sprint_goal", ""), "now": now_line(body),
-            "items": sel_items, "blocks": work_item_table(body), "warnings": sp_warns}
+            "waiting": waiting_line(body), "gates": sprint_gates(body),
+            "items": sel_items, "blocks": blocks, "warnings": sp_warns}
     open_sprint_ids = set(P["sprints"])
     for (kind, ident) in sorted(found):
         if kind != "ideo":
@@ -723,7 +1093,8 @@ def read_project(root):
             all_warns.append("ideo %s: header Question is empty or missing" % ident)
         P["ideos"][ident] = {
             "source": info["source"], "question": hdr["question"], "for": hdr["for"],
-            "now": hdr["now"], "target": target, "warnings": all_warns}
+            "now": hdr["now"], "waiting": hdr["waiting"], "gates": ideo_gates(body),
+            "target": target, "warnings": all_warns}
     return P
 
 
@@ -760,6 +1131,8 @@ def check_page(page, project, template_text=None):
     P = read_project(project)
     if P.get("security_errors"):
         errors.extend(P["security_errors"])
+    if P.get("format_errors"):
+        errors.extend(P["format_errors"])
     if P["product"] is None:
         return errors + ["no scrum/ProductBacklog.md in the project"], warnings
     check_data(D, P, errors, warnings)
@@ -822,6 +1195,8 @@ def check_data(D, P, errors, warnings):
     pname = prod.get("name")
     if not isinstance(pname, str) or not pname.strip() or pname not in pp["statement"]:
         errors.append("product.name %r is not found in the Product commitment" % pname)
+    elif PRODUCT_NAME_SPLIT_RE.search(pp["statement"]) and ("——" in pname or " — " in pname):
+        errors.append("product.name %r was not split at the product statement delimiter" % pname)
     eq(errors, "product.source", prod.get("source"), pp["source"])
     closed_val = prod.get("closed")
     if isinstance(closed_val, bool) or not isinstance(closed_val, int) or closed_val < 0:
@@ -957,6 +1332,27 @@ def check_data(D, P, errors, warnings):
             continue
         eq(errors, "sprint %s goal" % ident, s.get("goal"), w["goal"])
         eq(errors, "sprint %s now" % ident, s.get("now"), w["now"])
+        if not isinstance(s.get("waiting"), str):
+            errors.append("sprint %s waiting must be a string, got %r" % (ident, s.get("waiting")))
+        else:
+            eq(errors, "sprint %s waiting" % ident, s.get("waiting"), w["waiting"])
+        raw_gates = s.get("gates")
+        gates_ok = isinstance(raw_gates, list)
+        if not gates_ok:
+            errors.append("sprint %s gates must be a list, got %r" % (ident, raw_gates))
+        else:
+            got_gates = []
+            for gi, g in enumerate(raw_gates):
+                if (not isinstance(g, dict)
+                        or not isinstance(g.get("id"), str)
+                        or not isinstance(g.get("signed"), bool)
+                        or not isinstance(g.get("text"), str)):
+                    errors.append("sprint %s gates[%d] must have string id/text and boolean signed, got %r" % (ident, gi, g))
+                    gates_ok = False
+                else:
+                    got_gates.append({"id": g["id"], "signed": g["signed"], "text": g["text"]})
+            if gates_ok:
+                eq(errors, "sprint %s gates" % ident, got_gates, w["gates"])
         if items_ok:
             eq(errors, "sprint %s items" % ident, s_items, w["items"])
         eq(errors, "sprint %s source" % ident, s.get("source"), w["source"])
@@ -981,7 +1377,7 @@ def check_data(D, P, errors, warnings):
         if iid in idata:
             errors.append("ideos: duplicate id %r" % iid)
         idata[iid] = x
-        for fk in ("question", "for", "now", "target", "source"):
+        for fk in ("question", "for", "now", "waiting", "target", "source"):
             if not isinstance(x.get(fk), str):
                 errors.append("ideo %s %s must be a string, got %r" % (iid, fk, x.get(fk)))
     if set(idata) != set(P["ideos"]):
@@ -995,6 +1391,26 @@ def check_data(D, P, errors, warnings):
         eq(errors, "ideo %s question" % ident, x.get("question"), w["question"])
         eq(errors, "ideo %s for" % ident, x.get("for"), w["for"])
         eq(errors, "ideo %s now" % ident, x.get("now"), w["now"])
+        if isinstance(x.get("waiting"), str):
+            eq(errors, "ideo %s waiting" % ident, x.get("waiting"), w["waiting"])
+        raw_igates = x.get("gates")
+        igates_ok = isinstance(raw_igates, list)
+        if not igates_ok:
+            errors.append("ideo %s gates must be a list, got %r" % (ident, raw_igates))
+        else:
+            got_igates = []
+            for gi, g in enumerate(raw_igates):
+                if (not isinstance(g, dict)
+                        or not isinstance(g.get("mode"), str)
+                        or not isinstance(g.get("signed"), bool)
+                        or not isinstance(g.get("next"), str)
+                        or not isinstance(g.get("text"), str)):
+                    errors.append("ideo %s gates[%d] must have string mode/next/text and boolean signed, got %r" % (ident, gi, g))
+                    igates_ok = False
+                else:
+                    got_igates.append({"mode": g["mode"], "signed": g["signed"], "next": g["next"], "text": g["text"]})
+            if igates_ok:
+                eq(errors, "ideo %s gates" % ident, got_igates, w["gates"])
         eq(errors, "ideo %s target" % ident, x.get("target"), w["target"])
         eq(errors, "ideo %s source" % ident, x.get("source"), w["source"])
 
@@ -1019,21 +1435,24 @@ def reference_data(root, summ):
     P = read_project(root)
     if P.get("security_errors"):
         raise ValueError("; ".join(P["security_errors"]))
+    if P.get("format_errors"):
+        raise ValueError("; ".join(P["format_errors"]))
     pp = P["product"]
     in_sprint_ids = {i for s in P["sprints"].values() for i in s["items"]}
     items = []
     for i in pp["items"]:
         grp = expected_item_group(i[0], i[2], in_sprint_ids)
         items.append({"id": i[0], "title": i[1], "status": i[2], "size": i[3], "group": grp})
-    name = pp["statement"].split("：")[0].split(": ")[0]
-    sprints = [{"id": k, "goal": v["goal"], "now": v["now"], "items": v["items"], "source": v["source"],
+    name = extract_product_name(pp["statement"])
+    sprints = [{"id": k, "goal": v["goal"], "now": v["now"], "waiting": v["waiting"], "gates": v["gates"],
+                "items": v["items"], "source": v["source"],
                 "blocks": [{"n": b[0], "title": b[1], "done": b[2]} for b in v["blocks"]]}
                for k, v in sorted(P["sprints"].items())]
     ideos = [{"id": k, "question": v["question"], "for": v["for"], "target": v["target"],
-              "now": v["now"], "source": v["source"]}
+              "now": v["now"], "waiting": v["waiting"], "gates": v["gates"], "source": v["source"]}
              for k, v in sorted(P["ideos"].items())]
     lang = "zh" if re.search(r"[一-龥]", pp["statement"]) else "en"
-    return {"lang": lang, "generated": "2026-11-24 12:00",
+    return {"lang": lang, "generated": "2026-12-13 18:00",
             "product": {"name": name, "statement": pp["statement"], "goal": pp["goal"], "source": pp["source"],
                         "map": summ.get("map", []), "closed": pp["closed"]},
             "items": items, "sprints": sprints, "ideos": ideos}
@@ -1069,6 +1488,10 @@ def build_fixture(name, dst, branch=False, product_branches=()):
         pl = dst / PRODUCT_LOG
         pl_text = pl.read_text(encoding="utf-8")
         pl.unlink()
+        ai = dst / ARCHIVE_INDEX
+        ai_text = ai.read_text(encoding="utf-8") if ai.is_file() else None
+        if ai.is_file():
+            ai.unlink()
         (dst / ".keep").write_text("base\n", encoding="utf-8")
         run("add", ".")
         run("commit", "-qm", "base without product log")
@@ -1076,6 +1499,10 @@ def build_fixture(name, dst, branch=False, product_branches=()):
             run("checkout", "-qb", bname, "main")
             pl.write_text(pl_text, encoding="utf-8")
             run("add", PRODUCT_LOG)
+            if ai_text is not None:
+                ai.parent.mkdir(parents=True, exist_ok=True)
+                ai.write_text(ai_text, encoding="utf-8")
+                run("add", ARCHIVE_INDEX)
             stamp = "2026-11-14T12:0%d:00Z" % idx
             env = {**os.environ, "GIT_AUTHOR_DATE": stamp, "GIT_COMMITTER_DATE": stamp}
             run("commit", "-qm", "product log on " + bname, env=env)
@@ -1164,15 +1591,28 @@ const ovPbis = collect(els.ov, e => /\bpbi\b/.test(e.className)).map(b => ({
 const spNodes = collect(els.ov, e => /\bnode sprint\b/.test(e.className)).map(a => ({
   href: a.href,
   goals: a.children.filter(c => c.className === 'g').map(textOf),
-  chips: collect(a, x => x.tagName === 'I').map(i => ({ num: textOf(i), full: i.className === 'full' }))
+  metaText: a.children.filter(c => /\bov-meta\b/.test(c.className)).map(textOf).join(' '),
+  chips: collect(a, x => x.className === 'mchain').flatMap(mc => collect(mc, x => x.tagName === 'I')).map(i => ({ num: textOf(i), full: i.className === 'full' }))
 }));
-const routeItems = collect(els.cards, e => e.className === 'pn').map(p => ({
+const routeItems = collect(els.cards, e => /\bpn\b/.test(e.className)).map(p => ({
   id: textOf(p.children.find(c => c.tagName === 'B')),
   short: textOf(p.children.find(c => c.className === 't')),
   title: p.title,
+  done: /\bdone\b/.test(p.className),
   progress: textOf(p.children.find(c => c.tagName === 'SMALL')),
   fillWidth: (collect(p, x => x.tagName === 'I')[0] || { style: {} }).style.width || ''
 }));
+const stepsLists = collect(els.cards, e => e.className === 'steps').map(ul => ul.children.map(li => ({
+  ok: li.className === 'ok',
+  text: textOf(li)
+})));
+const waitBoxes = collect(els.cards, e => e.className === 'wait').map(textOf);
+const gateStrips = collect(els.cards, e => e.className === 'gates').map(g => g.children.map(el => ({
+  ok: /\bok\b/.test(el.className),
+  label: textOf(el),
+  title: el.title
+})));
+const closedText = textOf(collect(els.ov, e => e.className === 'closed')[0]);
 const prodIdeos = collect(els.ov, e => e.className === 'prod-ideos');
 const sprintIdeos = collect(els.ov, e => e.className === 'sprint-ideos');
 const ideoPills = collect(els.ov, e => /\bideo-pill\b/.test(e.className)).map(a => ({
@@ -1198,7 +1638,7 @@ const cards = collect(els.cards, e => e.className === 'card').map(c => ({
 }));
 process.stdout.write(JSON.stringify({
   view: els.app.dataset.view,
-  ovPbis, spNodes, routeItems,
+  ovPbis, spNodes, routeItems, stepsLists, waitBoxes, gateStrips, closedText,
   prodIdeosCount: prodIdeos.length,
   sprintIdeosCount: sprintIdeos.length,
   sprintIdeosTops: sprintIdeos.map(x => x.style.top || ''),
@@ -1510,7 +1950,7 @@ def selftest():
             failures.append("working-copy override for IDEO failed: %r" % ishared_wc)
         check("working-copy IDEO overrides branch copy", ibr_wc_ref, project=ibr_proj, forbid_warning=True)
 
-        # PBI-106: Chapter 3 with a solution comparison table BEFORE the work-item table, and Chapter 3 without a work-item table.
+        # PBI-106 / PBI-131: Chapter 3 with a solution comparison table BEFORE the 2-column Slice table, and Chapter 3 without a Slice table.
         how_proj = build_fixture("acme", pathlib.Path(tmp) / "howcase")
         s1_path = how_proj / "scrum/sprint-01-alpha/SprintBacklog.md"
         s1_text = s1_path.read_text(encoding="utf-8")
@@ -1526,52 +1966,63 @@ def selftest():
         s2_path = how_proj / "scrum/sprint-02-beta/SprintBacklog.md"
         s2_path.write_text(re.sub(
             r"## 3\. How[\s\S]*?(?=## 4\.)",
-            "## 3. How\n\n方案对比仅用正文写清，不设工作项表。\n\n| Option | Pros | Cons |\n| --- | --- | --- |\n| X | fast | rough |\n\nGo-ahead: 2026-11-24\n\n",
+            "## 3. How\n\n方案对比仅用正文写清，不设切片表。\n\n| Option | Pros | Cons |\n| --- | --- | --- |\n| X | fast | rough |\n\nGate (How → Increment): 2026-11-24 — Approved\n\n",
             s2_path.read_text(encoding="utf-8"),
         ), encoding="utf-8")
         href = reference_data(how_proj, ACME_SUMM)
         cases += 1
         s1_blocks = card_data(href, "sprint-01-alpha")["blocks"]
         s2_blocks = card_data(href, "sprint-02-beta")["blocks"]
-        if len(s1_blocks) != 3 or s1_blocks[0]["n"] != "1" or not s1_blocks[0]["done"]:
-            failures.append("PBI-106 table after comparison table failed: %r" % s1_blocks)
+        if len(s1_blocks) != 3 or s1_blocks[0]["n"] != "1" or not s1_blocks[0]["done"] or s1_blocks[1]["done"]:
+            failures.append("PBI-106/131 2-col Slice table after comparison table failed: %r" % s1_blocks)
         if s2_blocks != []:
-            failures.append("PBI-106 chapter 3 without work-item table expected [], got %r" % s2_blocks)
-        check("PBI-106 solution tables in How pass", href, project=how_proj)
+            failures.append("PBI-106/131 chapter 3 without Slice table expected [], got %r" % s2_blocks)
+        check("PBI-106/131 solution tables in How pass", href, project=how_proj)
 
-        # PBI-128: minimal 2-column `| Slice | Actionable Plan |` table in Chapter 3 safely returns blocks: [] even with PBI IDs and checkmarks in cells.
+        # PBI-131: 2-column `| Slice | Actionable Plan |` table with 0 done slices degrades gracefully (checkmarks in Actionable Plan never trigger false done).
         slice_proj = build_fixture("acme", pathlib.Path(tmp) / "slicecase")
         sl1_path = slice_proj / "scrum/sprint-01-alpha/SprintBacklog.md"
         sl1_path.write_text(re.sub(
             r"## 3\. How[\s\S]*?(?=## 4\.)",
-            "## 3. How\n\n| Slice | Actionable Plan |\n| --- | --- |\n| L0 template | Update sprint-backlog-template.md (PBI-1) |\n| Board regression | Verify ✓ cells stay ignored in blocks |\n\nGate (How → Increment): 2026-12-13 — Approved\n\n",
+            "## 3. How\n\n| Slice | Actionable Plan |\n| --- | --- |\n| L0 template (PBI-1) | Update product-backlog-template.md |\n| Board regression (PBI-1) | Verify ✓ cells in plan stay ignored |\n\nGate (How → Increment): 2026-12-13 — Approved\n\n",
             sl1_path.read_text(encoding="utf-8"),
         ), encoding="utf-8")
         slref = reference_data(slice_proj, ACME_SUMM)
-        cases += 1
+        cases += 2
         sl1_blocks = card_data(slref, "sprint-01-alpha")["blocks"]
-        if sl1_blocks != []:
-            failures.append("PBI-128 2-column Slice | Actionable Plan table expected blocks [], got %r" % sl1_blocks)
-        check("PBI-128 2-column Slice | Actionable Plan table in How passes", slref, project=slice_proj)
+        want_sl1 = [
+            {"n": "1", "title": "L0 template (PBI-1)", "done": False},
+            {"n": "2", "title": "Board regression (PBI-1)", "done": False},
+        ]
+        if sl1_blocks != want_sl1:
+            failures.append("PBI-131 2-column Slice | Actionable Plan table mismatch: got %r, want %r" % (sl1_blocks, want_sl1))
+        sl_dom, _ = run_node_dom(tpl, slref)
+        sp1_node = sl_dom["spNodes"][0]
+        sp1_steps = sl_dom["stepsLists"][0] if sl_dom["stepsLists"] else []
+        if ("计划 2 项" not in sp1_node["metaText"]
+                or any(ch["full"] for ch in sp1_node["chips"])
+                or len(sp1_steps) != 2 or any(st["ok"] for st in sp1_steps)):
+            failures.append("PBI-131 0-done graceful degradation failed: node=%r steps=%r" % (sp1_node, sp1_steps))
+        check("PBI-131 2-column Slice | Actionable Plan table (0 done) passes", slref, project=slice_proj)
 
-        # Codex review regressions: escaped pipe \| in cells, non-default column order, and ### 3. subheading interference.
+        # Codex review regressions: pipes in chunked ProductBacklog title, escaped pipe \| in 2-col Slice cells, bilingual 切片/行动计划, and ### 3. subheading interference.
         edge_proj = build_fixture("acme", pathlib.Path(tmp) / "edgecase")
         ep_path = edge_proj / "scrum/ProductBacklog.md"
         ep_text = ep_path.read_text(encoding="utf-8")
-        ep_path.write_text(ep_text.replace("| PBI-1 | ", "| PBI-1 | A \\| B ", 1), encoding="utf-8")
+        ep_path.write_text(ep_text.replace("### PBI-1: 订单列表", "### PBI-1: A | B 订单列表", 1), encoding="utf-8")
         es1_path = edge_proj / "scrum/sprint-01-alpha/SprintBacklog.md"
         es1_text = es1_path.read_text(encoding="utf-8")
         distractor_sub = (
             "### 3. 备忘干扰项\n\n"
-            "| # | Work item | Output | Done when |\n"
-            "| --- | --- | --- | --- |\n"
-            "| 99 | 误命中子标题 | bad | ✓ 2026-11-24 |\n\n"
+            "| 切片 | 行动计划 |\n"
+            "| --- | --- |\n"
+            "| ✓ 误命中子标题 | bad |\n\n"
             "## 3. How\n\n"
-            "| Work item | # | Done when | Output |\n"
-            "| --- | --- | --- | --- |\n"
-            "| 改 `a \\| b` 逻辑 | 1 | ✓ 2026-11-24 | `x \\| y` |\n"
-            "| 补测用例 | 2 | 测试通过 | 脚本 |\n\n"
-            "Go-ahead: 2026-11-24\n\n"
+            "| 切片 | 行动计划 |\n"
+            "| --- | --- |\n"
+            "| ✓ 改 `a \\| b` 逻辑 (PBI-1) | 更新 `x \\| y` 并验证 ✓ 忽略 |\n"
+            "| 补测用例 (PBI-1) | 脚本验证 |\n\n"
+            "Gate (How → Increment): 2026-12-13 — Approved\n\n"
         )
         es1_path.write_text(
             re.sub(r"## 3\. How[\s\S]*?(?=## 4\.)", distractor_sub, es1_text),
@@ -1581,17 +2032,17 @@ def selftest():
         cases += 3
         epbi1 = next((it for it in eref["items"] if it["id"] == "PBI-1"), None)
         if not epbi1 or "A | B " not in epbi1["title"] or epbi1["group"] != "sprint":
-            failures.append("escaped pipe in ProductBacklog table_after failed: %r" % epbi1)
+            failures.append("pipe in chunked ProductBacklog title failed: %r" % epbi1)
         eblocks = card_data(eref, "sprint-01-alpha")["blocks"]
         want_eblocks = [
-            {"n": "1", "title": "改 `a | b` 逻辑", "done": True},
-            {"n": "2", "title": "补测用例", "done": False},
+            {"n": "1", "title": "改 `a | b` 逻辑 (PBI-1)", "done": True},
+            {"n": "2", "title": "补测用例 (PBI-1)", "done": False},
         ]
         if eblocks != want_eblocks:
-            failures.append("escaped pipe / column order / ### 3. guard failed: got %r, want %r" % (eblocks, want_eblocks))
-        if any(b["n"] == "99" for b in eblocks):
-            failures.append("### 3. subheading interference leaked into work_item_table: %r" % eblocks)
-        check("escaped pipe, non-default column order, and ### 3. guard pass", eref, project=edge_proj)
+            failures.append("escaped pipe / bilingual 切片 / ### 3. guard failed: got %r, want %r" % (eblocks, want_eblocks))
+        if any("误命中子标题" in b["title"] for b in eblocks):
+            failures.append("### 3. subheading interference leaked into how_slices: %r" % eblocks)
+        check("escaped pipe, bilingual 切片 header, and ### 3. guard pass", eref, project=edge_proj)
 
         # Branch discovery
         br_dir = pathlib.Path(tmp) / "branchcase"
@@ -1756,10 +2207,11 @@ def selftest():
             vc = visible_cards[0]
             want_rel = "ideo-%E7%9C%8B%E6%9D%BF%E8%B0%83%E7%A0%94/IdeoBacklog.md"
             if ("<script>alert(1)</script>" not in vc["text"]
-                    or "无独立承诺" not in vc["text"]
+                    or "无独立承诺" in vc["text"]
+                    or "Empathize" not in vc["text"]
                     or not any(l["href"] == "#product" for l in vc["links"])
                     or not any(l["href"] == want_rel for l in vc["links"])):
-                failures.append("Chinese IDEO card 4-item content / safe relative link mismatch: %r" % vc)
+                failures.append("Chinese IDEO card content / retired ideoNoGate / 5-mode Gate / link mismatch: %r" % vc)
 
         # Sprint 33 (PBI-118 M7-M12 & L6-L8) regressions:
         # 1. M7: URLs separated by `|`, English `Option B:`, equal-length ``... | For: ...`` backticks, and escaped `\|`.
@@ -1782,7 +2234,7 @@ def selftest():
             failures.append("M7 header splitting failed: %r" % im7)
         check("M7 URL/Option B/double-backtick/escaped-pipe header passes", m7_ref, project=m7_proj, forbid_warning=True)
 
-        # 2. M8: `~~~` & 4-backtick fences, empty `> Now:` before `> Waiting for PO:`, `Work item count` / `Done whenever` & missing separator.
+        # 2. M8: `~~~` & 4-backtick fences, empty `> Now:` before `> Waiting for PO:`, `Slice count` / missing separator & real 2-col Slice table.
         m8_proj = build_fixture("acme", pathlib.Path(tmp) / "m8case")
         m8_s1 = m8_proj / "scrum/sprint-01-alpha/SprintBacklog.md"
         m8_s1.write_text(
@@ -1795,16 +2247,18 @@ def selftest():
             "### 1.1 Sprint Goal\n"
             "| 承诺 | 围栏里的假目标 |\n"
             "| --- | --- |\n"
+            "Gate (Why → What): 2026-11-13 — 围栏假放行\n"
             "### 2.1 Map\n"
             "| HMW | PBI |\n"
             "| --- | --- |\n"
             "| 围栏假问题 | PBI-99 |\n"
             "## 3. How\n"
-            "| # | Work item | Output | Done when |\n"
-            "| --- | --- | --- | --- |\n"
-            "| 88 | 围栏假工作项 | 假 | ✓ |\n"
+            "| Slice | Actionable Plan |\n"
+            "| --- | --- |\n"
+            "| ✓ 围栏假切片 | 假 |\n"
             "~~~\n\n"
             "## 1. Why\n\n### 1.1 Sprint Goal\n\n| 承诺 | 订单一眼看清：列表上直接看到每笔订单的状态。 |\n| --- | --- |\n\n"
+            "Gate (Why → What): Pending\n\n"
             "## 2. What\n\n### 2.1 Map\n\n"
             "| 步骤 | 说明 |\n| --- | --- |\n| 1 | 非 PBI 列干扰表应被跳过 |\n\n"
             "| HMW | PBI |\n"
@@ -1816,14 +2270,14 @@ def selftest():
             "| 同格多号切分与保序去重 | `PBI-1`, PBI-3；PBI-1 / PBI-5<br/>— |\n"
             "| 再次出现不重复 | PBI-3 |\n\n"
             "## 3. How\n\n"
-            "| # | Work item count | Output | Done whenever |\n"
-            "| --- | --- | --- | --- |\n"
-            "| 77 | 列名子串干扰表 | 无 | ✓ |\n\n"
-            "| # | Work item | Output | Done when |\n"
-            "| 66 | 缺少分隔行的伪表 | 无 | ✓ |\n\n"
-            "| # | Work item | Output | Done when |\n"
-            "| --- | --- | --- | --- |\n"
-            "| W1 | PBI-1 真工作项 | 页面 | ✓ 2026-11-13 |\n\n"
+            "| Slice count | Actionable Plan details |\n"
+            "| --- | --- |\n"
+            "| ✓ 列名子串干扰表 | 无 |\n\n"
+            "| Slice | Actionable Plan |\n"
+            "| ✓ 缺少分隔行的伪表 | 无 |\n\n"
+            "| Slice | Actionable Plan |\n"
+            "| --- | --- |\n"
+            "| ✓ PBI-1 真切片 | 页面可打开 |\n\n"
             "## 4. Increment\n\n> Now: 第四章引用不应被当作头部 Now\n",
             encoding="utf-8",
         )
@@ -1831,11 +2285,13 @@ def selftest():
         m8_sp1 = card_data(m8_ref, "sprint-01-alpha")
         cases += 1
         if (m8_sp1["now"] != ""
+                or m8_sp1["waiting"] != "选择结账配色"
+                or m8_sp1["gates"][0]["signed"]
                 or m8_sp1["goal"] != "订单一眼看清：列表上直接看到每笔订单的状态。"
                 or m8_sp1["items"] != ["PBI-1", "PBI-3", "PBI-5"]
-                or m8_sp1["blocks"] != [{"n": "W1", "title": "PBI-1 真工作项", "done": True}]):
-            failures.append("M8 tilde-fence / empty Now / §2.1 PBI multi-ID & dash skip failed: %r" % m8_sp1)
-        check("M8 tilde-fence, empty Now, §2.1 HMW|PBI multi-ID dedup, and exact work-item headers pass", m8_ref, project=m8_proj, forbid_warning=True)
+                or m8_sp1["blocks"] != [{"n": "1", "title": "PBI-1 真切片", "done": True}]):
+            failures.append("M8 tilde-fence / empty Now / waiting / §2.1 PBI multi-ID & 2-col Slice failed: %r" % m8_sp1)
+        check("M8 tilde-fence, empty Now, waiting, §2.1 PBI multi-ID dedup, and exact 2-col Slice headers pass", m8_ref, project=m8_proj, forbid_warning=True)
 
         # 2b. PBI-122: unregistered `NEW` / `NEW-2` in §2.1 PBI column omitted from items with non-blocking warning.
         new_proj = build_fixture("acme", pathlib.Path(tmp) / "pbi122newcase")
@@ -1980,17 +2436,13 @@ def selftest():
         dup_log_proj = build_fixture("acme", pathlib.Path(tmp) / "m12duplog")
         dlp = dup_log_proj / "scrum/ProductBacklog.md"
         dlp.write_text(
-            dlp.read_text(encoding="utf-8").replace(
-                "\n\n## 3.2 ",
-                "\n| PBI-1 | 重复项 | 故事 | ① | 待选 | S | 重复 |\n\n## 3.2 ",
-                1,
-            ),
+            dlp.read_text(encoding="utf-8") + "\n### PBI-1: 重复项\n\n- **状态**: 待选\n- **规模**: S\n",
             encoding="utf-8",
         )
         check("M12 duplicate PBI ID in ProductBacklog §3.1 rejected", ref, project=dup_log_proj,
               want_ok=False, expect="duplicate item id")
 
-        # 7. L6, L7, L8 (+ nit-5): Prototype-key safety (#toString / constructor), long IDEO wrapping & title, PBI-1 vs PBI-10/ISSUE-1/AC-118-1.
+        # 7. L6, L7, L8 (+ nit-5): Prototype-key safety (#toString / constructor), long IDEO wrapping & title, PBI-1 vs PBI-10/ISSUE-1/AC-118-1/5-Gate.
         cases += 2
         if not re.search(r"\.ideo-pill\s*\{[^}]*flex-wrap\s*:\s*wrap", tpl) or not re.search(r"\.ideo-row\s*\{[^}]*flex-wrap\s*:\s*wrap", tpl):
             failures.append("L7: .ideo-pill and .ideo-row must allow flex-wrap:wrap")
@@ -2000,16 +2452,25 @@ def selftest():
         l68_data = copy.deepcopy(zh_ref)
         l68_data["items"] = [
             {"id": "PBI-1", "title": "订单列表徽章", "status": "在 Sprint 01", "size": "S", "group": "sprint"},
+            {"id": "PBI-5", "title": "批量重试", "status": "在 Sprint 01", "size": "M", "group": "sprint"},
             {"id": "PBI-10", "title": "订单分页导出", "status": "在 Sprint 01", "size": "M", "group": "sprint"},
         ]
         l68_data["sprints"] = [{
             "id": "sprint-01-alpha",
-            "goal": "精确归属：PBI-1 与 PBI-10 不串计数。",
+            "goal": "精确归属：PBI-1、PBI-5 与 PBI-10 不串计数。",
             "now": "施工中",
-            "items": ["PBI-1", "PBI-10"],
+            "waiting": "None（等待 Developer 提交）",
+            "gates": [
+                {"id": "why-what", "signed": True, "text": "2026-12-13 — PO"},
+                {"id": "what-how", "signed": True, "text": "2026-12-13 — PO"},
+                {"id": "how-increment", "signed": False, "text": "Pending"},
+                {"id": "increment-test", "signed": False, "text": "Pending"},
+                {"id": "test-close", "signed": False, "text": "Pending"},
+            ],
+            "items": ["PBI-1", "PBI-5", "PBI-10"],
             "blocks": [
                 {"n": "1", "title": "完成 PBI-10 导出与 AC-118-1 核验", "done": True},
-                {"n": "2", "title": "整理 ISSUE-1 / PBI-1x / PBI-1-2 / OTHER-PBI-1 / x1y / 1-2 干扰项", "done": True},
+                {"n": "2", "title": "整理 ISSUE-1 / PBI-1x / PBI-1-2 / OTHER-PBI-1 / x1y / 1-2 / 5-Gate 干扰项", "done": True},
                 {"n": "3", "title": "实现PBI-1功能", "done": True},
                 {"n": "4", "title": "补 PBI-1：列表徽章", "done": False},
             ],
@@ -2021,10 +2482,12 @@ def selftest():
             "for": "constructor",
             "target": "constructor",
             "now": "Prototype：验证中",
+            "waiting": "",
+            "gates": [{"mode": m, "signed": False, "next": "", "text": ""} for m in IDEO_MODES],
             "source": "working copy",
         }]
         l68_dom, _ = run_node_dom(tpl, l68_data, initial_hash="#toString", next_hash="#constructor")
-        cases += 4
+        cases += 6
         vis_l68 = [c for c in l68_dom["cards"] if not c["hidden"]]
         if l68_dom["view"] != "ov" or len(vis_l68) != 1 or "Sprint 01" not in vis_l68[0]["typ"]:
             failures.append("L6 #toString / #constructor hash did not fall back to default card: view=%r cards=%r" % (l68_dom["view"], vis_l68))
@@ -2033,12 +2496,205 @@ def selftest():
                 or not l68_dom["ideoRows"]
                 or not l68_dom["ideoRows"][0]["title"].startswith("very-long-unbroken-exploration-slug-for-narrow-screen-check · ")):
             failures.append("L6/L7 constructor target fallback or .ideo-row title failed: pills=%r rows=%r" % (l68_dom["ideoPills"], l68_dom["ideoRows"]))
-        rt_prog = {x["id"]: (x["progress"], x["fillWidth"]) for x in l68_dom["routeItems"]}
+        rt_prog = {x["id"]: (x["progress"], x["fillWidth"], x["done"]) for x in l68_dom["routeItems"]}
         sp_chips = {x["num"]: x["full"] for x in l68_dom["spNodes"][0]["chips"]}
-        if rt_prog.get("PBI-10") != ("✓ 1 / 1 块", "100%") or rt_prog.get("PBI-1") != ("✓ 1 / 2 块", "50%"):
+        if rt_prog.get("PBI-10") != ("✓ 1 / 1 块", "100%", True) or rt_prog.get("PBI-1") != ("✓ 1 / 2 块", "50%", False):
             failures.append("L8/RL5 route per-item counts mismatch on PBI-1x/PBI-1-2/OTHER-PBI-1/x1y/Chinese adjacency: %r" % rt_prog)
-        if sp_chips != {"1": False, "10": True}:
+        if rt_prog.get("PBI-5") != ("", "", False):
+            failures.append("Sprint 40 bare-number guard failed: PBI-5 falsely matched 5-Gate: %r" % rt_prog)
+        if sp_chips != {"1": False, "5": False, "10": True}:
             failures.append("L8/nit-5 overview chip completion mismatch: %r" % sp_chips)
+        if l68_dom["waitBoxes"]:
+            failures.append("Non-waiting 'None（等待...）' falsely rendered .wait alert: %r" % l68_dom["waitBoxes"])
+        if l68_dom["closedText"] != "已归档 1 组":
+            failures.append("Archived count copy mismatch: got %r, want '已归档 1 组'" % l68_dom["closedText"])
+
+        # 8. Sprint 40 (PBI-129 & PBI-131): chunked ProductBacklog, archive README, legacy migration errors, 5-Gate, IDEO 5-mode loop, Waiting, em-dash name, single-PBI rollup.
+        # 8a. Unfilled product-backlog-template.md skips placeholder block cleanly (items=[], closed=0, 0 errors).
+        utpl_proj = pathlib.Path(tmp) / "unfilledtpl"
+        (utpl_proj / "scrum").mkdir(parents=True)
+        (utpl_proj / "scrum/ProductBacklog.md").write_text(
+            (REPO / "plugins/ideo-scrum/template/product-backlog-template.md").read_text(encoding="utf-8")
+            .replace("<product statement>", "DemoApp — a lean CLI tool.")
+            .replace("<Product Goal>", "Ship v1 cleanly."),
+            encoding="utf-8",
+        )
+        utpl_ref = reference_data(utpl_proj, {})
+        cases += 2
+        if utpl_ref["items"] != [] or utpl_ref["product"]["closed"] != 0 or utpl_ref["product"]["name"] != "DemoApp":
+            failures.append("Sprint 40 unfilled template / em-dash split failed: %r" % utpl_ref)
+        check("Sprint 40 unfilled product-backlog-template.md with no README.md passes", utpl_ref, project=utpl_proj, forbid_warning=True)
+        utpl_dom, _ = run_node_dom(tpl, utpl_ref)
+        cases += 1
+        if utpl_dom["closedText"] != "":
+            failures.append("closed=0 should not render .closed badge: %r" % utpl_dom["closedText"])
+
+        # 8b. Full-width Chinese colons & bold-inside colons in chunked §3.1 + Chinese em-dash product.name + single-PBI rollup + Waiting alert.
+        s40_proj = pathlib.Path(tmp) / "s40zh"
+        (s40_proj / "scrum/sprint-01-core").mkdir(parents=True)
+        (s40_proj / "scrum/sprint").mkdir(parents=True)
+        (s40_proj / "scrum/ideo-loop").mkdir(parents=True)
+        (s40_proj / "scrum/ProductBacklog.md").write_text(
+            "# Product Backlog — IDEO-Scrum\n\n"
+            "## 1. 产品\n\n### 1.1 Product\n\n| 承诺 | IDEO-Scrum——面向单人与 AI 协同的方法论插件。 |\n| --- | --- |\n\n"
+            "### 1.2 Product Goal\n\n| 承诺 | 轻薄产品日志与忠实看板。 |\n| --- | --- |\n\n"
+            "## 3. Product Backlog Items\n\n### 3.1 当前的 PBI\n\n"
+            "#### PBI-9：全角冒号标题\n\n"
+            "- **状态**：在冲刺中\n"
+            "- **规模：** M\n"
+            "- **位置**：核心模块\n"
+            "- **用户故事**：作为用户……\n"
+            "- **精化**：支持中文全角冒号与加粗内置冒号。\n\n"
+            "#### PBI-10: 无估算待选条目\n\n"
+            "- **Status**: next\n"
+            "- **Size**:\n",
+            encoding="utf-8",
+        )
+        (s40_proj / "scrum/sprint/README.md").write_text(
+            "# 归档总索引\n\n## 1. 已归档冲刺\n\n| 冲刺 | 条目 | 结果 | 出处 |\n| --- | --- | --- | --- |\n"
+            "| Sprint 00 | PBI-1 | 完成 | [sprint-00.md](sprint-00.md) |\n\n"
+            "## 2. 非冲刺关闭与整理项\n\n| 记录 | 条目 | 结果 | 出处 |\n| --- | --- | --- | --- |\n"
+            "| 整理（2026-12-13） | PBI-130 | 关闭（不做） | git 历史 |\n",
+            encoding="utf-8",
+        )
+        (s40_proj / "scrum/sprint-01-core/SprintBacklog.md").write_text(
+            "# Sprint Backlog — Sprint 01 (core)\n\n"
+            "> Started: 2026-12-13 | Branch: sprint-01-core\n"
+            "> Now: Increment\n"
+            "> Waiting for PO: 请确认微决策 A/B\n\n"
+            "## 1. Why\n\n### 1.1 Sprint Goal\n\n| 承诺 | 端到端闭环：全部切片完成。 |\n| --- | --- |\n\n"
+            "Gate (Why → What): 2026-12-13T17:00:00+08:00 — Approved via timed-waiting\n\n"
+            "## 2. What\n\n### 2.2 Refinement\n\n选中条目：PBI-9\n\n"
+            "Gate (What → How): 2026-12-13T17:30:00+08:00 — PO 放行（git push 等待收官，节点 <= 6,144 B -> ok）\n\n"
+            "## 3. How\n\n| Slice | Actionable Plan |\n| --- | --- |\n"
+            "| ✓ 切片一 | 未标 PBI 号的单条目冲刺自动归因 |\n"
+            "| ✓ 切片二 | 全部完成点亮条目 |\n\n"
+            "Gate (How → Increment): 2026-12-13T18:00:00+08:00 — Rejected by PO\n"
+            "Gate (How → Increment): 2026-12-13T18:05:00+08:00 — PO 批准修订后放行\n\n"
+            "## 4. Increment\n\nGate (Increment → Test): 2026-12-13T18:30:00+08:00 — 驳回返工\n\n"
+            "## 5. Test\n\nGate (Test → Close): <Pending, or timestamp — decision>\n",
+            encoding="utf-8",
+        )
+        (s40_proj / "scrum/ideo-loop/IdeoBacklog.md").write_text(
+            "# IDEO Backlog — loop\n\n"
+            "> Opened: 2026-12-13 | Question: 非线性回环门禁末次生效？ | For: ../sprint-01-core/SprintBacklog.md\n"
+            "> Now: Prototype 第二轮\n"
+            "> Waiting for PO: 选定原型方案\n\n"
+            "## 1. Empathize\nGate (Empathize → Define): 2026-12-13 — Done\n"
+            "## 2. Define\nGate (Define → Prototype): 2026-12-13 — Skipped Ideate\n"
+            "## 4. Prototype\nGate (Prototype → Test): 2026-12-13T10:00:00+08:00 — Round 1\n"
+            "Gate (Prototype → Test): Pending\n"
+            "## 5. Test\nGate (Test → <Next mode or Close>): Pending\n",
+            encoding="utf-8",
+        )
+        s40_ref = reference_data(s40_proj, {})
+        cases += 8
+        if s40_ref["product"]["name"] != "IDEO-Scrum" or s40_ref["product"]["closed"] != 2:
+            failures.append("Sprint 40 product.name em-dash or 2-table archive count failed: %r" % s40_ref["product"])
+        if len(s40_ref["items"]) != 2 or s40_ref["items"][0]["size"] != "M" or s40_ref["items"][1]["size"] != "":
+            failures.append("Sprint 40 full-width / bold-inside / blank size parse failed: %r" % s40_ref["items"])
+        sp_g = s40_ref["sprints"][0]["gates"]
+        if [g["signed"] for g in sp_g] != [True, True, True, False, False]:
+            failures.append("Sprint 40 5-Gate timed-waiting/last-match-wins/refusal parse failed: %r" % sp_g)
+        id_g = s40_ref["ideos"][0]["gates"]
+        if ([(g["mode"], g["signed"], g["next"]) for g in id_g]
+                != [("Empathize", True, "Define"), ("Define", True, "Prototype"),
+                    ("Ideate", False, ""), ("Prototype", False, "Test"), ("Test", False, "")]):
+            failures.append("Sprint 40 IDEO non-linear 5-mode Gate last-match-wins failed: %r" % id_g)
+        check("Sprint 40 full zh/en chunked log + 5-Gate + IDEO loop passes", s40_ref, project=s40_proj, forbid_warning=True)
+        mutate("Sprint 40 unsplit em-dash product.name rejected",
+               lambda d: d["product"].update(name="IDEO-Scrum——面向单人与 AI 协同的方法论插件。"),
+               "not split at the product statement delimiter", base=s40_ref, project=s40_proj)
+        mutate("Sprint 40 sprint gate signed flip rejected",
+               lambda d: d["sprints"][0]["gates"][0].update(signed=False),
+               "sprint sprint-01-core gates", base=s40_ref, project=s40_proj)
+        mutate("Sprint 40 sprint waiting tampered rejected",
+               lambda d: d["sprints"][0].update(waiting="None"),
+               "sprint sprint-01-core waiting", base=s40_ref, project=s40_proj)
+        mutate("Sprint 40 IDEO gate tampered rejected",
+               lambda d: d["ideos"][0]["gates"][0].update(next="Ideate"),
+               "ideo ideo-loop gates", base=s40_ref, project=s40_proj)
+        s40_dom, _ = run_node_dom(tpl, s40_ref)
+        if (len(s40_dom["waitBoxes"]) != 2
+                or "请确认微决策 A/B" not in s40_dom["waitBoxes"][0]
+                or "选定原型方案" not in s40_dom["waitBoxes"][1]):
+            failures.append("Sprint 40 Waiting for PO banners missing: %r" % s40_dom["waitBoxes"])
+        if not s40_dom["routeItems"] or not s40_dom["routeItems"][0]["done"] or s40_dom["routeItems"][0]["progress"] != "✓ 2 / 2 块":
+            failures.append("Sprint 40 single-PBI rollup + .pn.done failed: %r" % s40_dom["routeItems"])
+        if not s40_dom["spNodes"][0]["chips"][0]["full"] or "Gate 3/5" not in s40_dom["spNodes"][0]["metaText"]:
+            failures.append("Sprint 40 overview single-PBI chip / Gate 3/5 badge failed: %r" % s40_dom["spNodes"][0])
+        if len(s40_dom["gateStrips"]) != 2 or len(s40_dom["gateStrips"][0]) != 5 or len(s40_dom["gateStrips"][1]) != 5:
+            failures.append("Sprint 40 5-Gate / 5-Mode DOM strips count mismatch: %r" % s40_dom["gateStrips"])
+
+        # 8c. Legacy unmigrated format hard errors (7-col §3.1, inline §3.2, 4-col How, 3-col Slice, malformed README.md).
+        leg7 = build_fixture("acme", pathlib.Path(tmp) / "leg7")
+        (leg7 / "scrum/ProductBacklog.md").write_text(
+            "## 1.1 Product\n| Commitment | X: y |\n| --- | --- |\n## 1.2 Product Goal\n| Commitment | G |\n| --- | --- |\n"
+            "### 3.1 Current items\n| # | Title | User story | Place | Status | Size | Refinement |\n| --- | --- | --- | --- | --- | --- | --- |\n| PBI-1 | Old | s | p | next | S | r |\n",
+            encoding="utf-8",
+        )
+        check("Sprint 40 legacy 7-column §3.1 table rejected with migration hint", ref, project=leg7,
+              want_ok=False, expect="legacy table format")
+
+        leg32 = build_fixture("acme", pathlib.Path(tmp) / "leg32")
+        (leg32 / "scrum/ProductBacklog.md").write_text(
+            (leg32 / "scrum/ProductBacklog.md").read_text(encoding="utf-8")
+            + "\n## 3.2 Done and closed\n\n| # | Title | Result | Source |\n| --- | --- | --- | --- |\n",
+            encoding="utf-8",
+        )
+        check("Sprint 40 legacy inline §3.2 rejected with migration hint", ref, project=leg32,
+              want_ok=False, expect="legacy section 3.2")
+
+        leg4h = build_fixture("acme", pathlib.Path(tmp) / "leg4h")
+        (leg4h / "scrum/sprint-01-alpha/SprintBacklog.md").write_text(
+            re.sub(
+                r"## 3\. How[\s\S]*?(?=## 4\.)",
+                "## 3. How\n\n| # | Work item | Output | Done when |\n| --- | --- | --- | --- |\n| 1 | Old | out | ✓ ok |\n\n",
+                (leg4h / "scrum/sprint-01-alpha/SprintBacklog.md").read_text(encoding="utf-8"),
+            ),
+            encoding="utf-8",
+        )
+        check("Sprint 40 legacy 4-column How table rejected with migration hint", ref, project=leg4h,
+              want_ok=False, expect="legacy 4-column Work item")
+
+        bad3s = build_fixture("acme", pathlib.Path(tmp) / "bad3s")
+        (bad3s / "scrum/sprint-01-alpha/SprintBacklog.md").write_text(
+            re.sub(
+                r"## 3\. How[\s\S]*?(?=## 4\.)",
+                "## 3. How\n\n| Slice | Actionable Plan | Status |\n| --- | --- | --- |\n| A | plan | done |\n\n",
+                (bad3s / "scrum/sprint-01-alpha/SprintBacklog.md").read_text(encoding="utf-8"),
+            ),
+            encoding="utf-8",
+        )
+        check("Sprint 40 3-column Slice table rejected", ref, project=bad3s,
+              want_ok=False, expect="must have strictly 2 columns")
+
+        bad_readme = build_fixture("acme", pathlib.Path(tmp) / "badreadme")
+        (bad_readme / "scrum/sprint/README.md").write_text("# Archive\n\nOnly free prose, no table.\n", encoding="utf-8")
+        check("Sprint 40 malformed scrum/sprint/README.md without table rejected", ref, project=bad_readme,
+              want_ok=False, expect="no valid archive table")
+
+        # 8d. Working-copy ProductBacklog without README.md must NOT steal README.md from an unmerged branch (prevents double-counting).
+        wc_arch = build_fixture("acme", pathlib.Path(tmp) / "wcarch")
+        subprocess.run(["git", "-C", str(wc_arch), "init", "-q", "-b", "main"], check=True, capture_output=True)
+        subprocess.run(["git", "-C", str(wc_arch), "config", "user.email", "t@t"], check=True, capture_output=True)
+        subprocess.run(["git", "-C", str(wc_arch), "config", "user.name", "t"], check=True, capture_output=True)
+        (wc_arch / "scrum/sprint/README.md").unlink()
+        subprocess.run(["git", "-C", str(wc_arch), "add", "."], check=True, capture_output=True)
+        subprocess.run(["git", "-C", str(wc_arch), "commit", "-qm", "main without archive readme"], check=True, capture_output=True)
+        subprocess.run(["git", "-C", str(wc_arch), "checkout", "-qb", "other-branch"], check=True, capture_output=True)
+        (wc_arch / "scrum/sprint/README.md").write_text(
+            "# Archive\n\n| Sprint | Items | Result | Source |\n| --- | --- | --- | --- |\n| S9 | PBI-9 | ok | [s9.md](s9.md) |\n",
+            encoding="utf-8",
+        )
+        subprocess.run(["git", "-C", str(wc_arch), "add", "."], check=True, capture_output=True)
+        subprocess.run(["git", "-C", str(wc_arch), "commit", "-qm", "branch readme"], check=True, capture_output=True)
+        subprocess.run(["git", "-C", str(wc_arch), "checkout", "-q", "main"], check=True, capture_output=True)
+        wc_arch_ref = reference_data(wc_arch, ACME_SUMM)
+        cases += 1
+        if wc_arch_ref["product"]["closed"] != 0:
+            failures.append("Working-copy ProductBacklog stole README.md from another branch: closed=%r" % wc_arch_ref["product"]["closed"])
+        check("Sprint 40 working-copy archive coupling prevents cross-branch double count", wc_arch_ref, project=wc_arch, forbid_warning=True)
     finally:
         if os.name == "nt":
             jpath = pathlib.Path(tmp) / "m10link/scrum/ideo-outside"

@@ -398,6 +398,8 @@ def check_outputs(proj: pathlib.Path, env: dict, board_check=None, template_text
     tags = set(git(proj, env, "tag", "-l").split())
     archived = set()
     for p in list(proj.glob("scrum/sprint/*.md")) + list(proj.glob(f"scrum/{LEGACY_DOCS_DIR}/**/*.md")):
+        if p.name.lower() == "readme.md":
+            continue
         rel = p.relative_to(proj).as_posix()
         if rel.startswith(f"scrum/{LEGACY_DOCS_DIR}/ideo/"):
             continue

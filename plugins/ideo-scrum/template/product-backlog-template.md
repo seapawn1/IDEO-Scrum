@@ -42,10 +42,10 @@ flowchart TD
 
 ### 3.1 Current items
 
-| # | Title | User story | Place | Status | Size | Refinement |
-| --- | --- | --- | --- | --- | --- | --- |
+#### <ID>: <Title>
 
-### 3.2 Done and closed
-
-| # | Title | Result | Source |
-| --- | --- | --- | --- |
+- **Status**: <status>
+- **Size**: <size>
+- **Place**: <place>
+- **User story**: <user story>
+- **Refinement**: <refinement>
