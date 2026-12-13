@@ -2,8 +2,8 @@
 name: sprint-setup-and-splitting
 description: "1-to-1 Sprint-to-branch binding, compact small Sprints, goal-driven cadence with no calendar deadline, and verification-based Sprint splitting."
 aliases: ["sprint-splitting", "no-end-date", "small Sprint", "branch-sprint binding", "staggered parallel Sprints", "pre-Sprint origin check", "single-Sprint hook constraint", "compaction-safe Sprint split", "mid-Sprint goal pivot"]
-sources: [RAW-01#1.2, RAW-01#1.3, RAW-02#1.2, RAW-03#1.1, RAW-03#1.2, RAW-04#1.1, RAW-04#1.2, RAW-04#1.3, RAW-05#1.1, RAW-07#1.1, RAW-07#1.2, SG2020, S28, S29, S30, S31, S35, S36, S37]
-updated: "2026-12-12"
+sources: [RAW-01#1.2, RAW-01#1.3, RAW-02#1.2, RAW-03#1.1, RAW-03#1.2, RAW-04#1.1, RAW-04#1.2, RAW-04#1.3, RAW-05#1.1, RAW-07#1.1, RAW-07#1.2, RAW-10#1.2, SG2020, S28, S29, S30, S31, S35, S36, S37]
+updated: "2026-12-13"
 ---
 
 # Sprint Setup, Branch Binding, and Splitting Rules
@@ -15,7 +15,7 @@ Each active Sprint binds 1-to-1 to a matching Git branch and `scrum/sprint-NN-<s
 - Pair each active Sprint — the sole delivery track pulling [[ideo-discovery-and-prototypes]] methods on demand — with one Git branch `sprint-NN-<suffix>` and `scrum/sprint-NN-<suffix>/SprintBacklog.md` (`sprint-backlog-template.md`), keeping one active Sprint folder per branch ([[scrum-workspace]]) and confining `## 1. Why` to `§1.1 Sprint Goal` and `§1.2 Risk & Fear Questions` (no MVP list or `Map`). [source: RAW-03 §1.1, RAW-04 §1.1, RAW-04 §1.2, RAW-05 §1.1, S28, S36 | as-of: 2026-12-12]
 - Hooks inject `Sprint Goal` and `§1.2` risks only with one active `scrum/sprint-*/` folder (`single-Sprint hook constraint`, [[commitments-and-dod]]), so isolate parallel Sprints in worktrees. [source: RAW-01 §1.3, RAW-04 §1.1, RAW-07 §1.2, S36, S37 | as-of: 2026-12-12]
 - Run 30-minute to single-session tasks as compact Sprints (`small Sprint`, 1–2 lines per chapter), passing [[stage-gates]] and archiving to `scrum/sprint/` ([[sprint-close-and-retro]]). [source: RAW-04 §1.1 | as-of: 2026-12-12]
-- Before opening a Sprint (`pre-Sprint origin check`), trace an older PBI's origin to check if current features satisfy PO intent (`facts-then-questions`, [[product-log]] — closing it to `ProductBacklog.md §3.2` on `main` if so) and surface upstream dependencies before cutting the worktree. [source: RAW-03 §1.2, RAW-04 §1.1, S30 | as-of: 2026-12-12]
+- Before opening a Sprint (`pre-Sprint origin check`), trace an older PBI's origin to check if current features satisfy PO intent (`facts-then-questions`, [[product-log]] — closing it to `scrum/sprint/README.md` §2 on `main` if so) and surface upstream dependencies before cutting the worktree. [source: RAW-03 §1.2, RAW-04 §1.1, RAW-10 §1.2, S30 | as-of: 2026-12-13]
 
 ## Dialogue Cadence Without Calendar Deadlines (`no-end-date`)
 

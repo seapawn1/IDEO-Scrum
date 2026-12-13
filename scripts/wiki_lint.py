@@ -29,7 +29,7 @@ DSH_PRUNER_CP = 8192
 BATCH_CHARS = 120_000
 TURN_CHUNK_CHARS = 3200
 SPRINT_28_CUTOFF_UTC = datetime.datetime(2026, 11, 23, 12, 0, 0, tzinfo=datetime.timezone.utc)
-EXPECTED_SELFTEST_CASES = 58
+EXPECTED_SELFTEST_CASES = 66
 
 ALLOWED_DOMAINS = {"roles", "artifacts", "workflows", "architecture", "concepts", "guides"}
 DOMAIN_SECTION_KEYWORDS = {
@@ -661,6 +661,46 @@ def check_raw09_contract(repo_root: Path, files: dict[str, str], errors: list[st
                 )
 
 
+def check_raw10_contract(repo_root: Path, files: dict[str, str], errors: list[str]) -> None:
+    """Mechanically assert RAW-10 contracts: chunked §3.1 product template (zero §3.2 / 7-col) and clean Mermaid."""
+    pb_tpl = repo_root / "plugins" / "ideo-scrum" / "template" / "product-backlog-template.md"
+    if pb_tpl.is_file():
+        pb_txt = read_lf(pb_tpl)
+        if re.search(r"^#{2,4}\s+3\.2\b", pb_txt, flags=re.M):
+            errors.append(
+                "plugins/ideo-scrum/template/product-backlog-template.md: retired '### 3.2' section must be removed (RAW-10)"
+            )
+        if re.search(r"^\|\s*ID\s*\|\s*Title\s*\|\s*Status\s*\|", pb_txt, flags=re.M | re.I):
+            errors.append(
+                "plugins/ideo-scrum/template/product-backlog-template.md: retired 7-column §3.1 table must be replaced by chunked cards (RAW-10)"
+            )
+        m_s31 = re.search(r"^###\s+3\.1\b([\s\S]*)$", pb_txt, flags=re.M)
+        if not m_s31:
+            errors.append("plugins/ideo-scrum/template/product-backlog-template.md: missing '### 3.1' section (RAW-10)")
+        else:
+            s31 = m_s31.group(1)
+            if not re.search(r"^####\s+<ID>:\s*<Title>", s31, flags=re.M):
+                errors.append(
+                    "plugins/ideo-scrum/template/product-backlog-template.md: §3.1 missing chunked '#### <ID>: <Title>' card skeleton (RAW-10)"
+                )
+            for req_field in ("Status", "Size", "Place", "User story", "Refinement"):
+                if not re.search(rf"^-\s+\*\*{re.escape(req_field)}\*\*:", s31, flags=re.M):
+                    errors.append(
+                        f"plugins/ideo-scrum/template/product-backlog-template.md: §3.1 card missing '- **{req_field}**:' field (RAW-10)"
+                    )
+
+    for rel, txt in sorted(files.items()):
+        for mb in extract_mermaid_blocks(txt):
+            if re.search(r"\b(?:7-col|seven-col(?:umn)?)\b|(?:->|→)\s*3\.2\b|§\s*3\.2\b", mb, re.I):
+                errors.append(
+                    f"skills/wiki/{rel}: Mermaid flowchart must not retain superseded 7-col or §3.2 wording (RAW-10)"
+                )
+            if re.search(r"(?:ScrumBoard\.html|Active logs)[^\n]*(?:ignoring|not)\s+scrum/sprint/", mb, re.I):
+                errors.append(
+                    f"skills/wiki/{rel}: Mermaid board flowchart must reflect reading scrum/sprint/README.md rather than ignoring all scrum/sprint/ (RAW-10)"
+                )
+
+
 def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = None) -> dict:
     errors: list[str] = []
     wiki_dir = repo_root / "plugins" / "ideo-scrum-wiki" / "skills" / "wiki"
@@ -671,6 +711,7 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
     raw_registry = load_raw_registry(raws_dir, errors)
     has_raw08 = "RAW-08" in raw_registry
     has_raw09 = "RAW-09" in raw_registry
+    has_raw10 = "RAW-10" in raw_registry
 
     if not wiki_dir.is_dir():
         errors.append(f"wiki directory missing: {wiki_dir}")
@@ -764,6 +805,8 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
         check_pre_test_gates_contract(repo_root, files, errors)
     if has_raw09:
         check_raw09_contract(repo_root, files, errors)
+    if has_raw10:
+        check_raw10_contract(repo_root, files, errors)
 
     # 3. Knowledge Wiki 10 graph integrity checks
     stems: dict[str, list[str]] = {}
@@ -846,6 +889,25 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
             (
                 "superseded skip-reading-_index.md instruction (RAW-09)",
                 re.compile(r"skip\s+(?:reading\s+)?`?_index\.md`?", re.I),
+            ),
+        ])
+    if has_raw10:
+        retired_checks.extend([
+            (
+                "superseded ProductBacklog §3.2 archive claim (RAW-10)",
+                re.compile(r"ProductBacklog\.md\s*§\s*3\.2|(?<!\w)§\s*3\.2\b|§§\s*3\.1[–-]3\.2", re.I),
+            ),
+            (
+                "superseded 7-column ProductBacklog §3.1 claim (RAW-10)",
+                re.compile(r"\b(?:7-col(?:umn)?|seven-col(?:umn)?)\b|§\s*3\.1`?\s+col(?:umn)?\s*7", re.I),
+            ),
+            (
+                "superseded empty-blocks / no-ticks 2-col How claim (RAW-10)",
+                re.compile(r"blocks:\s*\[\]`?\s+cleanly\s+when\s+`?##\s*3\.\s*How`?\s+uses\s+the\s+2-column|no\s+numbering/ticks/status", re.I),
+            ),
+            (
+                "superseded IDEO no-gate marker (RAW-10)",
+                re.compile(r"\b" + "ideo" + "NoGate" + r"\b"),
             ),
         ])
 
@@ -1072,6 +1134,7 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
         "domains": sorted(domain_dirs_used),
         "has_raw08": has_raw08,
         "has_raw09": has_raw09,
+        "has_raw10": has_raw10,
         "findings": {k: len(v) for k, v in findings.items()},
         "errors": errors,
     }
@@ -1502,6 +1565,10 @@ def build_synthetic_fixture(base: Path) -> Path:
     write_lf(base / "scrum" / "sprint" / "sprint-36-demo.md", "# S36 (2026-12-12)\n")
     write_lf(base / "plugins" / "ideo-scrum" / "commands" / "master.md", "# Master\nPure canonical L0.\n")
     write_lf(
+        base / "plugins" / "ideo-scrum" / "template" / "product-backlog-template.md",
+        "# Product Backlog — <Product>\n\n## 3. Product Backlog Items\n\n### 3.1 Current PBIs\n\n#### <ID>: <Title>\n\n- **Status**: <status>\n- **Size**: <S / M / L>\n- **Place**: <where>\n- **User story**: <story>\n- **Refinement**: <notes>\n",
+    )
+    write_lf(
         base / "plugins" / "ideo-scrum" / "template" / "sprint-backlog-template.md",
         "# Sprint\n\n## 3. How\n\n| Slice | Actionable Plan |\n| --- | --- |\n\nGate (How → Increment): <Pending>\n\n## 4. Increment\n\nGate (Increment → Test): <Pending>\n\n## 5. Test\n",
     )
@@ -1525,6 +1592,10 @@ def build_synthetic_fixture(base: Path) -> Path:
     write_lf(
         base / "raws" / "09-polish.md",
         '---\nid: RAW-09\ncaptured_at: "2026-12-13T01:50:00+08:00"\nstatus: immutable-raw\n---\n\n# Raw 09\n\n## 1. Polish\n\n### 1.1 Slice How\nText.\n\n### 1.3 Slim Entry\nText.\n',
+    )
+    write_lf(
+        base / "raws" / "10-board-sync.md",
+        '---\nid: RAW-10\ncaptured_at: "2026-12-13T18:15:00+08:00"\nstatus: immutable-raw\n---\n\n# Raw 10\n\n## 1. Sync\n\n### 1.1 Chunked PB\nText.\n\n### 1.2 Archive Index\nText.\n\n### 1.3 Board Sync\nText.\n',
     )
 
     specs = [
@@ -2455,6 +2526,96 @@ def run_selftest() -> int:
                 read_lf(w(d) / "SKILL.md") + "\n- Skip `_index.md` when loaded.\n",
             ),
             "superseded skip-reading-_index.md instruction",
+        )
+        # 38. RAW-10 product-backlog-template.md residual ### 3.2 rejected
+        expect_fail(
+            "raw10_template_residual_32",
+            lambda d: write_lf(
+                d / "plugins" / "ideo-scrum" / "template" / "product-backlog-template.md",
+                read_lf(d / "plugins" / "ideo-scrum" / "template" / "product-backlog-template.md")
+                + "\n### 3.2 Done and closed\n",
+            ),
+            "retired '### 3.2' section must be removed",
+        )
+        # 39. RAW-10 product-backlog-template.md old 7-col table rejected
+        expect_fail(
+            "raw10_template_old_7col",
+            lambda d: write_lf(
+                d / "plugins" / "ideo-scrum" / "template" / "product-backlog-template.md",
+                "# Product Backlog\n\n## 3. Product Backlog Items\n\n### 3.1 Current PBIs\n\n| ID | Title | Status | Size | Place | User story | Refinement |\n| --- | --- | --- | --- | --- | --- | --- |\n",
+            ),
+            "retired 7-column §3.1 table",
+        )
+        # 40. RAW-10 product-backlog-template.md missing chunked field rejected
+        expect_fail(
+            "raw10_template_missing_chunked_fields",
+            lambda d: write_lf(
+                d / "plugins" / "ideo-scrum" / "template" / "product-backlog-template.md",
+                read_lf(d / "plugins" / "ideo-scrum" / "template" / "product-backlog-template.md").replace(
+                    "- **Status**: <status>\n", ""
+                ),
+            ),
+            "§3.1 card missing '- **Status**:' field",
+        )
+        # 41. RAW-10 Mermaid 7-col or -> 3.2 rejected
+        expect_fail(
+            "raw10_mermaid_7col_or_32",
+            lambda d: write_lf(
+                w(d) / "artifacts" / "product-log.md",
+                read_lf(w(d) / "artifacts" / "product-log.md").replace(
+                    "## Related nodes",
+                    "```mermaid\nflowchart TD\n    A[\"3.1 7-col PBIs\"] --> B[\"Done -> 3.2\"]\n```\n\n## Related nodes",
+                ),
+            ),
+            "Mermaid flowchart must not retain superseded 7-col or §3.2 wording",
+        )
+        # 42. RAW-10 Mermaid board ignoring scrum/sprint/ rejected
+        expect_fail(
+            "raw10_mermaid_board_ignoring_sprint_archive",
+            lambda d: write_lf(
+                w(d) / "SKILL.md",
+                read_lf(w(d) / "SKILL.md").replace(
+                    'S4 -- "Gate (Increment -> Test)" --> S5["5. Test"]',
+                    'S4 -- "Gate (Increment -> Test)" --> S5["5. Test"]\n    S5 --> BD["scrum/ScrumBoard.html (active logs, ignoring scrum/sprint/)"]',
+                ),
+            ),
+            "Mermaid board flowchart must reflect reading scrum/sprint/README.md",
+        )
+        # 43. RAW-10 active ProductBacklog §3.2 regression rejected outside `(was ... until ...)`
+        expect_fail(
+            "raw10_active_section_32_regression",
+            lambda d: write_lf(
+                w(d) / "artifacts" / "product-log.md",
+                read_lf(w(d) / "artifacts" / "product-log.md").replace(
+                    "## Related nodes",
+                    "- Move closed PBIs to `ProductBacklog.md §3.2` on main. [source: RAW-01 §1.1 | as-of: 2026-12-13]\n\n## Related nodes",
+                ),
+            ),
+            "superseded ProductBacklog §3.2 archive claim",
+        )
+        # 44. RAW-10 active `no numbering/ticks/status` regression rejected
+        expect_fail(
+            "raw10_active_no_ticks_regression",
+            lambda d: write_lf(
+                w(d) / "workflows" / "sprint-execution.md",
+                read_lf(w(d) / "workflows" / "sprint-execution.md").replace(
+                    "## Related nodes",
+                    "- Keep How with no numbering/ticks/status anywhere. [source: RAW-09 §1.1 | as-of: 2026-12-13]\n\n## Related nodes",
+                ),
+            ),
+            "superseded empty-blocks / no-ticks 2-col How claim",
+        )
+        # 45. RAW-10 active retired IDEO no-gate token rejected
+        expect_fail(
+            "raw10_active_ideo_no_gate_regression",
+            lambda d: write_lf(
+                w(d) / "artifacts" / "stateless-board.md",
+                read_lf(w(d) / "artifacts" / "stateless-board.md").replace(
+                    "## Related nodes",
+                    "- Keep " + "ideo" + "NoGate caption on cards. [source: RAW-01 §1.1 | as-of: 2026-12-13]\n\n## Related nodes",
+                ),
+            ),
+            "superseded IDEO no-gate marker",
         )
 
     if cases_run != EXPECTED_SELFTEST_CASES:

@@ -9,8 +9,8 @@ Shared working conventions for IDEO-Scrum roles (`master`, `developer`, `support
 
 ## How to Use This Knowledge Wiki
 
-- **Open `_index.md` first, then `Read` before acting**: `_index.md` (`<= 6,144` B) is the single complete catalog of all 21 topical nodes across `roles/`, `artifacts/`, `workflows/`, and `architecture/` (each `<= 6,144` B, ending in `## Related nodes`); resolve relative paths against this skill's `Base directory`.
-- **Provenance & conflicts**: `L0` `ideo-scrum` > `L1` `RAW-01`..`RAW-09` `§X.Y` > `L2` `S28+`. Bullets cite `[source: <ID> | as-of: YYYY-MM-DD]`; `(was X until YYYY-MM-DD)` marks retired rules; `CONFLICT:` awaits PO ruling.
+- **Open `_index.md` first, then `Read` before acting**: `_index.md` (`<= 6,144` B) is the single complete catalog of all 22 topical nodes across `roles/`, `artifacts/`, `workflows/`, and `architecture/` (each `<= 6,144` B, ending in `## Related nodes`); resolve relative paths against this skill's `Base directory`.
+- **Provenance & conflicts**: `L0` `ideo-scrum` > `L1` `RAW-01`..`RAW-10` `§X.Y` > `L2` `S28+`. Bullets cite `[source: <ID> | as-of: YYYY-MM-DD]`; `(was X until YYYY-MM-DD)` marks retired rules; `CONFLICT:` awaits PO ruling.
 - **Intentional departures**: When a rule does not fit, depart intentionally and log what and why in `SprintBacklog.md ## 4. Increment` or the active `IdeoBacklog.md` mode.
 - **Host toggles**: Toggle via Claude `/plugin` (`ideo-scrum-wiki`) or DSH `config: { "rules": "off" }`; `IDEO_SCRUM_RULES=off` is headless control-arm only.
 
@@ -33,16 +33,16 @@ flowchart TD
     DEV --> S2 & S3 & S4
     S4 -- "Gate (Increment -> Test)" --> S5["5. Test: Master routes independent checks & 3 ledgers"]
     SH -. "critique" .-> S5
-    S5 -- "Gate (Test -> Close)" --> CL["Close: Review to scrum/sprint/ + refresh backlog + Retro memory + 1 commit/tag"]
-    CL -. "derived HTML" .-> BD["scrum/ScrumBoard.html (active logs, ignoring scrum/sprint/)"]
+    S5 -- "Gate (Test -> Close)" --> CL["Close: Review to scrum/sprint/ + README.md + refresh backlog + Retro memory + 1 commit/tag"]
+    CL -. "derived HTML" .-> BD["scrum/ScrumBoard.html (active logs + scrum/sprint/README.md)"]
     IDEO -. "on-demand" .-> PB & S1 & S3
 ```
 
 ## Catalog Entry (`_index.md`)
 
-Read `_index.md` for the full 21-node index and `## Where to start` routing map across the four semantic domains:
+Read `_index.md` for the full 22-node index and `## Where to start` routing map across the four semantic domains:
 
 - **Roles & Authority (`roles/`)**: five-role loading, SM context guard & tiered Workflows, 100% PO delegation ceiling, PO's secretary Supporter relay, read-only Stakeholder review.
-- **Artifacts & Workspace (`artifacts/`)**: clean `scrum/` layout, hook commitment/DoD/risk tables, `ProductBacklog.md`, offline `ScrumBoard.html`, pure-skeleton templates.
+- **Artifacts & Workspace (`artifacts/`)**: clean `scrum/` layout + `scrum/sprint/README.md`, hook commitment/DoD/risk tables, chunked `ProductBacklog.md`, offline `ScrumBoard.html` & extraction rules, pure-skeleton templates.
 - **Workflows & Gates (`workflows/`)**: 5 Sprint Gates & 5 IDEO mode Gates, timed waiting, setup/splitting, pre-`What` refinement, minimal 2-col `How` & build hard stop, log handoff, independent `Test`, Review/Retro closeout, IDEO discovery.
 - **Architecture & Departures (`architecture/`)**: dual-plugin zero-coupling toggles and our single SGEP departure.

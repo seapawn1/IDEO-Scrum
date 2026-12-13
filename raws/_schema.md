@@ -28,7 +28,7 @@ When sources disagree, higher tiers and newer recorded Product Owner decisions s
 ## 3. Store Layout & Slug Rules (Relative to `skills/wiki/`)
 
 ```text
-_index.md                  Single complete 21-node catalog opened on demand from SKILL.md: <= 40-line "## Where to start" routing map, then one line per node grouped under ## <Domain> headings. (<= 6,144 B)
+_index.md                  Single complete 22-node catalog opened on demand from SKILL.md: <= 40-line "## Where to start" routing map, then one line per node grouped under ## <Domain> headings. (<= 6,144 B)
 SKILL.md                   Slim native LLM-Wiki cross-host skill entry: 2-key frontmatter (name: wiki, description <= 500 chars), how to read this wiki (provenance, temporal history, CONFLICT marks, intentional departures), top-level 5-Gate flowchart TD, and explicit routing to _index.md as the single complete catalog. (<= 6,144 B; single-chunk < 7,200 cp / < 8,192 cp rendered in DSH)
 roles/<slug>.md            Actor identities, authority ceiling, Master context protection, SuperAgent dispatch, Supporter pure relay, read-only Stakeholder review.
 artifacts/<slug>.md        Clean scrum/ workspace topology, fixed commitments & hook table contracts, ProductBacklog.md invariants, stateless ScrumBoard.html, core terms & template boundaries.
@@ -65,7 +65,7 @@ updated: "2026-12-12"
   - Valid `<ID>` prefixes: `RAW-NN` or `RAW-NN §X.Y` (resolving to `raws/NN-*.md` `id: RAW-NN` and section `X.Y`), `SG2020`, `SGEP-2026.1`, `MiniGuide-2010`, `Bootleg-2018` (registered in `ATTRIBUTION.md`; any node quoting third-party canonical text verbatim must also carry `> Source:` and `> License:` right below `# <Title>`), and open-ended `S28+` (`scrum/sprint/sprint-NN-*.md` for post-v0.8 Sprints `NN >= 28`).
   - **Temporal supersession**: when a newer raw source (`RAW-08`, etc.) revises an earlier rule, state the current rule plainly and note what it replaced in parentheses: `(was X until YYYY-MM-DD, [source: RAW-08 §1.1 | as-of: 2026-12-12])`.
   - **Conflicts**: if two authoritative sources genuinely conflict without a recorded Product Owner resolution, keep both and flag `CONFLICT: <source A, date> states …; <source B, date> states …`.
-  - **Strict Privacy & Hygiene**: zero local filesystem paths (`S:\`, `C:\Users\`, `/c/Users/`), zero usernames/emails, zero private sibling repository names, zero credentials/tokens, and zero retired pre-v0.8 concepts (Design Sprint, `designer` command, 4-column `Work item` table, `mark-done`, Sprint standing `HMW` / `| HMW | PBI |`, active `scrum/documents/`, `relay-limits`, old 6-item permanent PO-only off-limits list) presented as active rules.
+  - **Strict Privacy & Hygiene**: zero local filesystem paths (`S:\`, `C:\Users\`, `/c/Users/`), zero usernames/emails, zero private sibling repository names, zero credentials/tokens, and zero retired concepts (Design Sprint, `designer` command, 4-column `Work item` table, `mark-done`, Sprint standing `HMW` / `| HMW | PBI |`, active `scrum/documents/`, `relay-limits`, old 6-item permanent PO-only off-limits list, 7-column `ProductBacklog.md §3.1` table, inline `ProductBacklog.md §3.2`) presented as active rules.
 
 ## 5. Four-Phase Build & Five-Step Incremental Maintenance SOP
 
