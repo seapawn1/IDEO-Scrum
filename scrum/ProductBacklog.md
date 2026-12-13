@@ -111,11 +111,11 @@ flowchart TD
 | 层 | 仓库位置 | 职责 | 宿主覆盖 |
 | --- | --- | --- | --- |
 | 核心方法论内核 | `plugins/ideo-scrum/skills/{ideo-kernel,scrum-kernel,sprint-kernel}/` | 单向被依赖（零 `memory`／`wiki`／`rules-layer` 反向引用）：`ideo-kernel`（开放触发，单一 `## Use Protocol`，`modes/` 5 篇 + `methods/` 42 篇含 38 篇 Bootleg 2018 与 4 篇原创 MIT，5 列方法表）、`scrum-kernel`（召唤触发，SG2020／SGEP v2026.1 与 4 份工件摘录）、`sprint-kernel`（召唤触发，5 份事件摘录、`methods/` 3 篇原创 MIT 冲刺专属方法与五阶段按需 IDEO 映射，零 `CC BY-NC-SA`） | CC & DSH 共用 |
-| 独立伴生规约层（Wiki） | `plugins/ideo-scrum-wiki/`（`skills/wiki/`、`hooks/`） | 单向引用主插件组件名，承载按 LLM-Wiki 与 Knowledge Wiki 规范编译的纯英文双入口知识图谱：轻量单分片入口 `SKILL.md`（≤ 6 KB / < 7,200 cp，核心规则 + 5-Gate 图 + 路由至 `_index.md`）→ 唯一完整目录 `_index.md`（≤ 6 KB）→ 4 域 21 原子节点（`roles/`、`artifacts/`、`workflows/`、`architecture/`，全员 ≤ 6 KB，行级 `[source \| as-of]` 溯源与 `[[slug]]` 互链）；CC 经 `PostToolUse(Skill)` + `SessionStart(compact)` 精准唤起、禁用即零残留卸载，DSH 经非 volatile `Config.rules`（`"wiki"` / `"memory"` / `"off"`）挂载期真启停 | CC & DSH 共用 |
+| 独立伴生规约层（Wiki） | `plugins/ideo-scrum-wiki/`（`skills/wiki/`、`hooks/`） | 单向引用主插件组件名，承载按 LLM-Wiki 与 Knowledge Wiki 规范编译的纯英文双入口知识图谱：轻量单分片入口 `SKILL.md`（≤ 6 KB / < 7,200 cp，核心规则 + 5-Gate 图 + 路由至 `_index.md`）→ 唯一完整目录 `_index.md`（≤ 6 KB）→ 4 域 22 原子节点（`roles/`、`artifacts/` 含 `board-extraction.md`、`workflows/`、`architecture/`，全员 ≤ 6 KB，行级 `[source \| as-of]` 溯源与 `[[slug]]` 互链）；CC 经 `PostToolUse(Skill)` + `SessionStart(compact)` 精准唤起、禁用即零残留卸载，DSH 经非 volatile `Config.rules`（`"wiki"` / `"memory"` / `"off"`）挂载期真启停 | CC & DSH 共用 |
 | 角色命令与只读 Stakeholder | `plugins/ideo-scrum/commands/`、`plugins/ideo-scrum/agents/stakeholder.md`、`dsh/`、`cordis.patch.yml` | `master`、`developer`、`supporter` 三个薄核命令（去个人私货化，含 `supporter` PO 秘书定位与 `master` 授权/兼任精准边界）+ 单源硬件级只读 `stakeholder` Agent（CC 锁只读工具，DSH 挂只读 `preset-stakeholder` 与 `maxDepth: 1` `stakeholder` 工具）；DSH 由 `dsh/chunks.js` 承担 ≤500 字符短描述与按 7,200 码点预算切分（保渲染正文 <8,192 cp；三核心内核分片，瘦身 `wiki` 单分片）、`dsh/index.js` 承担挂载期 `Config` 规约开关与压缩重装提示（含 `dsh/locale/{en,zh}.json`） | 正文共用；入口与预算各自适配 |
-| 纯骨架模板与只读看板 | `plugins/ideo-scrum/template/`、`plugins/ideo-scrum/board/` | 零 HTML 备注的产品／冲刺（5 道 `Gate` + `## 3. How` 极简 2 列 `\| Slice \| Actionable Plan \|` 表头）／IDEO（5 道 `Gate`）三份纯格式骨架模板，与 `board/scrum-board-template.html` 单页无状态离线看板（提取规则在 `plugins/ideo-scrum-wiki/skills/wiki/artifacts/stateless-board.md`） | CC & DSH 共用 |
+| 纯骨架模板与只读看板 | `plugins/ideo-scrum/template/`、`plugins/ideo-scrum/board/` | 零 HTML 备注的产品（分块卡片 `§3.1`，归档统一见 `scrum/sprint/README.md`）／冲刺（5 道 `Gate` + `## 3. How` 极简 2 列 `\| Slice \| Actionable Plan \|` 表头与行首 `✓ ` 切片标记）／IDEO（5 道 `Gate`）三份纯格式骨架模板，与 `board/scrum-board-template.html` 单页无状态离线看板（架构与提取规则在 `plugins/ideo-scrum-wiki/skills/wiki/artifacts/{stateless-board,board-extraction}.md`） | CC & DSH 共用 |
 | 承诺与风险注入 | `plugins/ideo-scrum/hooks/`（`hooks.json`、`commitments.sh`）、`dsh/commitments.js` | 注入 `Product`、`Product Goal`、`§1.3` DoD 护栏（仅认 `Guardrail`／`护栏`）与单开冲刺 `Sprint Goal` 及 `§1.2` 本期风险（`Risk`／`风险`首列，自动忽略 `scrum/sprint/` 归档夹）；可用 `IDEO_SCRUM_COMMITMENTS=off` 关闭 | CC & DSH 各自适配 |
-| 清单、原料库、文档与校验 | `.claude-plugin/marketplace.json`、双插件 `plugin.json`、`package.json`、`raws/`、`ATTRIBUTION.md`、`CHANGELOG.md`、`README*.md`、`docs/`、`scripts/`、`.claude/agents/` | CC 双插件市场／清单与 DSH 包配置（物理排除 `raws/`）；不可变方法论原料库与编译宪法 `raws/`（`01–09`、`_schema.md`、`_log.md`）；授权署名、更新记录、中英 README、`docs/`（含 `ExpertNotes.md`）；校验脚本（`wiki_lint.py`、`check_dsh.mjs`、`check_docs.py`、`board_check/check.py`、`stranger_test/`）；`.claude/agents/` 三张只读角色卡仅本仓自用 | 仓库级 |
+| 清单、原料库、文档与校验 | `.claude-plugin/marketplace.json`、双插件 `plugin.json`、`package.json`、`raws/`、`ATTRIBUTION.md`、`CHANGELOG.md`、`README*.md`、`docs/`、`scripts/`、`.claude/agents/` | CC 双插件市场／清单与 DSH 包配置（物理排除 `raws/`）；不可变方法论原料库与编译宪法 `raws/`（`01–10`、`_schema.md`、`_log.md`）；授权署名、更新记录、中英 README、`docs/`（含 `ExpertNotes.md`）；校验脚本（`wiki_lint.py`、`check_dsh.mjs`、`check_docs.py`、`board_check/check.py`、`stranger_test/`）；`.claude/agents/` 三张只读角色卡仅本仓自用 | 仓库级 |
 
 ## 3. Product Backlog Items
 
@@ -154,19 +154,3 @@ flowchart TD
 - **位置**：分发：DSH（①② 入口与宿主适配）
 - **用户故事**：作为用 DSH 的熟手，我想把 DSH 重构为深度原生插件（含自定义模式与 Web UI，同时共用核心方法论正文），以便摆脱组合式分发限制、发挥 DSH 原生能力
 - **精化**：2026-12-12 PO 由「以后」调为「待选」；原第一步「现行薄壳原型解耦与截断修复」已于 Sprint 32 / `PBI-112` 完成。本条聚焦深度原生 Cordis 插件重构：自定义 Web UI、专属 `IDEO-Scrum` 模式、原生配置与钩子。**底线**：核心方法论正文继续单源共用，不分裂两套规则；涉及大量 tradeoff 待后续细聊。
-
-#### PBI-129：治理 `ProductBacklog.md` 分块结构与 `§3.2` 历史归档迁出
-
-- **状态**：在冲刺中
-- **规模**：M
-- **位置**：插件：③ 产品日志（`plugins/ideo-scrum/template/`、`scripts/board_check/`、伴生 Wiki `product-log` 与 `sprint-close-and-retro`）
-- **用户故事**：作为 PO 与日常使用的 AI 会话，我想将 `ProductBacklog.md` `§3.1` 彻底去掉超长单行大表格、改用分块标题结构，并将臃肿的 `§3.2` 已完成／已关闭历史归档表迁出至 `scrum/sprint/README.md`，同步适配模板、伴生 Wiki 与 `board_check`，以便主产品日志长期轻薄、不再频繁触发大文件截断与重复翻读
-- **精化**：来源：2026-12-13 PO 拍板由工作区迁入并合入 `fb-002`。**实证问题**：本仓 `ProductBacklog.md` 全长 `58.9 KB`（181 行），其中 `§3.2` 历史归档表独占 `~40.6 KB`（近 70%），`§3.1` 单行大表亦动辄超千字节，导致开场读取连续撞截断并重复翻读 4–6 遍。**已定方向**：① `§3.1` 改用分块标题写法（下附状态／规模／位置小属性、用户故事与精化）；② `§3.2` 历史归档表整体迁出至 `scrum/sprint/README.md`（同步明确非冲刺关闭项的归档位与看板 `closed` 计数抽取来源）；③ 同步改造主插件 `product-backlog-template.md`、伴生 Wiki（`product-log` / `sprint-close-and-retro` / `stateless-board`）、`scripts/board_check/check.py` 与本仓产品日志实际迁移。
-
-#### PBI-131：现行看板修复与当前插件系统对齐
-
-- **状态**：在冲刺中
-- **规模**：M
-- **位置**：插件：看板与校验（`plugins/ideo-scrum/board/`、`scripts/board_check/`、伴生 Wiki `stateless-board`、`scrum/ScrumBoard.html`）
-- **用户故事**：作为 PO 与熟手，我想修复现行看板在 `v0.9.1` 下冲刺卡片缺失 `③ How` 且 `② 路线` 条目无完成态／进度反馈的回归，并让看板模板、提取规约与本仓看板准确反映当前插件系统（2 列 `How`、5 道 Gate、IDEO 模式与新版产品日志结构），以便不重做视觉也能一眼看清做到哪、还差什么
-- **精化**：来源：2026-12-13 PO 结合 `fb-001` 拍板单列进本期，区别于暂不做的 `PBI-124`（看板视觉架构与插件图标整体重设计）。**已核实脱节**：① `fb-001` 回归：`v0.9.1` 切 2 列 `| Slice | Actionable Plan |` 后 `stateless-board` 规定输出 `blocks: []`，致 `scrum-board-template.html` 直接隐藏 `③ How` 且 `② 路线` 每个条目进度恒为 `0`、无完成态着色；② 与当前插件系统对齐：同步适配 2 列 `How` 与条目进度／完成态展示、5 道 Sprint Gate 与 IDEO 模式／Gate 现态、`PBI-129` 改造后的分块 `§3.1` 与迁出至 `scrum/sprint/README.md` 的归档计数，并校准本仓 `scrum/ScrumBoard.html`（产品短名、`§2.2` 主干 `map` 抽取与现态同步）。
