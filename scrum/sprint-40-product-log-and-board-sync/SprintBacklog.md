@@ -1,8 +1,8 @@
 # Sprint Backlog — Sprint 40 (product-log-and-board-sync)
 
 > Started: 2026-12-13 | Branch: claude/sprint-40-product-log-and-board-sync-05d97b | PO: SeaPawn | SM: Master | Dev: sprint-40-developer
-> Now: ## 2. What 已定稿，等待 PO 审阅并签发 Gate (What → How)
-> Waiting for PO: 审阅 SprintBacklog.md（## 1. Why 与 ## 2. What）并签发 Gate (What → How)
+> Now: Gate (What → How) 已签发，Developer 正在独立起草 ## 3. How
+> Waiting for PO: None（等待 Developer 提交 ## 3. How 草案）
 
 ## 1. Why
 
@@ -76,7 +76,7 @@ flowchart TD
 - **独立审查与 Stakeholder 验收**：① 冻结 SHA 干净 diff 审计（核只读文件 `0 B`、旧七列表述清零、测试数无删减、解析边界陷阱）；② 单遍只读 Codex 异构审阅（`--no-daemon`，因跨模板/`check.py`/Wiki 节点变更）；③ 新鲜只读 `veteran-user` 评审新版产品日志可读性、2 列 `How` 轻量标记负担与看板现态顺手度。
 - **通过线**：Output Done 4/4、全部 AC 达标、4 条 `§1.2` 风险验证问题全为「是」、零未闭环阻塞项。
 
-Gate (What → How): Pending
+Gate (What → How): 2026-12-13T17:40:10+08:00 — PO 签发进入 How，交由独立 Developer 起草 ## 3. How
 
 ## 3. How
 
