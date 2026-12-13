@@ -238,4 +238,4 @@ Gate (Increment → Test): 2026-12-13T18:47:08+08:00 — PO 签发进入 Test，
 - **新鲜只读 `veteran-user`（`ac69e6f`，「有条件满意」）**：`4 B / 6 N` → `B1`（下游 AI 角色停手提示 + README 迁移段）、`B2`（新号防撞）、`B3`（Gate 角色主语驳回词）、`B4`（`board-extraction.md` 精确 `gates`/`generated` 契约）及 `N1–N6`（`.br.here` 高亮、`ref` 当前 UTC+8 时间、可选 `Size`、全角冒号/近似勾号 warning、`supporter-relay`/`lightweight-how-and-build` 互链）全部于 `ac18109` + `bdbe7a2` 闭环。
 - **单遍只读 Codex（`corvus/gpt-6.3-astra` / `max`，`ac69e6f`）**：`1 B / 1 M / 1 L` → `B`（无关表虚增 `closed`）与 `M`（无正文畸形表静默计 0）均于 `ac18109` 闭环；`L`（禁 `*` 列表符）SM 裁定**不采纳**，保留 `[-*]` 避免误伤合法 Markdown。
 
-Gate (Test → Close): Pending
+Gate (Test → Close): 2026-12-13T19:34:20+08:00 — PO 批准签发进入 Close，指定独立发版 v0.9.2，授权合入 main、收官归档、Retro 记忆、推送并升级本机双端插件
