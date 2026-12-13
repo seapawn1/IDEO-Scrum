@@ -119,7 +119,7 @@ flowchart TD
 
 ## 3. Product Backlog Items
 
-> 编号仅作唯一枚举，不代表优先级；精化只记决定、来源与开放点，做法留到冲刺日志（PO 2026-11-13）。卡片分块写法见伴生 Wiki 的 `numbers-not-ranks`；已归档冲刺与非冲刺关闭项统一见 [sprint/README.md](sprint/README.md)。
+> 编号仅作唯一枚举，不代表优先级（取新号须同核 [sprint/README.md](sprint/README.md) 取历史最大号 `+ 1`）；精化只记决定、来源与开放点，做法留到冲刺日志（PO 2026-11-13）。卡片分块写法见伴生 Wiki 的 `numbers-not-ranks`；已归档冲刺与非冲刺关闭项统一见 [sprint/README.md](sprint/README.md)。
 
 ### 3.1 当前的 PBI
 

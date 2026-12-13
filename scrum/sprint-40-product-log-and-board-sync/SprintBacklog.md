@@ -181,6 +181,24 @@ Gate (How → Increment): 2026-12-13T18:02:28+08:00 — PO 批准 3 项微决策
   - `python -X utf8 -I scripts/check_docs.py` → `227` 链 `0` 错；`--selftest` → `19/19` ok。
   - L0 卫生与只读红线：`plugins/ideo-scrum/` 零 `<!--`、零 `\b(memory|wiki|rules-layer)\b` 反向引用、看板零 `innerHTML` 与旧无门标记；`commitments.sh`、`dsh/commitments.js`、`{sprint,ideo}-backlog-template.md`、`plugins/ideo-scrum/{commands,agents,skills}/**`、`icon.png`、`raws/0[1-9]-*.md`、`scrum/ProductBacklog.md` 第 1–2 章（`1–119` 行）全程 `0 B` diff；全仓活文档旧 `seven-column` / `七列` / 旧无门标记归零，新增内容零凭据/私钥/本机路径泄露。
 
+### 4.3 有界返工与复检（R1–R9，基线 `16497d9`）
+
+返工时间：`2026-12-13T19:15:00+08:00` ～ `2026-12-13T19:26:00+08:00`（按 `bounded Test remediation` 规约仅追加第 4 章，未触碰 `Gate (Increment → Test)` 与 `## 5. Test`）。产品/脚本/原料/Wiki/公开文档修复合于 `ac18109`，日志同步落于本提交；SM 裁定保留项保持不变（不采纳 Codex L 禁 `*` 列表符，`ProductBacklog.md` 第 1–2 章 `1–119` 行继续 `0 B`）。
+
+- **R1–R9 闭环清单**：
+  - **R1 / R4 / R5**：修正 `raws/10-product-log-chunking-and-board-sync.md`（`:28` 改 `### 3.1 Current items`、`:48` 恢复字面反斜杠 `u003c`、补记新开 PBI 编号同核 `§3.1` 与 `scrum/sprint/README.md` 取历史最大号 `+ 1`、补记下游 AI 角色与脚本同责遇旧日志停手并输出迁移指引及精确 `board-data` `generated`/`gates` 字段契约）并追加 `raws/_log.md`；同步 `artifacts/product-log.md` 与 `scrum/ProductBacklog.md:122`、`artifacts/board-extraction.md` 与 `artifacts/stateless-board.md`，并在 `README.md` / `README.zh-CN.md` 升级段成对补旧仓日志迁移说明。
+  - **R2 / R3 / R7 / R8**：加固 `scripts/board_check/check.py`（`count_archive_rows()` 对非空 `scrum/sprint/README.md` 零合法归档表硬报错且仅计归档表头语义 `>= 3` 列表；`GATE_REFUSE_LEAD_RE` 支持可选角色主语前缀与 `退回`/`返工`/`未通过`/`否决`/`returned`/`rework` 同时保护放行与 `timed-waiting`；属性与 Gate 改三分支成对加粗匹配防吞 `**`；严守 `item_lvls`、可选 `Size` 与孤立字段报错、纯数字 ID 显式分隔符、`product.name` 含冒号报错、Sprint 页头全角冒号与近似勾号非阻塞 warning；`reference_data()` 默认取当前 UTC+8 时间并在 `selftest` 固定；拆分活跃代码旧无门词）与 `plugins/ideo-scrum/board/scrum-board-template.html`（`isWaiting()` 剥外层 Markdown 修饰防 `**None**` 误亮、单 PBI 混标切片全量归因、`.metro li.br.here` 继承高亮色、`STR.zh.perItem` 统一为 `切片`）。
+  - **R6 / R9**：放宽 `scripts/wiki_lint.py` 真实退休日 7 列表头（`#`/`ID`/`Number`/`编号` + `Title`/`标题`，同步 selftest #39）、Mermaid `Board` 节点与活跃正文 `### 3.2` / `section 3.2` 检查；`roles/supporter-relay.md`（行内与 `## Related nodes`）及 `workflows/lightweight-how-and-build.md`（`## Related nodes`）补链 `[[board-extraction]]`。
+- **全套复检结果（`ac18109` + 刷新看板后）**：
+  - `python -X utf8 -I scripts/board_check/check.py selftest` → `{"selftest": "ok", "cases": 166, "failures": []}`（较 `146` 增 `20` 条 R2/R3/R7/R8 正反例）。
+  - `python -X utf8 -I scripts/stranger_test/driver.py selftest` → `{"selftest": "ok", "failures": []}`。
+  - **本仓离线看板刷新与实测**（gitignored `scrum/ScrumBoard.html`，`46,373 B`，`generated: "2026-12-13 19:26"`，保留 `§2.2` 10 站 `map`）：`python -X utf8 -I scripts/board_check/check.py check --project . --render` → `{"ok": true, "errors": [], "warnings": [], "render": {"pbi": 6, "nodes": 1, "ideo_pills": 0, "fail": false, "cards": 2}}`；DOM 实测：`Gate 4/5`（`Why→What`/`What→How`/`How→Inc`/`Inc→Test` 已签、`Test→Close` 待签）、`切片 ✓ 5 / 5`、`PBI-129`/`PBI-131` 均 `✓ 4 / 4 切片`（`100%`）、`waitBoxes: []`（过滤 `None（Master 正在执行 ## 5. Test 独立核验）`）、分支站 `态势与防漂移` 含 `cls: "br here"`、`已归档 41 组`。
+  - **`acme` 夹具离线 `--render` 实测**（外部临时目录）：`ok: true`、`errors: []`、`warnings: []`、`render: {"pbi": 5, "nodes": 2, "ideo_pills": 1, "fail": false, "cards": 4}`。
+  - `python -X utf8 -I scripts/wiki_lint.py check` → `ok: true`、`topic_nodes: 22`、`has_raw08/09/10: true`、10 项图健康指标全 `0`、`errors: []`；`--selftest` → `PASSED`（`66` 用例）；本次改动的 5 篇 Wiki 节点均纯 LF 无 BOM 且全员 24 文件 `<= 6,144 B`（`artifacts/board-extraction.md` `5,868 B`、`artifacts/product-log.md` `6,137 B`、`artifacts/stateless-board.md` `5,488 B`、`roles/supporter-relay.md` `5,229 B`、`workflows/lightweight-how-and-build.md` `6,133 B`，`SKILL.md` `4,090 B` / `3,667 cp`）。
+  - `python -X utf8 -I scripts/check_docs.py` → `231` 链 `0` 错；`--selftest` → `19/19` ok。
+  - `node --test scripts/check_dsh.mjs` → `13/13` PASS；`claude plugin validate --strict`（`plugins/ideo-scrum`、`plugins/ideo-scrum-wiki`、`.`）→ `3/3` passed；`npm pack --dry-run --json --ignore-scripts` → `108` 文件、`0` `raws/`。
+  - 只读红线与卫生：自基线 `2e36d4d` 起全部 18 处只读路径及 `scrum/ProductBacklog.md` 第 1–2 章（`1–119` 行）均 `0 B` diff；`Gate (Increment → Test)` 与 `## 5. Test` 相对 `16497d9` `0 B` 变动；新增 diff 零本机路径/凭据/令牌/旧无门标记泄露。
+
 Gate (Increment → Test): 2026-12-13T18:47:08+08:00 — PO 签发进入 Test，冻结增量提交 `ac69e6f` 交由 Master 独立编排第 5 章全套核验
 
 ## 5. Test
