@@ -39,7 +39,7 @@
 
 - **不要混淆两种旧基线**：Claude Code 有公开的 `v6.0.3` git tag 与市场发布版，而 DSH 的 `b2679aa` 只是本地仓库链接（不是旧公开 npm 或注册表包）。
 - **核对实际加载来源与版本**：查看 Claude 生效的版本缓存目录或 DSH 链接的本地目录及原生会话事件，不要只看磁盘上的 `package.json`、`plugin.json`，也不要以模型自述为准。在 DSH 中重启后务必新开 **Standard** 会话，因为 Minimal 会话不挂载技能加载器，旧会话也可能残留旧上下文。
-- **确认项目日志原样保留**：迁移前后核对 `scrum/ProductBacklog.md` 以及开着的 `scrum/sprint-*/SprintBacklog.md`、`scrum/ideo-*/IdeoBacklog.md` 未发生改动。
+- **确认项目日志原样保留**：迁移前后核对 `scrum/ProductBacklog.md`、`scrum/sprint/README.md` 以及开着的 `scrum/sprint-*/SprintBacklog.md`、`scrum/ideo-*/IdeoBacklog.md` 未发生改动。
 
 ## 候选如何核验
 
@@ -60,4 +60,4 @@ python -X utf8 -I scripts/board_check/check.py selftest
 - **静态与打包检查不代替实机测试**：`claude plugin validate --strict`、[`check_dsh.mjs`](../scripts/check_dsh.mjs)、`npm pack --dry-run`、`check_docs.py` 与 [`board_check/check.py`](../scripts/board_check/check.py) 只核验清单、适配器注册、打包白名单、双语结构对等与看板脚本，不能证明实机安装、降号迁移或宿主运行时行为。[`check_docs.py`](../scripts/check_docs.py) 也把本页及其中文对页纳入与 README、快速上手相同的标题、命令与链接检查。
 - **实机隔离要求（仅 PO 点名实测时启用，见 [`AGENTS.md`](../AGENTS.md)）**：测试放在上级目录无任何指令文件的中性目录（Claude Code 用 `/context all` 核实），使用互不复用的 `CLAUDE_CONFIG_DIR`、`DSH_HOME` 与 `DSH_AGENTS_HOME`（[`home-paths`](https://github.com/deepseek-ai/deepseek-harness/blob/9c2670d3bce5275e0d1610272958121af87787bb/packages/util/home-paths/src/index.ts#L127-L152)），Claude Code 走经过版本缓存的 Git 市场夹具（迁移不用 `--plugin-dir` 或本地目录市场），DSH 走持久目录的 Web 安装加 Standard 会话（不用 `dsh --profile headless` 冒充 Web／Standard）；原始会话日志放仓库外，严禁泄露或提交凭据与提供方配置。
 - **实机取证门槛**：记录宿主版本、实际加载的缓存或链接路径、角色调用、原生 hook／`skill-invocation`／`runtime-context`（`ideo-scrum:commitments`）事件、清晰的 `AGENTS.md` 标记加载证据以及未变动的项目日志；不把模型复述、文件在盘上或入口出现在列表里算作注入证明。
-- **相关维护资料**：[`AGENTS.md`](../AGENTS.md)（仓库共用规则）、[Wiki](../plugins/ideo-scrum-wiki/skills/wiki/SKILL.md)（各角色共用的工作约定；与官方指南唯一一处有意偏离在它的 `architecture/departures.md`）、[`artifacts/stateless-board.md`](../plugins/ideo-scrum-wiki/skills/wiki/artifacts/stateless-board.md)（看板约定）与 [`ATTRIBUTION.md`](../ATTRIBUTION.md)（第三方来源与许可条款）。
+- **相关维护资料**：[`AGENTS.md`](../AGENTS.md)（仓库共用规则）、[Wiki](../plugins/ideo-scrum-wiki/skills/wiki/SKILL.md)（各角色共用的工作约定；与官方指南唯一一处有意偏离在它的 `architecture/departures.md`）、[`artifacts/stateless-board.md`](../plugins/ideo-scrum-wiki/skills/wiki/artifacts/stateless-board.md) 与 [`artifacts/board-extraction.md`](../plugins/ideo-scrum-wiki/skills/wiki/artifacts/board-extraction.md)（看板约定）与 [`ATTRIBUTION.md`](../ATTRIBUTION.md)（第三方来源与许可条款）。

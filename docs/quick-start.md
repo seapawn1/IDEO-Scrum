@@ -51,7 +51,7 @@ Ask the Scrum Master to open a Sprint and start Why. It gets a 1-to-1 branch and
 | --- | --- | --- |
 | Why | The Sprint Goal (`1.1`) and `Risk \| Question` pairs (`1.2`) are framed; the product log's `1.3` DoD applies | `Gate (Why → What)` (Master then spins up needed team sessions & worktrees) |
 | What | An on-demand pure experience Map (`2.1`, zero HMW) and free-form Scrum Refinement (`2.2`, with frozen Test pass lines) settle scope | `Gate (What → How)` |
-| How | The Developer shapes a lightweight emergent plan sufficient to start building (pulling IDEO Ideate when multi-route tradeoffs exist) | `Gate (How → Increment)` (records go-ahead and granted git reach) |
+| How | The Developer shapes a lightweight 2-column `\| Slice \| Actionable Plan \|` plan sufficient to start building (pulling IDEO Ideate on multi-route tradeoffs; prefixing completed slices with `✓ ` during Increment) | `Gate (How → Increment)` (records go-ahead and granted git reach) |
 | Increment | The work is built (keeping disposable prototypes outside the Increment) with chapter 4 self-checks and handoff notes; Developer stops here | `Gate (Increment → Test)` (hands off to non-builder verification) |
 | Test | A non-builder reviews Output Done, ACs, Outcome signals, and `1.2` risk answers | `Gate (Test → Close)` (close, or return to rework) |
 
@@ -63,7 +63,7 @@ A Developer session (`/ideo-scrum:developer` in Claude Code, `/developer` in DSH
 
 ## 5. Close
 
-When `Test` passes and `Gate (Test → Close)` is signed, Review compresses the sprint log directly into `scrum/sprint/sprint-01-<name>.md`, deletes `scrum/sprint-01-<name>/` (cleaning up any Sprint-internal disposable prototypes), and refreshes `scrum/ProductBacklog.md`. Retro saves only high-leverage reusable lessons as standalone entries in project memory — never in an instruction file or a Sprint Retro summary (with no reusable lesson, save zero entries). Standalone `scrum/ideo-<name>/` folders stay at the top of `scrum/` while prototypes remain unlanded, and once landed or discarded close via Review action + Retro memory + deleting `scrum/ideo-<name>/` completely (leaving no IDEO archive file). One closing commit holds all repository changes from Review and Retro, is tagged `sprint-01-<name>`, and merges into `main`; pushing waits for explicit authorization.
+When `Test` passes and `Gate (Test → Close)` is signed, Review compresses the sprint log directly into `scrum/sprint/sprint-01-<name>.md`, appends closed items to the archive index `scrum/sprint/README.md`, deletes `scrum/sprint-01-<name>/` (cleaning up any Sprint-internal disposable prototypes), and refreshes `scrum/ProductBacklog.md` (removing done cards from section `3.1`). Retro saves only high-leverage reusable lessons as standalone entries in project memory — never in an instruction file or a Sprint Retro summary (with no reusable lesson, save zero entries). Standalone `scrum/ideo-<name>/` folders stay at the top of `scrum/` while prototypes remain unlanded, and once landed or discarded close via Review action + Retro memory + deleting `scrum/ideo-<name>/` completely (leaving no IDEO archive file). One closing commit holds all repository changes from Review and Retro, is tagged `sprint-01-<name>`, and merges into `main`; pushing waits for explicit authorization.
 
 ## Rules worth keeping
 
