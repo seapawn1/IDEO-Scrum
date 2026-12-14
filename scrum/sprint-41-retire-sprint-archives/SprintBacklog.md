@@ -1,8 +1,8 @@
 # Sprint Backlog — Sprint 41 (retire-sprint-archives)
 
 > Started: 2026-12-14 | Branch: claude/sprint-41-retire-sprint-archives-e5a014 | PO: SeaPawn | SM: Master | Dev: Developer (Claude Code)
-> Now: Test 完成（SM 依 PO 放权在最终提交 `5b08963` 上完成 6 套独立校验、熟手 Stakeholder + 只读 Code Diff 双审阅及定向返工复验，全部通过；等待 PO 签发 `Gate (Test → Close)` 并确认合入 `main` 与发布 `v0.9.3`）
-> Waiting for PO: 审阅 `## 5. Test` 三台账结论并签发 `Gate (Test → Close)`（含合入 `main`、保留 `sprint-41-retire-sprint-archives` annotated tag、升级版本号 `v0.9.3` 与是否 `git push` 拍板）
+> Now: Closed（PO 于 2026-12-14T22:15:01+08:00 签发 Gate (Test → Close) 并授权收官合并与发版 v0.9.3）
+> Waiting for PO: None
 
 ## 1. Why
 
@@ -132,4 +132,4 @@ Gate (Increment → Test): 2026-12-14T21:49:40+08:00 — SM 依 PO 书面放权�
   3. **伴生 Wiki 节点超字节或旧口径残留？** → **Yes（已化解）**：全部 22 节点 + `_index.md` + `SKILL.md` 均 `<= 6,144 B` 纯 LF，`wiki_lint` 现已覆盖根目录文档、`docs/`、Wiki 及 `plugins/ideo-scrum/**/*.md` 零旧口径残留。
   4. **越界改动不可变原料、版本号或 tag？** → **Yes（已守住）**：`raws/01..10`、`CHANGELOG.md`、各清单版本号与全部 37 个 `sprint-*` tag 均零改动，主插件对 `wiki` 零反向耦合。
 
-Gate (Test → Close): Pending（待 PO 确认终验结论，并授权合入 `main`、删除活跃夹后保留 `sprint-41-retire-sprint-archives` annotated tag、同步升级版本号至 `v0.9.3` 及是否 `git push`）
+Gate (Test → Close): 2026-12-14T22:15:01+08:00 — PO SeaPawn 复核后签发收官（「可以的，你直接全部做完就可以了，最后全部做完，然后更新本机的插件就 OK」；同时确认发布小版本号 `v0.9.3`）。执行 Review 删活夹、移出 `PBI-132`、合入 `main` 并保留 `sprint-41-retire-sprint-archives` annotated tag，随后独立提交 `v0.9.3` 发版。
