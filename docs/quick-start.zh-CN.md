@@ -63,7 +63,7 @@ Scrum Master 和你一起写 `scrum/ProductBacklog.md`：产品、Product Goal�
 
 ## 5. 收官
 
-`Test` 达标并签下 `Gate (Test → Close)` 后，Review 把冲刺日志压缩归档到 `scrum/sprint/sprint-01-<名字>.md`，将已关闭条目追加进统一归档总索引 `scrum/sprint/README.md`，删除活跃夹 `scrum/sprint-01-<名字>/`（一并清理冲刺内临时探路原型），并刷新 `scrum/ProductBacklog.md`（从 `3.1` 移出已完成卡片）。Retro 只把高杠杆可复用教训一条一档写进项目记忆——绝不写进指令文件或按冲刺打包的汇总档（没有重要教训就不写）。独立 `scrum/ideo-<名字>/` 探索夹在原型尚未落地前一直驻留在 `scrum/` 顶层，落地或废弃后同样经 Review 动作 + Retro 记忆收尾并彻底删除 `scrum/ideo-<名字>/`（不留 IDEO 归档文件）。一个收官提交装入 Review 与 Retro 实际产生的仓内改动，打上 `sprint-01-<名字>` 同名 tag 并合入 `main`；推送仍等明确授权。
+`Test` 达标并签下 `Gate (Test → Close)` 后，Review 直接删除活跃夹 `scrum/sprint-01-<名字>/`（一并清理冲刺内临时探路原型，不再生成冲刺归档文件与归档总索引），将持久规格归入仓库根目录 `docs/`，并刷新 `scrum/ProductBacklog.md`（从 `3.1` 移出已完成卡片）。Retro 只把高杠杆可复用教训——以及被否决或做废 PBI 的负结果以防重复踩坑——一条一档写进项目记忆，绝不写进指令文件或按冲刺打包的汇总档（没有可复用内容就不写）。独立 `scrum/ideo-<名字>/` 探索夹在原型尚未落地前一直驻留在 `scrum/` 顶层，落地或废弃后同样经 Review 动作 + Retro 记忆收尾并彻底删除 `scrum/ideo-<名字>/`（不留 IDEO 归档文件）。一个收官提交装入 Review 与 Retro 实际产生的仓内改动，合入 `main` 并打上永久保留的 `sprint-01-<名字>` 同名 annotated tag 作为冲刺里程碑标志（绝不删除 `sprint-*` tag）；推送仍等明确授权。
 
 ## 值得记住的规矩
 

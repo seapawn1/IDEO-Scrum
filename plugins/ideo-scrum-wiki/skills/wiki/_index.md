@@ -19,10 +19,10 @@ Single complete catalog of `ideo-scrum-wiki` working conventions. Read the match
 
 ## Artifacts & Workspace
 
-- [[scrum-workspace]] (`artifacts/scrum-workspace.md`) — Clean `scrum/` layout, active Sprint & peer `scrum/ideo-*/` folders, `scrum/sprint/` archive + `README.md` index, and `docs/` boundary.
+- [[scrum-workspace]] (`artifacts/scrum-workspace.md`) — Clean `scrum/` layout (active Sprint & peer `scrum/ideo-*/` only, zero Sprint archive files), `docs/` & memory routing, and `sprint-*` tags.
 - [[commitments-and-dod]] (`artifacts/commitments-and-dod.md`) — Fixed `Commitment`, dual `Guardrail` DoD, and `Risk` hook tables plus mandatory canonical reading before Goal drafting.
-- [[product-log]] (`artifacts/product-log.md`) — `ProductBacklog.md` rules: listen-first drafting, `Empathize` + `Define` (`no-tbd`), `§2.2` actor map, chunked `§3.1` cards (no inline archive), and status truth.
-- [[stateless-board]] (`artifacts/stateless-board.md`) — Offline `ScrumBoard.html` template copy, JSON injection, workspace/branch discovery, `scrum/sprint/README.md` count, and DOM/symlink safety.
+- [[product-log]] (`artifacts/product-log.md`) — `ProductBacklog.md` rules: listen-first drafting, `Empathize` + `Define` (`no-tbd`), `§2.2` actor map, chunked `§3.1` cards, and status/ID truth.
+- [[stateless-board]] (`artifacts/stateless-board.md`) — Offline `ScrumBoard.html` template copy, JSON injection, active workspace/branch discovery, and DOM/symlink safety.
 - [[board-extraction]] (`artifacts/board-extraction.md`) — Mechanical `board-data` extraction for short product name, chunked `§3.1`, 2-col `How` `✓ ` ticks, 5 Sprint & 5 IDEO Gates, `Waiting`, and strict legacy errors.
 - [[terms-and-templates]] (`artifacts/terms-and-templates.md`) — Zero-comment 5-Gate L0 templates, 7 `MIT` methods across kernels, plain log names, deviation notes, file-first review, and frozen quotes.
 
@@ -35,7 +35,7 @@ Single complete catalog of `ideo-scrum-wiki` working conventions. Read the match
 - [[lightweight-how-and-build]] (`workflows/lightweight-how-and-build.md`) — Minimal 2-col `| Slice | Actionable Plan |` `## 3. How` (leading `✓ ` in col 1), split commits, scoped `## 4. Increment`, and pre-Test hard stop.
 - [[session-handoff]] (`workflows/session-handoff.md`) — Disk logs as sole handoff ledger, live `Now`/`Waiting for PO`, staggered writes, targeted `/compact`, zero busy-session pings, and ad-hoc Daily Scrums.
 - [[independent-test]] (`workflows/independent-test.md`) — Non-builder `## 5. Test` after `Gate (Increment -> Test)`, shrink-not-skip probes, red-light mutation gates, beyond-literal AC review, and three-ledger evidence.
-- [[sprint-close-and-retro]] (`workflows/sprint-close-and-retro.md`) — Sprint Review compression into `scrum/sprint/`, `README.md` + `ProductBacklog.md` refresh, project-memory Retro, and single closing commit.
+- [[sprint-close-and-retro]] (`workflows/sprint-close-and-retro.md`) — Sprint Review direct folder deletion & `ProductBacklog.md` refresh, `docs/` & memory routing, project-memory Retro, and single closing commit keeping `sprint-*` tags.
 - [[ideo-discovery-and-prototypes]] (`workflows/ideo-discovery-and-prototypes.md`) — Inline vs `scrum/ideo-<suffix>/` five-mode discovery with five explicit mode Gates, isolated `Ideate`, disposable prototypes, and closeout deletion.
 
 ## Architecture & Departures

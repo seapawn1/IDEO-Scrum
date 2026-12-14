@@ -98,7 +98,6 @@
   .ov.dim .pbi:not(.on), .ov.dim .node.off, .ov.dim .sprint-ideos.off, .ov.dim .prod-ideos, .ov.dim .prod-circle { opacity:.35; }
   .ov.dim .wires path { opacity:.15; }
   .ov.dim .wires path.lit { opacity:1; }
-  .closed { display:inline-block; margin:1rem 0 0 1.45rem; padding:.25rem .75rem; border-radius:12px; background:var(--panel); color:var(--dim); font-size:.72rem; }
   @media (prefers-reduced-motion:no-preference) {
     .pbi, .node, .sprint-ideos, .prod-ideos, .prod-circle, .wires path { transition:opacity .15s; }
   }
@@ -238,7 +237,6 @@
       ideoModes: '② 五模式与模式门 · Modes & Gates',
       ideoNow: '③ 当前进展 · Now', ideoHost: '④ 服务的日志 · For',
       ideoRawFor: function (v) { return '未挂靠（原 For: ' + (v || '未填') + '）'; },
-      closed: function (n) { return '已归档 ' + n + ' 组'; },
       grp: { sprint: '在冲刺里', next: '待选', later: '以后' },
       l1: '① 承诺与阶段门',
       productL1: '① 承诺',
@@ -261,7 +259,6 @@
       ideoModes: '② Modes & Gates',
       ideoNow: '③ Current progress · Now', ideoHost: '④ Log served · For',
       ideoRawFor: function (v) { return 'Unattached (raw For: ' + (v || 'missing') + ')'; },
-      closed: function (n) { return 'Archived · ' + n + ' groups'; },
       grp: { sprint: 'In a Sprint', next: 'Up next', later: 'Later' },
       l1: '① Commitment & Gates',
       productL1: '① Commitments',
@@ -465,7 +462,6 @@
 
     add(flow, wires, trunk, itemsCol, nodesCol);
     ov.appendChild(flow);
-    if (P.closed) { ov.appendChild(h('div', 'closed', S.closed(P.closed))); }
   }
 
   function svgPath(d, cls, itemId) {

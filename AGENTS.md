@@ -10,9 +10,9 @@
 | 伴生 Wiki 插件 | `plugins/ideo-scrum-wiki/` | 可选独立伴生插件。承载工作约定 `wiki` 技能与 `wiki-trigger.sh`（关闭后零残留） |
 | 方法论原料库 | `raws/` | PO 拍板的不可变原料层（供 LLM-Wiki 编译，排除在 `docs/` 与双端发布包外） |
 | DSH 分发包 | `dsh/`、`package.json`、`cordis.patch.yml` | 从仓库根目录安装的 bundle；与 Claude 版共用方法论正文 |
-| 工作记录 | `scrum/` | `ProductBacklog.md`、常驻冲刺归档 `scrum/sprint/`（含统一归档总索引 `README.md`）及活跃 `sprint-*/`、`ideo-*/` |
+| 工作记录 | `scrum/` | `ProductBacklog.md`、派生 `ScrumBoard.html` 及活跃 `sprint-*/`、`ideo-*/`（收官即删活跃夹，不留归档文件与归档总索引） |
 
-现状看 `scrum/ProductBacklog.md` 与 `git log`；开着的冲刺与 IDEO 研究看 `scrum/sprint-*/`、`scrum/ideo-*/`；已完成冲刺与非冲刺关闭项统一索引在 `scrum/sprint/README.md`、冲刺详情归档在 `scrum/sprint/`（历史归档不回改，事实错误除外）。
+现状看 `scrum/ProductBacklog.md` 与 `git log`；开着的冲刺与 IDEO 研究看 `scrum/sprint-*/`、`scrum/ideo-*/`；历史冲刺回溯靠 `git` 提交历史与永久保留的 `sprint-*` annotated tag（绝不删 tag），持久架构／规格入 `docs/`，跨冲刺教训与被否决／做废 PBI 负结果入项目记忆。
 
 ## 本仓库的规矩
 
@@ -20,7 +20,7 @@
 - 多会话并行时，会话开头读到的 CLAUDE.md 是快照：动手前 `git log --oneline -5`，与磁盘不一致按磁盘来。
 - 版本号在 `plugins/ideo-scrum/.claude-plugin/plugin.json`（同步 `plugins/ideo-scrum-wiki/.claude-plugin/plugin.json`、`.claude-plugin/marketplace.json`、`package.json` 与 `README.md`、`README.zh-CN.md` 首行的版本）。
 - 改了插件或版本号：跑 `node --test scripts/check_dsh.mjs`；DSH 与 Claude 共用方法论正文，不做生成包同步。分发改动另验实际安装与角色入口。
-- 版本用 tag 标记；tag 与冲刺文件夹同名（同名分支随即删除）。
+- 版本与冲刺用 annotated tag 标记；冲刺收官合入 `main` 后打与冲刺夹同名的 `sprint-NN-<suffix>` tag（同名分支随即删除，所有 `sprint-*` tag 永久保留、绝不执行 `git tag -d`）。
 - 工作区有别的改动时，`git add` 逐个写文件，不按目录加。
 - 迁移类改动（路径、位置、名称）同一提交内全仓 grep 旧值到零。
 - 改一条规矩先找它的其他说法：模板、3 命令、只读 `stakeholder`、三核与伴生 Wiki `SKILL.md`、`raws/`、README 中英、`docs/quick-start*.md`、`docs/glossary.md`、`AGENTS.md`；内容改动与改号分开提交。
@@ -58,9 +58,9 @@
 
 - 按 Sprint Goal 收官；冲刺日志不写截止日；发版照常记进当期日志。
 - 计划外工作先登记 PBI，再由 PO 定进不进当前 Sprint；没做完的回产品日志。
-- Review 与 Retro 是收官时的动作，日志里不设章；流程见伴生插件 Wiki 的 `close-the-sprint`、`retro-in-memory`（细则在 `plugins/ideo-scrum-wiki/skills/wiki/workflows/sprint-close-and-retro.md`）。
-- Retro 只写记忆：`S:\SeaPawn-Memory\memory\IDEO-Scrum\`，Master 列候选、PO 挑要点，一条一个记忆文件；不写按冲刺打包的记忆档。
-- 收官：合入 main，关分支与 worktree；Review 与 Retro 只出一个提交。
+- Review 与 Retro 是收官时的动作，日志里不设章：Review 直接删除活跃 `sprint-*/` 夹（不生成归档文件）、刷新产品日志并将持久规格归入 `docs/`，Retro 将跨冲刺教训与被否决／做废 PBI 负结果单条写入项目记忆；流程见伴生插件 Wiki 的 `review-at-close`、`retro-in-memory`（细则在 `plugins/ideo-scrum-wiki/skills/wiki/workflows/sprint-close-and-retro.md`）。
+- Retro 与负结果只写记忆：`S:\SeaPawn-Memory\memory\IDEO-Scrum\`，Master 列候选、PO 挑要点，一条一个记忆文件；不写按冲刺打包的记忆档。
+- 收官：删活跃冲刺夹、合入 `main`、打 `sprint-NN-<suffix>` annotated tag（绝不删 tag）、关分支与 worktree；Review 与 Retro 仓内改动只出一个提交。
 - worktree 用原生方式建（`--worktree` 或 Claude 建，落在 `.claude/worktrees/`），不裸跑 `git worktree add`；`.worktreeinclude` 决定带过去的文件。
 - 两条线并行：按「改已有内核」和「加新东西」分线；共用接口由改约定那条先交，Master 审过转给另一条；后收官的先合 main。
 - 大改约定：Developer 起草 → Master 审 → 对抗审查（全新子代理）→ PO 强审 → 收官（流程／无头测试仅在 PO 点名时加跑）。

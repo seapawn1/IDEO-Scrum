@@ -1,49 +1,49 @@
 ---
 name: scrum-workspace
-description: "Minimalist repository scrum/ folder layout, active Sprint and IDEO peer directories, permanent scrum/sprint/ archive + README.md index, and docs/ boundary."
-aliases: ["scrum-layout", "sprint-folder", "scrum/sprint/", "repository docs boundary", "archive hook isolation"]
-sources: [RAW-01#1.1, RAW-01#1.3, RAW-03#1.1, RAW-04#1.1, RAW-05#1.1, RAW-05#1.3, RAW-06#1.2, RAW-06#2.1, RAW-07#1.2, RAW-07#1.3, RAW-10#1.1, RAW-10#1.2, RAW-10#1.3, S29, S36]
-updated: "2026-12-13"
+description: "Minimalist scrum/ layout holding only live logs and the stateless board (zero Sprint archive files), plus docs/, memory, and sprint-* tag routing."
+aliases: ["scrum-layout", "sprint-folder", "zero sprint archive", "repository docs boundary", "active-path hook isolation"]
+sources: [RAW-01#1.1, RAW-01#1.3, RAW-03#1.1, RAW-04#1.1, RAW-05#1.1, RAW-05#1.3, RAW-06#1.2, RAW-06#2.1, RAW-07#1.2, RAW-07#1.3, RAW-10#1.1, RAW-10#1.2, RAW-10#1.3, RAW-11#1.1, RAW-11#1.2, RAW-11#1.3, S29, S36]
+updated: "2026-12-14"
 ---
 
 # Scrum Workspace and Directory Topology
 
-A project adopting IDEO-Scrum keeps one uncluttered `scrum/` folder holding only live logs, the stateless board, and one permanent Sprint archive subdirectory (`scrum/sprint/`, including its sole archive index `README.md`). Large lasting reference documents belong in repository-root `docs/`, and reusable Retrospective lessons belong in project memory rather than inside `scrum/`.
+A project adopting IDEO-Scrum keeps one uncluttered `scrum/` folder holding only live logs and the stateless board — zero Sprint archive files or index. Lasting specs go to `docs/`, cross-Sprint lessons and rejected/abandoned PBI negative results go to project memory, and Sprint history lives in Git commits plus retained `sprint-*` annotated tags.
 
 ```mermaid
 flowchart TD
-    ROOT["{repo-root}/"] --> DOCS["docs/ (lasting project & architecture reference docs)"]
-    ROOT --> SCRUM["scrum/ (clean operational log workspace)"]
+    ROOT["{repo-root}/"] --> DOCS["docs/ (lasting specs, architecture & public docs)"]
+    ROOT --> SCRUM["scrum/ (live operational workspace only)"]
     SCRUM --> PB["ProductBacklog.md (standing product ledger & sole PBI status truth)"]
     SCRUM --> SB["ScrumBoard.html (stateless derived one-page overview)"]
-    SCRUM --> ARCH["sprint/ (sole permanent archive: README.md index + sprint-NN-{suffix}.md)"]
-    SCRUM --> ACT_S["sprint-NN-{suffix}/SprintBacklog.md (1:1 active Git branch Sprint)"]
+    SCRUM --> ACT_S["sprint-NN-{suffix}/SprintBacklog.md (1:1 active branch; deleted on close, tag kept)"]
     SCRUM --> ACT_I["ideo-{suffix}/IdeoBacklog.md (co-equal discovery folder; deleted on closeout)"]
+    ROOT -. "history & memory" .-> HIST["Git commits + retained sprint-* tags | Project memory (Retro & dead-ends)"]
 ```
 
-## Standing Files and Permanent Sprint Archive
+## Standing Files and Zero Sprint Archive Directory (`zero sprint archive`)
 
-- Keep two standing files at the root of `scrum/`: Git-tracked `scrum/ProductBacklog.md` ([[product-log]], the project's single living product ledger) and gitignored `scrum/ScrumBoard.html` ([[stateless-board]], omitted from `.worktreeinclude` and regenerated mechanically without force-staging into Git); if an existing repository already establishes its own artifact paths, respect those paths. [source: RAW-03 §1.1, RAW-07 §1.3, S29 | as-of: 2026-12-12]
-- Store compressed closed Sprint logs in `scrum/sprint/sprint-NN-<suffix>.md` alongside the sole two-section archive index `scrum/sprint/README.md` (`## 1` Archived Sprints linking `[sprint-NN-<suffix>.md](sprint-NN-<suffix>.md)` + `## 2` Non-Sprint Closed & Triaged) — holding zero prototypes while active scanners ignore legacy `scrum/documents/` paths (was nested under `scrum/documents/` with local `feedback/` until 2026-12-12; was inline ProductBacklog.md §3.2 until 2026-12-13, [source: RAW-10 §1.2 | as-of: 2026-12-13]). [source: RAW-03 §1.1, RAW-05 §1.3, RAW-06 §1.2, RAW-07 §1.3, RAW-10 §1.2, S36 | as-of: 2026-12-13]
-- Naming the archive directory `scrum/sprint/` (unhyphenated) while active Sprint discovery matches `scrum/sprint-*/SprintBacklog.md` guarantees structural archive isolation (`archive hook isolation`): `commitments.sh` and `dsh/commitments.js` ignore all of `scrum/sprint/` (including `README.md`) so archived commitments/risks never leak, while `ScrumBoard.html` reads only `scrum/sprint/README.md` for archived group counts and skips `README.md` when listing Sprint archives ([[commitments-and-dod]], [[stateless-board]], [[board-extraction]]). [source: RAW-01 §1.3, RAW-03 §1.1, RAW-06 §1.2, RAW-07 §1.3, RAW-10 §1.2, RAW-10 §1.3, S36 | as-of: 2026-12-13]
+- Keep two standing files at `scrum/` root: Git-tracked `scrum/ProductBacklog.md` ([[product-log]], living product ledger) and gitignored `scrum/ScrumBoard.html` ([[stateless-board]], omitted from `.worktreeinclude`, regenerated mechanically without force-staging); respect existing artifact paths if a repository already sets its own. [source: RAW-03 §1.1, RAW-07 §1.3, S29 | as-of: 2026-12-12]
+- Keep zero Sprint archive files or index inside `scrum/`: Review deletes active `scrum/sprint-NN-<suffix>/` directly and retains the `sprint-NN-<suffix>` annotated Git tag as milestone anchor (was `scrum/documents/` until 2026-12-12; was inline ProductBacklog.md §3.2 until 2026-12-13; was `scrum/sprint/` archive files + `README.md` until 2026-12-14). [source: RAW-03 §1.1, RAW-05 §1.3, RAW-06 §1.2, RAW-07 §1.3, RAW-10 §1.2, RAW-11 §1.1, S36 | as-of: 2026-12-14]
+- Active discovery matches only hyphenated `scrum/sprint-*/SprintBacklog.md` and `scrum/ideo-*/IdeoBacklog.md` (`active-path hook isolation`): `commitments.sh`, `dsh/commitments.js`, and `ScrumBoard.html` ignore any uncleaned legacy archive or `design-*/` folders in older repos so stale commitments never leak (was reading `scrum/sprint/README.md` on the board until 2026-12-14; [[commitments-and-dod]], [[stateless-board]], [[board-extraction]]). [source: RAW-01 §1.3, RAW-03 §1.1, RAW-07 §1.3, RAW-10 §1.3, RAW-11 §1.3, S36 | as-of: 2026-12-14]
 
 ## Active Sprint vs Co-Equal IDEO Folders
 
-- Bind each active Sprint folder `scrum/sprint-NN-<suffix>/SprintBacklog.md` (`sprint-folder`) 1-to-1 to its matching Git branch (`sprint-NN-<suffix>`), keeping at most one active Sprint folder per branch and deleting the active folder once Sprint Review compresses it into `scrum/sprint/sprint-NN-<suffix>.md` ([[sprint-setup-and-splitting]], [[sprint-close-and-retro]]). [source: RAW-03 §1.1, RAW-04 §1.1, RAW-06 §1.2 | as-of: 2026-12-12]
-- Place multi-method or multi-session discovery runs at `scrum/ideo-<suffix>/IdeoBacklog.md` as top-level peers of Sprint folders; multiple `ideo-<suffix>/` directories may remain for as long as prototypes stay unlanded, and upon closeout they run Review and Retro memory actions and are deleted completely with zero archived IDEO `.md` files or Git tags left behind ([[ideo-discovery-and-prototypes]]). [source: RAW-03 §1.1, RAW-05 §1.1, RAW-05 §1.3, S36 | as-of: 2026-12-12]
+- Bind each active `scrum/sprint-NN-<suffix>/SprintBacklog.md` (`sprint-folder`) 1-to-1 to branch `sprint-NN-<suffix>`, keeping at most one active Sprint folder per branch and deleting it at Review while retaining its `sprint-NN-<suffix>` annotated tag ([[sprint-setup-and-splitting]], [[sprint-close-and-retro]]). [source: RAW-03 §1.1, RAW-04 §1.1, RAW-06 §1.2, RAW-11 §1.1 | as-of: 2026-12-14]
+- Place multi-method or multi-session discovery runs at `scrum/ideo-<suffix>/IdeoBacklog.md` as Sprint peers; multiple `ideo-<suffix>/` folders may persist while prototypes stay unlanded, and closeout runs Review + Retro memory and deletes the folder with zero archive file or tag ([[ideo-discovery-and-prototypes]]). [source: RAW-03 §1.1, RAW-05 §1.1, RAW-05 §1.3, S36 | as-of: 2026-12-12]
 
-## Boundaries Against Workspace Clutter
+## Persistent Information Routing and Workspace Boundaries
 
-- Put large lasting reference, research, or specification documents in repository-root `docs/` and link them from the relevant PBI's `Refinement` field rather than storing reference prose inside `scrum/`. [source: RAW-03 §1.1, RAW-10 §1.1, S36 | as-of: 2026-12-13]
-- Keep repository-root `raws/` (when maintaining a Knowledge Wiki raw provenance corpus) separated from both `scrum/` and public user-facing `docs/`, and exclude `raws/` from distributed plugin bundles ([[dual-host-architecture]]). [source: RAW-01 §1.1, RAW-07 §1.2, S36 | as-of: 2026-12-12]
-- Record cross-Sprint reusable Retrospective lessons exclusively as standalone entries in host project memory, never inside `scrum/` and never in `CLAUDE.md` or `AGENTS.md` ([[sprint-close-and-retro]]). [source: RAW-03 §1.1, RAW-06 §2.1 | as-of: 2026-12-12]
+- Route durable architecture, interface, research, or specification docs to repo-root `docs/` and link them from the relevant PBI `Refinement` field rather than storing reference prose inside `scrum/`. [source: RAW-03 §1.1, RAW-10 §1.1, RAW-11 §1.2, S36 | as-of: 2026-12-14]
+- Keep repo-root `raws/` (Knowledge Wiki raw provenance corpus) separated from `scrum/` and public `docs/`, excluding `raws/` from distributed plugin bundles ([[dual-host-architecture]]). [source: RAW-01 §1.1, RAW-07 §1.2, S36 | as-of: 2026-12-12]
+- Record cross-Sprint reusable Retro lessons AND negative results of rejected/abandoned PBIs (preventing repeat dead ends) solely as standalone entries in host project memory — never inside `scrum/`, `CLAUDE.md`, or `AGENTS.md` — while relying on Git commits and retained `sprint-*` tags for Sprint history ([[sprint-close-and-retro]]). [source: RAW-03 §1.1, RAW-06 §2.1, RAW-11 §1.2 | as-of: 2026-12-14]
 
 ## Related nodes
 
-- [[product-log]] (`artifacts/product-log.md`) — `scrum/ProductBacklog.md` chunked `§3.1` rules
-- [[stateless-board]] (`artifacts/stateless-board.md`) — `ScrumBoard.html` discovery & `sprint/README.md`
-- [[board-extraction]] (`artifacts/board-extraction.md`) — archive group counting & strict errors
-- [[sprint-setup-and-splitting]] (`workflows/sprint-setup-and-splitting.md`) — 1-to-1 branch binding
+- [[product-log]] (`artifacts/product-log.md`) — `ProductBacklog.md` chunked `§3.1`
+- [[stateless-board]] (`artifacts/stateless-board.md`) — `ScrumBoard.html` discovery
+- [[board-extraction]] (`artifacts/board-extraction.md`) — `board-data` & legacy errors
+- [[sprint-setup-and-splitting]] (`workflows/sprint-setup-and-splitting.md`) — branch binding
 - [[ideo-discovery-and-prototypes]] (`workflows/ideo-discovery-and-prototypes.md`) — `ideo-*/` lifecycle
-- [[sprint-close-and-retro]] (`workflows/sprint-close-and-retro.md`) — Review archive & Retro memory
-- [[dual-host-architecture]] (`architecture/dual-host-architecture.md`) — `raws/` bundle exclusion
+- [[sprint-close-and-retro]] (`workflows/sprint-close-and-retro.md`) — closeout, `sprint-*` tags & memory
+- [[dual-host-architecture]] (`architecture/dual-host-architecture.md`) — `raws/` exclusion

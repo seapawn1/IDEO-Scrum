@@ -31,11 +31,11 @@ REPO = HERE.parents[1]
 TEMPLATE = REPO / "plugins/ideo-scrum/board/scrum-board-template.html"
 PLACEHOLDER = '{"todo": "Replace this line with the board JSON data object."}'
 LEGACY_DOCS_DIR = "docu" + "ments"
+LEGACY_SPRINT_ARCHIVE_DIR = "scrum/" + "sprint"
 # the data block runs to the next script, so a stray </script> inside the data cannot hide itself
 BLOCK_RE = re.compile(r'(<script type="application/json" id="board-data">)(.*?)(</script>\s*<script>)', re.S)
 LOG_FILES = {"sprint": "SprintBacklog.md", "ideo": "IdeoBacklog.md"}
 PRODUCT_LOG = "scrum/ProductBacklog.md"
-ARCHIVE_INDEX = "scrum/sprint/README.md"
 PATHS = {k: re.compile(r"^scrum/(%s-[^/]+)/%s$" % (k, v)) for k, v in LOG_FILES.items()}
 GROUPS = ("sprint", "next", "later")
 LATER_STATUS_RE = re.compile(r"以后|\blater\b", re.I)
@@ -45,14 +45,6 @@ SLICE_COL_RE = re.compile(r"^(?:slice|切片)$", re.I)
 PLAN_COL_RE = re.compile(r"^(?:actionable[ \t]+plan|plan|行动计划|可执行计划)$", re.I)
 SLICE_DONE_RE = re.compile(r"^✓[ \t]+(.+)$")
 SLICE_NEARMISS_RE = re.compile(r"^(?:✔|✅|☑|\[[xX]\]|\*{1,2}✓|✓(?=\S))")
-ARCHIVE_COL0_RE = re.compile(
-    r"^(?:sprint|冲刺|#|编号|batch|批次|record|entry|记录|item|条目|分组|组|closed|关闭)$",
-    re.I,
-)
-ARCHIVE_COL1_RE = re.compile(
-    r"^(?:items?|条目|pbis?|title|标题|summary|摘要|结果|result)$",
-    re.I,
-)
 PLACEHOLDER_VAL_RE = re.compile(r"^<[^>\n]+>$")
 PRODUCT_NAME_SPLIT_RE = re.compile(r"——| — |：|: ")
 PBI_PLACEHOLDER_HEADING_RE = re.compile(
@@ -269,7 +261,7 @@ def _git_branches(root):
 
 def discover(root, security_errors=None):
     """Open Sprint and IDEO logs: in the working copy, else on a branch (newest commit wins; ties break lexicographically).
-    Ignores permanent archive folder scrum/sprint/, legacy archive folders, and legacy scrum/design-*/."""
+    Ignores legacy uncleaned archive folders and legacy scrum/design-*/."""
     root = pathlib.Path(root)
     found = {}
     blocked = set()
@@ -384,32 +376,6 @@ def find_product_log(root, security_errors=None):
             source = "branch %s @ %s" % (best[1], best[2][:7])
             return read_log(root, PRODUCT_LOG, source, commit=best[2]), source, best[2]
     return None, None, ""
-
-
-def find_archive_index(root, product_source, product_commit="", security_errors=None):
-    """Read scrum/sprint/README.md strictly coupled to ProductBacklog.md's source (working copy or same git commit).
-    Returns None when absent (blank repo -> closed = 0)."""
-    root = pathlib.Path(root)
-    if product_source == "working copy":
-        _, sp_err = inspect_workspace_path(root, "scrum/sprint", expect_dir=True)
-        if sp_err:
-            if security_errors is not None:
-                security_errors.append(sp_err)
-            return None
-        arch_file, err = inspect_workspace_path(root, ARCHIVE_INDEX, expect_dir=False)
-        if err:
-            if security_errors is not None:
-                security_errors.append(err)
-            return None
-        if arch_file is not None:
-            return norm_nl(arch_file.read_text(encoding="utf-8"))
-        return None
-    if product_commit and (root / ".git").exists():
-        want_bytes = ARCHIVE_INDEX.encode("utf-8")
-        tree_raw = git_raw(root, "ls-tree", "--name-only", "-z", product_commit, "--", ARCHIVE_INDEX)
-        if want_bytes in (tree_raw or b"").split(b"\0"):
-            return read_log(root, ARCHIVE_INDEX, product_source, commit=product_commit)
-    return None
 
 
 def _fence_open(line):
@@ -833,8 +799,8 @@ def parse_product_items(text):
     for line in unfenced:
         if line is not None and re.match(r"^#{2,3}\s*3\.2\b", line):
             errors.append(
-                "product log still contains legacy section 3.2; move archived rows to scrum/sprint/README.md "
-                "and delete section 3.2 from scrum/ProductBacklog.md"
+                "product log still contains legacy section 3.2; delete section 3.2 from scrum/ProductBacklog.md "
+                "(Sprint history lives in git commits and sprint-* tags, lasting specs in docs/, and reusable lessons or negative results in project memory)"
             )
             break
 
@@ -959,55 +925,6 @@ def parse_product_items(text):
                 cur["fields"][canon] = val
     flush_cur()
     return items, errors
-
-
-def count_archive_rows(text):
-    """Count total non-empty, non-placeholder data rows across valid >=3-col archive tables in scrum/sprint/README.md.
-    Missing or whitespace-only README returns (0, []); non-empty README with zero valid archive tables errors.
-    Returns `(count, format_errors)`."""
-    if text is None or not text.strip():
-        return 0, []
-    unfenced = list(iter_unfenced(text))
-    tables = []
-    cur = []
-    for line in unfenced:
-        if line is None:
-            if cur:
-                tables.append(cur)
-                cur = []
-            continue
-        s = line.strip()
-        if s.startswith("|"):
-            cur.append(line)
-        elif cur:
-            tables.append(cur)
-            cur = []
-    if cur:
-        tables.append(cur)
-
-    valid_tables = 0
-    count = 0
-    for tbl in tables:
-        rows = parse_table_rows(tbl)
-        if not is_valid_table(rows) or len(rows[0]) < 3:
-            continue
-        hdr = [c.strip() for c in rows[0]]
-        if not (ARCHIVE_COL0_RE.fullmatch(hdr[0]) or ARCHIVE_COL1_RE.fullmatch(hdr[1])):
-            continue
-        valid_tables += 1
-        for r in rows[2:]:
-            if not r:
-                continue
-            c0 = r[0].strip()
-            if not c0 or PLACEHOLDER_VAL_RE.fullmatch(c0) or PURE_DASH_RE.fullmatch(c0):
-                continue
-            count += 1
-    if valid_tables == 0:
-        return 0, [
-            "scrum/sprint/README.md exists and is non-empty but has no valid archive table "
-            "(>= 3 columns with archive headers such as Sprint/冲刺/Record/记录 or Items/条目)"
-        ]
-    return count, []
 
 
 def how_slices(text, ident=""):
@@ -1138,11 +1055,7 @@ def read_project(root):
     c = commitments(text)
     items, item_errs = parse_product_items(text)
     fmt_errors.extend(item_errs)
-    arch_text = find_archive_index(root, product_source, product_commit, security_errors=sec_errors)
-    closed_count, arch_errs = count_archive_rows(arch_text)
-    fmt_errors.extend(arch_errs)
     P["product"] = {"statement": c.get("product", ""), "goal": c.get("product_goal", ""), "items": items,
-                    "closed": closed_count,
                     "map_labels": map_labels(text, r"^#{2,3}\s*2\.2\b"), "source": product_source}
     found = discover(root, security_errors=sec_errors)
     for (kind, ident) in sorted(found):
@@ -1282,11 +1195,10 @@ def check_data(D, P, errors, warnings):
     elif PRODUCT_NAME_SPLIT_RE.search(pp["statement"]) and PRODUCT_NAME_SPLIT_RE.search(pname):
         errors.append("product.name %r was not split at the product statement delimiter" % pname)
     eq(errors, "product.source", prod.get("source"), pp["source"])
-    closed_val = prod.get("closed")
-    if isinstance(closed_val, bool) or not isinstance(closed_val, int) or closed_val < 0:
-        errors.append("product.closed must be a non-negative integer, got %r" % closed_val)
-    else:
-        eq(errors, "product.closed", closed_val, pp["closed"])
+    if "closed" in prod:
+        closed_val = prod.get("closed")
+        if isinstance(closed_val, bool) or not isinstance(closed_val, int) or closed_val != 0:
+            errors.append("product.closed is retired (no Sprint archive index); omit product.closed, got %r" % closed_val)
 
     # items: unique IDs in log and page, strict string fields, exact rows/order, and full sprint/later/next group rules
     seen_log_ids = set()
@@ -1500,12 +1412,21 @@ def check_data(D, P, errors, warnings):
 
 
 def render_counts(page_path):
-    exe = next((b for b in BROWSERS if os.path.isfile(b)), None)
-    if not exe:
+    found = [b for b in BROWSERS if os.path.isfile(b)]
+    if not found:
         return None
-    r = subprocess.run([exe, "--headless", "--disable-gpu", "--virtual-time-budget=5000",
-                        "--dump-dom", pathlib.Path(page_path).resolve().as_uri()], capture_output=True, timeout=120)
-    dom = r.stdout.decode("utf-8", "replace")
+    dom = ""
+    for exe in found:
+        try:
+            r = subprocess.run([exe, "--headless", "--disable-gpu", "--virtual-time-budget=5000",
+                                "--dump-dom", pathlib.Path(page_path).resolve().as_uri()],
+                               capture_output=True, timeout=120)
+            cand = r.stdout.decode("utf-8", "replace")
+            if cand.strip():
+                dom = cand
+                break
+        except (OSError, subprocess.SubprocessError):
+            continue
     return {"pbi": len(re.findall(r'class="pbi[ "]', dom)),
             "nodes": len(re.findall(r'class="node sprint[ "]', dom)),
             "ideo_pills": len(re.findall(r'class="ideo-pill[ "]', dom)),
@@ -1541,7 +1462,7 @@ def reference_data(root, summ, generated=None):
         generated = datetime.datetime.now(tz8).strftime("%Y-%m-%d %H:%M")
     return {"lang": lang, "generated": generated,
             "product": {"name": name, "statement": pp["statement"], "goal": pp["goal"], "source": pp["source"],
-                        "map": summ.get("map", []), "closed": pp["closed"]},
+                        "map": summ.get("map", [])},
             "items": items, "sprints": sprints, "ideos": ideos}
 
 
@@ -1575,10 +1496,6 @@ def build_fixture(name, dst, branch=False, product_branches=()):
         pl = dst / PRODUCT_LOG
         pl_text = pl.read_text(encoding="utf-8")
         pl.unlink()
-        ai = dst / ARCHIVE_INDEX
-        ai_text = ai.read_text(encoding="utf-8") if ai.is_file() else None
-        if ai.is_file():
-            ai.unlink()
         (dst / ".keep").write_text("base\n", encoding="utf-8")
         run("add", ".")
         run("commit", "-qm", "base without product log")
@@ -1586,10 +1503,6 @@ def build_fixture(name, dst, branch=False, product_branches=()):
             run("checkout", "-qb", bname, "main")
             pl.write_text(pl_text, encoding="utf-8")
             run("add", PRODUCT_LOG)
-            if ai_text is not None:
-                ai.parent.mkdir(parents=True, exist_ok=True)
-                ai.write_text(ai_text, encoding="utf-8")
-                run("add", ARCHIVE_INDEX)
             stamp = "2026-11-14T12:0%d:00Z" % idx
             env = {**os.environ, "GIT_AUTHOR_DATE": stamp, "GIT_COMMITTER_DATE": stamp}
             run("commit", "-qm", "product log on " + bname, env=env)
@@ -1795,7 +1708,7 @@ def selftest():
         if b_dom["prodIdeosCount"] or b_dom["sprintIdeosCount"] or b_dom["ideoPills"] or b_dom["ideoRows"]:
             failures.append("zero-IDEO blank rendered unexpected IDEO DOM elements: %r" % b_dom)
 
-        # Updated legacy/archive discovery test: design-* silently ignored, active ideo-* discovered, scrum/sprint/* and legacy archive folders excluded.
+        # Updated legacy/archive discovery test: design-* silently ignored, active ideo-* discovered, legacy archive folders excluded.
         legacy = build_fixture("acme", pathlib.Path(tmp) / "legacy")
         (legacy / "scrum/design-old").mkdir(parents=True)
         (legacy / "scrum/design-old/DesignBacklog.md").write_text(
@@ -1804,10 +1717,10 @@ def selftest():
         (legacy / "scrum/ideo-notes/IdeoBacklog.md").write_text(
             "# IDEO Backlog — notes\n\n> Question: 店员如何一眼区分加急单？\n> For: ../sprint-01-alpha/SprintBacklog.md\n> Now: Empathize\n",
             encoding="utf-8")
-        (legacy / "scrum/sprint").mkdir(parents=True, exist_ok=True)
-        (legacy / "scrum/sprint/sprint-98-archived.md").write_text("# Archived Sprint 98\n", encoding="utf-8")
-        (legacy / "scrum/sprint/sprint-98-dir").mkdir(parents=True, exist_ok=True)
-        shutil.copy(legacy / "scrum/sprint-01-alpha/SprintBacklog.md", legacy / "scrum/sprint/sprint-98-dir/SprintBacklog.md")
+        (legacy / LEGACY_SPRINT_ARCHIVE_DIR).mkdir(parents=True, exist_ok=True)
+        (legacy / LEGACY_SPRINT_ARCHIVE_DIR / "sprint-98-archived.md").write_text("# Archived Sprint 98\n", encoding="utf-8")
+        (legacy / LEGACY_SPRINT_ARCHIVE_DIR / "sprint-98-dir").mkdir(parents=True, exist_ok=True)
+        shutil.copy(legacy / "scrum/sprint-01-alpha/SprintBacklog.md", legacy / LEGACY_SPRINT_ARCHIVE_DIR / "sprint-98-dir/SprintBacklog.md")
         legacy_docs = legacy / "scrum" / LEGACY_DOCS_DIR
         (legacy_docs / "ideo").mkdir(parents=True)
         (legacy_docs / "ideo/ideo-archived.md").write_text("# Archived IDEO\n", encoding="utf-8")
@@ -1823,8 +1736,8 @@ def selftest():
         if any(k == "design" or "design" in ident for k, ident in l_disc):
             failures.append("legacy design-* was not ignored: %r" % list(l_disc))
         if ("ideo", "ideo-notes") not in l_disc or any("98" in ident or "99" in ident or "archived" in ident for _, ident in l_disc):
-            failures.append("IDEO / scrum/sprint / legacy archive discovery mismatch: %r" % list(l_disc))
-        check("legacy design-* and scrum/sprint/* silently ignored while active ideo-* passes", lref, project=legacy, forbid_warning=True)
+            failures.append("IDEO / legacy archive discovery mismatch: %r" % list(l_disc))
+        check("legacy design-* and legacy archive folders silently ignored while active ideo-* passes", lref, project=legacy, forbid_warning=True)
 
         # Sprint 36 (PBI-126): §2.1 pure Map (zero HMW table) + §2.2 Forecast PBI table OR free-form Selected PBIs: line.
         s36_proj = build_fixture("acme", pathlib.Path(tmp) / "pbi126what")
@@ -2510,11 +2423,14 @@ def selftest():
             failures.append("M11 missing --template CLI check did not fail closed: %r" % cli_notpl.stdout)
 
         # 6. M12: Reject NaN/Infinity, malformed field types (no uncaught TypeError), duplicate PBI IDs, and later/next misgrouping.
-        check("M12 NaN in JSON rejected", page=good.replace('"closed": 1', '"closed": NaN', 1),
+        check("M12 NaN in JSON rejected", page=good.replace('"done": true', '"done": NaN', 1),
               project=acme, want_ok=False, expect="not valid JSON")
-        check("M12 Infinity in JSON rejected", page=good.replace('"closed": 1', '"closed": Infinity', 1),
+        check("M12 Infinity in JSON rejected", page=good.replace('"done": true', '"done": Infinity', 1),
               project=acme, want_ok=False, expect="not valid JSON")
         mutate("M12 boolean closed rejected", lambda d: d["product"].update(closed=True), "product.closed")
+        legacy_zero = copy.deepcopy(ref)
+        legacy_zero["product"]["closed"] = 0
+        check("M12 legacy closed=0 passes", legacy_zero, project=acme, forbid_warning=True)
         mutate("M12 dict inside sprints[0].items rejected cleanly",
                lambda d: d["sprints"][0].update(items=[{"bad": 1}]), "items must be a list of strings")
         mutate("M12 int done in sprint block rejected",
@@ -2602,11 +2518,11 @@ def selftest():
             failures.append("L8/nit-5 overview chip completion mismatch: %r" % sp_chips)
         if l68_dom["waitBoxes"]:
             failures.append("Non-waiting 'None（等待...）' falsely rendered .wait alert: %r" % l68_dom["waitBoxes"])
-        if l68_dom["closedText"] != "已归档 1 组":
-            failures.append("Archived count copy mismatch: got %r, want '已归档 1 组'" % l68_dom["closedText"])
+        if l68_dom["closedText"] != "":
+            failures.append("Retired .closed badge should not render: got %r" % l68_dom["closedText"])
 
-        # 8. Sprint 40 (PBI-129 & PBI-131): chunked ProductBacklog, archive README, legacy migration errors, 5-Gate, IDEO 5-mode loop, Waiting, em-dash name, single-PBI rollup.
-        # 8a. Unfilled product-backlog-template.md skips placeholder block cleanly (items=[], closed=0, 0 errors).
+        # 8. Sprint 40/41 (PBI-129, PBI-131, PBI-132): chunked ProductBacklog, retired archive index, legacy migration errors, 5-Gate, IDEO 5-mode loop, Waiting, em-dash name, single-PBI rollup.
+        # 8a. Unfilled product-backlog-template.md skips placeholder block cleanly (items=[], no closed key, 0 errors).
         utpl_proj = pathlib.Path(tmp) / "unfilledtpl"
         (utpl_proj / "scrum").mkdir(parents=True)
         (utpl_proj / "scrum/ProductBacklog.md").write_text(
@@ -2617,18 +2533,17 @@ def selftest():
         )
         utpl_ref = reference_data(utpl_proj, {})
         cases += 2
-        if utpl_ref["items"] != [] or utpl_ref["product"]["closed"] != 0 or utpl_ref["product"]["name"] != "DemoApp":
-            failures.append("Sprint 40 unfilled template / em-dash split failed: %r" % utpl_ref)
-        check("Sprint 40 unfilled product-backlog-template.md with no README.md passes", utpl_ref, project=utpl_proj, forbid_warning=True)
+        if utpl_ref["items"] != [] or "closed" in utpl_ref["product"] or utpl_ref["product"]["name"] != "DemoApp":
+            failures.append("Sprint 40/41 unfilled template / em-dash split failed: %r" % utpl_ref)
+        check("Sprint 40/41 unfilled product-backlog-template.md passes without closed", utpl_ref, project=utpl_proj, forbid_warning=True)
         utpl_dom, _ = run_node_dom(tpl, utpl_ref)
         cases += 1
         if utpl_dom["closedText"] != "":
-            failures.append("closed=0 should not render .closed badge: %r" % utpl_dom["closedText"])
+            failures.append("No .closed badge should render: %r" % utpl_dom["closedText"])
 
         # 8b. Full-width Chinese colons & bold-inside colons in chunked §3.1 + Chinese em-dash product.name + single-PBI rollup + Waiting alert.
         s40_proj = pathlib.Path(tmp) / "s40zh"
         (s40_proj / "scrum/sprint-01-core").mkdir(parents=True)
-        (s40_proj / "scrum/sprint").mkdir(parents=True)
         (s40_proj / "scrum/ideo-loop").mkdir(parents=True)
         (s40_proj / "scrum/ProductBacklog.md").write_text(
             "# Product Backlog — IDEO-Scrum\n\n"
@@ -2644,13 +2559,6 @@ def selftest():
             "#### PBI-10: 无估算待选条目\n\n"
             "- **Status**: next\n"
             "- **Size**:\n",
-            encoding="utf-8",
-        )
-        (s40_proj / "scrum/sprint/README.md").write_text(
-            "# 归档总索引\n\n## 1. 已归档冲刺\n\n| 冲刺 | 条目 | 结果 | 出处 |\n| --- | --- | --- | --- |\n"
-            "| Sprint 00 | PBI-1 | 完成 | [sprint-00.md](sprint-00.md) |\n\n"
-            "## 2. 非冲刺关闭与整理项\n\n| 记录 | 条目 | 结果 | 出处 |\n| --- | --- | --- | --- |\n"
-            "| 整理（2026-12-13） | PBI-130 | 关闭（不做） | git 历史 |\n",
             encoding="utf-8",
         )
         (s40_proj / "scrum/sprint-01-core/SprintBacklog.md").write_text(
@@ -2685,8 +2593,8 @@ def selftest():
         )
         s40_ref = reference_data(s40_proj, {})
         cases += 8
-        if s40_ref["product"]["name"] != "IDEO-Scrum" or s40_ref["product"]["closed"] != 2:
-            failures.append("Sprint 40 product.name em-dash or 2-table archive count failed: %r" % s40_ref["product"])
+        if s40_ref["product"]["name"] != "IDEO-Scrum" or "closed" in s40_ref["product"]:
+            failures.append("Sprint 40/41 product.name em-dash or retired closed key failed: %r" % s40_ref["product"])
         if len(s40_ref["items"]) != 2 or s40_ref["items"][0]["size"] != "M" or s40_ref["items"][1]["size"] != "":
             failures.append("Sprint 40 full-width / bold-inside / blank size parse failed: %r" % s40_ref["items"])
         sp_g = s40_ref["sprints"][0]["gates"]
@@ -2765,67 +2673,20 @@ def selftest():
         check("Sprint 40 3-column Slice table rejected", ref, project=bad3s,
               want_ok=False, expect="must have strictly 2 columns")
 
-        bad_readme = build_fixture("acme", pathlib.Path(tmp) / "badreadme")
-        (bad_readme / "scrum/sprint/README.md").write_text("# Archive\n\nOnly free prose, no table.\n", encoding="utf-8")
-        check("Sprint 40 malformed scrum/sprint/README.md without table rejected", ref, project=bad_readme,
-              want_ok=False, expect="no valid archive table")
-
-        # 8d. Working-copy ProductBacklog without README.md must NOT steal README.md from an unmerged branch (prevents double-counting).
-        wc_arch = build_fixture("acme", pathlib.Path(tmp) / "wcarch")
-        subprocess.run(["git", "-C", str(wc_arch), "init", "-q", "-b", "main"], check=True, capture_output=True)
-        subprocess.run(["git", "-C", str(wc_arch), "config", "user.email", "t@t"], check=True, capture_output=True)
-        subprocess.run(["git", "-C", str(wc_arch), "config", "user.name", "t"], check=True, capture_output=True)
-        (wc_arch / "scrum/sprint/README.md").unlink()
-        subprocess.run(["git", "-C", str(wc_arch), "add", "."], check=True, capture_output=True)
-        subprocess.run(["git", "-C", str(wc_arch), "commit", "-qm", "main without archive readme"], check=True, capture_output=True)
-        subprocess.run(["git", "-C", str(wc_arch), "checkout", "-qb", "other-branch"], check=True, capture_output=True)
-        (wc_arch / "scrum/sprint/README.md").write_text(
-            "# Archive\n\n| Sprint | Items | Result | Source |\n| --- | --- | --- | --- |\n| S9 | PBI-9 | ok | [s9.md](s9.md) |\n",
-            encoding="utf-8",
-        )
-        subprocess.run(["git", "-C", str(wc_arch), "add", "."], check=True, capture_output=True)
-        subprocess.run(["git", "-C", str(wc_arch), "commit", "-qm", "branch readme"], check=True, capture_output=True)
-        subprocess.run(["git", "-C", str(wc_arch), "checkout", "-q", "main"], check=True, capture_output=True)
-        wc_arch_ref = reference_data(wc_arch, ACME_SUMM, generated="2026-12-13 18:00")
-        cases += 1
-        if wc_arch_ref["product"]["closed"] != 0:
-            failures.append("Working-copy ProductBacklog stole README.md from another branch: closed=%r" % wc_arch_ref["product"]["closed"])
-        check("Sprint 40 working-copy archive coupling prevents cross-branch double count", wc_arch_ref, project=wc_arch, forbid_warning=True)
-
-        # 8e. R2: Non-empty README.md with zero valid archive tables (2-col, broken, blockquote, fenced, unrelated 3-col) must fail;
-        # empty/whitespace README returns 0; unrelated explanatory 3-col table alongside archive table does NOT inflate count.
-        for tag, body in [
-            ("2-col table only", "# Archive\n\n| Sprint | Items |\n| --- | --- |\n| S1 | PBI-1 |\n"),
-            ("broken table missing sep", "# Archive\n\n| Sprint | Items | Result |\n| S1 | PBI-1 | ok |\n"),
-            ("blockquote only", "# Archive\n\n> Migrated from product log.\n"),
-            ("fenced table only", "# Archive\n\n```markdown\n| Sprint | Items | Result |\n| --- | --- | --- |\n| S1 | PBI-1 | ok |\n```\n"),
-            ("unrelated 3-col table only", "# Archive\n\n| Legend | Meaning | Example |\n| --- | --- | --- |\n| A | note | ex |\n"),
-        ]:
-            r2p = build_fixture("acme", pathlib.Path(tmp) / ("r2_" + re.sub(r"[^a-z0-9]", "_", tag)))
-            (r2p / "scrum/sprint/README.md").write_text(body, encoding="utf-8")
-            check("R2 malformed README.md (%s) rejected" % tag, ref, project=r2p, want_ok=False, expect="no valid archive table")
-
-        r2_ws = build_fixture("acme", pathlib.Path(tmp) / "r2_ws")
-        (r2_ws / "scrum/sprint/README.md").write_text("   \n\n", encoding="utf-8")
-        r2_ws_ref = reference_data(r2_ws, ACME_SUMM, generated="2026-12-13 18:00")
-        cases += 1
-        if r2_ws_ref["product"]["closed"] != 0:
-            failures.append("R2 whitespace-only README expected closed=0, got %r" % r2_ws_ref["product"]["closed"])
-        check("R2 whitespace-only README.md passes with closed=0", r2_ws_ref, project=r2_ws, forbid_warning=True)
-
-        r2_mix = build_fixture("acme", pathlib.Path(tmp) / "r2_mix")
-        (r2_mix / "scrum/sprint/README.md").write_text(
-            "# 归档索引\n\n"
-            "| 图例 | 说明 | 示例 |\n| --- | --- | --- |\n| S | 小 | 1 |\n| M | 中 | 2 |\n\n"
-            "## 1. 已归档冲刺\n\n| 冲刺 | 条目 | 结果 | 出处 |\n| --- | --- | --- | --- |\n| Sprint 1 | PBI-1 | ok | [s1.md](s1.md) |\n\n"
-            "## 2. 非冲刺关闭\n\n| 记录 | 条目 | 结果 | 出处 |\n| --- | --- | --- | --- |\n| 整理 | PBI-2 | 关闭 | git |\n",
-            encoding="utf-8",
-        )
-        r2_mix_ref = reference_data(r2_mix, ACME_SUMM, generated="2026-12-13 18:00")
-        cases += 1
-        if r2_mix_ref["product"]["closed"] != 2:
-            failures.append("R2 unrelated legend table inflated closed count: got %r (want 2)" % r2_mix_ref["product"]["closed"])
-        check("R2 archive tables ignore unrelated legend table", r2_mix_ref, project=r2_mix, forbid_warning=True)
+        # 8d. Sprint 41 (PBI-132): even if a legacy uncleaned archive directory exists, board ignores it cleanly and template never renders .closed.
+        s41_legacy = build_fixture("acme", pathlib.Path(tmp) / "s41_legacy_ign")
+        (s41_legacy / LEGACY_SPRINT_ARCHIVE_DIR).mkdir(parents=True, exist_ok=True)
+        (s41_legacy / LEGACY_SPRINT_ARCHIVE_DIR / "README.md").write_text("# Legacy free prose\n", encoding="utf-8")
+        s41_ref = reference_data(s41_legacy, ACME_SUMM, generated="2026-12-14 21:00")
+        cases += 2
+        if "closed" in s41_ref["product"]:
+            failures.append("Sprint 41 should not emit product.closed: %r" % s41_ref["product"])
+        check("Sprint 41 ignores leftover legacy archive README cleanly", s41_ref, project=s41_legacy, forbid_warning=True)
+        s41_dom_in = copy.deepcopy(s41_ref)
+        s41_dom_in["product"]["closed"] = 5
+        s41_dom, _ = run_node_dom(tpl, s41_dom_in)
+        if s41_dom["closedText"] != "":
+            failures.append("Sprint 41 template must not render .closed even with legacy closed field: %r" % s41_dom["closedText"])
 
         # 8f. R3: Role-prefixed & CJK/EN Gate refusals stay unsigned; signed PO approvals with 等待/timed-waiting stay signed.
         r3_unsigned = [

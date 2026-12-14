@@ -15,7 +15,7 @@
 
 - **角色、内核与 Wiki 注册（`dsh/index.js`、`dsh/chunks.js`、`cordis.patch.yml`）**：剥离 YAML frontmatter（要求单行双引号 JSON 兼容的 `description`，且 `SKILL.md` 的 `name` 与目录名一致），导出非 volatile Schemastery `Config`（`rules: "wiki" | "memory" | "off"`，默认 `"wiki"`），注册三个核心内核加（`rules` 非 `"off"` 时的）`wiki` 与三个用户可调用角色（`/master`、`/developer`、`/supporter`），在每个角色正文前**未切分**按序预载 `ideo-kernel`、`scrum-kernel` 与激活的 `wiki`（`sprint-kernel` 按需加载），并从唯一真源 [`stakeholder.md`](../plugins/ideo-scrum/agents/stakeholder.md) 挂载只读 `stakeholder` 预设与工具（`write: false, edit: false, maxDepth: 1`）。为在不改动 `plugins/ideo-scrum/` 的前提下吸收 DSH 的 500 字符 `<available_skills>` 清单截断与 8192 码点 `ToolResultPruner` 剪枝（Claude Code 侧继续受自身 1024 字符上限约束），`dsh/chunks.js` 为超 500 字的模型可调用内核映射 `≤ 480` 字紧凑描述（`DSH_COMPACT_DESCRIPTIONS`），并将超 `7,200` 码点分片预算的模型可调用正文（三核心内核；瘦身后的 `wiki` 保持单分片）拆分为 `<name>`、`<name>-2`、`<name>-3` 续片，使渲染正文恒小于 8192 码点。压缩后，命名上下文 `ideo-scrum:wiki` 提示按序重载缺失的 `wiki` 与 `sprint-kernel`（及其续片）；将 `Config.rules` 或 `IDEO_SCRUM_RULES` 设为 `"off"` 则在重启／挂载期卸载 `wiki` 并输出 `ideo-scrum:rules`。Claude Code 中，`ideo-scrum-wiki` 由 `wiki` 的 `description` 加 `PostToolUse`（`matcher: "Skill"` 精准拦截 `scrum-kernel`／`sprint-kernel`）与 `SessionStart(compact)` 零噪声唤起，在 `/plugin` 禁用后彻底零残留卸载。
 - **打包白名单（`package.json`）**：`files` 只列 `cordis.patch.yml`、`dsh/`、`ATTRIBUTION.md`、`plugins/ideo-scrum/agents/`、`plugins/ideo-scrum/commands/`、`plugins/ideo-scrum/skills/`、`plugins/ideo-scrum/template/`、`plugins/ideo-scrum/board/`、`plugins/ideo-scrum/icon.png` 与 `plugins/ideo-scrum-wiki/skills/`（物理排除 `raws/`、`hooks/` 与 `.claude-plugin/`），不带 `dependencies` 或 `scripts`，且 `engines.dsh` 写为 `>=0.2.2-rc.5 <0.3.0`。
-- **承诺适配（`dsh/commitments.js`）**：在最近的 `.git` 边界内读取对应标题下的单行 `Commitment`（`承诺`）表、1.3 节完成的定义的 `Guardrail`（`护栏`）列，以及单冲刺在 `scrum/sprint-*/` 开着时（忽略常驻归档夹 `scrum/sprint/`）冲刺日志 1.2 节的 `Risk`（`风险`）列（[artifacts/commitments-and-dod.md](../plugins/ideo-scrum-wiki/skills/wiki/artifacts/commitments-and-dod.md)），跳过软链接的 `scrum/` 目录，多冲刺并存时只报数量，并遵循 `IDEO_SCRUM_COMMITMENTS=off`；压缩后补入依赖 DSH 对命名 `runtime-context` 的处理，在 DSH `0.2.2-rc.5` 配 `0.6.3` 上已实机验证（2026-11-21）：压缩后 `runtime-context` 快照逐字携带同样 3 条承诺。
+- **承诺适配（`dsh/commitments.js`）**：在最近的 `.git` 边界内读取对应标题下的单行 `Commitment`（`承诺`）表、1.3 节完成的定义的 `Guardrail`（`护栏`）列，以及单冲刺在 `scrum/sprint-*/` 开着时冲刺日志 1.2 节的 `Risk`（`风险`）列（[artifacts/commitments-and-dod.md](../plugins/ideo-scrum-wiki/skills/wiki/artifacts/commitments-and-dod.md)），跳过软链接的 `scrum/` 目录，多冲刺并存时只报数量，并遵循 `IDEO_SCRUM_COMMITMENTS=off`；压缩后补入依赖 DSH 对命名 `runtime-context` 的处理，在 DSH `0.2.2-rc.5` 配 `0.6.3` 上已实机验证（2026-11-21）：压缩后 `runtime-context` 快照逐字携带同样 3 条承诺。
 
 ## 仓库规则从哪里读
 
@@ -39,7 +39,7 @@
 
 - **不要混淆两种旧基线**：Claude Code 有公开的 `v6.0.3` git tag 与市场发布版，而 DSH 的 `b2679aa` 只是本地仓库链接（不是旧公开 npm 或注册表包）。
 - **核对实际加载来源与版本**：查看 Claude 生效的版本缓存目录或 DSH 链接的本地目录及原生会话事件，不要只看磁盘上的 `package.json`、`plugin.json`，也不要以模型自述为准。在 DSH 中重启后务必新开 **Standard** 会话，因为 Minimal 会话不挂载技能加载器，旧会话也可能残留旧上下文。
-- **确认项目日志原样保留**：迁移前后核对 `scrum/ProductBacklog.md`、`scrum/sprint/README.md` 以及开着的 `scrum/sprint-*/SprintBacklog.md`、`scrum/ideo-*/IdeoBacklog.md` 未发生改动。
+- **确认项目日志原样保留**：迁移前后核对 `scrum/ProductBacklog.md` 以及开着的 `scrum/sprint-*/SprintBacklog.md`、`scrum/ideo-*/IdeoBacklog.md` 未发生改动。
 
 ## 候选如何核验
 

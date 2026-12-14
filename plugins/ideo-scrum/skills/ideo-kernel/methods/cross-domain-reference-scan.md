@@ -18,7 +18,7 @@ Use before generating or sketching options when a problem has mature precedents 
 Brainstorming from a blank page often yields generic median-probability clichés, while staring at one direct competitor leads to copying its surface UI along with its hidden baggage. Scanning strong precedents across boundaries supplies proven structural building blocks while keeping your design original. Trigger it proactively before sketching whenever:
 1. **Mature precedents exist** in your field or adjacent fields for the friction at hand (rollback, onboarding, conflict prompts, status views);
 2. **Blank-page ideas feel repetitive**, circling around one obvious pattern and needing structural cross-pollination;
-3. **Internal prior art exists** in your own codebase, archived logs, or shelved experiments worth salvaging;
+3. **Internal prior art exists** in your own codebase, past Sprint history, or shelved experiments worth salvaging;
 4. **The Product Owner names outside tools** they admire or dislike and wants transferable lessons distilled before choosing a route.
 
 ### Steps
@@ -39,7 +39,7 @@ Brainstorming from a blank page often yields generic median-probability clichés
 
 ## Use Notes
 
-- **Solo + AI workflow**: pair web/doc search (public docs, CLI help, open-source READMEs) with local search (`Grep`, `git log`, `docs/`, `scrum/sprint/`) to build 3–5 compact cards in the active log or `IdeoBacklog.md` §3 — never a sprawling market report. Prioritize references the Product Owner mentions.
+- **Solo + AI workflow**: pair web/doc search (public docs, CLI help, open-source READMEs) with local search (`Grep`, `git log`, `sprint-*` tags, `docs/`) to build 3–5 compact cards in the active log or `IdeoBacklog.md` §3 — never a sprawling market report. Prioritize references the Product Owner mentions.
 - **Vs. `methods/analogous-empathy.md`**: use that method to observe or interview real people in analogous lived settings; use this method in `Ideate` to dissect existing artifacts for solution mechanisms.
 
 ## Do Not Use When

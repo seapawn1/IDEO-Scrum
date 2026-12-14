@@ -34,7 +34,7 @@ SINGLES = [GLOSSARY]
 # the two Definitions of Done): the first column of its tables must hold every one of them.
 GLOSSARY_TERMS = [
     "product log", "sprint log", "IDEO log", "PBI", "Commitment", "Now / Waiting for PO",
-    "Increment", "role card", "the Map", "board", "scrum/sprint/",
+    "Increment", "role card", "the Map", "board", "sprint-* tag",
     "Product Owner", "Scrum Master", "Developer", "Stakeholder", "Supporter", "fresh subagent",
     "written handover", "Gate", "checkpoint",
     "the five stages of a Sprint", "refinement", "Review / Retro / closing commit", "small Sprint", "kernel",

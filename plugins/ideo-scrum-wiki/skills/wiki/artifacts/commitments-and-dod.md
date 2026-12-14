@@ -2,8 +2,8 @@
 name: commitments-and-dod
 description: "Fixed artifact commitments, dual Outcome/Output Done guardrails, mandatory canonical reading before Goal drafting, and zero-inference hook tables."
 aliases: ["goal-fixed", "commitment-table", "dod-in-product-log", "commitments hook", "Outcome Done and Output Done", "failure-assumption inversion", "IDEO_SCRUM_COMMITMENTS", "end-state-goal", "risk-questions"]
-sources: [RAW-01#1.2, RAW-01#1.3, RAW-03#1.2, RAW-04#1.1, RAW-04#1.2, RAW-04#1.3, RAW-05#1.1, RAW-07#1.2, SG2020, SGEP-2026.1, S28, S29, S30, S32, S33, S34, S35, S36, S37]
-updated: "2026-12-12"
+sources: [RAW-01#1.2, RAW-01#1.3, RAW-03#1.2, RAW-04#1.1, RAW-04#1.2, RAW-04#1.3, RAW-05#1.1, RAW-07#1.2, RAW-11#1.3, SG2020, SGEP-2026.1, S28, S29, S30, S32, S33, S34, S35, S36, S37]
+updated: "2026-12-14"
 ---
 
 # Fixed Commitments, Dual DoD, and Commitment Extraction
@@ -26,14 +26,14 @@ updated: "2026-12-12"
 ## Zero-Inference Table Contract and Runtime Injection (`commitment-table`)
 
 - Use one-row unbolded `| Commitment | <text> |` (`| 承诺 | ... |`), `§1.3` `Guardrail | Signal`/`Standard` (`护栏 | 信号`/`标准`), and `§1.2` `Risk | Question` (`风险 | 验证问题`); `commitments.sh` and `dsh/commitments.js` inject semicolon-joined col-1 `10–18` char anchors + a `scrum/ProductBacklog.md §1.3` pointer with byte parity (skipping `<...>` or dash-only rows and omitting empty DoD lines). [source: RAW-01 §1.3, RAW-07 §1.2, S29, S30, S34 | as-of: 2026-12-12]
-- Both hooks scan `ProductBacklog.md` and active `sprint-*/SprintBacklog.md` (ignoring `scrum/sprint/`, [[scrum-workspace]]), matching `§1.3` `Guardrail` (`护栏`, rejecting legacy `Commitment`) and injecting `Sprint Risks (<id>):` (`本期风险`) only when `n_sprints == 1` (`IDEO_SCRUM_COMMITMENTS=off` disables; check `Now`/`Gate`, [[stage-gates]]); on header cutovers, keep `main` on old headers until atomic merge ([[lightweight-how-and-build]]). [source: RAW-01 §1.3, RAW-04 §1.2, RAW-07 §1.2, S29, S33, S34, S35 | as-of: 2026-12-12]
+- Both hooks scan `ProductBacklog.md` and active `sprint-*/SprintBacklog.md` (ignoring any uncleaned legacy archive folder; was ignoring `scrum/sprint/` until 2026-12-14, [source: RAW-11 §1.3 | as-of: 2026-12-14]; [[scrum-workspace]]), matching `§1.3` `Guardrail` (`护栏`, rejecting legacy `Commitment`) and injecting `Sprint Risks (<id>):` (`本期风险`) only when `n_sprints == 1` (`IDEO_SCRUM_COMMITMENTS=off` disables; check `Now`/`Gate`, [[stage-gates]]); on header cutovers, keep `main` on old headers until atomic merge ([[lightweight-how-and-build]]). [source: RAW-01 §1.3, RAW-04 §1.2, RAW-07 §1.2, RAW-11 §1.3, S29, S33, S34, S35 | as-of: 2026-12-14]
 - Scope parsing to Ch 1 outside fences (`<= ch1Level`, sparing `####`, H1s, Ch 2+, duplicate DoD), re-injecting on `UserPromptSubmit` only on `.fp` diff (exit `0`), stopping at nearest `.git`, and rejecting symlinked state dirs. [source: RAW-01 §1.3, RAW-07 §1.2, S28, S29, S33 | as-of: 2026-12-12]
 - Split Ch 1 tiers: goals use `Commitment`, `§1.3` bars `Guardrail`, and `§1.2` bets `Risk` so premises are tested, not defended. [source: RAW-01 §1.3, S33, S34 | as-of: 2026-12-12]
 
 ## Related nodes
 
 - [[product-log]] (`artifacts/product-log.md`) — `ProductBacklog.md`
-- [[scrum-workspace]] (`artifacts/scrum-workspace.md`) — `scrum/sprint/`
+- [[scrum-workspace]] (`artifacts/scrum-workspace.md`) — `scrum/` layout
 - [[sprint-setup-and-splitting]] (`workflows/sprint-setup-and-splitting.md`) — Goal pivots
 - [[delegation-and-authority]] (`roles/delegation-and-authority.md`) — Goal parity
 - [[stage-gates]] (`workflows/stage-gates.md`) — Goal reread

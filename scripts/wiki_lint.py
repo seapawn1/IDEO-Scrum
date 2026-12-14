@@ -29,7 +29,7 @@ DSH_PRUNER_CP = 8192
 BATCH_CHARS = 120_000
 TURN_CHUNK_CHARS = 3200
 SPRINT_28_CUTOFF_UTC = datetime.datetime(2026, 11, 23, 12, 0, 0, tzinfo=datetime.timezone.utc)
-EXPECTED_SELFTEST_CASES = 66
+EXPECTED_SELFTEST_CASES = 71
 
 ALLOWED_DOMAINS = {"roles", "artifacts", "workflows", "architecture", "concepts", "guides"}
 DOMAIN_SECTION_KEYWORDS = {
@@ -59,6 +59,9 @@ TEMPORAL_WAS_CLAUSE_RE = re.compile(
 # Split retired tokens so this script never self-matches repo-wide stale-token greps.
 TOK_DETAILS = "det" + "ails"
 TOK_DOCS_OLD = "scrum/" + "docu" + "ments"
+TOK_SPRINT_DIR = "scrum/" + "sprint"
+TOK_SPRINT_ARCHIVE = TOK_SPRINT_DIR + "/"
+TOK_SPRINT_README = "spr" + "int/README.md"
 TOK_DESIGN_KERNEL = "design-" + "kernel"
 TOK_DESIGN_SPRINT = "Design " + "Sprint"
 TOK_CMD_DESIGNER = "commands/" + "designer"
@@ -569,11 +572,38 @@ def load_raw_registry(raws_dir: Path, errors: list[str]) -> dict[str, set[str]]:
     return registry
 
 
+def discover_sprint_sources(repo_root: Path) -> set[str]:
+    """Discover valid post-v0.8 Sprint numbers (`NN >= 28`) via retained `sprint-*` Git tags (or legacy archive files)."""
+    found: set[str] = set()
+    if (repo_root / ".git").exists():
+        res = subprocess.run(
+            ["git", "-C", str(repo_root), "tag", "-l", "sprint-[0-9]*-*"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            check=False,
+        )
+        if res.returncode == 0:
+            for tag in res.stdout.splitlines():
+                m = re.match(r"^sprint-(\d{2,})-", tag.strip())
+                if m and int(m.group(1)) >= 28:
+                    found.add(m.group(1))
+    legacy_dir = repo_root / TOK_SPRINT_DIR
+    if legacy_dir.is_dir():
+        for sp in legacy_dir.glob("sprint-[0-9]*-*.md"):
+            m = re.match(r"^sprint-(\d{2,})-", sp.name)
+            if m and int(m.group(1)) >= 28:
+                found.add(m.group(1))
+    return found
+
+
 def verify_source_token(
     token: str,
     raw_registry: dict[str, set[str]],
     repo_root: Path,
     attrib_text: str,
+    sprint_sources: set[str] | None = None,
 ) -> str | None:
     """Return None if token resolves, else an error message."""
     tok = token.strip()
@@ -594,10 +624,10 @@ def verify_source_token(
     if m_sp:
         nn = m_sp.group(1)
         if int(nn) < 28:
-            return f"pre-v0.8 sprint source '{tok}' is retired; cite post-v0.8 S28+ archive or RAW-NN"
-        matches = list((repo_root / "scrum" / "sprint").glob(f"sprint-{nn}-*.md"))
-        if not matches:
-            return f"sprint archive for '{tok}' not found under scrum/sprint/sprint-{nn}-*.md"
+            return f"pre-v0.8 sprint source '{tok}' is retired; cite post-v0.8 S28+ tag or RAW-NN"
+        known = sprint_sources if sprint_sources is not None else discover_sprint_sources(repo_root)
+        if nn not in known:
+            return f"sprint tag or record for '{tok}' not found (expected git tag sprint-{nn}-*)"
         return None
     return f"unrecognized provenance source ID '{tok}'"
 
@@ -661,7 +691,7 @@ def check_raw09_contract(repo_root: Path, files: dict[str, str], errors: list[st
                 )
 
 
-def check_raw10_contract(repo_root: Path, files: dict[str, str], errors: list[str]) -> None:
+def check_raw10_contract(repo_root: Path, files: dict[str, str], errors: list[str], has_raw11: bool = False) -> None:
     """Mechanically assert RAW-10 contracts: chunked §3.1 product template (zero §3.2 / 7-col) and clean Mermaid."""
     pb_tpl = repo_root / "plugins" / "ideo-scrum" / "template" / "product-backlog-template.md"
     if pb_tpl.is_file():
@@ -695,9 +725,34 @@ def check_raw10_contract(repo_root: Path, files: dict[str, str], errors: list[st
                 errors.append(
                     f"skills/wiki/{rel}: Mermaid flowchart must not retain superseded 7-col or §3.2 wording (RAW-10)"
                 )
-            if re.search(r"(?:ScrumBoard\.html|Active logs|Board)[^\n]*(?:ignoring|not)\s+scrum/sprint/", mb, re.I):
+            if not has_raw11 and re.search(r"(?:ScrumBoard\.html|Active logs|Board)[^\n]*(?:ignoring|not)\s+" + re.escape(TOK_SPRINT_ARCHIVE), mb, re.I):
                 errors.append(
-                    f"skills/wiki/{rel}: Mermaid board flowchart must reflect reading scrum/sprint/README.md rather than ignoring all scrum/sprint/ (RAW-10)"
+                    f"skills/wiki/{rel}: Mermaid board flowchart must reflect reading {TOK_SPRINT_ARCHIVE}README.md rather than ignoring all {TOK_SPRINT_ARCHIVE} (RAW-10)"
+                )
+
+
+def check_raw11_contract(repo_root: Path, files: dict[str, str], errors: list[str]) -> None:
+    """Mechanically assert RAW-11 contracts: retired Sprint archive dir removed, clean board template, and clean Mermaid."""
+    if (repo_root / TOK_SPRINT_DIR).exists():
+        errors.append(f"retired Sprint archive directory '{TOK_SPRINT_ARCHIVE}' must be deleted (RAW-11)")
+
+    board_tpl = repo_root / "plugins" / "ideo-scrum" / "board" / "scrum-board-template.html"
+    if board_tpl.is_file():
+        bt_txt = read_lf(board_tpl)
+        if re.search(r"Archived\s*·|已归档", bt_txt):
+            errors.append(
+                "plugins/ideo-scrum/board/scrum-board-template.html: retired archived group count copy must be removed (RAW-11)"
+            )
+
+    arch_mermaid_re = re.compile(
+        re.escape(TOK_SPRINT_ARCHIVE) + r"|" + re.escape(TOK_SPRINT_README) + r"|Archived\s*·|已归档",
+        re.I,
+    )
+    for rel, txt in sorted(files.items()):
+        for mb in extract_mermaid_blocks(txt):
+            if arch_mermaid_re.search(mb):
+                errors.append(
+                    f"skills/wiki/{rel}: Mermaid flowchart must not retain retired Sprint archive directory or archive README wording (RAW-11)"
                 )
 
 
@@ -709,9 +764,11 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
     attrib_text = read_lf(attrib_path) if attrib_path.is_file() else ""
 
     raw_registry = load_raw_registry(raws_dir, errors)
+    sprint_sources = discover_sprint_sources(repo_root)
     has_raw08 = "RAW-08" in raw_registry
     has_raw09 = "RAW-09" in raw_registry
     has_raw10 = "RAW-10" in raw_registry
+    has_raw11 = "RAW-11" in raw_registry
 
     if not wiki_dir.is_dir():
         errors.append(f"wiki directory missing: {wiki_dir}")
@@ -806,7 +863,9 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
     if has_raw09:
         check_raw09_contract(repo_root, files, errors)
     if has_raw10:
-        check_raw10_contract(repo_root, files, errors)
+        check_raw10_contract(repo_root, files, errors, has_raw11=has_raw11)
+    if has_raw11:
+        check_raw11_contract(repo_root, files, errors)
 
     # 3. Knowledge Wiki 10 graph integrity checks
     stems: dict[str, list[str]] = {}
@@ -908,6 +967,24 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
             (
                 "superseded IDEO no-gate marker (RAW-10)",
                 re.compile(r"\b" + "ideo" + "NoGate" + r"\b"),
+            ),
+        ])
+    if has_raw11:
+        retired_checks.extend([
+            (
+                "superseded Sprint archive path or archive README claim (RAW-11)",
+                re.compile(re.escape(TOK_SPRINT_ARCHIVE) + r"|" + re.escape(TOK_SPRINT_README), re.I),
+            ),
+            (
+                "superseded Sprint archive index or group-count claim (RAW-11)",
+                re.compile(
+                    r"Archived\s*·\s*N\s*groups|已归档\s*N\s*组|permanent\s+Sprint\s+archive|sole\s+(?:two-section\s+)?archive\s+index",
+                    re.I,
+                ),
+            ),
+            (
+                "superseded Review archival-file instruction (RAW-11)",
+                re.compile(r"compress(?:ed)?\s+closed\s+Sprint|archive\s+into\s+`?" + re.escape(TOK_SPRINT_ARCHIVE), re.I),
             ),
         ])
 
@@ -1016,7 +1093,7 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
         for st in src_items:
             st_norm = re.sub(r"\s*§\s*", "#", st.strip())
             fm_source_norms.add(st_norm)
-            err = verify_source_token(st.replace("#", " §"), raw_registry, repo_root, attrib_text)
+            err = verify_source_token(st.replace("#", " §"), raw_registry, repo_root, attrib_text, sprint_sources)
             if err:
                 errors.append(f"skills/wiki/{rel}: frontmatter source '{st}': {err}")
 
@@ -1044,7 +1121,7 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
             unquoted_line = CODE_SPAN_RE.sub("", line)
             for pm_any in INLINE_PROVENANCE_RE.finditer(unquoted_line):
                 for raw_tok in pm_any.group(1).split(","):
-                    err = verify_source_token(raw_tok, raw_registry, repo_root, attrib_text)
+                    err = verify_source_token(raw_tok, raw_registry, repo_root, attrib_text, sprint_sources)
                     if err:
                         errors.append(
                             f"skills/wiki/{rel}:{file_line_no}: inline provenance '{raw_tok.strip()}': {err}"
@@ -1127,6 +1204,24 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
             wtxt = wp.read_text(encoding="utf-8", errors="ignore")
             if stale_flat_tok in wtxt:
                 errors.append(f"{rel_watch}: stale '{stale_flat_tok}' reference must be migrated to new Wiki domain path")
+    if has_raw11:
+        raw11_watch_paths = [
+            "README.md",
+            "README.zh-CN.md",
+            "ATTRIBUTION.md",
+            "AGENTS.md",
+            "docs/glossary.md",
+            "docs/quick-start.md",
+            "docs/quick-start.zh-CN.md",
+            "docs/maintaining.md",
+            "docs/maintaining.zh-CN.md",
+        ]
+        for rel_watch in raw11_watch_paths:
+            wp = repo_root / rel_watch
+            if wp.is_file():
+                wtxt = wp.read_text(encoding="utf-8", errors="ignore")
+                if TOK_SPRINT_ARCHIVE in wtxt or TOK_SPRINT_README in wtxt:
+                    errors.append(f"{rel_watch}: stale '{TOK_SPRINT_ARCHIVE}' archive reference must be removed (RAW-11)")
 
     return {
         "ok": len(errors) == 0,
@@ -1135,6 +1230,7 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
         "has_raw08": has_raw08,
         "has_raw09": has_raw09,
         "has_raw10": has_raw10,
+        "has_raw11": has_raw11,
         "findings": {k: len(v) for k, v in findings.items()},
         "errors": errors,
     }
@@ -1328,9 +1424,9 @@ def prepare_corpus(
         )
         staged_docs.append(("02_l0_core_contracts.txt", hdr_l0 + "\n\n" + "\n\n".join(l0_parts) + "\n"))
 
-        # 3. L2 post-v0.8 Sprint archives (`CB5` + `CM15`: each S<NN> staged with its own header & dynamic as-of)
+        # 3. L2 post-v0.8 Sprint history: stage legacy archive files if present, else retained sprint-NN-* Git tags
         sprint_entries: list[tuple[int, str, Path]] = []
-        sprint_dir = repo_root / "scrum" / "sprint"
+        sprint_dir = repo_root / TOK_SPRINT_DIR
         if sprint_dir.is_dir():
             for sp in sprint_dir.glob("sprint-[0-9]*-*.md"):
                 m_num = re.match(r"^sprint-(\d+)-", sp.name)
@@ -1341,11 +1437,48 @@ def prepare_corpus(
         for _, nn_str, sp in sprint_entries:
             sp_raw = read_lf(sp)
             sp_as_of = extract_doc_as_of(sp_raw, sp)
-            sp_hdr = f"[SOURCE: S{nn_str} | file: scrum/sprint/{sp.name} | tier: L2-SPRINT-ARCHIVE | as-of: {sp_as_of}]"
+            sp_hdr = f"[SOURCE: S{nn_str} | file: {TOK_SPRINT_ARCHIVE}{sp.name} | tier: L2-SPRINT-ARCHIVE | as-of: {sp_as_of}]"
             staged_docs.append((
                 f"03_l2_s{nn_str}_{sp.stem}.txt",
                 f"{sp_hdr}\n\n{sanitize_text(sp_raw, private_tokens)}\n",
             ))
+
+        if not sprint_entries and (repo_root / ".git").exists():
+            tag_res = subprocess.run(
+                [
+                    "git",
+                    "-C",
+                    str(repo_root),
+                    "tag",
+                    "-l",
+                    "sprint-[0-9]*-*",
+                    "--sort=version:refname",
+                    "--format=%(refname:short)\t%(creatordate:short)\t%(contents:subject)",
+                ],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                check=False,
+            )
+            if tag_res.returncode == 0:
+                tag_lines: list[str] = []
+                tag_dates: list[str] = []
+                for ln in tag_res.stdout.splitlines():
+                    parts = ln.split("\t", 2)
+                    tname = parts[0].strip()
+                    m_num = re.match(r"^sprint-(\d{2,})-", tname)
+                    if not m_num or int(m_num.group(1)) < 28:
+                        continue
+                    tdate = parts[1].strip() if len(parts) > 1 else ""
+                    tsubj = parts[2].strip() if len(parts) > 2 else ""
+                    if ISO_DATE_RE.match(tdate):
+                        tag_dates.append(tdate)
+                    tag_lines.append(f"- S{m_num.group(1)} | {tname} | {tdate or 'n/a'} | {sanitize_text(tsubj, private_tokens)}")
+                if tag_lines:
+                    tags_as_of = max(tag_dates) if tag_dates else datetime.datetime.now(tz=datetime.timezone.utc).strftime("%Y-%m-%d")
+                    tags_hdr = f"[SOURCE: L2-SPRINT-TAGS | tier: L2-GIT-TAGS | as-of: {tags_as_of}]"
+                    staged_docs.append(("03_l2_sprint_tags.txt", tags_hdr + "\n\n" + "\n".join(tag_lines) + "\n"))
 
         pb_p = repo_root / "scrum" / "ProductBacklog.md"
         en_p = repo_root / "docs" / "ExpertNotes.md"
@@ -1550,9 +1683,9 @@ def prepare_corpus(
 def build_synthetic_fixture(base: Path) -> Path:
     """Create a valid minimal 15-node Knowledge Wiki repo fixture for mutation selftests."""
     (base / "raws").mkdir(parents=True)
-    (base / "scrum" / "sprint").mkdir(parents=True)
     (base / "plugins" / "ideo-scrum" / "commands").mkdir(parents=True)
     (base / "plugins" / "ideo-scrum" / "template").mkdir(parents=True)
+    (base / "plugins" / "ideo-scrum" / "board").mkdir(parents=True)
     wiki = base / "plugins" / "ideo-scrum-wiki" / "skills" / "wiki"
     for d in ("roles", "artifacts", "workflows", "architecture"):
         (wiki / d).mkdir(parents=True)
@@ -1561,9 +1694,13 @@ def build_synthetic_fixture(base: Path) -> Path:
         base / "package.json",
         json.dumps({"name": "demo", "files": ["plugins/ideo-scrum/skills/", "plugins/ideo-scrum-wiki/skills/"]}) + "\n",
     )
+    write_lf(base / "README.md", "# Demo Repo\n\nActive logs under scrum/.\n")
     write_lf(base / "ATTRIBUTION.md", "\n".join(CANONICAL_SOURCES.values()) + "\n")
-    write_lf(base / "scrum" / "sprint" / "sprint-36-demo.md", "# S36 (2026-12-12)\n")
     write_lf(base / "plugins" / "ideo-scrum" / "commands" / "master.md", "# Master\nPure canonical L0.\n")
+    write_lf(
+        base / "plugins" / "ideo-scrum" / "board" / "scrum-board-template.html",
+        "<!doctype html><html><body><div id='app'></div></body></html>\n",
+    )
     write_lf(
         base / "plugins" / "ideo-scrum" / "template" / "product-backlog-template.md",
         "# Product Backlog — <Product>\n\n## 3. Product Backlog Items\n\n### 3.1 Current PBIs\n\n#### <ID>: <Title>\n\n- **Status**: <status>\n- **Size**: <S / M / L>\n- **Place**: <where>\n- **User story**: <story>\n- **Refinement**: <notes>\n",
@@ -1596,6 +1733,10 @@ def build_synthetic_fixture(base: Path) -> Path:
     write_lf(
         base / "raws" / "10-board-sync.md",
         '---\nid: RAW-10\ncaptured_at: "2026-12-13T18:15:00+08:00"\nstatus: immutable-raw\n---\n\n# Raw 10\n\n## 1. Sync\n\n### 1.1 Chunked PB\nText.\n\n### 1.2 Archive Index\nText.\n\n### 1.3 Board Sync\nText.\n',
+    )
+    write_lf(
+        base / "raws" / "11-retire-archives.md",
+        '---\nid: RAW-11\ncaptured_at: "2026-12-14T20:47:46+08:00"\nstatus: immutable-raw\n---\n\n# Raw 11\n\n## 1. Retire Archives\n\n### 1.1 Direct Delete\nText.\n\n### 1.2 Keep Tags\nText.\n',
     )
 
     specs = [
@@ -1729,6 +1870,56 @@ def build_synthetic_fixture(base: Path) -> Path:
 
     write_lf(wiki / "_index.md", "\n".join(idx_lines).rstrip() + "\n")
     write_lf(wiki / "SKILL.md", "\n".join(sk_lines).rstrip() + "\n")
+
+    # Initialize minimal git repo + annotated sprint-36-demo tag so S28+ provenance resolves without legacy archive dir
+    subprocess.run(["git", "-C", str(base), "init", "-q"], capture_output=True, check=True)
+    subprocess.run(["git", "-C", str(base), "add", "-A"], capture_output=True, check=True)
+    subprocess.run(
+        [
+            "git",
+            "-C",
+            str(base),
+            "-c",
+            "user.name=selftest",
+            "-c",
+            "user.email=selftest@example.invalid",
+            "-c",
+            "commit.gpgsign=false",
+            "commit",
+            "-q",
+            "--no-gpg-sign",
+            "-m",
+            "fixture init",
+        ],
+        capture_output=True,
+        check=True,
+    )
+    subprocess.run(
+        [
+            "git",
+            "-C",
+            str(base),
+            "-c",
+            "user.name=selftest",
+            "-c",
+            "user.email=selftest@example.invalid",
+            "-c",
+            "tag.gpgsign=false",
+            "tag",
+            "-a",
+            "sprint-36-demo",
+            "-m",
+            "Sprint 36 demo",
+        ],
+        capture_output=True,
+        check=True,
+    )
+    # Clear Windows read-only bits on .git/objects so copytree clones and TemporaryDirectory clean up cleanly
+    for gp in (base / ".git").rglob("*"):
+        try:
+            os.chmod(gp, 0o700 if gp.is_dir() else 0o600)
+        except OSError:
+            pass
     return base
 
 
@@ -2186,6 +2377,8 @@ def run_selftest() -> int:
         # Broken linked worktree (.git file pointing nowhere) MUST fail closed
         broken_wt = tmp_path / "broken_wt"
         shutil.copytree(base, broken_wt)
+        if (broken_wt / ".git").is_dir():
+            shutil.rmtree(broken_wt / ".git")
         write_lf(broken_wt / ".git", "gitdir: /nonexistent_broken_worktree_gitdir\n")
         try:
             assert_external_out_dir(tmp_path / "fresh_out_for_broken_wt", broken_wt)
@@ -2200,9 +2393,17 @@ def run_selftest() -> int:
         (crlf_repo / "raws" / "01-core.md").write_bytes(
             (crlf_repo / "raws" / "01-core.md").read_bytes().replace(b"\n", b"\r\n")
         )
-        # Add S29 with date 2026-12-09 and an oversized single-paragraph archive to test CB5 + CM15
+        # First verify tag-only staging when legacy archive dir is absent (RAW-11)
+        tag_corpus_out = tmp_path / "raw11_tag_corpus"
+        prepare_corpus(tag_corpus_out, crlf_repo, projects_home=fake_projects_home, max_batch_chars=2400)
+        staged_tags = read_lf(tag_corpus_out / "docs" / "03_l2_sprint_tags.txt")
+        if "[SOURCE: L2-SPRINT-TAGS |" not in staged_tags or "sprint-36-demo" not in staged_tags:
+            failures.append(f"RAW-11 tag-only corpus staging missing sprint-36-demo: {staged_tags[:160]}")
+        # Add legacy S29/S36 archives with an oversized single-paragraph archive to test CB5 + CM15 backward-compat slicing
         giant_para = "A" * 5500
-        write_lf(crlf_repo / "scrum" / "sprint" / "sprint-29-early.md", f"# S29 (2026-12-09)\n\n{giant_para}\n")
+        (crlf_repo / TOK_SPRINT_DIR).mkdir(parents=True, exist_ok=True)
+        write_lf(crlf_repo / TOK_SPRINT_DIR / "sprint-29-early.md", f"# S29 (2026-12-09)\n\n{giant_para}\n")
+        write_lf(crlf_repo / TOK_SPRINT_DIR / "sprint-36-demo.md", "# S36 (2026-12-12)\n")
         ext_corpus_out = tmp_path / "b3_external_corpus"
         summary_b3 = prepare_corpus(
             ext_corpus_out,
@@ -2397,25 +2598,44 @@ def run_selftest() -> int:
             ),
             "SKILL.md: must route to '_index.md'",
         )
-        # 27. Dynamic post-v0.8 Sprint archive S39+ resolution + missing S40 rejection
+        # 27. Dynamic post-v0.8 Sprint tag S39+ resolution + missing S40 rejection
         cases_run += 1
         s39_repo = tmp_path / "s39_future_repo"
         shutil.copytree(base, s39_repo)
-        write_lf(s39_repo / "scrum" / "sprint" / "sprint-39-future.md", "# S39\n")
+        subprocess.run(
+            [
+                "git",
+                "-C",
+                str(s39_repo),
+                "-c",
+                "user.name=selftest",
+                "-c",
+                "user.email=selftest@example.invalid",
+                "-c",
+                "tag.gpgsign=false",
+                "tag",
+                "-a",
+                "sprint-39-future",
+                "-m",
+                "Sprint 39 future",
+            ],
+            capture_output=True,
+            check=True,
+        )
         write_lf(
             w(s39_repo) / "roles" / "five-roles.md",
             read_lf(w(s39_repo) / "roles" / "five-roles.md").replace('"S36"', '"S39"').replace("S36 |", "S39 |"),
         )
         r_s39 = check_wiki_repo(s39_repo, extra_private_tokens=[fake_priv])
         if not r_s39["ok"]:
-            failures.append(f"S39 dynamic sprint archive unexpectedly failed: {r_s39['errors']}")
+            failures.append(f"S39 dynamic sprint tag unexpectedly failed: {r_s39['errors']}")
         expect_fail(
             "missing_future_s40_archive",
             lambda d: write_lf(
                 w(d) / "roles" / "five-roles.md",
                 read_lf(w(d) / "roles" / "five-roles.md").replace('"S36"', '"S40"').replace("S36 |", "S40 |"),
             ),
-            "sprint archive for 'S40' not found",
+            "sprint tag or record for 'S40' not found",
         )
         # 28. Unused frontmatter source unreferenced in node body
         expect_fail(
@@ -2569,17 +2789,21 @@ def run_selftest() -> int:
             ),
             "Mermaid flowchart must not retain superseded 7-col or §3.2 wording",
         )
-        # 42. RAW-10 Mermaid board ignoring scrum/sprint/ rejected
-        expect_fail(
-            "raw10_mermaid_board_ignoring_sprint_archive",
-            lambda d: write_lf(
+        # 42. RAW-10 (pre-RAW-11) Mermaid board ignoring legacy archive dir rejected
+        def _mut_raw10_mermaid(d: Path) -> None:
+            (d / "raws" / "11-retire-archives.md").unlink()
+            write_lf(
                 w(d) / "SKILL.md",
                 read_lf(w(d) / "SKILL.md").replace(
                     'S4 -- "Gate (Increment -> Test)" --> S5["5. Test"]',
-                    'S4 -- "Gate (Increment -> Test)" --> S5["5. Test"]\n    S5 --> BD["scrum/ScrumBoard.html (active logs, ignoring scrum/sprint/)"]',
+                    'S4 -- "Gate (Increment -> Test)" --> S5["5. Test"]\n    S5 --> BD["scrum/ScrumBoard.html (active logs, ignoring ' + TOK_SPRINT_ARCHIVE + ')"]',
                 ),
-            ),
-            "Mermaid board flowchart must reflect reading scrum/sprint/README.md",
+            )
+
+        expect_fail(
+            "raw10_mermaid_board_ignoring_sprint_archive",
+            _mut_raw10_mermaid,
+            "Mermaid board flowchart must reflect reading " + TOK_SPRINT_ARCHIVE + "README.md",
         )
         # 43. RAW-10 active ProductBacklog §3.2 regression rejected outside `(was ... until ...)`
         expect_fail(
@@ -2616,6 +2840,54 @@ def run_selftest() -> int:
                 ),
             ),
             "superseded IDEO no-gate marker",
+        )
+        # 46. RAW-11 leftover retired Sprint archive directory rejected
+        expect_fail(
+            "raw11_leftover_sprint_archive_dir",
+            lambda d: (d / TOK_SPRINT_DIR).mkdir(parents=True, exist_ok=True),
+            "retired Sprint archive directory",
+        )
+        # 47. RAW-11 board template retired archived group count copy rejected
+        expect_fail(
+            "raw11_board_template_archived_copy",
+            lambda d: write_lf(
+                d / "plugins" / "ideo-scrum" / "board" / "scrum-board-template.html",
+                "<!doctype html><html><body>Archived · 2 groups</body></html>\n",
+            ),
+            "retired archived group count copy must be removed",
+        )
+        # 48. RAW-11 Mermaid flowchart referencing retired Sprint archive rejected
+        expect_fail(
+            "raw11_mermaid_sprint_archive",
+            lambda d: write_lf(
+                w(d) / "SKILL.md",
+                read_lf(w(d) / "SKILL.md").replace(
+                    'S4 -- "Gate (Increment -> Test)" --> S5["5. Test"]',
+                    'S4 -- "Gate (Increment -> Test)" --> S5["5. Test"]\n    S5 --> CL["Archive to ' + TOK_SPRINT_ARCHIVE + '"]',
+                ),
+            ),
+            "Mermaid flowchart must not retain retired Sprint archive directory",
+        )
+        # 49. RAW-11 active Sprint archive claim outside `(was ... until ...)` rejected
+        expect_fail(
+            "raw11_active_sprint_archive_claim",
+            lambda d: write_lf(
+                w(d) / "artifacts" / "scrum-workspace.md",
+                read_lf(w(d) / "artifacts" / "scrum-workspace.md").replace(
+                    "## Related nodes",
+                    "- Keep closed Sprints in `" + TOK_SPRINT_ARCHIVE + "` and update `" + TOK_SPRINT_README + "`. [source: RAW-11 §1.1 | as-of: 2026-12-14]\n\n## Related nodes",
+                ),
+            ),
+            "superseded Sprint archive path or archive README claim",
+        )
+        # 50. RAW-11 active watched doc stale Sprint archive reference rejected
+        expect_fail(
+            "raw11_active_watch_doc_stale_archive",
+            lambda d: write_lf(
+                d / "README.md",
+                "# Demo Repo\n\nSee `" + TOK_SPRINT_ARCHIVE + "README.md`.\n",
+            ),
+            "stale '" + TOK_SPRINT_ARCHIVE + "' archive reference must be removed",
         )
 
     if cases_run != EXPECTED_SELFTEST_CASES:

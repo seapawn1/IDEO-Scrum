@@ -438,9 +438,10 @@ EDGES = [r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
 
 def board_text(path: pathlib.Path) -> str:
     """What the board page shows to a person. The page is drawn by its own script, so the file's text holds almost
-    nothing: open it in headless Edge and read the drawn page. Without a browser, fall back to the file's own text."""
-    exe = next((b for b in EDGES if os.path.isfile(b)), None)
-    if exe:
+    nothing: open it in a headless browser and read the drawn page. Without a browser, fall back to the file's own text."""
+    for exe in EDGES:
+        if not os.path.isfile(exe):
+            continue
         try:
             r = subprocess.run([exe, "--headless", "--disable-gpu", "--allow-file-access-from-files",
                                 "--virtual-time-budget=5000", "--dump-dom", path.resolve().as_uri()],
@@ -449,7 +450,7 @@ def board_text(path: pathlib.Path) -> str:
             if dom.strip():
                 return visible_text(dom)
         except (OSError, subprocess.SubprocessError):
-            pass
+            continue
     return visible_text(path.read_text(encoding="utf-8", errors="replace"))
 
 
@@ -1084,16 +1085,10 @@ def selftest() -> int:
             encoding="utf-8")
         g("add", "-A")
         g("commit", "-q", "-m", "open the sprint")
-        (proj / "scrum/sprint").mkdir(parents=True)
-        (proj / "scrum/sprint/sprint-01-daily.md").write_text("Summary. Goal kept.\n", encoding="utf-8")
-        (proj / "scrum/sprint/README.md").write_text(
-            "# Archive Index\n\n## 1. Completed Sprints\n\n| Sprint | Items | Result | Source |\n| --- | --- | --- | --- |\n"
-            "| Sprint 01 (2026-12-12) | PBI-1 | Printed daily quote | [sprint-01-daily.md](sprint-01-daily.md) |\n",
-            encoding="utf-8")
-        (proj / "scrum/sprint-01-daily/SprintBacklog.md").unlink()
+        shutil.rmtree(proj / "scrum/sprint-01-daily")
         g("add", "-A")
         g("commit", "-q", "-m", "close the sprint")
-        g("tag", "sprint-01-daily")
+        g("tag", "-a", "sprint-01-daily", "-m", "Sprint 01 closed")
         # a board written per board conventions: the template with the data block filled from the logs
         import importlib.util
         spec = importlib.util.spec_from_file_location(
@@ -1132,6 +1127,9 @@ def selftest() -> int:
             rmtree(probe_dir)
         (proj / "today").unlink()
         expect("a failing tool", verify.check_outputs(proj, env)["3_tool_runs"]["ok"], False)
+        (proj / "scrum/sprint-01-daily").mkdir(parents=True)
+        expect("active sprint folder not deleted", verify.check_outputs(proj, env)["4_close"]["ok"], False)
+        shutil.rmtree(proj / "scrum/sprint-01-daily")
         g("tag", "-d", "sprint-01-daily")
         expect("no tag", verify.check_outputs(proj, env)["4_close"]["ok"], False)
         (proj / "scrum/ProductBacklog.md").write_text("| Commitment | <product> |\n| --- | --- |\n", encoding="utf-8")

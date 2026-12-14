@@ -2,7 +2,7 @@
 
 本仓库是方法论插件，内容分为两类：
 
-1. **原创部分** —— 双插件结构（主插件 `plugins/ideo-scrum/` 与可选工作约定伴生插件 `plugins/ideo-scrum-wiki/`）、skill 组织方式、日志与看板模板（`template/`、`board/`，除 `ideo-backlog-template.md` `§2.1` 四段式 POV 句式框架外）、7 份作者原创方法（`plugins/ideo-scrum/skills/ideo-kernel/methods/` 下的 `scope-the-challenge.md`、`cross-domain-reference-scan.md`、`independent-solution-sketches.md`、`interaction-storyboard.md` 4 份，与 `plugins/ideo-scrum/skills/sprint-kernel/methods/` 下的 `end-state-goal.md`、`risk-questions.md`、`sprint-map.md` 3 份）、方法论原料库（`raws/`），以及工作记录（`scrum/`，含 `scrum/sprint/`）。以 [MIT](LICENSE) 发布。
+1. **原创部分** —— 双插件结构（主插件 `plugins/ideo-scrum/` 与可选工作约定伴生插件 `plugins/ideo-scrum-wiki/`）、skill 组织方式、日志与看板模板（`template/`、`board/`，除 `ideo-backlog-template.md` `§2.1` 四段式 POV 句式框架外）、7 份作者原创方法（`plugins/ideo-scrum/skills/ideo-kernel/methods/` 下的 `scope-the-challenge.md`、`cross-domain-reference-scan.md`、`independent-solution-sketches.md`、`interaction-storyboard.md` 4 份，与 `plugins/ideo-scrum/skills/sprint-kernel/methods/` 下的 `end-state-goal.md`、`risk-questions.md`、`sprint-map.md` 3 份）、方法论原料库（`raws/`），以及工作记录（`scrum/`）。以 [MIT](LICENSE) 发布。
 2. **第三方内容** —— 来自下列公开方法论材料。各自的许可条款以本文件所列为准，**不受 MIT 覆盖**。
 
 本仓库**不包含任何未授权商业书籍全文或原始出版物**；所有第三方内容均为遵循对应公开许可（CC BY-SA / CC BY-NC-SA）的署名全文或方法摘录。若这些方法论对你有价值，请通过官方渠道获取原作。

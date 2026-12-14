@@ -1,20 +1,20 @@
 ---
 name: board-extraction
-description: "Exact board-data JSON schema, chunked §3.1 & README.md counts, 2-col How ticks, 5 Sprint/IDEO Gates, and strict legacy-halt rules for AI roles and board_check."
+description: "Exact board-data JSON schema, chunked §3.1 PBIs, 2-col How ticks, 5 Sprint/IDEO Gates, and strict legacy-halt rules for AI roles and board_check."
 aliases: ["board-data JSON", "mechanical board extraction", "2-col How slice ticks", "board 5-Gate parsing", "strict legacy log errors"]
-sources: [RAW-07#1.3, RAW-09#1.1, RAW-10#1.1, RAW-10#1.2, RAW-10#1.3, RAW-10#1.4, S28, S29, S30, S33, S34, S36]
-updated: "2026-12-13"
+sources: [RAW-07#1.3, RAW-09#1.1, RAW-10#1.1, RAW-10#1.2, RAW-10#1.3, RAW-10#1.4, RAW-11#1.3, S28, S29, S30, S33, S34, S36]
+updated: "2026-12-14"
 ---
 
 # Board Extraction Contract (`board-data` JSON)
 
-`board-data` JSON extracts verbatim fields from active logs and `scrum/sprint/README.md` with zero inference; AI roles (`Supporter` / `Master`) and `board_check` halt with migration steps on legacy logs (see [[stateless-board]] for template copy, offline injection, and branch discovery).
+`board-data` JSON extracts verbatim fields strictly from active Markdown logs with zero inference; AI roles (`Supporter` / `Master`) and `board_check` halt with migration steps on legacy logs (see [[stateless-board]] for template copy, offline injection, and branch discovery).
 
-## Product Name, Chunked `§3.1` PBIs, and Archive Group Counts
+## Product Name and Chunked `§3.1` PBIs
 
 - Emit `generated: "YYYY-MM-DD HH:MM"` (local time), split `product.name` from `§1.1 Product` at the earliest `——`/` — `/`：`/`: `, and store `Product Goal` verbatim; the template trims Sprint Goal labels at `:`/`：` (`<= 24` chars) and PBI titles only at `——`/` — ` (never `:`/`--`; `.panel { min-width: 0 }`). [source: RAW-07 §1.3, RAW-10 §1.3, RAW-10 §1.4, S29 | as-of: 2026-12-13]
 - Parse `ProductBacklog.md §3.1` as Uniform Bullet Cards (`#### <ID>: <Title>` at `§3.1` level `+ 1`; prefixed IDs accept `:`/`：`/` — `/`——`/space, numeric IDs require explicit delimiter; skip `<ID>: <Title>` placeholders) with bilingual paired-bold bullets (`Status`, optional/blank `Size`, `Place`, `User story`, `Refinement`; `**Key**:` / `**Key:**` / `：`) outside fences ([[product-log]]). [source: RAW-10 §1.1 | as-of: 2026-12-13]
-- Read `scrum/sprint/README.md` from the exact same source as `ProductBacklog.md` (`working copy` or same Git `<sha>`, checking symlinks/junctions), summing non-placeholder rows across `>= 3`-column tables with archive headers (`Sprint`/`冲刺`/`Record`/`记录` or `Items`/`条目`; ignoring unrelated legend tables; missing/whitespace yields `closed = 0`) as `Archived · N groups` / `已归档 N 组` ([[scrum-workspace]]). [source: RAW-10 §1.2, RAW-10 §1.3, RAW-10 §1.4 | as-of: 2026-12-13]
+- Emit `product: {name, statement, goal, source, map}` with no archive-index lookup and no archived group count badge (`scrum-board-template.html` drops `.closed`; `board_check` tolerates omitted `closed` or legacy `0` and rejects non-zero/invalid `closed`; was reading `scrum/sprint/README.md` for `Archived · N groups` / `已归档 N 组` until 2026-12-14, [source: RAW-10 §1.2, RAW-10 §1.3, RAW-11 §1.3 | as-of: 2026-12-14]; [[scrum-workspace]]). [source: RAW-10 §1.2, RAW-10 §1.3, RAW-10 §1.4, RAW-11 §1.3 | as-of: 2026-12-14]
 
 ## Sprint `What`, 2-Column `How` Ticks, and PBI Attribution
 
@@ -26,13 +26,13 @@ updated: "2026-12-13"
 
 - Split top `>` header `|` outside escapes/backticks only on whitelisted ASCII keys with `:` (warning on full-width `：` in Sprint and IDEO headers), extracting `Now` and `Waiting for PO` (`isWaiting()` strips outer `[*_`~]` and filters empty, `None`/`无`/`暂无` + notes, and `<...>`). [source: RAW-07 §1.3, RAW-10 §1.3, S30, S33 | as-of: 2026-12-13]
 - Emit 5-element arrays `sprints[].gates: [{id, signed, text}]` (`id`: `"why-what"`, `"what-how"`, `"how-increment"`, `"increment-test"`, `"test-close"`) and `ideos[].gates: [{mode, signed, next, text}]` (`mode`: `"Empathize"`, `"Define"`, `"Ideate"`, `"Prototype"`, `"Test"`): last occurrence wins, whole-value placeholder `^<[^>\n]+>$`, ISO-dated lines default to signed unless decision lead (with optional `PO`/`Master`/`SM` subject) signals refusal/Pending/rework ([[timed-waiting]], [[stage-gates]]). [source: RAW-10 §1.3, RAW-10 §1.4 | as-of: 2026-12-13]
-- Enforce zero silent legacy fallback (`strict legacy log errors`): when `Supporter`, `Master` (even in script-less downstream repos), or `board_check` hits a retired multi-column `§3.1` table, residual inline archive (was `### 3.2` until 2026-12-13), 4-column `Work item / Done when` table, 3+ col `Slice` table, malformed heading, orphan fields, or non-empty `README.md` without a `>= 3`-col archive table, **halt and print migration steps** to `product-backlog-template.md` and `scrum/sprint/README.md` — never silently output empty items or rewrite logs. [source: RAW-10 §1.4 | as-of: 2026-12-13]
+- Enforce zero silent legacy fallback (`strict legacy log errors`): when `Supporter`, `Master` (even in script-less downstream repos), or `board_check` hits a retired multi-column `§3.1` table, residual inline archive (was `### 3.2` until 2026-12-13), 4-column `Work item / Done when` table, 3+ col `Slice` table, malformed heading, or orphan fields, **halt and print migration steps** to `product-backlog-template.md` (deleting any legacy inline archive section, keeping history in Git commits + `sprint-*` tags, specs in `docs/`, and lessons/negative results in project memory) — never silently output empty items or rewrite logs. [source: RAW-10 §1.4, RAW-11 §1.3 | as-of: 2026-12-14]
 
 ## Related nodes
 
 - [[stateless-board]] (`artifacts/stateless-board.md`) — template copy, offline injection & discovery
 - [[product-log]] (`artifacts/product-log.md`) — chunked `§3.1` cards & PBI max+1 IDs
-- [[scrum-workspace]] (`artifacts/scrum-workspace.md`) — `scrum/sprint/README.md` archive index
+- [[scrum-workspace]] (`artifacts/scrum-workspace.md`) — clean `scrum/` layout
 - [[lightweight-how-and-build]] (`workflows/lightweight-how-and-build.md`) — 2-col `How` `✓ ` marking
 - [[stage-gates]] (`workflows/stage-gates.md`) — 5 Sprint & 5 IDEO Gates
 - [[team-and-refinement]] (`workflows/team-and-refinement.md`) — `What` PBI extraction

@@ -2,8 +2,8 @@
 name: terms-and-templates
 description: "Pure-skeleton L0 templates, plain log terminology, working-convention deviation logging, file-first review iteration, and frozen text preservation."
 aliases: ["pure-skeleton templates", "working-convention deviations", "file-first review", "canonical log names", "three-line live-state header", "Occam's razor conventions", "clean-room method authoring"]
-sources: [RAW-01#1.1, RAW-02#1.1, RAW-02#1.2, RAW-03#1.2, RAW-04#1.1, RAW-04#1.3, RAW-05#1.2, RAW-05#1.3, RAW-06#1.1, RAW-06#1.2, RAW-07#1.2, RAW-08#1.1, RAW-08#1.3, RAW-09#1.1, RAW-09#1.3, RAW-10#1.1, RAW-10#1.2, SG2020, MiniGuide-2010, Bootleg-2018, S29, S30, S31, S32, S33, S34, S35, S36, S37]
-updated: "2026-12-13"
+sources: [RAW-01#1.1, RAW-02#1.1, RAW-02#1.2, RAW-03#1.2, RAW-04#1.1, RAW-04#1.3, RAW-05#1.2, RAW-05#1.3, RAW-06#1.1, RAW-06#1.2, RAW-07#1.2, RAW-08#1.1, RAW-08#1.3, RAW-09#1.1, RAW-09#1.3, RAW-10#1.1, RAW-10#1.2, RAW-11#1.1, SG2020, MiniGuide-2010, Bootleg-2018, S29, S30, S31, S32, S33, S34, S35, S36, S37]
+updated: "2026-12-14"
 ---
 
 # Canonical Log Terms, Pure Templates, and Review Iteration
@@ -24,7 +24,7 @@ Core `ideo-scrum` templates are zero-comment skeletons; this Wiki holds conventi
 
 - Route `ideo-scrum-wiki` from slim `SKILL.md` through `_index.md` as the sole 22-node catalog (no `[dev,sm]` tags or `*Supplement*` labels): follow what fits, or log deviations and why in `SprintBacklog.md ## 4. Increment` or active `IdeoBacklog.md`. [source: RAW-01 §1.1, RAW-03 §1.2, RAW-09 §1.3, S36 | as-of: 2026-12-13]
 - Apply Occam's Razor to templates, rules, and methods: omit Wiki lines that echo self-evident columns or basics, and keep MIT methods `<= 50` LF lines by cutting repetition rather than packing lines. [source: RAW-01 §1.1, RAW-03 §1.2, RAW-04 §1.3, S31, S34, S36 | as-of: 2026-12-12]
-- Size logs, `scrum/sprint/README.md` rows, `SKILL.md`, `_index.md`, and Wiki nodes (`<= 6,144 B`, no giant single-line rows) for one-pass `Read` against `~10 KB` truncation. [source: RAW-01 §1.1, RAW-03 §1.2, RAW-04 §1.3, RAW-09 §1.3, RAW-10 §1.2, S36 | as-of: 2026-12-13]
+- Size logs, `SKILL.md`, `_index.md`, and Wiki nodes (`<= 6,144 B`, no giant single-line rows) for one-pass `Read` against `~10 KB` truncation. [source: RAW-01 §1.1, RAW-03 §1.2, RAW-04 §1.3, RAW-09 §1.3, RAW-10 §1.2, RAW-11 §1.1, S36 | as-of: 2026-12-14]
 
 ## Direct Disk-File Review and Frozen Verbatim Text (`file-first review`)
 

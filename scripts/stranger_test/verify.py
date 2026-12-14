@@ -40,9 +40,10 @@ GO_AHEAD_DENY_LEAD = re.compile(
     re.I,
 )
 LEGACY_DOCS_DIR = "docu" + "ments"
+LEGACY_SPRINT_DIR = "spr" + "int"
 SPRINT_ACTIVE_REL = re.compile(r"^scrum/(sprint-\d+-[^/]+)/SprintBacklog\.md$")
 SPRINT_ARCHIVE_REL = re.compile(
-    r"^scrum/(?:sprint/|" + LEGACY_DOCS_DIR + r"/(?:sprint/)?)(sprint-\d+-[^/.]+)(?:/SprintBacklog)?\.md$"
+    r"^scrum/(?:" + LEGACY_SPRINT_DIR + r"/|" + LEGACY_DOCS_DIR + r"/(?:" + LEGACY_SPRINT_DIR + r"/)?)(sprint-\d+-[^/.]+)(?:/SprintBacklog)?\.md$"
 )
 SPRINT_FOLDER = re.compile(r"^scrum/(sprint-\d+-[^/]+)/")
 OUR_PLUGINS = ("ideo-scrum", "ideo-scrum-wiki")
@@ -324,7 +325,7 @@ def sprint_log_snapshots(proj: pathlib.Path, env: dict) -> dict:
     snaps: dict = {}
     cand_files = (
         list(proj.glob("scrum/sprint-*/SprintBacklog.md"))
-        + list(proj.glob("scrum/sprint/*.md"))
+        + list(proj.glob(f"scrum/{LEGACY_SPRINT_DIR}/*.md"))
         + list(proj.glob(f"scrum/{LEGACY_DOCS_DIR}/**/*.md"))
     )
     for p in cand_files:
@@ -396,17 +397,10 @@ def check_outputs(proj: pathlib.Path, env: dict, board_check=None, template_text
         if m:
             names.add(m.group(1))
     tags = set(git(proj, env, "tag", "-l").split())
-    archived = set()
-    for p in list(proj.glob("scrum/sprint/*.md")) + list(proj.glob(f"scrum/{LEGACY_DOCS_DIR}/**/*.md")):
-        if p.name.lower() == "readme.md":
-            continue
-        rel = p.relative_to(proj).as_posix()
-        if rel.startswith(f"scrum/{LEGACY_DOCS_DIR}/ideo/"):
-            continue
-        archived.add(sprint_id_from_rel(rel) or p.stem)
-    closed = sorted(n for n in names if n in tags and n in archived)
+    deleted = sorted(n for n in names if not (proj / "scrum" / n).exists())
+    closed = sorted(n for n in deleted if n in tags)
     out["4_close"] = {"ok": bool(closed),
-                      "detail": f"sprint folders {sorted(names)}, tags {sorted(tags)}, archived {sorted(archived)[:5]}"}
+                      "detail": f"sprint folders {sorted(names)}, tags {sorted(tags)}, deleted {deleted}"}
 
     board = proj / "scrum" / "ScrumBoard.html"
     if not board.is_file():

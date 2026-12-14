@@ -28,6 +28,7 @@ const kernels = ['ideo-kernel', 'scrum-kernel', 'sprint-kernel']
 const legacyMemToken = 'mem' + 'ory'
 const legacySmRole = 'scrum-' + 'master'
 const legacyDocsDir = 'docu' + 'ments'
+const legacySprintArchiveDir = 'scrum/' + 'sprint'
 const legacyDetailsDir = 'det' + 'ails'
 
 function skillFile(baseName) {
@@ -477,12 +478,12 @@ test('the log templates and the board files sit in template/ and board/, are pur
   }
 })
 
-test('keep verbatim commitments from a bilingual log set, ignore archived scrum/sprint and legacy design logs, and support nested working directories', t => {
+test('keep verbatim commitments from a bilingual log set, ignore legacy sprint archive and design logs, and support nested working directories', t => {
   const { dir, put } = fixture(t)
   put('scrum/ProductBacklog.md', '\uFEFF### 1.1 产品\r\n| 承诺 | A  \\|  B |\r\n### 1.2 产品目标\r\n| 承诺 | Keep `{{literal}}`  unchanged. |\r\n')
   put('scrum/sprint-one/SprintBacklog.md', '### 冲刺目标\n| 承诺 | 当前冲刺，不约定截止日。 |\n')
-  // Permanent archive folder scrum/sprint/ and legacy folders must be ignored.
-  put('scrum/sprint/sprint-00-closed.md', '### 1.1 Sprint Goal\n| Commitment | Closed archived sprint. |\n')
+  // Legacy uncleaned archive directories must be ignored.
+  put(`${legacySprintArchiveDir}/sprint-00-closed.md`, '### 1.1 Sprint Goal\n| Commitment | Closed archived sprint. |\n')
   put('scrum/design-one/DesignBacklog.md', '### 1.2 Design goal\n| Commitment | Check one assumption. |\n')
   put(`scrum/${legacyDocsDir}/design-archived/DesignBacklog.md`, '### Design goal\n| Commitment | Do not read this. |\n')
   const text = readCommitments(join(dir, 'scrum', 'sprint-one'))
@@ -852,7 +853,7 @@ test('PBI-113 & PBI-125: commitments.sh and dsh/commitments.js extract §1.3 DoD
   // IDEO_SCRUM_COMMITMENTS=off suppresses commitments on both hosts
   assert.equal(runHook(dir, 'SessionStart', { CLAUDE_PLUGIN_DATA: stateBase, IDEO_SCRUM_COMMITMENTS: 'off' }, 'off-c'), '')
 
-  // 3-shape scrum/sprint/ archive negative test: flat closed .md, stray SprintBacklog.md, and nested sprint-99-dir/SprintBacklog.md
+  // 3-shape legacy archive negative test: flat closed .md, stray SprintBacklog.md, and nested sprint-99-dir/SprintBacklog.md
   // must neither leak archived goals/risks nor falsely trigger multi-sprint suppression when 1 real sprint-* folder is active
   const archiveFix = fixture(t)
   archiveFix.put('scrum/ProductBacklog.md', [
@@ -867,9 +868,9 @@ test('PBI-113 & PBI-125: commitments.sh and dsh/commitments.js extract §1.3 DoD
     '#### Output Done',
     '| Guardrail | Standard |',
     '| --- | --- |',
-    '| Clean archive boundary | scrum/sprint never leaks into hooks |',
+    '| Clean archive boundary | legacy archive dirs never leak into hooks |',
   ].join('\n'))
-  // Pure product-log baseline BEFORE adding any scrum/sprint/ archive shapes (`CM8`)
+  // Pure product-log baseline BEFORE adding any legacy archive shapes (`CM8`)
   const pureProductBaselineJs = readCommitments(archiveFix.dir)
   const pureProductBaselineSh = runHook(archiveFix.dir, 'SessionStart', { CLAUDE_PLUGIN_DATA: stateBase }, 'arch-pure-baseline')
   assert.equal(pureProductBaselineSh, pureProductBaselineJs)
@@ -881,9 +882,9 @@ test('PBI-113 & PBI-125: commitments.sh and dsh/commitments.js extract §1.3 DoD
     '(See scrum/ProductBacklog.md §1.3 for full DoD guardrail signals and standards.)',
   ].join('\n'))
 
-  archiveFix.put('scrum/sprint/sprint-00-closed.md', '## 1. Why\n### 1.1 Sprint Goal\n| Commitment | ARCHIVED_FLAT_GOAL |\n| --- | --- |\n### 1.2 Risk & Fear Questions\n| Risk | Question |\n| --- | --- |\n| ARCHIVED_FLAT_RISK | Leak? |\n')
-  archiveFix.put('scrum/sprint/SprintBacklog.md', '## 1. Why\n### 1.1 Sprint Goal\n| Commitment | ARCHIVED_ROOT_GOAL |\n| --- | --- |\n### 1.2 Risk & Fear Questions\n| Risk | Question |\n| --- | --- |\n| ARCHIVED_ROOT_RISK | Leak? |\n')
-  archiveFix.put('scrum/sprint/sprint-99-dir/SprintBacklog.md', '## 1. Why\n### 1.1 Sprint Goal\n| Commitment | ARCHIVED_NESTED_GOAL |\n| --- | --- |\n### 1.2 Risk & Fear Questions\n| Risk | Question |\n| --- | --- |\n| ARCHIVED_NESTED_RISK | Leak? |\n')
+  archiveFix.put(`${legacySprintArchiveDir}/sprint-00-closed.md`, '## 1. Why\n### 1.1 Sprint Goal\n| Commitment | ARCHIVED_FLAT_GOAL |\n| --- | --- |\n### 1.2 Risk & Fear Questions\n| Risk | Question |\n| --- | --- |\n| ARCHIVED_FLAT_RISK | Leak? |\n')
+  archiveFix.put(`${legacySprintArchiveDir}/SprintBacklog.md`, '## 1. Why\n### 1.1 Sprint Goal\n| Commitment | ARCHIVED_ROOT_GOAL |\n| --- | --- |\n### 1.2 Risk & Fear Questions\n| Risk | Question |\n| --- | --- |\n| ARCHIVED_ROOT_RISK | Leak? |\n')
+  archiveFix.put(`${legacySprintArchiveDir}/sprint-99-dir/SprintBacklog.md`, '## 1. Why\n### 1.1 Sprint Goal\n| Commitment | ARCHIVED_NESTED_GOAL |\n| --- | --- |\n### 1.2 Risk & Fear Questions\n| Risk | Question |\n| --- | --- |\n| ARCHIVED_NESTED_RISK | Leak? |\n')
 
   const archOnlyJs = readCommitments(archiveFix.dir)
   const archOnlySh = runHook(archiveFix.dir, 'SessionStart', { CLAUDE_PLUGIN_DATA: stateBase }, 'arch-only')
@@ -898,7 +899,7 @@ test('PBI-113 & PBI-125: commitments.sh and dsh/commitments.js extract §1.3 DoD
     '### 1.2 Risk & Fear Questions',
     '| Risk | Question |',
     '| --- | --- |',
-    '| Archive isolation holds | Do all three scrum/sprint shapes stay ignored? |',
+    '| Archive isolation holds | Do all three legacy archive shapes stay ignored? |',
   ].join('\n'))
   const archPlusLiveJs = readCommitments(archiveFix.dir)
   const archPlusLiveSh = runHook(archiveFix.dir, 'SessionStart', { CLAUDE_PLUGIN_DATA: stateBase }, 'arch-plus-live')
@@ -907,8 +908,8 @@ test('PBI-113 & PBI-125: commitments.sh and dsh/commitments.js extract §1.3 DoD
   assert.match(archPlusLiveJs, /Sprint Risks \(sprint-38-live\): Archive isolation holds/)
   assert.doesNotMatch(archPlusLiveJs, /ARCHIVED_/)
 
-  // Sprint 40 (PBI-129 & PBI-131): chunked §3.1 ProductBacklog.md (no §3.2) + scrum/sprint/README.md
-  // must yield byte-for-byte identical commitments/risks on both hosts without leaking §3.1 or README.md content
+  // Sprint 40/41: chunked §3.1 ProductBacklog.md (no §3.2) + optional legacy uncleaned archive index
+  // must yield byte-for-byte identical commitments/risks on both hosts without leaking §3.1 or legacy archive content
   const chunkFix = fixture(t)
   chunkFix.put('scrum/ProductBacklog.md', [
     '# Product Backlog — ChunkDemo',
@@ -944,7 +945,7 @@ test('PBI-113 & PBI-125: commitments.sh and dsh/commitments.js extract §1.3 DoD
     '- **精化**：不应泄露此行下方伪表',
     '  | 承诺 | LEAK_FROM_CHUNKED_31 |',
   ].join('\n'))
-  chunkFix.put('scrum/sprint/README.md', [
+  chunkFix.put(`${legacySprintArchiveDir}/README.md`, [
     '# 冲刺与条目归档总索引',
     '## 1. 已归档冲刺',
     '| 冲刺 | 条目 | 结果 | 出处 |',
