@@ -155,11 +155,3 @@ flowchart TD
 - **用户故事**：作为用 DSH 的熟手，我想把 DSH 重构为深度原生插件（含自定义模式与 Web UI，同时共用核心方法论正文），以便摆脱组合式分发限制、发挥 DSH 原生能力
 - **精化**：2026-12-12 PO 由「以后」调为「待选」；原第一步「现行薄壳原型解耦与截断修复」已于 Sprint 32 / `PBI-112` 完成。本条聚焦深度原生 Cordis 插件重构：自定义 Web UI、专属 `IDEO-Scrum` 模式、原生配置与钩子。**底线**：核心方法论正文继续单源共用，不分裂两套规则；涉及大量 tradeoff 待后续细聊。
 
-#### PBI-132：取消历史冲刺归档文件（收官即删、保留 sprint-* tag）
-
-- **状态**：待选
-- **规模**：M
-- **位置**：插件：伴生 Wiki 规约、模板、看板提取/校验契约与 `docs/`、`README*`、`scripts/`
-- **用户故事**：作为使用 IDEO-Scrum 的 PO，我想在冲刺收官后直接删除活跃冲刺目录并取消 `scrum/sprint/` 归档目录与归档总索引（仅保留 `sprint-*` tag、git 历史与项目记忆 Retro），以便 `scrum/` 只留产品日志与当前冲刺、不再持续累积过时误导的归档文件
-- **精化**：来源 `fb-005`（PO 2026-12-14 修正口径：收官即删活跃冲刺目录、取消 `scrum/sprint/` 归档目录与 `scrum/sprint/README.md`，但**保留 `sprint-*` annotated tag** 作为冲刺标志，不删既有或新建 tag；信息分流须明定：持久规格入 `docs/`、教训与被否决/做废 PBI 的负结果入项目记忆、git commit + `sprint-*` tag 承担历史追溯）。配套同步 `scrum-workspace`、`sprint-close-and-retro`、`product-log`、`stateless-board`、`board-extraction`、中英 README、`docs/`、`AGENTS.md` 及校验脚本，并清本仓既有 `scrum/sprint/`；下游三仓旧归档清理待本仓合入升版后执行。
-
