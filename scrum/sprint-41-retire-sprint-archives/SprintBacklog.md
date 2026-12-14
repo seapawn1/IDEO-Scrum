@@ -1,7 +1,7 @@
 # Sprint Backlog — Sprint 41 (retire-sprint-archives)
 
 > Started: 2026-12-14 | Branch: claude/sprint-41-retire-sprint-archives-e5a014 | PO: SeaPawn | SM: Master | Dev: Developer (Claude Code)
-> Now: Increment 完成（产品提交 a02617d）— 等待 Master 审核 Gate (Increment → Test)
+> Now: 定向返工完成（产品提交 a02617d + 返工提交 479b567）— 等待 Master 复核并推进 Test/Close
 > Waiting for PO: None
 
 ## 1. Why
@@ -85,6 +85,12 @@ Gate (How → Increment): 2026-12-14T20:47:46+08:00 — PO 签发施工放行（
   1. 本机同时驻留 Edge 时，`msedge.exe --headless --dump-dom` 返回退出码 0 但 stdout 为空（0 B），导致 `stranger_test/driver.py` 与 `board_check/check.py --render` 仅取首个浏览器时拿不到渲染 DOM；已改为遍历 `EDGES`/`BROWSERS` 并在空输出时回退至后续已安装浏览器（如本机 Chrome），两处均恢复稳定渲染校验。
   2. `scripts/wiki_lint.py` 合成夹具改为最小 git 仓打 `sprint-36-demo` tag 后，Windows 下 Git 写入的 `.git/objects/*` 默认只读导致 `shutil.rmtree` 失败；已在夹具建完 tag 后统一清理 `.git/` 只读位。
 - **开发者自检状态**：`claude plugin validate --strict`（`3/3`）、`node --test scripts/check_dsh.mjs`（`13/13`）、`scripts/wiki_lint.py check`（`ok: true`，22 节点，0 错误）& `--selftest`（`PASSED`，71 项）、`scripts/check_docs.py`（230 链，0 错误）& `--selftest`（19 项）、`scripts/board_check/check.py selftest`（158 项）& `check --project . --render`、`scripts/stranger_test/driver.py selftest`（`ok`）、`npm pack --dry-run`（108 文件，0 `raws/`，0 `scrum/`）与全仓旧归档路径 grep 均实跑通过；版本号、`CHANGELOG.md`、`raws/01..10` 与全部 37 个 `sprint-*` tag 均零改动。
+- **定向返工记录（`479b567` 产品修复 + 随后独立 `scrum/` 提交，对应 `## 5. Test` 白名单 B1/B2/M1/M3/C1/C2）**：
+  - **B1**：更新 `raws/11-retire-sprint-archives-keep-tags.md`、`scrum/ProductBacklog.md` §3 顶部注释与 `artifacts/product-log.md`（`6,121 B` 纯 LF），去除「必要时」措辞、明定新开 PBI 编号须同时核对 `§3.1` 与 Git 历史（`git log -p -- scrum/ProductBacklog.md` 或带 PBI 编号的 `sprint-*` tag 附注）取 `max + 1`；在 `workflows/sprint-setup-and-splitting.md`（`6,112 B` 纯 LF）补明新开冲刺从 `git tag -l 'sprint-*'` 与活跃分支取最大 `NN + 1`。
+  - **B2**：在 `raws/11-retire-sprint-archives-keep-tags.md` 与 `workflows/sprint-close-and-retro.md`（`6,101 B` 纯 LF）补明 `sprint-NN-<suffix>` annotated tag `-m` 附注写清 Sprint Goal 与关闭 PBI 编号，且回读已删终版日志须用 `<tag>~1:scrum/<tag>/SprintBacklog.md`（或 `git show <tag> -- scrum/<tag>/`）。
+  - **M1 + M3**：在 `raws/11-retire-sprint-archives-keep-tags.md` 与 `artifacts/scrum-workspace.md`（`5,833 B` 纯 LF）明确架构／技术路线级否决（ADR）可入仓根 `docs/` 以跨宿主（CC / DSH）可见、纯流程／实验踩坑类负结果入宿主项目记忆；更新 `docs/quick-start.md` 与 `docs/quick-start.zh-CN.md` 将 Git 仓库调整为强建议并点明历史回溯与防重依赖 Git 提交与 `sprint-*` tag。
+  - **C1 + C2**：`scripts/stranger_test/verify.py` 的 `4_close` 增检旧归档目录不存在且 `git ls-tree -d refs/tags/<tag> -- scrum/<n>` 为空（fail-closed 确证活夹删除已入库提交），并在 `scripts/stranger_test/driver.py` 补 2 项负例自测；`scripts/wiki_lint.py` 将已归档组数正则放宽为 `(?:N|\d+)` 并在 `has_raw11` 下全扫 `plugins/ideo-scrum/**/*.md`，新增自测 #51–#52（共 `73` 项全绿）。
+  - **返工后串行复验**：全部 6 套校验（`claude plugin validate --strict` 3/3、`check_dsh` 13/13、`wiki_lint` check 22 节点 + 73 项自测、`check_docs` 230 链 + 19 项自测、`board_check` 158 项自测 + `--render`、`stranger_test` 自测）全绿，4 篇改动 Wiki 均 `<= 6,144 B` 纯 LF。
 
 Gate (Increment → Test): Pending
 

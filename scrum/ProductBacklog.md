@@ -119,7 +119,7 @@ flowchart TD
 
 ## 3. Product Backlog Items
 
-> 编号仅作唯一枚举，不代表优先级（取新号以 `§3.1` 为基线，必要时查 `git log` 与历史 `sprint-*` tag 取历史最大号 `+ 1`）；精化只记决定、来源与开放点，做法留到冲刺日志（PO 2026-11-13）。卡片分块写法见伴生 Wiki 的 `numbers-not-ranks`；历史冲刺回溯靠 `git` 提交历史与永久保留的 `sprint-*` annotated tag，持久架构／规格入 `docs/`，跨冲刺教训与被否决／做废 PBI 负结果入项目记忆。
+> 编号仅作唯一枚举，不代表优先级（取新号须同时核对 `§3.1` 与 Git 历史——`git log -p -- scrum/ProductBacklog.md` 或带 PBI 编号的 `sprint-*` tag 附注——取历史最大号 `+ 1`）；精化只记决定、来源与开放点，做法留到冲刺日志（PO 2026-11-13）。卡片分块写法见伴生 Wiki 的 `numbers-not-ranks`；历史冲刺回溯靠 `git` 提交历史与永久保留的 `sprint-*` annotated tag，持久架构／规格入 `docs/`，跨冲刺教训与被否决／做废 PBI 负结果入项目记忆。
 
 ### 3.1 当前的 PBI
 
