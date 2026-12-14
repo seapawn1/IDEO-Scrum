@@ -34,9 +34,9 @@ flowchart TD
 
 ## Persistent Information Routing and Workspace Boundaries
 
-- Route durable architecture, interface, research, or specification docs to repo-root `docs/` and link them from the relevant PBI `Refinement` field rather than storing reference prose inside `scrum/`. [source: RAW-03 §1.1, RAW-10 §1.1, RAW-11 §1.2, S36 | as-of: 2026-12-14]
+- Route durable architecture, interface, research, specification docs, and architecture/tech-direction rejection records (ADRs needing cross-host CC/DSH visibility) to repo-root `docs/` and link them from the relevant PBI `Refinement` field rather than storing reference prose inside `scrum/`. [source: RAW-03 §1.1, RAW-10 §1.1, RAW-11 §1.2, S36 | as-of: 2026-12-14]
 - Keep repo-root `raws/` (Knowledge Wiki raw provenance corpus) separated from `scrum/` and public `docs/`, excluding `raws/` from distributed plugin bundles ([[dual-host-architecture]]). [source: RAW-01 §1.1, RAW-07 §1.2, S36 | as-of: 2026-12-12]
-- Record cross-Sprint reusable Retro lessons AND negative results of rejected/abandoned PBIs (preventing repeat dead ends) solely as standalone entries in host project memory — never inside `scrum/`, `CLAUDE.md`, or `AGENTS.md` — while relying on Git commits and retained `sprint-*` tags for Sprint history ([[sprint-close-and-retro]]). [source: RAW-03 §1.1, RAW-06 §2.1, RAW-11 §1.2 | as-of: 2026-12-14]
+- Record cross-Sprint reusable Retro lessons and process/experiment dead-end negative results of rejected/abandoned PBIs solely as standalone entries in host project memory — never inside `scrum/`, `CLAUDE.md`, or `AGENTS.md` (whereas architecture/tech-direction rejections may live as ADRs in `docs/` for cross-host visibility) — while relying on Git commits and retained `sprint-*` tags for Sprint history ([[sprint-close-and-retro]]). [source: RAW-03 §1.1, RAW-06 §2.1, RAW-11 §1.2 | as-of: 2026-12-14]
 
 ## Related nodes
 

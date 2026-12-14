@@ -5,7 +5,7 @@
 ## 开始之前
 
 - 插件已经装好（[README](../README.zh-CN.md#安装)，需要工作约定时一并装好伴生插件 `ideo-scrum-wiki`）；已经装过旧版的，看[升级说明](../README.zh-CN.md#升级)。
-- 你的项目是个 git 仓库。不是的话，可以让 Scrum Master 替你运行 `git init`；这只是建议，不是规定。
+- 你的项目是个 git 仓库（强烈建议）：取消仓内冲刺归档文件后，冲刺历史回溯与 PBI／冲刺编号防重都依赖 Git 提交与保留的 `sprint-*` tag。还没初始化的话，可以让 Scrum Master 替你运行 `git init`。
 
 ## 1. 叫出 Scrum Master
 

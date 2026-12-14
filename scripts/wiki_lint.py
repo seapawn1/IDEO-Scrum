@@ -29,7 +29,7 @@ DSH_PRUNER_CP = 8192
 BATCH_CHARS = 120_000
 TURN_CHUNK_CHARS = 3200
 SPRINT_28_CUTOFF_UTC = datetime.datetime(2026, 11, 23, 12, 0, 0, tzinfo=datetime.timezone.utc)
-EXPECTED_SELFTEST_CASES = 71
+EXPECTED_SELFTEST_CASES = 73
 
 ALLOWED_DOMAINS = {"roles", "artifacts", "workflows", "architecture", "concepts", "guides"}
 DOMAIN_SECTION_KEYWORDS = {
@@ -978,7 +978,7 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
             (
                 "superseded Sprint archive index or group-count claim (RAW-11)",
                 re.compile(
-                    r"Archived\s*·\s*N\s*groups|已归档\s*N\s*组|permanent\s+Sprint\s+archive|sole\s+(?:two-section\s+)?archive\s+index",
+                    r"Archived\s*·\s*(?:N|\d+)\s*groups|已归档\s*(?:N|\d+)\s*组|permanent\s+Sprint\s+archive|sole\s+(?:two-section\s+)?archive\s+index",
                     re.I,
                 ),
             ),
@@ -1222,6 +1222,13 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
                 wtxt = wp.read_text(encoding="utf-8", errors="ignore")
                 if TOK_SPRINT_ARCHIVE in wtxt or TOK_SPRINT_README in wtxt:
                     errors.append(f"{rel_watch}: stale '{TOK_SPRINT_ARCHIVE}' archive reference must be removed (RAW-11)")
+        l0_md_root = repo_root / "plugins" / "ideo-scrum"
+        if l0_md_root.is_dir():
+            for mp in sorted(l0_md_root.rglob("*.md")):
+                mtxt = mp.read_text(encoding="utf-8", errors="ignore")
+                if TOK_SPRINT_ARCHIVE in mtxt or TOK_SPRINT_README in mtxt:
+                    rel_mp = mp.relative_to(repo_root).as_posix()
+                    errors.append(f"{rel_mp}: stale '{TOK_SPRINT_ARCHIVE}' archive reference must be removed (RAW-11)")
 
     return {
         "ok": len(errors) == 0,
@@ -2888,6 +2895,40 @@ def run_selftest() -> int:
                 "# Demo Repo\n\nSee `" + TOK_SPRINT_ARCHIVE + "README.md`.\n",
             ),
             "stale '" + TOK_SPRINT_ARCHIVE + "' archive reference must be removed",
+        )
+        # 51. RAW-11 concrete numeric archived group counts ('Archived · 5 groups' & '已归档 3 组') rejected (C2)
+        def _mut_raw11_numeric_groups(d: Path) -> None:
+            write_lf(
+                w(d) / "artifacts" / "stateless-board.md",
+                read_lf(w(d) / "artifacts" / "stateless-board.md").replace(
+                    "## Related nodes",
+                    "- Show `Archived · 5 groups` on the Product card. [source: RAW-11 §1.1 | as-of: 2026-12-14]\n\n## Related nodes",
+                ),
+            )
+            write_lf(
+                w(d) / "artifacts" / "product-log.md",
+                read_lf(w(d) / "artifacts" / "product-log.md").replace(
+                    "## Related nodes",
+                    "- Show `已归档 3 组` in the header. [source: RAW-11 §1.1 | as-of: 2026-12-14]\n\n## Related nodes",
+                ),
+            )
+
+        expect_fail(
+            "raw11_numeric_archived_group_count",
+            _mut_raw11_numeric_groups,
+            [
+                "skills/wiki/artifacts/stateless-board.md: superseded Sprint archive index or group-count claim",
+                "skills/wiki/artifacts/product-log.md: superseded Sprint archive index or group-count claim",
+            ],
+        )
+        # 52. RAW-11 stale Sprint archive reference inside plugins/ideo-scrum/**/*.md rejected (C2)
+        expect_fail(
+            "raw11_l0_markdown_stale_archive",
+            lambda d: write_lf(
+                d / "plugins" / "ideo-scrum" / "commands" / "master.md",
+                "# Master\nCheck `" + TOK_SPRINT_ARCHIVE + "` before planning.\n",
+            ),
+            "plugins/ideo-scrum/commands/master.md: stale '" + TOK_SPRINT_ARCHIVE + "' archive reference must be removed",
         )
 
     if cases_run != EXPECTED_SELFTEST_CASES:

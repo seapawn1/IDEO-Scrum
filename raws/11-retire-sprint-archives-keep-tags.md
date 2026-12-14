@@ -15,8 +15,8 @@ sources:
   - "plugins/ideo-scrum-wiki/skills/wiki/{SKILL.md,_index.md,artifacts/scrum-workspace.md,workflows/sprint-close-and-retro.md}"
 supersedes_or_tensions:
   - "覆盖 RAW-03 §1.1、RAW-06 §1.2 与 RAW-10 §1.2 中『收官将 SprintBacklog.md 压缩归档至 scrum/sprint/sprint-NN-<suffix>.md 并维护 scrum/sprint/README.md 两节分表归档总索引』：冲刺收官后直接删除活跃 scrum/sprint-NN-<suffix>/ 目录与冲刺临时原型，彻底取消 scrum/sprint/ 归档目录与 scrum/sprint/README.md 归档总索引；scrum/ 仅留 ProductBacklog.md、派生 ScrumBoard.html 与活跃 sprint-NN-*/、ideo-*/"
-  - "重申并加固 RAW-06 §2.2：保留全部既有与新建 sprint-NN-<suffix> annotated tag 作为冲刺里程碑标志，绝不执行任何 git tag -d；历史冲刺追溯交由 git commit 历史与 sprint-* annotated tag 承担"
-  - "覆盖 RAW-03 §1.2、RAW-10 §1.1 与 RAW-10 §1.2 中『新开 PBI 编号须核 scrum/sprint/README.md 取 max+1；非冲刺关闭项记入 scrum/sprint/README.md §2』：新开 PBI 编号改查 ProductBacklog.md §3.1 并在必要时核对 git log 与历史 sprint-* tag 取最大号 + 1；非冲刺关闭、合并或否决的条目直接从 main 上 ProductBacklog.md §3.1 移出、提交说明记原因，并将被否决/做废 PBI 的负结果单条写入项目记忆防重复踩坑"
+  - "重申并加固 RAW-06 §2.2：保留全部既有与新建 sprint-NN-<suffix> annotated tag 作为冲刺里程碑标志，-m 附注写清 Sprint Goal 与关闭 PBI 编号，绝不执行任何 git tag -d；历史冲刺追溯交由 git commit 历史与 sprint-* annotated tag 承担（回读已删终版日志用 <tag>~1:scrum/<tag>/SprintBacklog.md 或 git show <tag> -- scrum/<tag>/）"
+  - "覆盖 RAW-03 §1.2、RAW-10 §1.1 与 RAW-10 §1.2 中『新开 PBI 编号须核 scrum/sprint/README.md 取 max+1；非冲刺关闭项记入 scrum/sprint/README.md §2』：新开 PBI 编号须同时核对 ProductBacklog.md §3.1 与 Git 历史（git log -p -- scrum/ProductBacklog.md 或带 PBI 编号的 sprint-* tag 附注）取历史最大号 + 1，新开冲刺编号从 git tag -l 'sprint-*' 与活跃分支取最大 NN + 1；非冲刺关闭、合并或否决的条目直接从 main 上 ProductBacklog.md §3.1 移出、提交说明记原因，架构/技术路线级否决结论（ADR）可入 docs/，纯流程/实验踩坑类负结果单条写入项目记忆防重复踩坑"
   - "覆盖 RAW-10 §1.3 与 RAW-10 §1.4 中『离线看板与 board_check 读取同源 scrum/sprint/README.md 统计已归档组数（Archived · N groups / 已归档 N 组）』：移除 scrum-board-template.html 归档组计数 UI 与 board_check 对归档总索引的读取依赖；Product 卡片不再渲染已归档组数徽章"
 ---
 
@@ -30,16 +30,16 @@ supersedes_or_tensions:
   2. 经 PO 2026-12-14 修正 `fb-005` 定案：冲刺通过 `Gate (Test → Close)` 后，Review 动作**直接删除**活跃 `scrum/sprint-NN-<suffix>/` 目录及其中的一次性探路原型，**不再**生成压缩归档文件，彻底取消 `scrum/sprint/` 归档目录与 `scrum/sprint/README.md` 归档总索引。
   3. 精简后的 `scrum/` 工作区只包含两份常驻文件（Git 跟踪的 `scrum/ProductBacklog.md`、gitignored 无状态派生视图 `scrum/ScrumBoard.html`）以及进行中的分支绑定活跃夹 `scrum/sprint-NN-<suffix>/` 与并行探索夹 `scrum/ideo-<suffix>/`。
 - **永久保留全部 `sprint-*` annotated tag（红线：绝不删 tag）**：
-  1. 冲刺收官合入 `main` 后，照常创建与冲刺夹同名的 annotated tag `sprint-NN-<suffix>` 作为冲刺里程碑锚点（同名分支与 worktree 随即删除）。
-  2. 严禁执行任何 `git tag -d` 删除既有或新建 `sprint-*` tag；需要回查某期冲刺的完整过程或决策上下文时，统一通过 `git log` 与保留的 `sprint-*` tag 检索提交历史。
+  1. 冲刺收官合入 `main` 后，照常创建与冲刺夹同名的 annotated tag `sprint-NN-<suffix>` 作为冲刺里程碑锚点，并在 `-m` 附注中写清 Sprint Goal 与关闭 PBI 编号（供 `git tag -n` 速查与新开 PBI 防撞号）；同名分支与 worktree 随即删除。
+  2. 严禁执行任何 `git tag -d` 删除既有或新建 `sprint-*` tag；因收官先删活跃冲刺夹再打 tag，回读已删终版冲刺日志须用 `<tag>~1:scrum/<tag>/SprintBacklog.md`（或 `git show <tag> -- scrum/<tag>/`）。
 
 ### 1.2 持久化信息分流规约、PBI 编号与非冲刺关闭项处置
 - **三路持久化信息分流**：
-  1. **持久架构、接口、设计规格与公开手册** → 沉淀到仓库根目录 `docs/`（按需从 `ProductBacklog.md` 或 `README` 链接），不留在冲刺日志里随收官消失。
-  2. **跨冲刺可复用教训与被否决／做废 PBI 的负结果** → 一条一档写入宿主项目记忆（Retro 记忆 + 负结果记忆，明确写清为何否决或为何走不通以防后续会话重复踩坑），绝不塞进 `scrum/`、`CLAUDE.md` 或 `AGENTS.md`。
+  1. **持久架构、接口、设计规格、架构／技术路线级否决结论（ADR，便于跨宿主 CC / DSH 可见）与公开手册** → 沉淀到仓库根目录 `docs/`（按需从 `ProductBacklog.md` 或 `README` 链接），不留在冲刺日志里随收官消失。
+  2. **跨冲刺可复用教训与纯流程／实验踩坑类被否决／做废 PBI 的负结果** → 一条一档写入宿主项目记忆（Retro 记忆 + 负结果记忆，明确写清为何否决或为何走不通以防后续会话重复踩坑），绝不塞进 `scrum/`、`CLAUDE.md` 或 `AGENTS.md`。
   3. **过程历史追溯** → 交由 Git 提交历史与永久保留的 `sprint-*` annotated tag 承担。
-- **PBI 编号防撞号（`numbers-not-ranks`）**：
-  - 废止归档总索引后，新开 PBI 编号时对照 `scrum/ProductBacklog.md §3.1` 活跃卡片，并在收官清空后可能出现最大号回落时一并核对 `git log` 与历史 `sprint-*` tag 取历史最大号 `+ 1`，确保编号永不复用、不重排。
+- **PBI 与冲刺编号防撞号（`numbers-not-ranks`）**：
+  - 废止归档总索引后，新开 PBI 编号须同时核对 `scrum/ProductBacklog.md §3.1` 与 Git 历史（`git log -p -- scrum/ProductBacklog.md` 或带 PBI 编号的 `sprint-*` tag 附注）取历史最大号 `+ 1`，确保编号永不复用、不重排；新开冲刺编号从 `git tag -l 'sprint-*'` 与活跃分支取最大 `NN + 1`。
 - **非冲刺关闭、已满足或被否决 PBI 的处置**：
   - 经 `pre-Sprint origin check` 或 PO 拍板不经冲刺直接关闭的条目，在 `main` 上直接从 `scrum/ProductBacklog.md §3.1` 移出，在提交说明记录关闭原因；属于方向被否决或实验证伪的负结果，同步单条写入项目记忆。
 

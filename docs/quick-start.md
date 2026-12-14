@@ -5,7 +5,7 @@ One page, from an installed plugin to your first closed Sprint. You work in one 
 ## Before you start
 
 - The plugin is installed ([README](../README.md#install), including optional `ideo-scrum-wiki` if you want the working conventions); if you already have an older version, follow the [upgrade instructions](../README.md#upgrade).
-- Your project is a git repository. If it is not, ask the Scrum Master to run `git init` for you; this is a suggestion, not a rule.
+- Your project is a git repository (strongly recommended): without in-repo Sprint archive files, Sprint history lookup and non-reused PBI/Sprint numbering rely on Git commits and retained `sprint-*` tags. If it is not initialized yet, ask the Scrum Master to run `git init` for you.
 
 ## 1. Call the Scrum Master
 
