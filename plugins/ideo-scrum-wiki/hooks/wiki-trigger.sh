@@ -269,7 +269,7 @@ if [ "$ev" = "SessionStart" ] && [ "$src" = "compact" ]; then
       gsub(/\\/, "/", s)
       return (s ~ /(^|\/)scrum(\/|$)/) ? 1 : 0
     }
-    function parse_role_cmd(head, tail, truncated,    s, pos, saw_msg, cmd, role, rem) {
+    function parse_role_cmd(head, tail, truncated, tail_rolled,    s, pos, saw_msg, cmd, role, rem) {
       s = head
       sub(/^[ \t\r\n]+/, "", s)
       saw_msg = 0
@@ -305,7 +305,7 @@ if [ "$ev" = "SessionStart" ] && [ "$src" = "compact" ]; then
         return ""
       }
       if (substr(s, 1, 14) != "<command-args>") return ""
-      rem = tail
+      rem = tail_rolled ? tail : ((length(head) > 64 ? substr(head, length(head) - 63) : head) tail)
       sub(/[ \t\r\n]+$/, "", rem)
       if (length(rem) >= 15 && substr(rem, length(rem) - 14) == "</command-args>") return role
       return ""
@@ -324,7 +324,10 @@ if [ "$ev" = "SessionStart" ] && [ "$src" = "compact" ]; then
               msg_head = msg_head ch
             } else {
               msg_trunc = 1
-              if (length(msg_tail) >= 128) msg_tail = substr(msg_tail, 65)
+              if (length(msg_tail) >= 128) {
+                msg_tail = substr(msg_tail, 65)
+                msg_tail_rolled = 1
+              }
               msg_tail = msg_tail ch
             }
           }
@@ -357,6 +360,7 @@ if [ "$ev" = "SessionStart" ] && [ "$src" = "compact" ]; then
     {
       sub(/\r$/, "")
       # Stage 1: coarse C-speed substring pre-filter (skips >99.9% of non-candidate lines on multi-MB transcripts).
+      # Real CC transcripts do not \uXXXX-escape ASCII tool/command literals.
       cand_skill = ((index($0, "command-name") > 0 || index($0, "\"Skill\"") > 0) && (index($0, "master") > 0 || index($0, "developer") > 0 || index($0, "supporter") > 0 || index($0, "scrum-kernel") > 0 || index($0, "sprint-kernel") > 0 || index($0, "wiki") > 0))
       cand_write = ((index($0, "\"Edit\"") > 0 || index($0, "\"Write\"") > 0 || index($0, "\"NotebookEdit\"") > 0) && index($0, "scrum") > 0)
       if (!cand_skill && !cand_write) next
@@ -368,7 +372,7 @@ if [ "$ev" = "SessionStart" ] && [ "$src" = "compact" ]; then
       msg_role = ""; line_user_role = ""; line_asst_hit = 0
       blk_type = ""; blk_name = ""; inp_skill = ""; inp_file_path = ""; inp_notebook_path = ""
       cur = ""; cur_overflow = 0; want_cur = 0; want_msg_str = 0
-      msg_head = ""; msg_tail = ""; msg_trunc = 0; msg_started = 0; msg_str_bad = 0
+      msg_head = ""; msg_tail = ""; msg_trunc = 0; msg_tail_rolled = 0; msg_started = 0; msg_str_bad = 0
 
       for (i = 1; i <= n; i++) {
         c = substr($0, i, 1)
@@ -415,7 +419,7 @@ if [ "$ev" = "SessionStart" ] && [ "$src" = "compact" ]; then
               } else if (ctx[depth] == "msg") {
                 if (key[depth] == "role") msg_role = val
                 else if (key[depth] == "content") {
-                  line_user_role = (msg_str_bad ? "" : parse_role_cmd(msg_head, msg_tail, msg_trunc))
+                  line_user_role = (msg_str_bad ? "" : parse_role_cmd(msg_head, msg_tail, msg_trunc, msg_tail_rolled))
                   line_asst_hit = 0
                 }
               } else if (ctx[depth] == "blk") {
@@ -539,7 +543,7 @@ if [ "$ev" = "SessionStart" ] && [ "$src" = "compact" ]; then
             in_str = 1; mode[depth] = "val_str"; cur = ""; cur_overflow = 0
             want_cur = 0; want_msg_str = 0
             if (ctx[depth] == "msg" && key[depth] == "content") {
-              want_msg_str = 1; msg_head = ""; msg_tail = ""; msg_trunc = 0; msg_started = 0; msg_str_bad = 0
+              want_msg_str = 1; msg_head = ""; msg_tail = ""; msg_trunc = 0; msg_tail_rolled = 0; msg_started = 0; msg_str_bad = 0
             } else if ((ctx[depth] == "top" && key[depth] == "type") || (ctx[depth] == "msg" && key[depth] == "role") || (ctx[depth] == "blk" && (key[depth] == "type" || key[depth] == "name")) || (ctx[depth] == "blk_input" && (key[depth] == "skill" || key[depth] == "file_path" || key[depth] == "notebook_path"))) {
               want_cur = 1
             }
@@ -569,7 +573,7 @@ if [ "$ev" = "SessionStart" ] && [ "$src" = "compact" ]; then
   ' < "$__tp" 2>/dev/null)
 
   if [ "$hit" = "1" ]; then
-    printf '%s\n' 'ideo-scrum-wiki (compact): check whether the full instructions of `ideo-scrum-wiki:wiki` remain intact in your compacted context. Skip reloading if its full body is already present; invoke `Skill` for `ideo-scrum-wiki:wiki` only if it is missing or truncated, and re-read `_index.md` and any previously Read topic nodes on demand before acting.'
+    printf '%s\n' 'ideo-scrum-wiki (compact): check whether the full instructions of `ideo-scrum-wiki:wiki` remain intact in your compacted context. A summary or prior invocation record does not count as the full body. Skip reloading if its full body is already present; invoke `Skill` for `ideo-scrum-wiki:wiki` only if it is missing or truncated, and re-read `_index.md` and any previously Read topic nodes on demand before acting.'
   fi
 fi
 

@@ -1504,14 +1504,14 @@ test('Sprint 44 (PBI-134): SessionStart(compact) role-aware conditional check, .
 
   const mOut = runMain(repoFix.dir, { hook_event_name: 'SessionStart', source: 'compact', session_id: 's44-m', transcript_path: masterSlashTp })
   assert.match(mOut, /Product: Compact Hook Demo\./)
-  assert.match(mOut, /ideo-scrum \(compact, active role: master\):.*`ideo-scrum:ideo-kernel`.*`ideo-scrum:scrum-kernel`.*`ideo-scrum:sprint-kernel`.*Skip any skill/)
+  assert.match(mOut, /ideo-scrum \(compact, active role: master\):.*`ideo-scrum:ideo-kernel`.*`ideo-scrum:scrum-kernel`.*`ideo-scrum:sprint-kernel`\. A summary or prior invocation record does not count as the full body\. Skip any skill/)
   assert.doesNotMatch(mOut, /\b(?:wiki|rules-layer)\b/i)
 
   const dOut = runMain(blankFix.dir, { hook_event_name: 'SessionStart', source: 'compact', session_id: 's44-d', transcript_path: devSlashBigArgsTp })
-  assert.match(dOut, /^ideo-scrum \(compact, active role: developer\):.*`ideo-scrum:sprint-kernel`/)
+  assert.match(dOut, /^ideo-scrum \(compact, active role: developer\):.*`ideo-scrum:sprint-kernel`\. A summary or prior invocation record does not count as the full body\./)
 
   const sOut = runMain(blankFix.dir, { hook_event_name: 'SessionStart', source: 'compact', session_id: 's44-s', transcript_path: supSlashMinTp })
-  assert.match(sOut, /^ideo-scrum \(compact, active role: supporter\):.*`ideo-scrum:ideo-kernel`.*`ideo-scrum:scrum-kernel`/)
+  assert.match(sOut, /^ideo-scrum \(compact, active role: supporter\):.*`ideo-scrum:ideo-kernel`.*`ideo-scrum:scrum-kernel`\. A summary or prior invocation record does not count as the full body\./)
   assert.doesNotMatch(sOut, /sprint-kernel/)
 
   assert.match(
@@ -1587,7 +1587,7 @@ test('Sprint 44 (PBI-134): SessionStart(compact) role-aware conditional check, .
   for (const tp of [masterSlashTp, devSkillTp, kernelSkillTp, sprintSkillTp, wikiSkillTp, editWinScrumTp, writePosixScrumTp, nbScrumTp]) {
     assert.match(
       runWiki(blankFix.dir, { hook_event_name: 'SessionStart', source: 'compact', transcript_path: tp }),
-      /^ideo-scrum-wiki \(compact\):.*`ideo-scrum-wiki:wiki`.*Skip reloading.*`_index\.md`/,
+      /^ideo-scrum-wiki \(compact\):.*`ideo-scrum-wiki:wiki`.*\. A summary or prior invocation record does not count as the full body\. Skip reloading.*`_index\.md`/,
       `wiki-trigger.sh must emit conditional hint for ${tp}`,
     )
   }
@@ -1701,6 +1701,51 @@ test('Sprint 44 (PBI-134): SessionStart(compact) role-aware conditional check, .
   const escapedStdin = `{"hook_event_name":"SessionStart","source":"compact","transcript_path":${escapedUtf8Path}}`
   assert.match(runMain(blankFix.dir, escapedStdin), /active role: master/)
   assert.match(runWiki(blankFix.dir, escapedStdin), /ideo-scrum-wiki \(compact\):/)
+
+  // 7. 512 B msg_head/msg_tail boundary regression (512, 513, 520, 526, 527 B + trailing whitespace + rolled-tail spoof) & out-of-order blk inner keys
+  const boundaryPrefix = '<command-message>ideo-scrum:developer</command-message>\n<command-name>/ideo-scrum:developer</command-name>\n<command-args>'
+  const boundarySuffix = '</command-args>'
+  for (const totalLen of [512, 513, 520, 526, 527]) {
+    const padLen = totalLen - boundaryPrefix.length - boundarySuffix.length
+    assert.ok(padLen > 0)
+    const content = boundaryPrefix + 'a'.repeat(padLen) + boundarySuffix
+    assert.equal(content.length, totalLen)
+    const bTp = writeJsonl(tFix, `boundary-${totalLen}.jsonl`, [
+      { type: 'user', message: { role: 'user', content } },
+    ])
+    assert.match(
+      runMain(blankFix.dir, { hook_event_name: 'SessionStart', source: 'compact', transcript_path: bTp }),
+      /active role: developer/,
+      `commitments.sh must match decoded message.content at exact boundary length ${totalLen} B`,
+    )
+    assert.match(
+      runWiki(blankFix.dir, { hook_event_name: 'SessionStart', source: 'compact', transcript_path: bTp }),
+      /ideo-scrum-wiki \(compact\):/,
+      `wiki-trigger.sh must match decoded message.content at exact boundary length ${totalLen} B`,
+    )
+  }
+  const trailingWsContent = boundaryPrefix + 'a'.repeat(512 - boundaryPrefix.length - boundarySuffix.length) + boundarySuffix + ' '.repeat(12)
+  assert.equal(trailingWsContent.length, 524)
+  const trailingWsTp = writeJsonl(tFix, 'boundary-512-ws.jsonl', [
+    { type: 'user', message: { role: 'user', content: trailingWsContent } },
+  ])
+  assert.match(runMain(blankFix.dir, { hook_event_name: 'SessionStart', source: 'compact', transcript_path: trailingWsTp }), /active role: developer/)
+  assert.match(runWiki(blankFix.dir, { hook_event_name: 'SessionStart', source: 'compact', transcript_path: trailingWsTp }), /ideo-scrum-wiki \(compact\):/)
+
+  // Rolled-tail spoof: </command-args> inside head followed by junk (>128 B so tail rolls) and trailing spaces must NOT match
+  const rolledSpoofContent = boundaryPrefix + 'a'.repeat(512 - boundaryPrefix.length - boundarySuffix.length) + boundarySuffix + 'JUNK'.repeat(30) + ' '.repeat(80)
+  const rolledSpoofTp = writeJsonl(tFix, 'boundary-rolled-spoof.jsonl', [
+    { type: 'user', message: { role: 'user', content: rolledSpoofContent } },
+  ])
+  assert.equal(runMain(blankFix.dir, { hook_event_name: 'SessionStart', source: 'compact', transcript_path: rolledSpoofTp }), '')
+  assert.equal(runWiki(blankFix.dir, { hook_event_name: 'SessionStart', source: 'compact', transcript_path: rolledSpoofTp }), '')
+
+  // Out-of-order blk inner keys: input before name before type
+  const outOfOrderBlkTp = writeJsonl(tFix, 'blk-key-order.jsonl', [
+    '{"message":{"role":"assistant","content":[{"input":{"skill":"ideo-scrum:developer"},"name":"Skill","type":"tool_use"}]},"type":"assistant"}',
+  ])
+  assert.match(runMain(blankFix.dir, { hook_event_name: 'SessionStart', source: 'compact', transcript_path: outOfOrderBlkTp }), /active role: developer/)
+  assert.match(runWiki(blankFix.dir, { hook_event_name: 'SessionStart', source: 'compact', transcript_path: outOfOrderBlkTp }), /ideo-scrum-wiki \(compact\):/)
 
   // Multi-MB noisy transcript performance guard (~8 MB, valid hit at EOF)
   const noiseLine = `${JSON.stringify({ type: 'attachment', payload: 'A'.repeat(4000) })}\n`
