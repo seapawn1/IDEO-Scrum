@@ -83,7 +83,7 @@ The update from `0.6.3` to `0.7.0` is verified on Claude Code `2.1.326` (`claude
 
 **DSH.** On DSH `0.2.2-rc.5`, a link to a local directory has no in-place update button in the plugin details, only **Uninstall**. The path verified for `6.0.3 → 0.6.3` is: in **Plugins**, **Uninstall** the old link, then **Add plugin** with the new path, restart DSH, and open a new **Standard** session. Updating a linked checkout in place is not separately tested.
 
-**Migrating existing project logs.** When upgrading a repository whose `scrum/ProductBacklog.md` still uses a legacy 7-column table, an orphan `Current items` subsection under `## 3`, `#### <ID>: <Title>` cards, or an inline archive section, or whose `SprintBacklog.md ## 3. How` uses a 4-column work-item table, remove the orphan subsection and place chunked `### <ID>: <Title>` cards directly under `## 3. Product Backlog Items` (see [`product-backlog-template.md`](plugins/ideo-scrum/template/product-backlog-template.md)), delete any inline archive section and legacy Sprint archive folder (closed Sprint history stays in git commits and retained `sprint-*` tags, lasting specs in `docs/`, and reusable lessons or rejected-PBI negative results in project memory), and switch `## 3. How` to the 2-column `| Slice | Actionable Plan |` table (prefixing completed slices with `✓ `); see [`artifacts/board-extraction.md`](plugins/ideo-scrum-wiki/skills/wiki/artifacts/board-extraction.md).
+**Migrating existing project logs.** When upgrading a repository whose `scrum/ProductBacklog.md` still uses a legacy 7-column table, an orphan `Current items` subsection under `## 3`, `#### <ID>: <Title>` cards, or an inline archive section, or whose `SprintBacklog.md ## 3. How` uses a 4-column work-item table, remove the orphan subsection and place chunked `### <ID>: <Title>` cards directly under `## 3. Product Backlog Items` (see [`product-backlog-template.md`](plugins/ideo-scrum/template/product-backlog-template.md)), delete any inline archive section and legacy Sprint archive folder (closed Sprint history stays in git commit history and any retained `sprint-*` tags, lasting specs in `docs/`, and reusable lessons or rejected-PBI negative results in project memory), and switch `## 3. How` to the 2-column `| Slice | Actionable Plan |` table (prefixing completed slices with `✓ `); see [`artifacts/board-extraction.md`](plugins/ideo-scrum-wiki/skills/wiki/artifacts/board-extraction.md).
 
 ## Your first sentence
 
@@ -131,11 +131,11 @@ Your project grows one `scrum/` folder with zero nested `documents/` clutter. Th
 | Path | What is in it |
 | --- | --- |
 | `scrum/ProductBacklog.md` | The product log: the product, the Product Goal, section 1.3 DoD, stakeholder role cards, and items |
-| `scrum/sprint-NN-<name>/SprintBacklog.md` | One active Sprint bound 1-to-1 to its Git branch, from Why to Test, with its running notes (deleted directly upon closeout, keeping its `sprint-NN-<name>` annotated tag) |
-| `scrum/ideo-<name>/IdeoBacklog.md` | A parallel multi-method IDEO five-mode discovery folder (kept while prototypes remain unlanded, deleted upon IDEO closeout) |
+| `scrum/sprint-NN-<name>/SprintBacklog.md` | One active Sprint bound 1-to-1 to its Git branch, from Why to Test, with its running notes (deleted directly upon closeout and merged into `main`, with no automatic tag by default) |
+| `scrum/ideo-<name>/IdeoBacklog.md` | A parallel multi-method IDEO five-mode discovery folder — concise summaries and 5 mode Gates in `IdeoBacklog.md` with divergent pools and prototypes offloaded to sibling subfolders such as `sketches/` and `prototype/` (kept while unlanded, closed via unified Review + Retro and deleted whole-folder) |
 | `scrum/ScrumBoard.html` | The board: a stateless one-page view of the product, open Sprints, and active `scrum/ideo-*/` logs, derived from the logs |
 
-The plugin calls these files logs: the product log is the Product Backlog, the sprint log is the Sprint Backlog. Lasting large reference documents live in repository-root `docs/` rather than inside `scrum/`, reusable lessons and rejected-PBI negative results live in project memory, and closed Sprint history is traced via git commits and retained `sprint-*` annotated tags. A real example is this repository's own `scrum/` folder, written in Chinese: start with [`ProductBacklog.md`](scrum/ProductBacklog.md).
+The plugin calls these files logs: the product log is the Product Backlog, the sprint log is the Sprint Backlog. Lasting large reference documents live in repository-root `docs/` rather than inside `scrum/`, reusable lessons and rejected-PBI negative results live in project memory, and closed Sprint history is traced via git commit history (plus any retained historical or PO-requested `sprint-*` annotated tags). A real example is this repository's own `scrum/` folder, written in Chinese: start with [`ProductBacklog.md`](scrum/ProductBacklog.md).
 
 ## Board and hook
 
@@ -188,7 +188,7 @@ Found a problem, or have an idea? Open an [issue](https://github.com/seapawn1/ID
 | `dsh/`, `package.json`, `cordis.patch.yml` | The DSH integration (`Config` rules toggle, single-source read-only `stakeholder` preset & tool, and bundle entry points) |
 | `docs/` | Quick start, glossary, maintenance guide, and lasting project reference documents |
 | `raws/` | Structured personal methodology raw corpus (excluded from distributed packages) |
-| `scrum/` | This project's own Scrum work, in Chinese: `ProductBacklog.md` and active `sprint-NN-*/` / `ideo-*/` logs (closed Sprint history stays in git commits and `sprint-*` tags) |
+| `scrum/` | This project's own Scrum work, in Chinese: `ProductBacklog.md` and active `sprint-NN-*/` / `ideo-*/` logs (closed Sprint history stays in git commit history and retained `sprint-*` tags) |
 | `scripts/` | Documentation and board checks, and tests for a first Sprint |
 | `.claude-plugin/` | The Claude Code marketplace list (`ideo-scrum` and `ideo-scrum-wiki`) |
 | `LICENSE`, `ATTRIBUTION.md`, `CHANGELOG.md`, `AGENTS.md`, `CLAUDE.md` | The license, the sources and their terms, the release notes, and the instructions for working on this repository (`AGENTS.md` holds them; `CLAUDE.md` imports it) |

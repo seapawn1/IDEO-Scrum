@@ -5,7 +5,7 @@
 ## 开始之前
 
 - 插件已经装好（[README](../README.zh-CN.md#安装)，需要工作约定时一并装好伴生插件 `ideo-scrum-wiki`）；已经装过旧版的，看[升级说明](../README.zh-CN.md#升级)。
-- 你的项目是个 git 仓库（强烈建议）：取消仓内冲刺归档文件后，冲刺历史回溯与 PBI／冲刺编号防重都依赖 Git 提交与保留的 `sprint-*` tag。还没初始化的话，可以让 Scrum Master 替你运行 `git init`。
+- 你的项目是个 git 仓库（强烈建议）：取消仓内冲刺归档文件与日常收官自动打 tag 后，冲刺历史回溯与 PBI／冲刺编号防重主要依赖 Git 提交历史（兼容保留的既有 `sprint-*` tag）。还没初始化的话，可以让 Scrum Master 替你运行 `git init`。
 
 ## 1. 叫出 Scrum Master
 
@@ -63,7 +63,7 @@ Scrum Master 和你一起写 `scrum/ProductBacklog.md`：产品、Product Goal�
 
 ## 5. 收官
 
-`Test` 达标并签下 `Gate (Test → Close)` 后，Review 直接删除活跃夹 `scrum/sprint-01-<名字>/`（一并清理冲刺内临时探路原型，不再生成冲刺归档文件与归档总索引），将持久规格归入仓库根目录 `docs/`，并刷新 `scrum/ProductBacklog.md`（从第 `3` 章移出已完成卡片）。Retro 只把高杠杆可复用教训——以及被否决或做废 PBI 的负结果以防重复踩坑——一条一档写进项目记忆，绝不写进指令文件或按冲刺打包的汇总档（没有可复用内容就不写）。独立 `scrum/ideo-<名字>/` 探索夹在原型尚未落地前一直驻留在 `scrum/` 顶层，落地或废弃后同样经 Review 动作 + Retro 记忆收尾并彻底删除 `scrum/ideo-<名字>/`（不留 IDEO 归档文件）。一个收官提交装入 Review 与 Retro 实际产生的仓内改动，合入 `main` 并打上永久保留的 `sprint-01-<名字>` 同名 annotated tag 作为冲刺里程碑标志（绝不删除 `sprint-*` tag）；推送仍等明确授权。
+`Test` 达标并签下 `Gate (Test → Close)` 后，冲刺与独立 IDEO 探索共用同一套轻快收官流程：Review 直接删除活跃夹 `scrum/sprint-01-<名字>/`（一并清理冲刺内临时探路原型，不再生成归档文件与归档总索引），将持久规格归入仓库根目录 `docs/`，并刷新 `scrum/ProductBacklog.md`（从第 `3` 章移出已完成卡片）。Retro 只把高杠杆可复用教训——以及被否决或做废条目的负结果以防重复踩坑——一条一档写进项目记忆，绝不写进指令文件或按冲刺打包的汇总档（没有可复用内容就不写）。独立 `scrum/ideo-<名字>/` 探索夹在未落地前把精简摘要留在 `IdeoBacklog.md`、把发散原料与原型外置到同夹子目录（如 `sketches/`、`prototype/`），落地或废弃后按完全一致的 Review + Retro 动作收尾并整夹删净。一个收官提交装入 Review 与 Retro 实际产生的仓内改动并直接合入 `main`，默认不再自动打 `sprint-*` tag（仅在你为发版或里程碑显式指定时才创建 annotated tag，既有历史 `sprint-*` tag 永久保留、绝不执行 `git tag -d`）；推送仍等明确授权。
 
 ## 值得记住的规矩
 
@@ -75,7 +75,7 @@ Scrum Master 和你一起写 `scrum/ProductBacklog.md`：产品、Product Goal�
 
 ## 向 Master 授权放权
 
-一旦方向清楚，你可以向 Master 书面放权：放权后 Master 的决策上限与你完全对等，可代为过阶段门、定范围、调承诺与收官（未经明确授权时 `git push` 与公开发版仍等确认），最终价值问责仍在你手里。此外，你也可单独开启可选的 5 分钟限时等待模式：Master 在等待前先写明默认推荐方案，5 分钟内无新指示仅自动推进该已声明的默认方案（绝不超时自动执行 `git push`、公开发版、破坏性删除或外部写操作）。在日志里记下授权即可，例如：
+一旦方向清楚，你可以向 Master 书面放权：Master 的可获授决策上限与你 100% 对等，在人类价值问责下代为过阶段门、定范围、调承诺与收官，并严守 L1/L2/L3 三层升报边界（[roles/second-opinion.md](../plugins/ideo-scrum-wiki/skills/wiki/roles/second-opinion.md)）：你在场未放权时（L1）直接请示你；放权且你不在场时，对书面授权内的不确定权衡（L2）由 Master 通过只读 `stakeholder`（显式指派 `2.1` 角色卡、`Subject matter expert (SME)` 或 `Governance` 身份与强推理模型档位）获取去偏第二意见后拍板并在日志留痕；触及 L3 红线（`git push`、公开发版、删除未合入工作、外部写操作、更改 `Product`／`Product Goal`、推翻你明确拍板的品味或既定否决、重大方向转弯，除非书面交接明文逐项豁免）时，只能先整理利弊与推荐方案后硬停等你确认——沉默与超时永不构成 L3 授权。此外，你也可单独开启可选的 5 分钟限时等待模式：Master 在等待前先写明默认推荐方案，5 分钟内无新指示仅自动推进该已声明的默认方案（绝不超时自动执行不可逆对外或 L3 动作）。在日志里记下授权即可，例如：
 
 ```text
 授权记录，2026-12-12：Product Owner 将 Sprint 01 的各阶段门与范围／方案决策权授予 Master；git push 与公开发版仍等 Product Owner 明确确认。

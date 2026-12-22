@@ -83,7 +83,7 @@ claude plugin update ideo-scrum@ideo-scrum
 
 **DSH。** 在 DSH `0.2.2-rc.5` 上，指向本地目录的链接在插件详情页没有原地更新按钮，只有**卸载**。`6.0.3 → 0.6.3` 实测通过的路径是：在**插件**页**卸载**旧链接，再用**添加插件**填新路径，重启 DSH，然后新开一个 **Standard** 会话。原地更新链接仓库未单独实测。
 
-**迁移旧仓库日志。** 升级已有项目时，若 `scrum/ProductBacklog.md` 仍在使用旧 7 列宽表、`## 3` 下的孤立子标题（如 `当前的 PBI`）、`#### <ID>: <Title>` 卡片或内联归档节，或 `SprintBacklog.md ## 3. How` 仍在使用 4 列工作项表，请删除孤立子标题并在 `## 3. Product Backlog Items` 下直接挂 `### <ID>: <Title>` 分块卡片（见 [`product-backlog-template.md`](plugins/ideo-scrum/template/product-backlog-template.md)），删除内联归档节及历史遗留冲刺归档夹（已收官冲刺历史留在 git 提交与保留的 `sprint-*` tag 中，持久规格归入 `docs/`，可复用教训与被否决 PBI 负结果写入项目记忆），并将 `## 3. How` 改为 2 列 `| Slice | Actionable Plan |` 表（已完成切片在首列行首加 `✓ `）；细则见 [`artifacts/board-extraction.md`](plugins/ideo-scrum-wiki/skills/wiki/artifacts/board-extraction.md)（英文）。
+**迁移旧仓库日志。** 升级已有项目时，若 `scrum/ProductBacklog.md` 仍在使用旧 7 列宽表、`## 3` 下的孤立子标题（如 `当前的 PBI`）、`#### <ID>: <Title>` 卡片或内联归档节，或 `SprintBacklog.md ## 3. How` 仍在使用 4 列工作项表，请删除孤立子标题并在 `## 3. Product Backlog Items` 下直接挂 `### <ID>: <Title>` 分块卡片（见 [`product-backlog-template.md`](plugins/ideo-scrum/template/product-backlog-template.md)），删除内联归档节及历史遗留冲刺归档夹（已收官冲刺历史留在 git 提交历史与保留的既有 `sprint-*` tag 中，持久规格归入 `docs/`，可复用教训与被否决 PBI 负结果写入项目记忆），并将 `## 3. How` 改为 2 列 `| Slice | Actionable Plan |` 表（已完成切片在首列行首加 `✓ `）；细则见 [`artifacts/board-extraction.md`](plugins/ideo-scrum-wiki/skills/wiki/artifacts/board-extraction.md)（英文）。
 
 ## 第一句话怎么说
 
@@ -131,11 +131,11 @@ IDEO-Scrum 有意在一处根本设定上和官方 Scrum／SGEP 指南不一样�
 | 路径 | 里面放什么 |
 | --- | --- |
 | `scrum/ProductBacklog.md` | 产品日志：产品、Product Goal、1.3 节 DoD、利益相关者角色卡与条目 |
-| `scrum/sprint-NN-<名字>/SprintBacklog.md` | 与分支 1:1 绑定的当前活跃冲刺，从 Why 到 Test，连同施工笔记（收官后直接删除活跃夹，保留 `sprint-NN-<名字>` annotated tag） |
-| `scrum/ideo-<名字>/IdeoBacklog.md` | 并行的多方法 IDEO 五模式探索夹（原型未落地前一直驻留，收口后清理目录） |
+| `scrum/sprint-NN-<名字>/SprintBacklog.md` | 与分支 1:1 绑定的当前活跃冲刺，从 Why 到 Test，连同施工笔记（收官后直接删除活跃夹并合入 `main`，默认不自动打 tag） |
+| `scrum/ideo-<名字>/IdeoBacklog.md` | 并行的多方法 IDEO 五模式探索夹——`IdeoBacklog.md` 仅留精简摘要与五模式 Gate，发散原料与原型外置到 `sketches/`、`prototype/` 等同夹子目录（未落地前一直驻留，收官走统一 Review + Retro 后整夹删净） |
 | `scrum/ScrumBoard.html` | 看板：一页看清产品、开着的冲刺及活跃 `scrum/ideo-*/` 日志的无状态派生视图 |
 
-插件把这些文件叫日志：产品日志就是 Product Backlog，冲刺日志就是 Sprint Backlog。大型常驻参考文档归入仓库根目录 `docs/`，不塞进 `scrum/`；跨冲刺教训与被否决 PBI 的负结果写入项目记忆；已收官冲刺历史通过 git 提交与保留的 `sprint-*` annotated tag 回溯。真实的例子就是本仓库自己的 `scrum/` 文件夹，中文写的：先看 [`ProductBacklog.md`](scrum/ProductBacklog.md)。
+插件把这些文件叫日志：产品日志就是 Product Backlog，冲刺日志就是 Sprint Backlog。大型常驻参考文档归入仓库根目录 `docs/`，不塞进 `scrum/`；跨冲刺教训与被否决 PBI 的负结果写入项目记忆；已收官冲刺历史通过 git 提交历史（及保留的既有或 PO 指定 `sprint-*` annotated tag）回溯。真实的例子就是本仓库自己的 `scrum/` 文件夹，中文写的：先看 [`ProductBacklog.md`](scrum/ProductBacklog.md)。
 
 ## 看板和 hook
 
@@ -188,7 +188,7 @@ d.school 的许可禁止商业使用，所以本仓库不算 OSI 意义上的开
 | `dsh/`、`package.json`、`cordis.patch.yml` | DSH 适配与插件包入口（`Config` 规约开关、单源只读 `stakeholder` 预设与工具） |
 | `docs/` | 快速上手、词汇表、维护说明与常驻项目参考文档 |
 | `raws/` | 结构化个人方法论原料库（不打入双端分发包） |
-| `scrum/` | 本项目自己的 Scrum 工作，中文写的：`ProductBacklog.md` 与活跃 `sprint-NN-*/`、`ideo-*/` 日志（已收官冲刺历史留在 git 提交与 `sprint-*` tag 中） |
+| `scrum/` | 本项目自己的 Scrum 工作，中文写的：`ProductBacklog.md` 与活跃 `sprint-NN-*/`、`ideo-*/` 日志（已收官冲刺历史留在 git 提交历史与保留的既有 `sprint-*` tag 中） |
 | `scripts/` | 文档和看板检查、首次冲刺体验测试 |
 | `.claude-plugin/` | Claude Code 市场清单（含 `ideo-scrum` 与 `ideo-scrum-wiki`） |
 | `LICENSE`、`ATTRIBUTION.md`、`CHANGELOG.md`、`AGENTS.md`、`CLAUDE.md` | 许可、来源和它们的条款、更新记录、改这个仓库时用的指令（正文在 `AGENTS.md`，`CLAUDE.md` 导入它） |
