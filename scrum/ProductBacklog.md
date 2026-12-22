@@ -171,3 +171,11 @@ flowchart TD
 - **用户故事**：作为用 Claude Code 的熟手，我想在长会话触发自动压缩后由钩子按当前角色自动提醒重载核心技能与伴生 Wiki，以便不会因为 CC 25,000 token 重注入上限而静默丢掉 Wiki 或角色规约
 - **精化**：**2026-12-22 PO 分诊立项（来源：`fb-012`）**：CC 自动压缩重注入受单篇 5,000 tok / 总量 25,000 tok 静默截断，且 `Read` 读过的 Wiki 节点不会自动重挂。评估在 `commitments.sh` 增加 `SessionStart(compact)` 分支（扫描 `transcript_path` 识别最近角色命令，对普通无角色会话零输出）并保持 `wiki-trigger.sh` 可独立关闭、零反向耦合；改动 `hooks/` 属结构变化，收官须跑 `claude plugin validate --strict` 与 `plugin-validator`。
 
+#### PBI-135：`hooks` 仿 `CLAUDE.md` 支持 `PostToolUse` 按触摸懒加载子目录 `scrum/` 承诺
+
+- **状态**：待选
+- **规模**：待估
+- **位置**：钩子：`plugins/ideo-scrum/hooks/`（`hooks.json`、`commitments.sh`）与 `dsh/commitments.js`
+- **用户故事**：作为在单仓多轨（如根 `scrum/` + `paper/scrum/` 或 `packages/<plugin>/scrum/`）下使用 Worktree 的熟手，我想在读写任意子目录文件时由钩子像 `CLAUDE.md` 一样自动按触摸懒加载该子树最近的 `scrum/` 承诺表，以便从仓根开 Worktree 也能准确拿到子目录的产品/冲刺承诺而不串轨或漏读
+- **精化**：**2026-12-22 PO 分诊立项并进入精化（来源：`fb-031`）**：核心动机为单仓多 `scrum/` 轨道 + Worktree 始终落在仓根 `.claude/worktrees/<name>/`，现行仅靠 `$PWD` 向上查找无法命中子目录 `scrum/`。待精化锁定：触发范围（`PostToolUse(Read|Edit|Write)`）、JSON `additionalContext` 输出与多根签名缓存/压缩清缓存、作用域路径头、同仓防跨仓污染围栏、以及 DSH 端是否同批落地。
+
