@@ -1,7 +1,7 @@
 # Sprint Backlog — Sprint 42 (flatten-pbi-and-raws)
 
 > Started: 2026-12-22 | Branch: claude/sprint-42-flatten-pbi-and-raws-ac0b57 | PO: SeaPawn | SM: Master (PO full-delegated before Review & Retro) | Dev: Developer (Claude Code)
-> Now: Developer 已起草 ## 3. How（规划期 0 B 源码改动），等待 SM 拍板微决策并签发 Gate (How → Increment)
+> Now: SM 已依 PO 全权授权复读 §1.1 并签发 Gate (How → Increment)，Developer 施工 ## 4. Increment 中（硬止于 Gate (Increment → Test) 前）
 > Waiting for PO: None
 
 ## 1. Why
@@ -103,7 +103,7 @@ Gate (What → How): 2026-12-22T13:00:00+08:00 — SM 依 PO 全权授权复读 
   2. `raws/_log.md` 标题校验严格度：现行 `wiki_lint.py:565-571` 仅查“至少 1 条合法”，默认改为**逐条校验 `_log.md` 全部 `^## ` 标题**（接纳 `ingest|revise|compile|lint`），先核实既有历史标题全合规后启用，以兑现红灯 `#7`“拒非法动词／时间戳”。
   3. `bullet_as_of` 与 `raws/` 关系：默认只增校 `bullet_as_of >= raw_captured_date`（防早于创建日的错标，不强绑无关旧条目跟随 `updated_at` 刷日期）。
 
-Gate (How → Increment): Pending
+Gate (How → Increment): 2026-12-22T13:03:00+08:00 — SM 依 PO 全权授权复读 §1.1 Sprint Goal 后签发进入 Increment，批准全部 3 项微决策默认方案（仅改正文文件标 updated_at / 逐条校 _log.md 全部 ^## 标题 / 仅增校 bullet_as_of >= raw_captured_date）。Git 边界：仅允许在当前工作树分支 `claude/sprint-42-flatten-pbi-and-raws-ac0b57` 内逐文件 `git add` 并本地提交（产品改动与 `scrum/` 日志改动分提交，禁提交 gitignored `scrum/ScrumBoard.html`）；严禁触碰主工作区 `main`、`CHANGELOG.md`、版本号 `0.9.3` 及任意 `sprint-*` tag；严禁 `merge` / `tag` / `push` / 删活跃冲刺夹；完工后勾选 `## 3. How` 首列 `✓ `、写 `## 4. Increment` 并在 `Gate (Increment → Test): Pending` 与空白 `## 5. Test` 前硬止汇报。
 
 ## 4. Increment
 
