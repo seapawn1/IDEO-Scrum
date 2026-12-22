@@ -1,7 +1,7 @@
 # Sprint Backlog — Sprint 42 (flatten-pbi-and-raws)
 
 > Started: 2026-12-22 | Branch: claude/sprint-42-flatten-pbi-and-raws-ac0b57 | PO: SeaPawn | SM: Master (PO full-delegated before Review & Retro) | Dev: Developer (Claude Code)
-> Now: SM 已落盘 Why + What 并依 PO 全权授权签发至 Gate (What → How)，等待 Developer 起草 ## 3. How
+> Now: Developer 已起草 ## 3. How（规划期 0 B 源码改动），等待 SM 拍板微决策并签发 Gate (How → Increment)
 > Waiting for PO: None
 
 ## 1. Why
@@ -79,8 +79,29 @@ Gate (What → How): 2026-12-22T13:00:00+08:00 — SM 依 PO 全权授权复读 
 
 ## 3. How
 
+> `§2.2` 六项口径已定且路径清晰，无需额外 `Ideate`；施工严格分产品提交与 `scrum/` 日志提交，逐文件 `git add`，不碰 `CHANGELOG.md`、版本号 `0.9.3` 与 `sprint-*` tags。
+
 | Slice | Actionable Plan |
 | --- | --- |
+| (PBI-137) 松绑 `raws/` 规约与 `wiki_lint.py` | 同步修订 `raws/README.md`、`raws/_schema.md`、`AGENTS.md:11,49`、`scrum/ProductBacklog.md:118` 与 `.gitattributes`（扩 `raws/*.md text eol=lf`），将 `raws/01..11` frontmatter 迁为 `status: active-raw`。更新 `wiki_lint.py` 的 `load_raw_registry()`、`extract_doc_as_of()` 与 `prepare_corpus()` tier 标签并补红灯自测 `#7`（先红后绿）。 |
+| (PBI-136) L0 模板与 `board_check` 扁平化重构 | 删除 `product-backlog-template.md` 的 `### 3.1` 并将卡片升为 `### <ID>: <Title>`，同步 `sprint-map.md:12,24`。收紧 `scripts/board_check/check.py`（未围栏全文前扫 `3.1`/`3.2`、限 H1/H2 定位第 3 章、`item_lvls = {sec_lvl + 1}`、硬拒无编号残余小标题与混排漏升 `####`、保合法 `####` 子注），同步 `fixtures/acme`（H1→H2 与 `:2021,2451`）、`fixtures/blank`、`check_dsh.mjs:911-947`、`driver.py:1080` 并补红灯自测 `#1–#4`（`> 158` 例）。 |
+| (PBI-136) `wiki_lint.py` 新契约与 `raws/` 就地清理 | 收紧 `check_raw10_contract()` 与 `retired_checks`（模板禁 `3.1`/`#### <ID>`、Wiki 活跃正文与 Mermaid 禁独立 `§3.1`/`3.1 PBIs`/`#### <ID>`、保 `was` 从句放行、`prepare_corpus:1499` 改 `1-3`）并补红灯自测 `#5–#6`（`> 73` 例）。按 `PBI-137` 就地修订 `raws/10,11,03,06,07`（8 处 `§3.1`）与 `raws/01:63`（`7 列 PBI`），保留所有被引用节号并追加 `raws/_log.md` `revise` 条目。 |
+| (PBI-136, PBI-137) 伴生 Wiki 控盘同步 | 同步 `SKILL.md`、`_index.md`、`product-log.md`、`board-extraction.md`、`stateless-board.md`、`scrum-workspace.md`、`terms-and-templates.md`、`sprint-close-and-retro.md`、`sprint-setup-and-splitting.md` 及 `dual-host-architecture.md`，全员保持 `<= 6,144 B` 纯 LF（`SKILL.md < 7,200 cp`）。不新增 `RAW-12` 溯源开销，且误报文件（`delegation-and-authority.md`、`commitments-and-dod.md`、`independent-test.md`、`ATTRIBUTION.md:46,57`）保持 `0 B`。 |
+| (PBI-136) 中英文档与本仓 `ProductBacklog.md` 切换 | 同步 `README.md`、`README.zh-CN.md`、`docs/glossary.md`、`docs/quick-start.md`、`docs/quick-start.zh-CN.md`，并原子扁平化 `scrum/ProductBacklog.md` 第 3 章（`## 3` 直挂 `### PBI-...`、同步 `:116,122`）。不触碰 `PBI-136` 卡片自述、`CHANGELOG.md` 与 `0.9.3` 版本号。 |
+| (PBI-136, PBI-137) 全量校验与 `## 4` 停手 | 串行跑齐 `§2.2` 12 条确定性命令（临时目录生成并 `--render` 验 `ScrumBoard.html`、豁免外零 `3.1` grep、三端 `plugin validate --strict` 与 `npm pack --dry-run`）。将变更清单、校验证据与 PO 授权留痕写入 `## 4. Increment`，保持 `Gate (Increment → Test): Pending` 与 `## 5. Test` 空白停手。 |
+
+- **贴顶伴生 Wiki 节点字节控盘策略（目标全员 `<= 6,144 B` 纯 LF，严禁电报式丢规则）**：
+  - `dual-host-architecture.md`（6,142 B，余 **2 B**）：L17 删 `immutable `（`-10 B` → `6,132 B`），以中性描述替代而不加 `(was ...)`。
+  - `_index.md`（6,126 B，余 **18 B**）：L24 `chunked §3.1 cards` → `chunked PBI cards`（`-1 B`），L26 `chunked §3.1` → `chunked PBIs`（`0 B`），净余 `19 B`。
+  - `product-log.md`（6,121 B，余 **23 B**）：9 处 `§3.1`/`3.1`/`#### <ID>` 分别改 `## 3`/`PBI`/`### <ID>`（约 `-12 B` → `~35 B` 余量），L39 合并 `; was §3.1/#### until 2026-12-22` 并先删同段冗余介词保规则完整，落盘后实测字节并验证 `TEMPORAL_WAS_CLAUSE_RE` 放行。
+  - `sprint-setup-and-splitting.md`（6,112 B，余 **32 B**）：L18 `§3.1` → `## 3`（`-1 B` → `33 B` 余量）。
+  - `terms-and-templates.md`（6,109 B，余 **35 B**）：L15 `chunked §3.1 cards` → `chunked PBI cards`（`-1 B` → `36 B` 余量）。
+  - `sprint-close-and-retro.md`（6,101 B，余 **43 B**）：L28 `delete done §3.1 cards` → `delete done cards`（`-5 B` → `48 B` 余量）。
+  - 其余 4 篇余量充裕（`board-extraction.md` 201 B、`scrum-workspace.md` 311 B、`stateless-board.md` 740 B、`SKILL.md` 2,065 B）。
+- **需在 `Gate (How → Increment)` 前拍板的 3 个微决策（均附默认方案）**：
+  1. `updated_at` 覆盖范围与格式：仅给本轮就地修订了正文的 `raws/01,03,06,07,10,11` 写 `updated_at: 2026-12-22`（仅翻 `status` 的 `02,04,05,08,09` 不虚标）；`load_raw_registry()` 默认校验 `YYYY-MM-DD`（兼容 `+08:00` 时间戳）并拒非法格式。
+  2. `raws/_log.md` 标题校验严格度：现行 `wiki_lint.py:565-571` 仅查“至少 1 条合法”，默认改为**逐条校验 `_log.md` 全部 `^## ` 标题**（接纳 `ingest|revise|compile|lint`），先核实既有历史标题全合规后启用，以兑现红灯 `#7`“拒非法动词／时间戳”。
+  3. `bullet_as_of` 与 `raws/` 关系：默认只增校 `bullet_as_of >= raw_captured_date`（防早于创建日的错标，不强绑无关旧条目跟随 `updated_at` 刷日期）。
 
 Gate (How → Increment): Pending
 
