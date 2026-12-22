@@ -193,3 +193,19 @@ flowchart TD
 - **用户故事**：作为持续维护伴生 Wiki 的 PO 与 AI 角色，我想为目前仅余个位数到十余字节的贴顶 Wiki 节点去冗余或做合理拆分，以便后续常规规约演进不再每次都撞 `6,144 B` 硬上限或被迫做电报式压缩
 - **精化**：**2026-12-22 Sprint 42 Review 登记**：Sprint 42 收官时 `dual-host-architecture.md` 已达 `6,143 B`（仅余 `1 B`），`independent-test.md` `6,139 B`（余 `5 B`）、`lightweight-how-and-build.md` `6,133 B`（余 `11 B`）、`product-log.md` `6,126 B`（余 `18 B`）、`five-roles.md` `6,122 B`（余 `22 B`）。后续按 `llm-wiki-native-entry-and-byte-headroom` 经验在不丢规则与溯源的前提下合并重复措辞或拆出聚焦子节点（同步更新 `_index.md` 并保持全员 `<= 6,144 B` 纯 LF）。
 
+### PBI-140：统一 Sprint 与 IDEO 的 Review / Retro 收官流程，并取消收官自动打 `sprint-*` tag
+
+- **状态**：待选
+- **规模**：待估
+- **位置**：伴生 Wiki（`workflows/sprint-close-and-retro.md`、`workflows/ideo-discovery-and-prototypes.md`、`artifacts/product-log.md`、`artifacts/scrum-workspace.md`、`workflows/sprint-setup-and-splitting.md`）、`raws/`、`AGENTS.md`、公开文档与 `scripts/wiki_lint.py`
+- **用户故事**：作为使用 IDEO-Scrum 的 PO，我想让 Sprint 与独立 IDEO 探索采用一致的 Review 与 Retro 收官流程（走完 Review 与 Retro、删活跃夹、合入主干、记忆留痕），并取消收官时自动打 `sprint-*` tag 的强制要求（tag 改为仅在 PO 显式指定如发版或里程碑时才打），以便日常收官更轻快统一、不产生大量机械 tag
+- **精化**：**2026-12-22 PO 提出并确认入库**：① **核心目标**：(a) 拉齐 Sprint 与独立 IDEO 的收官动作——二者均走 Review（验收、删活跃夹、刷新 `ProductBacklog.md`、持久规格入 `docs/`）与 Retro（跨期教训与负结果单条写入项目记忆），并完成分支合入 `main`；(b) 删除全仓规约里「收官必须自动打 `sprint-*` tag」的表述，改为收官直接合入 `main` 即可，仅在 PO 明确指定时才打 tag。② **待精化核查的受影响机制**：取消未来冲刺自动打 tag 后，需同步明确 (a) `scripts/wiki_lint.py` 的 `discover_sprint_sources()` 对既有历史 `sprint-*` tag 与未来 `S43+` 溯源的兼容口径（不动既有历史 tag）；(b) 新 PBI 号（`max + 1`）、新冲刺号与已删冲刺终版日志回溯改靠 `git log` / 提交历史；(c) 同步核对 `AGENTS.md`、伴生 Wiki、`raws/11`、`README*.md` 与 `docs/quick-start*.md` 全部说法。
+
+### PBI-141：为 IDEO-Scrum 仓库建立 GitHub PR 与 CI 自动化维护流程
+
+- **状态**：待选
+- **规模**：待估
+- **位置**：仓库工程基建（`.github/workflows/`、PR 模板／分支保护约定、`AGENTS.md` 与校验脚本）
+- **用户故事**：作为维护 IDEO-Scrum 仓库的 PO，我想把本仓库改造成基于 GitHub PR 与自动化 CI 的维护方式，以便每次改动在合并进 `main` 前由 CI 自动跑全套确定性校验、提升质量防线并减轻本地手动门禁负担
+- **精化**：**2026-12-22 PO 提出并确认入库**：目标是为本仓建立标准的 GitHub PR + CI 维护流程——在 `.github/workflows/` 落地快速确定性 CI（覆盖 `wiki_lint`、`board_check selftest`、`check_docs`、`driver selftest`、`check_dsh.mjs`、`npm pack --dry-run` 及清单校验等），并同步更新本仓 `AGENTS.md` 与合入维护约定。待开冲刺精化锁定：CI 运行矩阵（系统/运行时版本与是否含浏览器渲染）、PR 模板与合并策略，以及是否顺带纳入开放反馈 `fb-029`（面向 `ideo-scrum-wiki` 的通用 PR+CI、常驻测试资产与合并冲突角色分工规约）。
+
