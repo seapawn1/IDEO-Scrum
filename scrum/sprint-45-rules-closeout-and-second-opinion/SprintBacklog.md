@@ -1,8 +1,8 @@
 # Sprint Backlog — Sprint 45 (IDEO 摘要外置、统一收官去自动 tag 与第二意见节点)
 
 > Started: 2026-12-22 | Branch: worktree-agent-a2fe9db8118fb2d40 | PO: SeaPawn | SM: Master（全权代理，2026-12-22T15:09:15+08:00 起） | Dev: sprint-45-dev
-> Now: Gate (Increment → Test) 已由全权 Master 复读 Sprint Goal 签发，正在独立编排 ## 5. Test 验证（固定产品提交 0bd1921）
-> Waiting for PO: None（PO 全权授权推进中；遇 L3 异常即刻升级）
+> Now: ## 5. Test 独立三台账核验与 6 项定修全部通过，Gate (Test → Close) 已由全权 Master 复读 Sprint Goal 签发，进入统一轻快 Review 与 Retro 收官（依 PBI-140 默认不打自动 sprint-* tag）
+> Waiting for PO: None（PO 全权授权推进中；三期收官后执行远端查重、脱敏扫描、发版推送与本机插件更新）
 
 ## 1. Why
 
@@ -203,4 +203,46 @@ Gate (Increment → Test): 2026-12-22T17:12:00+08:00 — Master 经 PO 全权授
 
 ## 5. Test
 
-Gate (Test → Close): Pending
+> 独立验证由非施工方 Scrum Master 编排并执行；初审产品提交为 `0bd1921`，针对三路独立审阅发现的 6 项问题由 Developer 执行一次性定向定修（产品提交 `2797b57`，日志追加提交 `296b0dd`，已有 `Gate (Increment → Test)` 与本节初态保持 `untouched`），下表所有放行结论均已在 `2797b57` / `296b0dd` 上经 Master 逐行审计 diff 并独立复跑全套确定性套件复验通过。
+
+### 5.1 独立评审与定修闭环轨迹
+
+| 审阅通道 | 被审提交 | 模型／载体 | 发现摘要 | 闭环状态（于 `2797b57` 经 SM 逐行复核） |
+| --- | --- | --- | --- | --- |
+| 独立零偏见全量 diff 审计（`a84fbb9234918777c`） | `441210d..0bd1921` | `sonnet` 只读子代理 | 2 Blocking：① `dual-host-architecture.md:24` 与 `raws/07:20,46` 将两插件 `SessionStart(compact)` 触发条件、`.fp` 归属与 `.git` 工作区查根混写失实；② `stranger_test/verify.py:394-420` `4_close` 因 `git log --all` 未核 `HEAD` 历史可达性导致未合入旁支假阳性。2 Nits：`wiki_lint.py:1578` 注释未补回退说明、`raws/05:26` H1 未与 frontmatter `title` 对齐 | **全部闭环**：`dual-host-architecture.md:24`、`raws/07:20,46,73`、`docs/maintaining{,.zh-CN}.md:16` 精准拆清两插件实装边界；`verify.py:411-419` 增 `git log --full-history -m HEAD` fail-closed 断言并在 `driver.py:1150-1182` 独立夹具 `p_unmerged` 补齐 3 条正反自测；2 Nits 同步修齐 |
+| `veteran-user` 盲审（`a16709cfd1faa1e14`） | `0bd1921` | `fable` 只读 Stakeholder | 场景 1–3 通过；场景 4 建议在 `artifacts/scrum-workspace.md` 补 1 句去自动 tag 后的 `max + 1` PBI/冲刺编号跨来源查找锚点 | **已闭环**：`scrum-workspace.md:27` 增补 1 句跨活跃卡片／分支 + `git log` + 既有 `sprint-*` tag 取 `max + 1` 锚点并链接 `[[product-log]]` / `[[sprint-setup-and-splitting]]`（`5,381 B <= 5,400 B`） |
+| `first-time-user` 盲审（`ace41d21f3ed61d2d`） | `0bd1921` | `fable` 只读 Stakeholder | 去自动 tag 口径与 `glossary.md` 通过；提 2 处新手清晰度微修：① `README*.md:40` 注明 `SprintBacklog.md` 仅活跃期存于工作区、收官后历史留 Git；② `docs/quick-start*.md:66` 将冲刺（过 `Test` + Gate 5）与独立 IDEO（落地或废弃直入收官）触发条件同共用收官动作拆开 | **已闭环**：`README.md:40`、`README.zh-CN.md:40`、`docs/quick-start.md:66`、`docs/quick-start.zh-CN.md:66` 全部同步拆清（版本号行 `0 B` 不动） |
+
+### 5.2 台账 1：Output Done 与冻结 AC1–AC5 逐项核验证据（于 `2797b57` / `296b0dd`）
+
+| 护栏 / AC | 判定 | 独立核验证据 |
+| --- | --- | --- |
+| Output Done · 源文忠实与授权合规 | **PASS** | `plugins/ideo-scrum/**`（含 `ideo-backlog-template.md` 与三核心内核）及 `raws/06` 相对 `main` 严格 `0 B` diff；`raws/{01,02,05,07,11}` 就地演进均保留 `RAW-08..11` 显式优先级；`roles/second-opinion.md` 零外部插件名与厂商型号硬编码 |
+| Output Done · 自足、无死链与旧值 | **PASS** | `python -X utf8 -I scripts/wiki_lint.py check`：`ok: true`，`topic_nodes: 25`，10 项图指标（`dangling_links` / `path_links` / `shared_aliases` / `oversized` 等）全 `0`；`python -X utf8 -I scripts/check_docs.py`：`234` 链接 `0` 错、`--selftest` `19/19` ok；全仓活跃文件零残留「收官必打／自动打 `sprint-*` tag」旧说法 |
+| Output Done · 双端共正文且校验通过 | **PASS** | `node --test scripts/check_dsh.mjs`：`14/14 pass`（`0 fail`）；`claude plugin validate --strict`（`plugins/ideo-scrum`、`plugins/ideo-scrum-wiki`、`.`）：`3/3 Validation passed`；`npm pack --dry-run --json --ignore-scripts`：`111` 文件（含 `27` 份 Wiki 文件），`0` `raws/`、`0` `scrum/`；`dsh/**` 与 `plugins/ideo-scrum-wiki/hooks/**` 严格 `0 B` diff |
+| Output Done · 日志看板同步、零泄密 | **PASS** | `python -X utf8 -I scripts/board_check/check.py selftest`：`176/176` ok；版本号文件与 `CHANGELOG.md` 严格 `0 B` diff（留待三期合并后统一发版）；本分支零凭据／令牌／私有路径泄露 |
+| **AC1**（25 节点字节、纯 LF、0 错 0 警） | **PASS** | 25 篇主题节点最大 `5,398 B <= 5,400 B`（`roles/second-opinion.md` `5,296 B <= 5,300 B`，`dual-host-architecture.md` `5,136 B`，`scrum-workspace.md` `5,381 B`），`_index.md` `4,847 B <= 5,500 B`，`SKILL.md` `4,271 B <= 6,144 B`；`27/27` 文件 `crlf: []`；`wiki_lint.py check` `errors: []`、`shared_aliases: 0` |
+| **AC2**（`PBI-140` 统一收官、去自动 tag 归零、无 tag `S<NN>` 溯源） | **PASS** | 全仓活跃文件旧说法归零；`wiki_lint.py --selftest` `105/105` PASSED（含无 tag 已提交 `S45` 正例与未提交脏目录 `S45` 红灯负例）；`stranger_test/driver.py selftest` `ok`（含无 tag 收官、未提交删夹红灯、错位 tag 红灯及独立 `p_unmerged` 未合入旁支红灯与 `--no-ff` 合入正例）；仓库既有 `41` 个历史 `sprint-*` tag 零删除 |
+| **AC3**（`PBI-138` L0 零改动 + `board_check` IDEO 子目录回归） | **PASS** | `git diff main..2797b57 -- plugins/ideo-scrum` 为空（`0 B`）；`board_check/check.py selftest` 新增 `#8i` 回归验证 `scrum/ideo-*/{sketches,prototype}/` 含伪造头／门禁文本隔离通过（`176/176` ok） |
+| **AC4**（`PBI-142` 零外部绑定与边界零矛盾 + Sprint 44 钩子文案实装对齐） | **PASS** | `roles/second-opinion.md` 零外部插件名、零厂商型号硬编码，与 `delegation-and-authority.md` / `context-protection.md` / `stakeholder-review.md` / `timed-waiting.md` 经独立审阅核定零矛盾；`dual-host-architecture.md:24`、`raws/07:20,46,73`、`docs/maintaining{,.zh-CN}.md:16` 经源码逐行对照与 `commitments.sh` / `wiki-trigger.sh` 100% 事实一致 |
+| **AC5**（全套确定性回归全绿） | **PASS** | Master 于 `2797b57` / `296b0dd` 独立复跑 8 项确定性套件全部一次通过（见上） |
+
+### 5.3 台账 2：Outcome Done 信号记录
+
+| Outcome 护栏 | 观测信号与评价 |
+| --- | --- |
+| 角色守规约、少靠口述 | `veteran-user`（`fable`）盲审确认 L1/L2/L3 第二意见边界、`stakeholder` SGEP 身份防停手、以及 IDEO 外置子目录规约均清晰可执行，补齐 `scrum-workspace.md:27` `max + 1` 编号锚点后 4/4 场景无歧义 |
+| 压缩重开与换端可续接 | `dual-host-architecture.md` 与 `raws/07` 经定修已与双端钩子实装 100% 吻合，消除对 `.git` 门控与 `.fp` 归属的误读风险；DSH 单分片 `SKILL.md` 与 25 节点余量充裕 |
+| IDEO 先发散、助拍板 | `PBI-138` 明确主日志只留精简摘要、发散原料外置 `sketches/` 与 `prototype/` 并在统一收官时整夹删净；本冲刺自身亦于 Planning 实战启用了 `fable` 只读 `stakeholder` 第二意见并留痕 |
+| 凭公开文档可走通首冲刺 | `first-time-user`（`fable`）盲审通过去自动 tag 与词汇表口径，定修后 `README*.md:40` 与 `docs/quick-start*.md:66` 彻底消除冲刺日志生命周期与废弃 IDEO 是否需跑 `Test` 两处新手歧义 |
+
+### 5.4 台账 3：`§1.2` Risk & Fear Questions 逐条回答
+
+| 风险 | 实证回答 |
+| --- | --- |
+| 取消自动 tag 破坏历史溯源与编号 | **已消除**：既有 `41` 个 `sprint-*` tag 零删改；`wiki_lint.py` 兼容既有 tag 与已提交 Git 历史 `S45+`（`105/105` 通过，脏目录拦截）；`scrum-workspace.md` / `product-log.md` / `sprint-setup-and-splitting.md` / `AGENTS.md` 均统一为跨活跃卡片／分支 + `git log` + 既有 tag 取 `max + 1`；`verify.py` `4_close` 已封堵未合入旁支假阳性；全仓活跃文件零残留旧必打 tag 说法。 |
+| `IdeoBacklog` 摘要规约破坏 L0 零耦合 | **已消除**：`plugins/ideo-scrum/**` 全路径严格 `0 B` diff；`board_check/check.py` `176/176`（含 `#8i` 含伪造头的 `sketches/`、`prototype/` 子目录隔离回归）全绿。 |
+| 第二意见节点触发 `stakeholder` 停手或越权 | **已消除**：`roles/second-opinion.md` 零外部插件名与厂商型号，硬性要求显式指派 `§2.1` 角色卡 / `Subject matter expert (SME)` / `Governance` 身份、强推理模型档位、Dev 仅限形成性参考禁代 `## 5. Test`，且 L3 恒压过避死锁、沉默与超时永不授权 L3，与 `delegation-and-authority.md` 等 4 节点零矛盾。 |
+| 多规约叠加撞线或引发现有校验回归 | **已消除**：全部 25 篇主题节点最大 `5,398 B <= 5,400 B`（最小硬上限余量 `746 B`）、`_index.md` `4,847 B`、`SKILL.md` `4,271 B`、纯 LF，8 项确定性套件在 `2797b57` / `296b0dd` 上全部 100% 绿灯。 |
+
+Gate (Test → Close): 2026-12-22T17:38:00+08:00 — Master 经 PO 2026-12-22T15:09:15+08:00 全权授权，复读 Sprint Goal 并核验三路独立评审 6 项定修（`2797b57` / `296b0dd`）与 8 项确定性门禁全绿、三台账完备、只读边界与 L0 严格 `0 B`，签发进入统一轻快 Review 与 Retro 收官（依本期 `PBI-140` 默认不打自动 `sprint-45-*` tag）
