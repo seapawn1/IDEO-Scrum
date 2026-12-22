@@ -29,7 +29,7 @@ DSH_PRUNER_CP = 8192
 BATCH_CHARS = 120_000
 TURN_CHUNK_CHARS = 3200
 SPRINT_28_CUTOFF_UTC = datetime.datetime(2026, 11, 23, 12, 0, 0, tzinfo=datetime.timezone.utc)
-EXPECTED_SELFTEST_CASES = 103
+EXPECTED_SELFTEST_CASES = 105
 
 ALLOWED_DOMAINS = {"roles", "artifacts", "workflows", "architecture", "concepts", "guides"}
 DOMAIN_SECTION_KEYWORDS = {
@@ -614,7 +614,7 @@ def load_raw_registry(
 
 
 def discover_sprint_sources(repo_root: Path) -> set[str]:
-    """Discover valid post-v0.8 Sprint numbers (`NN >= 28`) via retained `sprint-*` Git tags (or legacy archive files)."""
+    """Discover valid post-v0.8 Sprint numbers (`NN >= 28`) via retained `sprint-*` Git tags, committed Git history (`scrum/sprint-<NN>-*/SprintBacklog.md`), or legacy archive files (ignoring uncommitted dirty folders)."""
     found: set[str] = set()
     if (repo_root / ".git").exists():
         res = subprocess.run(
@@ -630,6 +630,31 @@ def discover_sprint_sources(repo_root: Path) -> set[str]:
                 m = re.match(r"^sprint-(\d{2,})-", tag.strip())
                 if m and int(m.group(1)) >= 28:
                     found.add(m.group(1))
+        log_res = subprocess.run(
+            [
+                "git",
+                "-C",
+                str(repo_root),
+                "-c",
+                "core.quotepath=false",
+                "log",
+                "--all",
+                "--name-only",
+                "--format=",
+                "--",
+                "scrum",
+            ],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            check=False,
+        )
+        if log_res.returncode == 0:
+            for rel_ln in log_res.stdout.splitlines():
+                m_hist = re.match(r"^scrum/sprint-(\d{2,})-[^/]+/SprintBacklog\.md$", rel_ln.strip())
+                if m_hist and int(m_hist.group(1)) >= 28:
+                    found.add(m_hist.group(1))
     legacy_dir = repo_root / TOK_SPRINT_DIR
     if legacy_dir.is_dir():
         for sp in legacy_dir.glob("sprint-[0-9]*-*.md"):
@@ -672,7 +697,7 @@ def verify_source_token(
             return f"pre-v0.8 sprint source '{tok}' is retired; cite post-v0.8 S28+ tag or RAW-NN"
         known = sprint_sources if sprint_sources is not None else discover_sprint_sources(repo_root)
         if nn not in known:
-            return f"sprint tag or record for '{tok}' not found (expected git tag sprint-{nn}-*)"
+            return f"sprint tag or record for '{tok}' not found (expected committed scrum/sprint-{nn}-*/SprintBacklog.md or git tag sprint-{nn}-*)"
         return None
     return f"unrecognized provenance source ID '{tok}'"
 
@@ -1570,6 +1595,9 @@ def prepare_corpus(
             ))
 
         if not sprint_entries and (repo_root / ".git").exists():
+            tagged_nns: set[str] = set()
+            merged_rows: list[tuple[int, str, str]] = []
+            tag_dates: list[str] = []
             tag_res = subprocess.run(
                 [
                     "git",
@@ -1588,23 +1616,77 @@ def prepare_corpus(
                 check=False,
             )
             if tag_res.returncode == 0:
-                tag_lines: list[str] = []
-                tag_dates: list[str] = []
                 for ln in tag_res.stdout.splitlines():
                     parts = ln.split("\t", 2)
                     tname = parts[0].strip()
                     m_num = re.match(r"^sprint-(\d{2,})-", tname)
                     if not m_num or int(m_num.group(1)) < 28:
                         continue
+                    nn_str = m_num.group(1)
+                    tagged_nns.add(nn_str)
                     tdate = parts[1].strip() if len(parts) > 1 else ""
                     tsubj = parts[2].strip() if len(parts) > 2 else ""
                     if ISO_DATE_RE.match(tdate):
                         tag_dates.append(tdate)
-                    tag_lines.append(f"- S{m_num.group(1)} | {tname} | {tdate or 'n/a'} | {sanitize_text(tsubj, private_tokens)}")
-                if tag_lines:
-                    tags_as_of = max(tag_dates) if tag_dates else datetime.datetime.now(tz=datetime.timezone.utc).strftime("%Y-%m-%d")
-                    tags_hdr = f"[SOURCE: L2-SPRINT-TAGS | tier: L2-GIT-TAGS | as-of: {tags_as_of}]"
-                    staged_docs.append(("03_l2_sprint_tags.txt", tags_hdr + "\n\n" + "\n".join(tag_lines) + "\n"))
+                    merged_rows.append(
+                        (
+                            int(nn_str),
+                            tname,
+                            f"- S{nn_str} | {tname} | {tdate or 'n/a'} | {sanitize_text(tsubj, private_tokens)}",
+                        )
+                    )
+            hist_res = subprocess.run(
+                [
+                    "git",
+                    "-C",
+                    str(repo_root),
+                    "-c",
+                    "core.quotepath=false",
+                    "log",
+                    "--all",
+                    "--format=__COMMIT__\t%h\t%cs\t%s",
+                    "--name-only",
+                    "--",
+                    "scrum",
+                ],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                check=False,
+            )
+            if hist_res.returncode == 0:
+                cur_sha, cur_date, cur_subj = "", "", ""
+                untagged_seen: set[str] = set()
+                for ln in hist_res.stdout.splitlines():
+                    if ln.startswith("__COMMIT__\t"):
+                        cparts = ln.split("\t", 3)
+                        cur_sha = cparts[1].strip() if len(cparts) > 1 else ""
+                        cur_date = cparts[2].strip() if len(cparts) > 2 else ""
+                        cur_subj = cparts[3].strip() if len(cparts) > 3 else ""
+                        continue
+                    m_hist = re.match(r"^scrum/(sprint-(\d{2,})-[^/]+)/SprintBacklog\.md$", ln.strip())
+                    if not m_hist:
+                        continue
+                    folder_name, nn_str = m_hist.group(1), m_hist.group(2)
+                    if int(nn_str) < 28 or nn_str in tagged_nns or nn_str in untagged_seen:
+                        continue
+                    untagged_seen.add(nn_str)
+                    if ISO_DATE_RE.match(cur_date):
+                        tag_dates.append(cur_date)
+                    merged_rows.append(
+                        (
+                            int(nn_str),
+                            folder_name,
+                            f"- S{nn_str} | {folder_name} (commit {cur_sha or 'git'}) | {cur_date or 'n/a'} | {sanitize_text(cur_subj, private_tokens)}",
+                        )
+                    )
+            if merged_rows:
+                merged_rows.sort(key=lambda item: (item[0], item[1]))
+                tag_lines = [row[2] for row in merged_rows]
+                tags_as_of = max(tag_dates) if tag_dates else datetime.datetime.now(tz=datetime.timezone.utc).strftime("%Y-%m-%d")
+                tags_hdr = f"[SOURCE: L2-SPRINT-TAGS | tier: L2-GIT-TAGS | as-of: {tags_as_of}]"
+                staged_docs.append(("03_l2_sprint_tags.txt", tags_hdr + "\n\n" + "\n".join(tag_lines) + "\n"))
 
         pb_p = repo_root / "scrum" / "ProductBacklog.md"
         en_p = repo_root / "docs" / "ExpertNotes.md"
@@ -2724,7 +2806,7 @@ def run_selftest() -> int:
             ),
             "SKILL.md: must route to '_index.md'",
         )
-        # 27. Dynamic post-v0.8 Sprint tag S39+ resolution + missing S40 rejection
+        # 27. Dynamic post-v0.8 Sprint tag S39+ + untagged committed S45 resolution + dirty uncommitted S45 & missing S40 rejection
         cases_run += 1
         s39_repo = tmp_path / "s39_future_repo"
         shutil.copytree(base, s39_repo)
@@ -2750,16 +2832,62 @@ def run_selftest() -> int:
         )
         write_lf(
             w(s39_repo) / "roles" / "five-roles.md",
-            read_lf(w(s39_repo) / "roles" / "five-roles.md").replace('"S36"', '"S39"').replace("[S36]", "[S39]"),
+            read_lf(w(s39_repo) / "roles" / "five-roles.md").replace("S36", "S39"),
         )
         r_s39 = check_wiki_repo(s39_repo, extra_private_tokens=[fake_priv])
         if not r_s39["ok"]:
             failures.append(f"S39 dynamic sprint tag unexpectedly failed: {r_s39['errors']}")
+
+        # 27b. Uncommitted dirty working-tree scrum/sprint-45-*/SprintBacklog.md MUST NOT forge S45
+        def _plant_dirty_uncommitted_s45(d: Path) -> None:
+            (d / "scrum" / "sprint-45-dirty").mkdir(parents=True, exist_ok=True)
+            write_lf(d / "scrum" / "sprint-45-dirty" / "SprintBacklog.md", "# Dirty S45\n")
+            write_lf(
+                w(d) / "roles" / "five-roles.md",
+                read_lf(w(d) / "roles" / "five-roles.md").replace("S36", "S45"),
+            )
+
+        expect_fail(
+            "dirty_uncommitted_s45_rejected",
+            _plant_dirty_uncommitted_s45,
+            "sprint tag or record for 'S45' not found",
+        )
+
+        # 27c. Committed then closed (deleted without git tag) scrum/sprint-45-*/SprintBacklog.md resolves S45 and stages into 03_l2_sprint_tags.txt
+        cases_run += 1
+        s45_repo = tmp_path / "s45_untagged_repo"
+        shutil.copytree(base, s45_repo)
+        (s45_repo / "scrum" / "sprint-45-untagged").mkdir(parents=True, exist_ok=True)
+        write_lf(s45_repo / "scrum" / "sprint-45-untagged" / "SprintBacklog.md", "# Sprint 45 untagged\n")
+        for git_args in (
+            ["add", "scrum/sprint-45-untagged/SprintBacklog.md"],
+            ["-c", "user.name=selftest", "-c", "user.email=selftest@example.invalid", "-c", "commit.gpgsign=false", "commit", "-m", "open sprint 45"],
+        ):
+            subprocess.run(["git", "-C", str(s45_repo), *git_args], capture_output=True, check=True)
+        shutil.rmtree(s45_repo / "scrum" / "sprint-45-untagged")
+        for git_args in (
+            ["add", "-u", "scrum/sprint-45-untagged"],
+            ["-c", "user.name=selftest", "-c", "user.email=selftest@example.invalid", "-c", "commit.gpgsign=false", "commit", "-m", "close sprint 45 without tag"],
+        ):
+            subprocess.run(["git", "-C", str(s45_repo), *git_args], capture_output=True, check=True)
+        write_lf(
+            w(s45_repo) / "roles" / "five-roles.md",
+            read_lf(w(s45_repo) / "roles" / "five-roles.md").replace("S36", "S45"),
+        )
+        r_s45 = check_wiki_repo(s45_repo, extra_private_tokens=[fake_priv])
+        if not r_s45["ok"]:
+            failures.append(f"S45 untagged committed sprint unexpectedly failed: {r_s45['errors']}")
+        s45_corpus_out = tmp_path / "s45_untagged_corpus"
+        prepare_corpus(s45_corpus_out, s45_repo, projects_home=fake_projects_home, max_batch_chars=2400)
+        s45_staged = read_lf(s45_corpus_out / "docs" / "03_l2_sprint_tags.txt")
+        if "S45 | sprint-45-untagged (commit " not in s45_staged or "sprint-36-demo" not in s45_staged:
+            failures.append(f"prepare_corpus missing untagged S45 or tagged S36 in 03_l2_sprint_tags.txt: {s45_staged}")
+
         expect_fail(
             "missing_future_s40_archive",
             lambda d: write_lf(
                 w(d) / "roles" / "five-roles.md",
-                read_lf(w(d) / "roles" / "five-roles.md").replace('"S36"', '"S40"').replace("[S36]", "[S40]"),
+                read_lf(w(d) / "roles" / "five-roles.md").replace("S36", "S40"),
             ),
             "sprint tag or record for 'S40' not found",
         )

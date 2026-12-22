@@ -816,7 +816,7 @@ def parse_product_items(text):
         if not found_leg32 and re.match(r"^#{2,4}\s*3\.2\b", line):
             errors.append(
                 "product log still contains legacy section 3.2; delete section 3.2 from scrum/ProductBacklog.md "
-                "(Sprint history lives in git commits and sprint-* tags, lasting specs in docs/, and reusable lessons or negative results in project memory)"
+                "(Sprint history lives in git commit history and any retained sprint-* tags, lasting specs in docs/, and reusable lessons or negative results in project memory)"
             )
             found_leg32 = True
         if not found_leg31 and re.match(r"^#{2,4}\s*3\.1\b", line):
@@ -2995,6 +2995,46 @@ def selftest():
         cases += 1
         if not re.fullmatch(r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}", live_gen):
             failures.append("R8 default reference_data() generated timestamp malformed: %r" % live_gen)
+
+        # 8i. PBI-138: standalone scrum/ideo-*/ holding offloaded sibling subfolders (sketches/, prototype/) parses IdeoBacklog.md cleanly without noise.
+        sub_ideo = build_fixture("acme", pathlib.Path(tmp) / "pbi138_sub_ideo")
+        (sub_ideo / "scrum/ideo-summary-ext/sketches").mkdir(parents=True)
+        (sub_ideo / "scrum/ideo-summary-ext/prototype").mkdir(parents=True)
+        (sub_ideo / "scrum/ideo-summary-ext/IdeoBacklog.md").write_text(
+            "# IDEO Backlog — Summary Only\n\n"
+            "> Opened: 2026-12-22 | Question: 如何精简主日志并外置发散材料？ | For: ../ProductBacklog.md | Owner: SeaPawn | Now: Prototype 测试中 | Waiting for PO: None\n\n"
+            "## 1. Empathize\n精简共情摘要（详稿见 `sketches/scan-cards.md`）。\n\n"
+            "Gate (Empathize → Define): 2026-12-22 — PO 放行\n\n"
+            "## 2. Define\n\n### 2.1 Point of View\n| User | Need | Insight |\n| --- | --- | --- |\n| PO | 一眼读清主日志 | 原始发散池淹没决策 |\n\n"
+            "### 2.2 How Might We\n| # | How Might We |\n| --- | --- |\n| HMW-1 | 如何把候选方案全文外置同夹子目录？ |\n\n"
+            "Gate (Define → Ideate): 2026-12-22 — PO 放行\n\n"
+            "## 3. Ideate\n选定方向 A 进原型（候选全文见 `sketches/candidates.md`）。\n\n"
+            "Gate (Ideate → Prototype): 2026-12-22 — PO 放行\n\n"
+            "## 4. Prototype\n外置脚本见 `prototype/mock.py`。\n\n"
+            "Gate (Prototype → Test): Pending\n\n"
+            "## 5. Test\n\nGate (Test → Close): Pending\n",
+            encoding="utf-8",
+        )
+        (sub_ideo / "scrum/ideo-summary-ext/sketches/scan-cards.md").write_text(
+            "# Cross-Domain Reference Scan\n> Question: 子目录卡片不应覆盖主日志 Question | For: ../wrong\n",
+            encoding="utf-8",
+        )
+        (sub_ideo / "scrum/ideo-summary-ext/sketches/candidates.md").write_text(
+            "# Full Candidate Sketches\nGate (Prototype → Close): 2026-12-22 — 子目录伪造门禁不应被读取\n",
+            encoding="utf-8",
+        )
+        (sub_ideo / "scrum/ideo-summary-ext/prototype/mock.py").write_text("print('disposable prototype')\n", encoding="utf-8")
+        sub_ideo_ref = reference_data(sub_ideo, ACME_SUMM, generated="2026-12-22 16:45")
+        sub_entry = ideo_data(sub_ideo_ref, "ideo-summary-ext")
+        cases += 1
+        if (
+            not sub_entry
+            or sub_entry["question"] != "如何精简主日志并外置发散材料？"
+            or sub_entry["gates"][3]["signed"] is not False
+            or any("sketches" in x["id"] or "prototype" in x["id"] for x in sub_ideo_ref["ideos"])
+        ):
+            failures.append("PBI-138 subfolder IDEO isolation failed: %r" % sub_entry)
+        check("PBI-138 scrum/ideo-*/ with sketches/ and prototype/ subfolders passes cleanly", sub_ideo_ref, project=sub_ideo, forbid_warning=True)
     finally:
         if os.name == "nt":
             jpath = pathlib.Path(tmp) / "m10link/scrum/ideo-outside"

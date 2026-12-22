@@ -401,15 +401,22 @@ def check_outputs(proj: pathlib.Path, env: dict, board_check=None, template_text
     deleted = sorted(n for n in names if not (proj / "scrum" / n).exists())
     committed_deleted = []
     for n in deleted:
-        if n not in tags:
-            continue
-        r_tree = subprocess.run(
-            ["git", "-C", str(proj), "ls-tree", "-d", f"refs/tags/{n}", "--", f"scrum/{n}"],
+        r_head = subprocess.run(
+            ["git", "-C", str(proj), "ls-tree", "-d", "HEAD", "--", f"scrum/{n}"],
             capture_output=True, text=True, encoding="utf-8", errors="replace",
             timeout=90, env=env, stdin=subprocess.DEVNULL,
         )
-        if r_tree.returncode == 0 and not r_tree.stdout.strip():
-            committed_deleted.append(n)
+        if r_head.returncode != 0 or r_head.stdout.strip():
+            continue
+        if n in tags:
+            r_tree = subprocess.run(
+                ["git", "-C", str(proj), "ls-tree", "-d", f"refs/tags/{n}", "--", f"scrum/{n}"],
+                capture_output=True, text=True, encoding="utf-8", errors="replace",
+                timeout=90, env=env, stdin=subprocess.DEVNULL,
+            )
+            if r_tree.returncode != 0 or r_tree.stdout.strip():
+                continue
+        committed_deleted.append(n)
     out["4_close"] = {
         "ok": bool(committed_deleted) and no_legacy_archive_dir,
         "detail": (
