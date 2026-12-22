@@ -29,7 +29,7 @@ DSH_PRUNER_CP = 8192
 BATCH_CHARS = 120_000
 TURN_CHUNK_CHARS = 3200
 SPRINT_28_CUTOFF_UTC = datetime.datetime(2026, 11, 23, 12, 0, 0, tzinfo=datetime.timezone.utc)
-EXPECTED_SELFTEST_CASES = 73
+EXPECTED_SELFTEST_CASES = 80
 
 ALLOWED_DOMAINS = {"roles", "artifacts", "workflows", "architecture", "concepts", "guides"}
 DOMAIN_SECTION_KEYWORDS = {
@@ -523,7 +523,29 @@ def parse_index_domain_sections(idx_text: str) -> tuple[set[str], dict[str, str]
     return all_targets, domain_sections
 
 
-def load_raw_registry(raws_dir: Path, errors: list[str]) -> dict[str, set[str]]:
+RAW_DATE_OR_TS_RE = re.compile(
+    r"^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})(?:\[[A-Za-z_]+/[A-Za-z_]+\])?)?$"
+)
+RAW_LOG_HEADING_RE = re.compile(
+    r"^## \[\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+08:00\[Asia/Shanghai\]\] (?:ingest|revise|compile|lint) \| .+$"
+)
+
+
+def _valid_iso_date_or_ts(val: str) -> bool:
+    if not RAW_DATE_OR_TS_RE.match(val):
+        return False
+    try:
+        datetime.date.fromisoformat(val[:10])
+    except ValueError:
+        return False
+    return True
+
+
+def load_raw_registry(
+    raws_dir: Path,
+    errors: list[str],
+    captured_dates: dict[str, str] | None = None,
+) -> dict[str, set[str]]:
     """Return mapping RAW-NN -> set of valid section numbers ('1', '1.1', ...)."""
     registry: dict[str, set[str]] = {}
     if not raws_dir.is_dir():
@@ -547,8 +569,17 @@ def load_raw_registry(raws_dir: Path, errors: list[str]) -> dict[str, set[str]]:
         if not re.match(r"^RAW-\d{2}$", rid):
             errors.append(f"{p.as_posix()}: invalid raw id '{rid}'")
             continue
-        if status != "immutable-raw":
-            errors.append(f"{p.as_posix()}: status must be 'immutable-raw', got '{status}'")
+        if status != "active-raw":
+            errors.append(f"{p.as_posix()}: status must be 'active-raw', got '{status}'")
+        cap_val = fm.get("captured_at", "").strip("\"'")
+        if cap_val:
+            if not _valid_iso_date_or_ts(cap_val):
+                errors.append(f"{p.as_posix()}: invalid captured_at '{cap_val}'")
+            elif captured_dates is not None:
+                captured_dates[rid] = cap_val[:10]
+        upd_val = fm.get("updated_at", "").strip("\"'")
+        if upd_val and not _valid_iso_date_or_ts(upd_val):
+            errors.append(f"{p.as_posix()}: invalid updated_at '{upd_val}'")
         secs: set[str] = set()
         for _, line in strip_fences(body):
             hm = re.match(r"^#{2,4}\s+(\d+(?:\.\d+)*)\b", line)
@@ -562,13 +593,17 @@ def load_raw_registry(raws_dir: Path, errors: list[str]) -> dict[str, set[str]]:
         errors.append("raws/_log.md is missing")
     else:
         log_txt = read_lf(log_p)
-        entries = re.findall(
-            r"^## \[\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+08:00\[Asia/Shanghai\]\] (?:ingest|compile|lint) \| .+$",
-            log_txt,
-            flags=re.M,
-        )
+        entries: list[str] = []
+        for lno, ln in strip_fences(log_txt):
+            if ln.startswith("## "):
+                if RAW_LOG_HEADING_RE.match(ln):
+                    entries.append(ln)
+                else:
+                    errors.append(
+                        f"raws/_log.md:{lno}: invalid log heading (expected +08:00[Asia/Shanghai] timestamp and ingest|revise|compile|lint verb)"
+                    )
         if not entries:
-            errors.append("raws/_log.md: must contain at least one valid timestamped ingest|compile|lint entry")
+            errors.append("raws/_log.md: must contain at least one valid timestamped ingest|revise|compile|lint entry")
     return registry
 
 
@@ -763,7 +798,8 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
     attrib_path = repo_root / "ATTRIBUTION.md"
     attrib_text = read_lf(attrib_path) if attrib_path.is_file() else ""
 
-    raw_registry = load_raw_registry(raws_dir, errors)
+    raw_captured_dates: dict[str, str] = {}
+    raw_registry = load_raw_registry(raws_dir, errors, captured_dates=raw_captured_dates)
     sprint_sources = discover_sprint_sources(repo_root)
     has_raw08 = "RAW-08" in raw_registry
     has_raw09 = "RAW-09" in raw_registry
@@ -1120,11 +1156,17 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
             file_line_no = fm_line_offset + body_line_no
             unquoted_line = CODE_SPAN_RE.sub("", line)
             for pm_any in INLINE_PROVENANCE_RE.finditer(unquoted_line):
+                tag_as_of = pm_any.group(2)
                 for raw_tok in pm_any.group(1).split(","):
                     err = verify_source_token(raw_tok, raw_registry, repo_root, attrib_text, sprint_sources)
                     if err:
                         errors.append(
                             f"skills/wiki/{rel}:{file_line_no}: inline provenance '{raw_tok.strip()}': {err}"
+                        )
+                    rm_cap = re.match(r"^(RAW-\d{2})\b", raw_tok.strip())
+                    if rm_cap and rm_cap.group(1) in raw_captured_dates and tag_as_of < raw_captured_dates[rm_cap.group(1)]:
+                        errors.append(
+                            f"skills/wiki/{rel}:{file_line_no}: as-of '{tag_as_of}' predates {rm_cap.group(1)} captured_at '{raw_captured_dates[rm_cap.group(1)]}'"
                         )
                     inline_norm = re.sub(r"\s*§\s*", "#", raw_tok.strip())
                     if inline_norm:
@@ -1259,7 +1301,7 @@ def sanitize_text(text: str, private_tokens: list[str]) -> str:
 def extract_doc_as_of(raw_text: str, path: Path, fm: dict[str, str] | None = None) -> str:
     """Dynamically extract `YYYY-MM-DD` `as-of` date from frontmatter, body dates, or file mtime (`CM15`)."""
     if fm:
-        for key in ("captured_at", "updated", "date"):
+        for key in ("updated_at", "updated", "captured_at", "date"):
             m = ISO_DATE_RE.search(fm.get(key, ""))
             if m:
                 return m.group(1)
@@ -1389,14 +1431,14 @@ def prepare_corpus(
     staged_docs: list[tuple[str, str]] = []
 
     if not transcripts_only:
-        # 1. L1 immutable raws/01..NN (parse frontmatter on LF-normalized text prior to redaction)
+        # 1. L1 active topical raws/01..NN (parse frontmatter on LF-normalized text prior to redaction)
         for p in sorted((repo_root / "raws").glob("[0-9][0-9]-*.md")):
             raw_txt = read_lf(p)
             fm, _ = parse_frontmatter(raw_txt)
             rid = (fm or {}).get("id", p.stem[:6]).strip("\"'")
             raw_as_of = extract_doc_as_of(raw_txt, p, fm=fm)
             txt = sanitize_text(raw_txt, private_tokens)
-            hdr = f"[SOURCE: {rid} | file: raws/{p.name} | tier: L1-PRIMARY-IMMUTABLE | as-of: {raw_as_of}]"
+            hdr = f"[SOURCE: {rid} | file: raws/{p.name} | tier: L1-PRIMARY-RAW | as-of: {raw_as_of}]"
             staged_docs.append((f"01_l1_{p.stem}.txt", f"{hdr}\n\n{txt}\n"))
 
         # 2. L0 canonical interface digest (`CM1`: complete L0 contracts across kernels, templates, board, hooks, DSH)
@@ -1727,23 +1769,23 @@ def build_synthetic_fixture(base: Path) -> Path:
     )
     write_lf(
         base / "raws" / "01-core.md",
-        '---\nid: RAW-01\ncaptured_at: "2026-12-11T10:00:00+08:00"\nstatus: immutable-raw\n---\n\n# Raw 01\n\n## 1. Core\n\n### 1.1 Rule\nText.\n',
+        '---\nid: RAW-01\ncaptured_at: "2026-12-11T10:00:00+08:00"\nstatus: active-raw\n---\n\n# Raw 01\n\n## 1. Core\n\n### 1.1 Rule\nText.\n',
     )
     write_lf(
         base / "raws" / "08-delta.md",
-        '---\nid: RAW-08\ncaptured_at: "2026-12-12T15:50:00+08:00"\nstatus: immutable-raw\n---\n\n# Raw 08\n\n## 1. Gates\n\n### 1.1 Five Gates\nText.\n',
+        '---\nid: RAW-08\ncaptured_at: "2026-12-12T15:50:00+08:00"\nstatus: active-raw\n---\n\n# Raw 08\n\n## 1. Gates\n\n### 1.1 Five Gates\nText.\n',
     )
     write_lf(
         base / "raws" / "09-polish.md",
-        '---\nid: RAW-09\ncaptured_at: "2026-12-13T01:50:00+08:00"\nstatus: immutable-raw\n---\n\n# Raw 09\n\n## 1. Polish\n\n### 1.1 Slice How\nText.\n\n### 1.3 Slim Entry\nText.\n',
+        '---\nid: RAW-09\ncaptured_at: "2026-12-13T01:50:00+08:00"\nstatus: active-raw\n---\n\n# Raw 09\n\n## 1. Polish\n\n### 1.1 Slice How\nText.\n\n### 1.3 Slim Entry\nText.\n',
     )
     write_lf(
         base / "raws" / "10-board-sync.md",
-        '---\nid: RAW-10\ncaptured_at: "2026-12-13T18:15:00+08:00"\nstatus: immutable-raw\n---\n\n# Raw 10\n\n## 1. Sync\n\n### 1.1 Chunked PB\nText.\n\n### 1.2 Archive Index\nText.\n\n### 1.3 Board Sync\nText.\n',
+        '---\nid: RAW-10\ncaptured_at: "2026-12-13T18:15:00+08:00"\nstatus: active-raw\n---\n\n# Raw 10\n\n## 1. Sync\n\n### 1.1 Chunked PB\nText.\n\n### 1.2 Archive Index\nText.\n\n### 1.3 Board Sync\nText.\n',
     )
     write_lf(
         base / "raws" / "11-retire-archives.md",
-        '---\nid: RAW-11\ncaptured_at: "2026-12-14T20:47:46+08:00"\nstatus: immutable-raw\n---\n\n# Raw 11\n\n## 1. Retire Archives\n\n### 1.1 Direct Delete\nText.\n\n### 1.2 Keep Tags\nText.\n',
+        '---\nid: RAW-11\ncaptured_at: "2026-12-14T20:47:46+08:00"\nstatus: active-raw\n---\n\n# Raw 11\n\n## 1. Retire Archives\n\n### 1.1 Direct Delete\nText.\n\n### 1.2 Keep Tags\nText.\n',
     )
 
     specs = [
@@ -2929,6 +2971,87 @@ def run_selftest() -> int:
                 "# Master\nCheck `" + TOK_SPRINT_ARCHIVE + "` before planning.\n",
             ),
             "plugins/ideo-scrum/commands/master.md: stale '" + TOK_SPRINT_ARCHIVE + "' archive reference must be removed",
+        )
+        # 53. PBI-137 in-place raw edit with updated_at passes and stages updated_at ahead of captured_at
+        d_raw_upd = Path(tmp) / "pbi137_inplace_updated_at"
+        build_synthetic_fixture(d_raw_upd)
+        write_lf(
+            d_raw_upd / "raws" / "01-core.md",
+            '---\nid: RAW-01\ncaptured_at: "2026-12-11T10:00:00+08:00"\nupdated_at: "2026-12-22"\nstatus: active-raw\n---\n\n# Raw 01\n\n## 1. Core\n\n### 1.1 Rule\nRevised in place.\n',
+        )
+        write_lf(
+            d_raw_upd / "raws" / "_log.md",
+            read_lf(d_raw_upd / "raws" / "_log.md")
+            + "## [2026-12-22T13:10:00+08:00[Asia/Shanghai]] revise | In-place topical update on RAW-01\n",
+        )
+        cases_run += 1
+        rep_upd = check_wiki_repo(d_raw_upd)
+        if not rep_upd["ok"]:
+            failures.append(f"pbi137_inplace_updated_at: expected ok, got {rep_upd['errors']}")
+        else:
+            out_upd = Path(tmp) / "pbi137_corpus_out"
+            prepare_corpus(out_upd, d_raw_upd, project_glob="__no_match__/*.jsonl")
+            staged_files = list(out_upd.rglob("*01_l1_01-core*"))
+            if not staged_files:
+                failures.append("pbi137_inplace_updated_at: missing staged 01_l1_01-core batch file")
+            else:
+                staged_txt = "\n".join(read_lf(sf) for sf in staged_files)
+                if "tier: L1-PRIMARY-RAW | as-of: 2026-12-22]" not in staged_txt:
+                    failures.append("pbi137_inplace_updated_at: expected updated_at 2026-12-22 and tier L1-PRIMARY-RAW")
+        # 54. PBI-137 deleting cited ### 1.1 heading fails verify_source_token()
+        expect_fail(
+            "pbi137_deleted_cited_section",
+            lambda d: write_lf(
+                d / "raws" / "01-core.md",
+                '---\nid: RAW-01\ncaptured_at: "2026-12-11T10:00:00+08:00"\nstatus: active-raw\n---\n\n# Raw 01\n\n## 1. Core\nText without 1.1.\n',
+            ),
+            "unknown section '1.1' in RAW-01",
+        )
+        # 55. PBI-137 stale status: immutable-raw rejected
+        expect_fail(
+            "pbi137_stale_immutable_status",
+            lambda d: write_lf(
+                d / "raws" / "01-core.md",
+                read_lf(d / "raws" / "01-core.md").replace("status: active-raw", "status: immutable-raw"),
+            ),
+            "status must be 'active-raw', got 'immutable-raw'",
+        )
+        # 56. PBI-137 invalid status: draft rejected
+        expect_fail(
+            "pbi137_invalid_draft_status",
+            lambda d: write_lf(
+                d / "raws" / "01-core.md",
+                read_lf(d / "raws" / "01-core.md").replace("status: active-raw", "status: draft"),
+            ),
+            "status must be 'active-raw', got 'draft'",
+        )
+        # 57. PBI-137 invalid updated_at calendar date rejected
+        expect_fail(
+            "pbi137_invalid_updated_at",
+            lambda d: write_lf(
+                d / "raws" / "01-core.md",
+                read_lf(d / "raws" / "01-core.md").replace("status: active-raw", 'updated_at: "2026-13-45"\nstatus: active-raw'),
+            ),
+            "invalid updated_at '2026-13-45'",
+        )
+        # 58. PBI-137 bullet as-of predating RAW captured_at rejected
+        expect_fail(
+            "pbi137_as_of_predates_captured_at",
+            lambda d: write_lf(
+                w(d) / "roles" / "five-roles.md",
+                read_lf(w(d) / "roles" / "five-roles.md").replace("as-of: 2026-12-12", "as-of: 2026-12-01"),
+            ),
+            "predates RAW-01 captured_at '2026-12-11'",
+        )
+        # 59. PBI-137 raws/_log.md rejects bad verb or malformed timestamp
+        expect_fail(
+            "pbi137_bad_log_heading",
+            lambda d: write_lf(
+                d / "raws" / "_log.md",
+                read_lf(d / "raws" / "_log.md")
+                + "## [2026-12-22T13:10:00+08:00[Asia/Shanghai]] patch | Bad verb\n",
+            ),
+            "raws/_log.md:2: invalid log heading",
         )
 
     if cases_run != EXPECTED_SELFTEST_CASES:

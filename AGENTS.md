@@ -8,7 +8,7 @@
 |---|---|---|
 | 主插件本体 | `plugins/ideo-scrum/` | 交付物。三原典内核、3 纯骨架模板、3 命令、只读 `stakeholder` Agent、看板模板与承诺 hook |
 | 伴生 Wiki 插件 | `plugins/ideo-scrum-wiki/` | 可选独立伴生插件。承载工作约定 `wiki` 技能与 `wiki-trigger.sh`（关闭后零残留） |
-| 方法论原料库 | `raws/` | PO 拍板的不可变原料层（供 LLM-Wiki 编译，排除在 `docs/` 与双端发布包外） |
+| 方法论原料库 | `raws/` | PO 拍板的活跃原料层（按主题就地修订、Git 留史，供 LLM-Wiki 编译，排除在 `docs/` 与双端发布包外） |
 | DSH 分发包 | `dsh/`、`package.json`、`cordis.patch.yml` | 从仓库根目录安装的 bundle；与 Claude 版共用方法论正文 |
 | 工作记录 | `scrum/` | `ProductBacklog.md`、派生 `ScrumBoard.html` 及活跃 `sprint-*/`、`ideo-*/`（收官即删活跃夹，不留归档文件与归档总索引） |
 
@@ -46,7 +46,7 @@
 ## 源材料与授权
 
 - 第三方摘录文件顶部带 `> Source:` 与 `> License:` 两行，License 与 ATTRIBUTION.md 一致；新来源先在 ATTRIBUTION.md 登记。命令类组件不设文件头两行，署名由 ATTRIBUTION.md 承担。
-- 原文优先：能用原文就用原文；例图改画成 Mermaid（`flowchart TD`）或文字，不放图片；不是原文的写法进伴生插件 Wiki（`plugins/ideo-scrum-wiki/skills/wiki/`；不可变原料沉淀于 `raws/`），标为约定建议。只删不改的摘录用脚本按行号取，删完查悬空的句子。
+- 原文优先：能用原文就用原文；例图改画成 Mermaid（`flowchart TD`）或文字，不放图片；不是原文的写法进伴生插件 Wiki（`plugins/ideo-scrum-wiki/skills/wiki/`；按主题就地维护的活跃原料沉淀于 `raws/`），标为约定建议。只删不改的摘录用脚本按行号取，删完查悬空的句子。
 - 授权：Scrum Guide 2020 / SGEP 为 CC BY-SA 4.0；d.school Mini-Guide (2010) / Bootleg (2018) 为 CC BY-NC-SA 3.0 Unported / 4.0（非商业）。
 - 根目录 `references/` 是源材料原件，不入库；插件里 `skills/*/references/` 的摘录照常入库。
 

@@ -5,7 +5,7 @@ captured_at: "2026-12-12T13:12:00+08:00[Asia/Shanghai]"
 participants:
   - "SeaPawn (Product Owner & co-Developer)"
   - "Sprint 36 Developer (Claude Code)"
-status: immutable-raw
+status: active-raw
 sources:
   - "Sprint 36 PO 结对逐条审定原话 (2026-12-12T11:04 & 12:43–13:10+08:00)"
   - "plugins/ideo-scrum/template/product-backlog-template.md"

@@ -5,7 +5,7 @@ captured_at: "2026-12-14T20:55:00+08:00[Asia/Shanghai]"
 participants:
   - "Product Owner"
   - "Sprint 41 Scrum Master & Developer (Claude Code)"
-status: immutable-raw
+status: active-raw
 sources:
   - "Sprint 41 (PBI-132, 来源 fb-005) PO 2026-12-14 拍板修正口径与 Gate (How -> Increment) 书面授权"
   - "plugins/ideo-scrum/board/scrum-board-template.html"

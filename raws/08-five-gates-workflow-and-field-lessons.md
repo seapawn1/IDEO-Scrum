@@ -5,7 +5,7 @@ captured_at: "2026-12-12T15:50:00+08:00[Asia/Shanghai]"
 participants:
   - "Product Owner"
   - "Sprint 38 Developer & Scrum Master (Claude Code)"
-status: immutable-raw
+status: active-raw
 sources:
   - "Sprint 38 PO 当面指令与四项纠偏 (2026-12-12T15:26–15:48+08:00)"
   - "plugins/ideo-scrum/template/{sprint-backlog-template,ideo-backlog-template}.md"

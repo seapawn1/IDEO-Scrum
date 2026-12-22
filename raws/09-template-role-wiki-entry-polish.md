@@ -5,7 +5,7 @@ captured_at: "2026-12-13T01:50:00+08:00[Asia/Shanghai]"
 participants:
   - "Product Owner"
   - "Sprint 39 Scrum Master & Developer (Claude Code)"
-status: immutable-raw
+status: active-raw
 sources:
   - "Sprint 38 Review 与 Sprint 39 (PBI-128) PO 拍板决策 (2026-12-12～2026-12-13)"
   - "plugins/ideo-scrum/template/sprint-backlog-template.md"

@@ -1,17 +1,17 @@
 # IDEO-Scrum 方法论原料库（`raws/`）
 
-本目录是 **IDEO-Scrum 个人方法论与实战规约的持久不可变原料层（Immutable Raw Sources Layer）**，对标 Karpathy **LLM-Wiki** 三层架构（`Raw sources → The wiki → The schema`）中的第一层与 Anthropic **Knowledge Wiki** 的溯源（Provenance）规范，供 Sprint 38（`PBI-109`）及后续迭代由 LLM 编译与增量维护独立伴生插件 **`plugins/ideo-scrum-wiki/`（技能 `ideo-scrum-wiki:wiki`）**。
+本目录是 **IDEO-Scrum 个人方法论与实战规约的原料层（Active Topical Raw Corpus）**，对标 Karpathy **LLM-Wiki** 三层架构（`Raw sources → The wiki → The schema`）中的第一层与 Anthropic **Knowledge Wiki** 的溯源（Provenance）规范，供伴生插件 **`plugins/ideo-scrum-wiki/`（技能 `ideo-scrum-wiki:wiki`）** 编译与增量维护。
 
 ## 1. 四块资产的物理隔离边界
 
 | 资产位置 | 性质 | 放什么 | 是否进入双端发布包 / 外部手册 |
 | --- | --- | --- | --- |
 | 主插件 `plugins/ideo-scrum/` | 公共标准框架 + 纯格式骨架 | 三大原典内核（`ideo-kernel`、`scrum-kernel`、`sprint-kernel`）、零备注纯格式模板（`template/*.md`）、原典角色入口（`commands/{master,developer,supporter}.md` + 只读 `agents/stakeholder.md`）、事实承诺提取钩子 | **是**（主发布物；对 `wiki` 与个人私货 **0 引用**） |
-| 仓根 `raws/`（本目录） | 个人意志与实战规约不可变原料层 | PO 逐条审定拍板的方法论意志、权力与限时等待机制、全新精简 `scrum/` 目录架构、SuperAgent 编排纪律、解耦后的 5 张校准流程图及唯一官方指南偏离 | **否**（仅入本仓 Git 版本控制；严格排除在 `docs/` 外部文档、CC 双插件目录与 DSH `package.json` `files` 之外） |
+| 仓根 `raws/`（本目录） | 个人意志与实战规约活跃原料层（按主题就地修订，Git 留史） | PO 逐条审定拍板的方法论意志、权力与限时等待机制、全新精简 `scrum/` 目录架构、SuperAgent 编排纪律、解耦后的 5 张校准流程图及唯一官方指南偏离 | **否**（仅入本仓 Git 版本控制；严格排除在 `docs/` 外部文档、CC 双插件目录与 DSH `package.json` `files` 之外） |
 | 伴生插件 `plugins/ideo-scrum-wiki/` | 编译产物层（工作约定，可真关） | 承载由 `raws/` 编译维护的互链方法论 Wiki（现行 `Memory` 的「顶层高密度 `SKILL.md` 导航 + 下层专题页」正是其同构雏形；Sprint 36 先按新定案重写同步过渡规约，Sprint 38 跑通自动化 Wiki 编译切流） | **是**（独立可选伴生插件；在 CC 禁用或 DSH `Config.rules="off"` 时物理卸载零残留） |
 | 项目工作区 `scrum/` 与 `docs/` | 项目开发账本与持久文档 | `scrum/` 仅放 `ProductBacklog.md`、派生 `ScrumBoard.html` 及活跃分支工作夹 `sprint-NN-*/`、`ideo-*/`（**已废止历史冲刺归档夹与归档总索引**；历史追溯靠 git 提交与永久保留的 `sprint-*` annotated tag）；持久架构与规格归仓根 `docs/`，跨冲刺教训与被否决/做废 PBI 负结果归项目记忆 | `scrum/` **否**；公开手册按需入 `docs/` |
 
-## 2. 已封板篇目索引（`01–11`，含校准流程图）
+## 2. 活跃主题篇目索引（`01–11`，含校准流程图）
 
 | 编号与文件 | 核心内容 | 内嵌校准流程图 |
 | --- | --- | --- |
@@ -27,6 +27,6 @@
 | [10-product-log-chunking-and-board-sync.md](10-product-log-chunking-and-board-sync.md) | **`ProductBacklog.md §3.1` 统一卡片分块（`#### <ID>: <Title>` + 5 项粗体属性）与彻底删 `§3.2`**、**2 列 `How` 第 1 列 `✓ ` 标记与 Sprint 5-Gate / IDEO 5-Gate / Waiting / 短产品名看板对齐**、**伴生 Wiki 拆出 `artifacts/board-extraction.md`（21 → 22 节点）**（归档总索引与归档组数条款已由 `RAW-11` 废止） | 分块产品日志与看板提取校准图 |
 | [11-retire-sprint-archives-keep-tags.md](11-retire-sprint-archives-keep-tags.md) | **取消历史冲刺归档文件与归档总索引（收官直接删活跃 `sprint-NN-*/`，永久保留全部 `sprint-*` annotated tag 绝不删 tag）**、**三路持久化信息分流（`docs/` 持久规格、项目记忆教训与被否决/做废 PBI 负结果、git 历史 + `sprint-*` tag 回溯）** 与看板／校验脚本全仓同步 | 收官即删活跃夹与三路分流校准图 |
 
-## 3. 封板与演进规矩
+## 3. 就地修订与演进规矩
 
-本批 `01–11` 均标记为 `status: immutable-raw`（`01–10` 保持 `0 B` 只读不回改；新增 `11` 按增量演进规矩声明 `supersedes_or_tensions` 覆盖旧条款），配套 `raws/_schema.md` 与 `raws/_log.md` 驱动 Knowledge Wiki 增量编译与机械 Lint。
+本批 `01–11` 均标记为 `status: active-raw`：规约演进时**按主题直接就地修订对应 `raws/NN-*.md`**（保留 `id: RAW-NN`、`captured_at` 与仍被 Wiki 引用的 `## X` / `### X.Y` 节号，更新或补写 `updated_at: "YYYY-MM-DD"`），仅在新增全新顶层方法论主题时才开 `NN+1-*.md`。变更历史依托 Git diff（`git log -p -- raws/`）与 append-only 的 `raws/_log.md`（动词 `ingest | revise | compile | lint`）双层留痕，驱动 Knowledge Wiki 增量编译与机械 Lint。
