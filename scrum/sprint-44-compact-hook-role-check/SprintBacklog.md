@@ -1,0 +1,97 @@
+# Sprint Backlog — Sprint 44 (双插件压缩条件核对钩子)
+
+> Started: 2026-12-22 | Branch: claude/sprint-44-compact-hook-role-check-7cd48c | PO: SeaPawn | SM: Master（全权代理，2026-12-22T15:09:15+08:00 起） | Dev: sprint-44-dev
+> Now: Gate (What → How) 已由获全权 Master 复读 Sprint Goal 签发，待 Dev 起草 ## 3. How
+> Waiting for PO: None（PO 全权授权并发推进中；遇 L3 异常即刻升级）
+
+## 1. Why
+
+### 1.1 Sprint Goal
+
+| 承诺 | 压缩后精准续接且零盲打扰：长会话自动压缩后，角色会话能按当前角色核对并仅补载缺失或被截断的核心技能与伴生规约，上下文已完整保留时不白费轮次重载，普通闲聊会话保持零额外提醒且伴生规约物理开关依旧完全独立。 |
+| --- | --- |
+
+> 背景（表外，不进承诺）：CC 自动压缩重注入受单篇 5,000 tok / 总量 25,000 tok 静默截断且会丢已 Read 子文档，但未超限时原生重注入已完整保留技能正文；旧版无条件命令式重载会导致无谓重复调工具，且非角色会话也会盲触发伴生提醒。
+
+### 1.2 Risk & Fear Questions
+
+| 风险 | 验证问题 |
+| --- | --- |
+| 角色识别误判或漏判 | 从真实 CC `transcript_path` JSONL 解析最近激活角色（`master`/`developer`/`supporter` 双入口、角色切换、普通无角色会话、噪声与注入负例、路径缺失或符号链接）时，主插件与伴生钩子是否均能准确识别最近角色且对非角色／伪造输入零误报？ |
+| 已完整保留仍触发盲重载 | 当压缩后宿主上下文已完整保留对应技能正文时，双插件钩子输出是否为条件核对提示（「已完整在上下文中直接跳过、仅重调缺失／被截断项」）而非无条件命令重载，且在隔离实机 `/compact` 探针中得到验证？ |
+| 主插件反向耦合或破真开关 | 关闭伴生插件或设 `IDEO_SCRUM_RULES=off` 后，主插件 `commitments.sh` 的压缩钩子是否保持零 Wiki 提及与零残留，且两个插件各自通过 `claude plugin validate --strict` 与 `plugin-validator`？ |
+| 性能退化与 `.fp` 指纹串扰 | 在多 MB（含 50 MB 级噪声）transcript 与含空格／非 ASCII Windows 路径下，纯 POSIX `sh` 解析是否远低于 10s 超时且恒 `exit 0`，并且 `compact` 角色核对输出不会污染 `.fp` 导致紧随其后的 `UserPromptSubmit` 重复注入承诺？ |
+
+Gate (Why → What): 2026-12-22T15:24:00+08:00 — 经 PO 2026-12-22T15:09:15+08:00 全权授权与 15:23:33 并发建议，由 Master 复读 Sprint Goal 签发进入 What 并启动独立 worktree
+
+## 2. What
+
+### 2.1 Map
+
+```mermaid
+flowchart TD
+    U(["长会话触发 /compact"]) --> S1["1. CC 触发双插件 SessionStart(compact) 并传入 transcript_path (PBI-134)"]
+    S1 --> S2["2. 主插件 commitments.sh 解析最近角色，仅对角色会话输出对应核心核条件核对提示，不污染 .fp (PBI-134)"]
+    S1 --> S3["3. 伴生插件 wiki-trigger.sh 核验真开关与角色／核心技能／scrum/ 写操作，非相关会话静默 (PBI-134)"]
+    S2 --> S4["4. AI 核对上下文：已完整保留直接跳过，仅补载缺失或被截断技能并按需重读子文档 (PBI-134)"]
+    S3 --> S4
+    S4 --> E(["精准无漏续接、零无效重复重载、普通闲聊零盲触发"])
+```
+
+### 2.2 Refinement
+
+- **Selected PBIs**: `PBI-134`（Dev 评估复杂度规模：**`M`**——文件面紧凑但双插件严守零共享跨插件 helper，且需在纯 POSIX `sh` / `LC_ALL=C awk` 实现抗 51 MB 噪声与抗 JSON 注入的双形态解析，叠加 `plugin-validator` 与实机 `/compact` 探针）。
+- **已拍板口径**（Master 在 PO 全权授权下结合 Dev 预核查敲定）：
+  1. **宿主边界**：`PBI-134` 仅改 Claude Code 侧双插件 hooks 与 `scripts/check_dsh.mjs` 单测断言，DSH 侧零改动（`dsh/index.js` 已原生条件重放）。
+  2. **双形态 `transcript_path` 识别契约（纯 POSIX `sh` + `LC_ALL=C awk`，禁 `find`）**：
+     - 识别两种合法角色入口并按时间顺序取**最后一次有效角色**（支持角色切换与多次 `/compact`）：① 顶层 `"type":"user"`（非 `isMeta:true`、非 `isSidechain:true`）且字符串型 `message.content` 以 `<command-message>`/`<command-name>` 开头、含 `<command-name>/ideo-scrum:(master|developer|supporter)</command-name>`（兼容两种标签序与 `<command-args>`）；② 顶层 `"type":"assistant"`（非 `isSidechain:true`）的 `tool_use` 块 `"name":"Skill"` 且 `input.skill` 命中 `ideo-scrum:(master|developer|supporter)`（兼容无前缀短名）。
+     - 伴生插件另识别：① `Skill` `tool_use` 命中 `scrum-kernel`/`sprint-kernel`/`ideo-scrum-wiki:wiki`；② `Edit`/`Write`/`NotebookEdit` `tool_use` 的 `input.file_path` 命中 `(^|[/\\])scrum([/\\]|$)`（严禁扫 `Bash` 或纯 `Read`/`Glob`/`Grep`）。
+     - 排除一切伪造／噪声源：`api-request-blob`、`attachment`、`isMeta:true`、`isSidechain:true`、`isCompactSummary:true`、`tool_result`、`assistant` `text`/`thinking` 与普通用户粘贴文本。
+     - 退化安全：`transcript_path` 缺失、为空、非普通文件、为符号链接（`-L`）、不可读或含截断／损坏 JSON 行时一律安全跳过并静默 `exit 0`，绝不回退为无条件盲提醒；正确处理 Windows 反斜杠转义与 UTF-8 路径。
+  3. **双插件零反向耦合输出契约**：
+     - **主插件 `commitments.sh`**（严格零 `wiki`/`memory`/`rules-layer` 提及，守 `check_dsh.mjs` `rulesLeakRe`）：仅在 `SessionStart` 且 `source == "compact"` 且命中 `last_role ∈ {master, developer, supporter}` 时输出条件核对提示（`master`/`developer` 核对 `ideo-scrum:ideo-kernel`、`ideo-scrum:scrum-kernel`、`ideo-scrum:sprint-kernel`；`supporter` 核对 `ideo-scrum:ideo-kernel`、`ideo-scrum:scrum-kernel`），明文要求**已完整在上下文中的直接跳过、仅按序重调缺失或被截断项**，并提醒先前 `Read` 的参考原典／模板按需重读；非角色会话零角色输出。
+     - **伴生插件 `wiki-trigger.sh`**：`IDEO_SCRUM_RULES=off` 保持最高优先级短路（`SessionStart` 沿用 opt-out 声明、`PostToolUse` 静默）；开启且 `SessionStart(compact)` 命中角色／核心技能／`scrum/` 写操作三条件之一时，输出条件核对提示（`ideo-scrum-wiki:wiki` 已完整保留则跳过、仅缺失或被截断时重调，并按需重读曾 `Read` 的 Wiki 子节点）；其余普通会话一律零输出。
+  4. **关键边界裁决**：
+     - **`.fp` 指纹隔离**：`commitments.sh` 的 `compact` 角色核对提示**严禁拼入写入 `.fp` 的 `$out`**，确保下一次 `UserPromptSubmit` 不重复吐承诺。
+     - **空白仓与 `IDEO_SCRUM_COMMITMENTS=off` 正交**：即使尚无 `scrum/ProductBacklog.md` 或已设 `IDEO_SCRUM_COMMITMENTS=off`（仅关闭日志承诺注入），只要处于角色会话触发 `compact`，仍正常输出角色核对提示；`SessionStart(startup)` 下 `IDEO_SCRUM_COMMITMENTS=off` 仍保持空输出。
+     - **不重复注册 `SessionStart` hook**：沿用双插件现有无 matcher 的 `SessionStart` 挂载，在脚本内分流 `source == "compact"`，不新增第二条 `SessionStart` 触发器。
+- **Acceptance Criteria（验收标准）**：
+  - **AC1**：`commitments.sh` 与 `wiki-trigger.sh` 严格按上述双形态解析与零反向耦合契约工作（纯 LF、POSIX `sh`、无 `find`、恒 `exit 0`）。
+  - **AC2**：`scripts/check_dsh.mjs` 同步迁移旧 `compact` 断言并覆盖完整合成 JSONL 单测矩阵（正例、角色切换、空白仓、`IDEO_SCRUM_COMMITMENTS=off`、`IDEO_SCRUM_RULES=off`、`.fp` 无串扰、多类伪造／注入负例、坏行／缺路径／符号链接、多 MB 性能与 `rulesLeakRe` 零耦合）。
+  - **AC3**：`claude plugin validate --strict`（3/3）全绿，且 `plugin-dev:plugin-validator`（显式 `model: Haiku`）无阻塞项。
+  - **AC4**：隔离 `claude-magpie` 定向实机 `/compact` 探针通过（角色臂命中准确角色条件提示且在未超 25K 上限时按提示跳过无谓重调；非角色对照臂零角色提示与零伴生输出）。
+- **Outcome Criteria（结果标准）**：在真实长会话压缩中，角色会话能准确自查补缺而不做多余 `Skill` 调用，普通闲聊彻底消除伴生盲打扰。
+- **可写／只读范围（与并行 Sprint 43 严守 0 B 零重叠）**：
+  - 可写：`plugins/ideo-scrum/hooks/`（`commitments.sh`、必要时 `hooks.json` 描述）、`plugins/ideo-scrum-wiki/hooks/`（`wiki-trigger.sh`、必要时 `hooks.json` 描述）、`scripts/check_dsh.mjs`、`scrum/sprint-44-compact-hook-role-check/SprintBacklog.md`。
+  - 严格 `0 B` 只读：`plugins/ideo-scrum-wiki/skills/wiki/**`、`raws/**`、`scripts/wiki_lint.py`、`scrum/ProductBacklog.md`、`dsh/**`、版本号与中英 README（`dual-host-architecture.md` 与 `raws/07` 的 2 行文案同步已明确划归 Sprint 45，本冲刺不碰）。
+- **重点 `§1.3` DoD 护栏**：`双端共正文且校验通过`、`自足、无死链与旧值`、`日志看板同步、零泄密`。
+- **冻结 `## 5. Test` 验收与红灯门槛**（由非施工方 SM 在 `Gate (Increment → Test)` 后独立编排）：
+  1. `claude plugin validate --strict`（`plugins/ideo-scrum`、`plugins/ideo-scrum-wiki`、`.`）+ 显式 `model: Haiku` 派 `plugin-dev:plugin-validator`；
+  2. `node --test scripts/check_dsh.mjs` 全量通过（含审计测试条数只增不减 + 红灯负例验证）；
+  3. 隔离 `claude-magpie` 实机 `/compact` 双臂探针（角色臂 + 非角色对照臂，中性目录、独立 `CLAUDE_CONFIG_DIR`、白名单 env、禁写工具、原始日志放仓外、超时 `taskkill /T /F`）；
+  4. 独立零偏见 `review` 子代理审阅 `f5368f9..HEAD` 全量 diff（重点核查 POSIX `sh` / `LC_ALL=C awk` UTF-8 陷阱、安全与 `.fp` 逻辑）+ 只读 `veteran-user` 核对压缩提示清晰度；
+  5. 三账本单独记入 `## 5. Test`（`Output Done`、`Outcome Done`、`§1.2` 4 条风险验证问题）。
+
+Gate (What → How): 2026-12-22T15:32:00+08:00 — Master 经 PO 2026-12-22T15:09:15+08:00 全权授权并结合 Dev 实证核查，复读 Sprint Goal 签发进入 How
+
+## 3. How
+
+| Slice | Actionable Plan |
+| --- | --- |
+
+Gate (How → Increment): Pending
+
+## 4. Increment
+
+### PO 书面全权交接记录（Master 留痕）
+
+- **PO 全权授权与并发指示原文**（`2026-12-22T14:54:45+08:00` / `2026-12-22T15:09:15+08:00` / `2026-12-22T15:23:33+08:00` / `2026-12-22T15:24:19+08:00`）：
+  - 「现在你就可以采用这个我刚才说的这个第二意见。什么的一个规矩了。然后现在我就全权授权给你，好吧。当然，嗯。有需要的话，你可以向我报告。但是我现在就全权授权给你。」
+  - 「我现在来补充一条。就是能并发的情况下，我建议这些冲刺就并发进行。」「OK，后续依旧全部授权给你。」
+  - 完整范围：与 Sprint 43 零重叠并发推进并收官本冲刺（Sprint 44 `PBI-134`）；三期全量完成后统一查重脱敏再执行 `git push` 与本机版本更新；遇 L3 红线／异常即停报。
+
+Gate (Increment → Test): Pending
+
+## 5. Test
+
+Gate (Test → Close): Pending
