@@ -161,13 +161,13 @@ flowchart TD
 - **用户故事**：作为用 DSH 的熟手，我想在 DSH `0.3.0-rc.4` 中启用 `@seapawn/ideo-scrum` 时 Stakeholder 预设能正常加载而不报 `ENOENT`，以便在 DSH 内顺利召唤只读 Stakeholder 评审
 - **精化**：**2026-12-22 PO 核实后立项（来源：`fb-018`，已核实属实）**：`cordis.patch.yml:17` 使用 `new URL('./plugins/ideo-scrum/agents/stakeholder.md', baseUrl)`，在 `@deepseek-ai/dsh-agent-preset` 子插件上下文中 `baseUrl` 指向用户 profile 目录（`~/.dsh/profiles/web/`）而非 `@seapawn/ideo-scrum` 包根，导致加载即报 `ENOENT` 标红失败。同步核查 `package.json` `exports`（缺 `./package.json` 等导出）及 `scripts/check_dsh.mjs:368` 静态字面量断言，并在隔离 DSH `0.3.0-rc.4` profile 实机验通。
 
-### PBI-134：`SessionStart(compact)` 钩子按当前角色提醒重载核心技能与 Wiki
+### PBI-134：`SessionStart(compact)` 钩子按当前角色条件核对并重载缺失核心技能与 Wiki
 
 - **状态**：待选
 - **规模**：S
 - **位置**：钩子：`plugins/ideo-scrum/hooks/` 与 `plugins/ideo-scrum-wiki/hooks/`
-- **用户故事**：作为用 Claude Code 的熟手，我想在长会话触发自动压缩后由钩子按当前角色自动提醒重载核心技能与伴生 Wiki，以便不会因为 CC 25,000 token 重注入上限而静默丢掉 Wiki 或角色规约
-- **精化**：**2026-12-22 PO 分诊立项（来源：`fb-012`）**：CC 自动压缩重注入受单篇 5,000 tok / 总量 25,000 tok 静默截断，且 `Read` 读过的 Wiki 节点不会自动重挂。评估在 `commitments.sh` 增加 `SessionStart(compact)` 分支（扫描 `transcript_path` 识别最近角色命令，对普通无角色会话零输出）并保持 `wiki-trigger.sh` 可独立关闭、零反向耦合；改动 `hooks/` 属结构变化，收官须跑 `claude plugin validate --strict` 与 `plugin-validator`。
+- **用户故事**：作为用 Claude Code 的熟手，我想在长会话触发自动压缩后由主插件与伴生 Wiki 各自的钩子按当前角色提醒核对上下文并仅重载被截断或挤掉的技能，以便既不因 CC 25,000 token 上限静默丢规约，也不在宿主已完整重注入时浪费轮次重复加载
+- **精化**：**2026-12-22 PO 分诊立项并补充定调（来源：`fb-012`）**：CC 自动压缩重注入受单篇 5,000 tok / 总量 25,000 tok 静默截断，且 `Read` 读过的子文档（22 篇 Wiki、事件原典等）必丢；但当单会话未超 25K 上限时，CC 原生重注入已完整保留技能正文，旧版无条件命令式「reload via Skill」会导致白重复调用一次工具。改为**双插件各自挂精准 `SessionStart(compact)` 条件核对钩子**（保持主插件零反向耦合）：① 主插件 `commitments.sh` 扫 `transcript_path` 识别最近激活角色（非角色会话零输出），只提醒核对对应核心技能是否完整保留、**已完整在上下文中的直接跳过、仅重调缺失／被截断项**；② 伴生插件 `wiki-trigger.sh` 同步改为按 `transcript_path` 识别角色或 `scrum/` 改动后才出条件核对提醒（已完整保留则跳过，消除普通闲聊盲触发与重复提醒），并保持物理真开关。改动 `hooks/` 属结构变化，收官须跑 `claude plugin validate --strict` 与 `plugin-validator`。
 
 ### PBI-135：`hooks` 仿 `CLAUDE.md` 支持 `PostToolUse` 按触摸懒加载子目录 `scrum/` 承诺
 
@@ -185,13 +185,13 @@ flowchart TD
 - **用户故事**：作为阅读和拍板 IDEO 探索的 PO，我想在插件规约里明确要求 `IdeoBacklog.md` 只保留精简摘要、共识、选定原型方向与阶段门禁，而把参考扫描卡、头脑风暴原始池、候选方案全文和原型脚本统一放到同夹外部文件／子目录并在收官时整夹删净，以便主日志始终一眼可读、不被发散原料淹没
 - **精化**：**2026-12-22 PO 提出并确认入库**：起因来自多轮 IDEO 探索实战发现——现行规约虽写明独立 `scrum/ideo-<suffix>/` 在收官时整夹删净，但未明确约束「发散原始材料、参考卡、候选方案全文应外置到同夹子目录（如 `sketches/`、`prototype/`），主日志 `IdeoBacklog.md` 仅留摘要与做原型的收敛方向、不堆长文与全部候选方案」。届时核查 L0 `ideo-backlog-template.md` 骨架与伴生 Wiki / `raws/05` 表述，保持零反向耦合与 `6,144 B` 上限。
 
-### PBI-139：为贴顶 `6,144 B` 硬上限的伴生 Wiki 节点留出安全余量
+### PBI-139：对伴生 Wiki 全部 22 篇子文件与 `_index.md` 做全面保真精简并留出余量
 
 - **状态**：待选
 - **规模**：待估
-- **位置**：伴生 Wiki：`plugins/ideo-scrum-wiki/skills/wiki/`（`architecture/dual-host-architecture.md`、`workflows/independent-test.md`、`workflows/lightweight-how-and-build.md`、`artifacts/product-log.md` 等）
-- **用户故事**：作为持续维护伴生 Wiki 的 PO 与 AI 角色，我想为目前仅余个位数到十余字节的贴顶 Wiki 节点去冗余或做合理拆分，以便后续常规规约演进不再每次都撞 `6,144 B` 硬上限或被迫做电报式压缩
-- **精化**：**2026-12-22 Sprint 42 Review 登记**：Sprint 42 收官时 `dual-host-architecture.md` 已达 `6,143 B`（仅余 `1 B`），`independent-test.md` `6,139 B`（余 `5 B`）、`lightweight-how-and-build.md` `6,133 B`（余 `11 B`）、`product-log.md` `6,126 B`（余 `18 B`）、`five-roles.md` `6,122 B`（余 `22 B`）。后续按 `llm-wiki-native-entry-and-byte-headroom` 经验在不丢规则与溯源的前提下合并重复措辞或拆出聚焦子节点（同步更新 `_index.md` 并保持全员 `<= 6,144 B` 纯 LF）。
+- **位置**：伴生 Wiki：`plugins/ideo-scrum-wiki/skills/wiki/`（全部 22 篇主题子文件与 `_index.md`）及 `raws/_schema.md`、`scripts/wiki_lint.py`
+- **用户故事**：作为持续维护伴生 Wiki 的 PO 与 AI 角色，我想在不丢失任何重要规则的前提下，对伴生 Wiki 全部子文件做一次系统性保真精简并拉开与 `6,144 B` 硬上限的安全余量，以便各节点更易读且后续常规演进不再动辄撞上限或被迫压成电报体
+- **精化**：**2026-12-22 Sprint 42 Review 登记并经 PO 扩定范围**：实测 24 份 Wiki 文件中已有 **18 份 `>= 5,800 B`**、**15 份余量不足 `95 B`**（最紧 `dual-host-architecture.md` 仅余 `1 B`、`independent-test.md` 余 `5 B`、`lightweight-how-and-build.md` 余 `11 B`、`product-log.md` 余 `18 B`、`_index.md` 余 `22 B`），其中单篇正文行内冗余 `[source: ... S28..S37]` 吃掉 `600–1,250 B`、过期 `(was ... until ...)` 旧史吃掉 `150–354 B`。精简底线：**零丢失重要规则、禁止牺牲可读性压成电报体**；优先从三个安全处减重：① 简化正文行内重复的长串 `S28..S37` 出处清单（与 `frontmatter.sources` 与 `wiki_lint.py` 溯源规则协同评估）；② 清理已退场且无须常驻正文的过期历史注记；③ 合并跨节点重复铺陈的细则改为短 `[[wikilink]]`，必要时对双主题肥节点做清晰拆分，全员保持 `<= 6,144 B` 纯 LF 并留出数百字节以上余量。
 
 ### PBI-140：统一 Sprint 与 IDEO 的 Review / Retro 收官流程，并取消收官自动打 `sprint-*` tag
 
