@@ -1,7 +1,7 @@
 # Sprint Backlog — Sprint 43 (伴生 Wiki 全量保真精简与溯源口径升级)
 
 > Started: 2026-12-22 | Branch: claude/sprint-43-wiki-lossless-slimming-038da7 | PO: SeaPawn | SM: Master（全权代理，2026-12-22T15:09:15+08:00 起） | Dev: sprint-43-dev
-> Now: Gate (How → Increment) 已由全权 Master 复读 Sprint Goal 并裁决 3 项微决策后签发，Dev 正在按 5 切片施工并将在 Gate (Increment → Test) 前硬停手
+> Now: 全部 5 个 Slice 已落地并独立提交产品改动（b37bdd2 / 6d68703 / 31b8ac7），施工期全量自检通过；Dev 已在 Gate (Increment → Test) 前硬停手（## 5. Test 留空）
 > Waiting for PO: None（PO 全权授权并发推进中；遇 L3 异常即刻升级）
 
 ## 1. Why
@@ -80,11 +80,11 @@ Gate (What → How): 2026-12-22T15:30:00+08:00 — Master 经 PO 2026-12-22T15:0
 
 | Slice | Actionable Plan |
 | --- | --- |
-| Schema 与历史留存契约 | 修订 `raws/_schema.md` 固化方案 B 增强版（紧凑句末 `[RAW-NN#X.Y, SG2020]`、删 `S28..S37` 前须逐条核实剩余源全覆盖、`frontmatter.updated >= max(RAW captured_at, body until)`、被引活跃 `RAW` 改 `updated_at` 须复核规则且尊重 `supersedes_or_tensions` 优先、近期关键 `(was ...)` 留存与陈旧注记清理准则、去 `"22-node"` 硬编码），并向 `raws/_log.md` 追加 `revise` 条目。 |
-| Linter 升级与先红自测 | 更新 `scripts/wiki_lint.py` 切换方案 B 增强版（解析紧凑尾标与内联源、拒旧 `[source: ... \| as-of: ...]` 与缺尾标、校验正文↔`frontmatter.sources` 1:1 双向全等与 `updated >= max(RAW captured_at, body until)`、保留 `RAW-08..11` 与裸退场词拦截），同步改造并扩增 `--selftest` 全部红灯负例与 `EXPECTED_SELFTEST_CASES`（零误删旧契约）；改 Wiki 前先跑 `wiki_lint.py check` 确认旧 Wiki 触发预期红灯。 |
-| 2→4 精准拆页与去重台账 | 手工落盘两处拆分——保留 `architecture/dual-host-architecture.md` 并拆出 `architecture/dsh-runtime.md`，保留 `workflows/lightweight-how-and-build.md` 并拆出 `workflows/increment-and-handback.md`（严格保留初交第 5 章 `blank` 与返工期 `untouched` 区分、拆清唯一 `aliases` 与双向 `[[wikilink]]`）——并冻结全仓跨节点去重归属映射表，保证每条改短链的细则由唯一规范目标节点完整承接。 |
-| 20 篇分波保真精简（Workflow） | 按 `roles/`、`artifacts/`、`workflows/`（前/后半）互斥文件集通过施工期分层 `Workflow` 并行改写其余 20 篇（`sonnet` 分域改写 + 逐条核对删 `S28..S37` 后覆盖度 + 清理独占嵌套源如 `board-extraction.md` 的 `RAW-09#1.1` + 去重与解压电报体，单线程合并核查并保 `departures.md` 表格与 `README.md` 逐字一致）；8 篇高频演进节点压至 `<= 5,000 B`，其余主题节点 `<= 5,300 B`，全员纯 LF 且零裸退场词。 |
-| 双入口同步与全量自检硬停手 | 精简 `_index.md`（删 `## Where to start` 冗余路径并纳入 2 篇新节点，压至 `<= 5,100 B`）与 `SKILL.md`（同步紧凑溯源口径、去 `22-node` 硬编码、守 `< 7,200 cp` 单分片），向 `raws/_log.md` 追加 `compile` 与 `lint` 条目；串行跑通 `§2.2` 全部确定性校验与 24 篇字节／234 条覆盖自检写入 `## 4. Increment`，分产品提交与日志提交后在 `Gate (Increment → Test)` 前硬停手（`## 5. Test` 留空）。 |
+| ✓ Schema 与历史留存契约 | 修订 `raws/_schema.md` 固化方案 B 增强版（紧凑句末 `[RAW-NN#X.Y, SG2020]`、删 `S28..S37` 前须逐条核实剩余源全覆盖、`frontmatter.updated >= max(RAW captured_at, body until)`、被引活跃 `RAW` 改 `updated_at` 须复核规则且尊重 `supersedes_or_tensions` 优先、近期关键 `(was ...)` 留存与陈旧注记清理准则、去 `"22-node"` 硬编码），并向 `raws/_log.md` 追加 `revise` 条目。 |
+| ✓ Linter 升级与先红自测 | 更新 `scripts/wiki_lint.py` 切换方案 B 增强版（解析紧凑尾标与内联源、拒旧 `[source: ... \| as-of: ...]` 与缺尾标、校验正文↔`frontmatter.sources` 1:1 双向全等与 `updated >= max(RAW captured_at, body until)`、保留 `RAW-08..11` 与裸退场词拦截），同步改造并扩增 `--selftest` 全部红灯负例与 `EXPECTED_SELFTEST_CASES`（零误删旧契约）；改 Wiki 前先跑 `wiki_lint.py check` 确认旧 Wiki 触发预期红灯。 |
+| ✓ 2→4 精准拆页与去重台账 | 手工落盘两处拆分——保留 `architecture/dual-host-architecture.md` 并拆出 `architecture/dsh-runtime.md`，保留 `workflows/lightweight-how-and-build.md` 并拆出 `workflows/increment-and-handback.md`（严格保留初交第 5 章 `blank` 与返工期 `untouched` 区分、拆清唯一 `aliases` 与双向 `[[wikilink]]`）——并冻结全仓跨节点去重归属映射表，保证每条改短链的细则由唯一规范目标节点完整承接。 |
+| ✓ 20 篇分波保真精简（Workflow） | 按 `roles/`、`artifacts/`、`workflows/`（前/后半）互斥文件集通过施工期分层 `Workflow` 并行改写其余 20 篇（`sonnet` 分域改写 + 逐条核对删 `S28..S37` 后覆盖度 + 清理独占嵌套源如 `board-extraction.md` 的 `RAW-09#1.1` + 去重与解压电报体，单线程合并核查并保 `departures.md` 表格与 `README.md` 逐字一致）；8 篇高频演进节点压至 `<= 5,000 B`，其余主题节点 `<= 5,300 B`，全员纯 LF 且零裸退场词。 |
+| ✓ 双入口同步与全量自检硬停手 | 精简 `_index.md`（删 `## Where to start` 冗余路径并纳入 2 篇新节点，压至 `<= 5,100 B`）与 `SKILL.md`（同步紧凑溯源口径、去 `22-node` 硬编码、守 `< 7,200 cp` 单分片），向 `raws/_log.md` 追加 `compile` 与 `lint` 条目；串行跑通 `§2.2` 全部确定性校验与 24 篇字节／234 条覆盖自检写入 `## 4. Increment`，分产品提交与日志提交后在 `Gate (Increment → Test)` 前硬停手（`## 5. Test` 留空）。 |
 
 - **在 `Gate (How → Increment)` 前需确认的 3 个微决策（均附默认方案）**：
   1. **保留 `(was ... until YYYY-MM-DD)` 时的内联引用口径**：默认取消括号内冗余嵌套 `[source: ...]`，统一由行尾紧凑 `[RAW-NN#X.Y, ...]` 承接（同时让 `TEMPORAL_WAS_CLAUSE_RE` 与行内源解析器兼容可选紧凑 `[ID, ...]`，而外部临时批次 `prepare-corpus` 大写头 `[SOURCE: ... | as-of: ...]` 保持不变）。
@@ -105,6 +105,57 @@ Gate (How → Increment): 2026-12-22T15:36:00+08:00 — Master 经 PO 全权授�
 - **Fable 独立去偏第二意见记录**（`2026-12-22T15:29:18+08:00`，载体：内置只读 `ideo-scrum:stakeholder`，身份：`Subject Matter Expert (SME) & Governance`，模型：`fable`）：
   - **结论**：推荐方案 B 紧凑行内溯源（保留条款级归属与双向防孤儿源，反对方案 C 丧失行级溯源），补充 4 项关键收紧——① 删除 `S28..S37` 前须逐条确认剩余源实质覆盖全部子句；② 活跃 `RAW` 就地修订使仅查 `captured_at` 不足，需在 `_schema.md` 明文约束被引 `RAW` 改 `updated_at` 时的复核义务；③ 建议拆分 `dual-host-architecture`（拆出 DSH 运行态）与 `lightweight-how-and-build`（拆出 Increment 与返工，严格区分初交第 5 章 `blank` vs 返工 `untouched`）至 24 篇，且将 `5,300 / 5,000 / 5,100 B` 定为本期验收门槛而非永久 Schema 上限；④ 清理 `(was ...)` 前先修订 `_schema.md` 历史留存政策，且在 `Test` 做全量 234 条子句映射与新鲜熟手读者无 `raws/` 场景盲测。
   - **Master 裁决**：**全盘采纳**上述 4 项建议并写入 `§2.2 Refinement` 与 `## 5. Test` 冻结门槛。
+
+### Developer 施工记录与自检汇总（2026-12-22，仅施工自检、非正式 `## 5. Test`）
+
+- **产品提交链（逐文件暂存，与本日志分离提交）**：
+  - `b37bdd2` — Slice 1：升级 `raws/_schema.md` 至方案 B 增强版紧凑溯源（`[ID, ...]`、逐条核实 `S28+` 覆盖、节点级 `updated` 校验与活跃 `RAW` `updated_at` 复核义务、`(was ...)` 留存策略、去 `22-node` 硬编码）、同步 `ATTRIBUTION.md:20,35` 紧凑示例（除 Gate 裁决的 `:20` `[SG2020]` 外，顺手对齐同文件 `:35` 的兄弟示例 `[SGEP-2026.1]` 以彻底清零 `[source:` 语法漂移；与 Sprint 44 零重叠），并追加 `raws/_log.md` `revise` 条目。
+  - `6d68703` — Slice 2：升级 `scripts/wiki_lint.py` 强制校验紧凑尾标 `[<ID>, ...]`、拒收旧 `[source: ...]`/`§`、1:1 正文↔`frontmatter.sources` 双向全等与 `updated >= max(cited RAW captured_at, body until)`；`EXPECTED_SELFTEST_CASES` 由 `94` 扩至 `100`（0 条旧契约误删），改 Wiki 前实测旧版 `wiki_lint.py check` 触发 **905 条红灯错误**。
+  - `31b8ac7` — Slices 3–5：保留全部 22 个既有文件名零断链，手工拆出 `architecture/dsh-runtime.md`（`3,645 B`）与 `workflows/increment-and-handback.md`（`4,737 B`，严格区分初交第 5 章 `blank` vs 返工期 `untouched`）；通过四域互斥分层 `Workflow`（`wf_186e709c-8f2`，4 路 `sonnet` 零错完成）改写其余 20 篇并单线程复核拆清 6 处 `>= 600 B` 超长嵌套句（最长 `591 B`）、恢复 `product-log.md:41` `unless asked` 边界、改写 `sprint-setup-and-splitting.md:30` 避开 `check_dsh` 旧路径正则；更新 `_index.md`（`4,592 B`）与 `SKILL.md`（`4,190 B / 3,770 body cp` 单分片），向 `raws/_log.md` 追加 `compile` 与 `lint` 条目。
+- **26 份伴生 Wiki 文件字节与条数对照（`f5368f9` 基线 → `31b8ac7`，全员纯 UTF-8 LF，0 CRLF，160/160 `aliases` 零丢失零共享）**：
+  - 主题节点总量：`129,883 B`（22 篇，234 条事实项，中位余量 `61.5 B`，最小余量 `1 B`）→ **`116,493 B`**（24 篇，239 条事实项，净减 **`13,390 B`**，中位余量 **`1,149.0 B`**，最小余量 **`850 B`**）；全量 24 篇均无 `>= 600 B` 超长句（最大 `591 B`）。
+
+| 文件 | 基线 (B) | 现值 (B) | 本期门槛 | 距 6,144 余量 | 事实条数 | 最长单条 (B) |
+| --- | ---: | ---: | --- | ---: | ---: | ---: |
+| `SKILL.md` | 4080 | 4190 | `<= 6144` / `< 7200 cp` | +1954 | - | - |
+| `_index.md` | 6122 | 4592 | `<= 5100` | +1552 | - | - |
+| `architecture/departures.md` | 4371 | 4006 | `<= 5300` | +2138 | 7 | 344 |
+| `architecture/dsh-runtime.md` | NEW | 3645 | `<= 5300` | +2499 | 8 | 408 |
+| `architecture/dual-host-architecture.md` | 6143 | 4216 | `<= 5300` | +1928 | 8 | 442 |
+| `artifacts/board-extraction.md` | 6072 | 5261 | `<= 5300` | +883 | 10 | 525 |
+| `artifacts/commitments-and-dod.md` | 6017 | 5248 | `<= 5300` | +896 | 9 | 585 |
+| `artifacts/product-log.md`（高频） | 6126 | 4988 | `<= 5000` | +1156 | 12 | 408 |
+| `artifacts/scrum-workspace.md`（高频） | 5829 | 4990 | `<= 5000` | +1154 | 8 | 510 |
+| `artifacts/stateless-board.md` | 5396 | 5121 | `<= 5300` | +1023 | 9 | 543 |
+| `artifacts/terms-and-templates.md` | 6108 | 5254 | `<= 5300` | +890 | 14 | 469 |
+| `roles/context-protection.md`（高频） | 6106 | 4993 | `<= 5000` | +1151 | 13 | 591 |
+| `roles/delegation-and-authority.md`（高频） | 6099 | 4969 | `<= 5000` | +1175 | 12 | 496 |
+| `roles/five-roles.md` | 6122 | 5294 | `<= 5300` | +850 | 11 | 477 |
+| `roles/stakeholder-review.md`（高频） | 5776 | 5000 | `<= 5000` | +1144 | 9 | 481 |
+| `roles/supporter-relay.md` | 5229 | 4526 | `<= 5300` | +1618 | 9 | 484 |
+| `workflows/ideo-discovery-and-prototypes.md`（高频） | 6107 | 4997 | `<= 5000` | +1147 | 10 | 520 |
+| `workflows/increment-and-handback.md` | NEW | 4737 | `<= 5300` | +1407 | 9 | 463 |
+| `workflows/independent-test.md` | 6139 | 5262 | `<= 5300` | +882 | 12 | 573 |
+| `workflows/lightweight-how-and-build.md` | 6133 | 3376 | `<= 5300` | +2768 | 6 | 424 |
+| `workflows/session-handoff.md` | 6004 | 5171 | `<= 5300` | +973 | 10 | 466 |
+| `workflows/sprint-close-and-retro.md`（高频） | 6093 | 4991 | `<= 5000` | +1153 | 11 | 453 |
+| `workflows/sprint-setup-and-splitting.md`（高频） | 6111 | 4970 | `<= 5000` | +1174 | 12 | 474 |
+| `workflows/stage-gates.md` | 6070 | 5234 | `<= 5300` | +910 | 10 | 506 |
+| `workflows/team-and-refinement.md` | 6059 | 5221 | `<= 5300` | +923 | 11 | 552 |
+| `workflows/timed-waiting.md` | 5773 | 5023 | `<= 5300` | +1121 | 9 | 478 |
+
+- **234 条事实项零丢失与结构契约自检**：
+  - 原 234 条现行有效规则经逐篇与 `f5368f9` 对照全部承接（拆分为 239 条；减条的 3 篇 `commitments-and-dod` 11→9、`product-log` 14→12、`context-protection` 17→12 均已逐条核对为同类合并或外链唯一规范承接节点，零约束/阈值/例外丢失）；跨节点 `[[wikilink]]` 零双向互指蒸发；`S28..S37` 均先对照 `raws/01..11-*.md` 核验覆盖后再裁剪冗余标签、如实保留仅存冲刺史的操作细则。
+  - 关键硬契约：`departures.md` 保留 `# Departures from the Official Guides`、`> Source:`/`> License:` 及与 `README.md` 逐字一致表格；`SKILL.md` 与 `stage-gates.md` Mermaid 保留 `Gate (Increment -> Test)`；`board-extraction.md` 清理陈旧 `(was ...)` 时同步移除独占 `RAW-09#1.1`；`terms-and-templates.md:25`、`SKILL.md`、`raws/_schema.md` 已清零 `"22-node"` 硬编码。
+- **施工期确定性自检实测（基于 `31b8ac7`）**：
+  - `python -X utf8 -I scripts/wiki_lint.py check`：`ok: true`、`topic_nodes: 24`、`has_raw08..11: true`、10 项图指标全 `0`、`errors: []`。
+  - `python -X utf8 -I scripts/wiki_lint.py --selftest`：`PASSED`（`100` 条，含全部方案 B 增强版红灯负例）。
+  - `node --test scripts/check_dsh.mjs`：`13/13` PASS（含单分片 `SKILL.md` `3,770 body cp` 与子文档链接断言）。
+  - `python -X utf8 -I scripts/check_docs.py` & `--selftest`：`230` 链接 `0` 错误；自测 `19/19` ok。
+  - `python -X utf8 -I scripts/board_check/check.py selftest`：`174/174` ok；`python -X utf8 -I scripts/stranger_test/driver.py selftest`：`ok`。
+  - `npm pack --dry-run --json --ignore-scripts`：`110` 文件（含 26 份 Wiki 文件、`0` `raws/`、`0` `scrum/`）。
+  - `claude plugin validate --strict`：`plugins/ideo-scrum`、`plugins/ideo-scrum-wiki`、`.` 三路全 PASS。
+  - **并行 Sprint 44 零重叠围栏核验**：`git diff --name-only f5368f9..HEAD` 共 31 份文件全部落在 Gate `03b0d74` 白名单内，`plugins/ideo-scrum/**`、`plugins/ideo-scrum-wiki/hooks/**`、`scripts/check_dsh.mjs`、`scrum/ProductBacklog.md`、`raws/01..11-*.md`、版本号与中英 README 均保持严格 `0 B` 改动。
 
 Gate (Increment → Test): Pending
 
