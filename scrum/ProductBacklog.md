@@ -179,3 +179,11 @@ flowchart TD
 - **用户故事**：作为在单仓多轨（如根 `scrum/` + `paper/scrum/` 或 `packages/<plugin>/scrum/`）下使用 Worktree 的熟手，我想在读写任意子目录文件时由钩子像 `CLAUDE.md` 一样自动按触摸懒加载该子树最近的 `scrum/` 承诺表，以便从仓根开 Worktree 也能准确拿到子目录的产品/冲刺承诺而不串轨或漏读
 - **精化**：**2026-12-22 PO 分诊立项并进入精化（来源：`fb-031`）**：核心动机为单仓多 `scrum/` 轨道 + Worktree 始终落在仓根 `.claude/worktrees/<name>/`，现行仅靠 `$PWD` 向上查找无法命中子目录 `scrum/`。待精化锁定：触发范围（`PostToolUse(Read|Edit|Write)`）、JSON `additionalContext` 输出与多根签名缓存/压缩清缓存、作用域路径头、同仓防跨仓污染围栏、以及 DSH 端是否同批落地。
 
+#### PBI-136：移除 `ProductBacklog.md` 孤立的 `### 3.1` 子标题，在 `## 3` 下直接列出 PBI 卡片
+
+- **状态**：待选
+- **规模**：待估
+- **位置**：模板：`plugins/ideo-scrum/template/product-backlog-template.md`、伴生 Wiki、`scripts/board_check/` 与产品日志
+- **用户故事**：作为维护与阅读产品日志的 PO 和 AI 角色，我想删掉 `ProductBacklog.md` 里在 `### 3.2` 废除后悬空的 `### 3.1` 子标题并在 `## 3` 下直接以 `### <ID>: <Title>` 列出所有 PBI 卡片，以便文档层级干净自洽、不留历史残余空层级
+- **精化**：**2026-12-22 PO 提出并立刻进入精化（来源：`fb-033`）**：自 `v0.9.2`/`v0.9.3`（`PBI-129`/`PBI-132`）废除 `### 3.2` 已完成归档表后，`### 3.1` 已成没有 `3.2` 的孤立子标题。待精化锁定：模板与标题层级（`## 3` → `### <ID>: <Title>`）、`board_check` 对旧 `### 3.1` 是否走严格迁移报错、全仓 33 个受影响文件边界（含不可变 `raws/` 豁免）及下游同步清单。
+
