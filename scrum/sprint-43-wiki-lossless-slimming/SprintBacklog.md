@@ -1,0 +1,101 @@
+# Sprint Backlog — Sprint 43 (伴生 Wiki 全量保真精简与溯源口径升级)
+
+> Started: 2026-12-22 | Branch: claude/sprint-43-wiki-lossless-slimming-038da7 | PO: SeaPawn | SM: Master（全权代理，2026-12-22T15:09:15+08:00 起） | Dev: sprint-43-dev
+> Now: Gate (What → How) 已由获全权 Master 复读 Sprint Goal 签发，待 Dev 起草 ## 3. How
+> Waiting for PO: None（PO 全权授权推进中；遇 L3 异常即刻升级）
+
+## 1. Why
+
+### 1.1 Sprint Goal
+
+| 承诺 | 伴生 Wiki 易读有余量：全部伴生 Wiki 节点在保留既有全部有效规则且行文自然易读的前提下，均与单篇上限拉开充裕安全余量，并配有自洽的溯源校验口径，后续常规规约演进照着就能直接落笔而不必动辄撞线或压缩失真。 |
+| --- | --- |
+
+> 背景（表外，不进承诺）：实测伴生 Wiki 24 份文件中 17 份已达 `>= 6,000 B`（22 篇主题节点中位余量仅 `61.5 B`，最紧 `dual-host-architecture.md` 仅余 `1 B`），行内重复出处与退场旧史占去大量字节，已卡住后续规约演进。
+
+### 1.2 Risk & Fear Questions
+
+| 风险 | 验证问题 |
+| --- | --- |
+| 隐性丢规则或改弱约束 | 逐篇对照精简前后 diff 并经独立审阅与 `stakeholder` 抽检，是否全部现行有效规则（边界条件、数值阈值、红线与触发条件）零丢失且语义未漂移？ |
+| 电报体降可读性 | 独立 `stakeholder`（熟手）直接通读改后高压缩节点时，能否不查原版就准确复述关键约束，且无因缩写过头导致的歧义或漏读？ |
+| 溯源口径放松失防 | 修订后的 `wiki_lint.py` 对构造负例（无有效来源、错配来源或破坏溯源契约）是否仍能稳定红灯拦截，同时放行合规精简节点？ |
+| 余量不足以承接后续演进 | 全部主题节点与 `_index.md` 是否均达到冻结的安全余量目标（尤其后续待改的 8 篇高频节点与 `dual-host-architecture.md`），且未靠过度拆碎凑数？ |
+
+Gate (Why → What): 2026-12-22T14:59:32+08:00 — PO 亲自确认 Sprint Goal 与 4 条风险验证问题并签发进入 What
+
+## 2. What
+
+### 2.1 Map
+
+```mermaid
+flowchart TD
+    PO(["PO / AI 角色会话"]) --> S1["1. 翻阅 _index.md 与 SKILL.md 定位目标节点 (PBI-139)"]
+    S1 --> S2["2. 读取单一主题节点，自然顺畅获取完整规则与例外 (PBI-139)"]
+    S2 --> S3["3. 按紧凑行内溯源与 frontmatter.sources 快速核验依据 (PBI-139)"]
+    S3 --> S4["4. 后续迭代直接在充足余量内修订或新增规约节点 (PBI-139)"]
+    S4 --> S5["5. 运行 wiki_lint 与全套校验拦截缺源、孤儿源、日期倒挂与超限 (PBI-139)"]
+    S5 --> E(["规则零丢失、易读有余量、溯源可机械审计的伴生 Wiki"])
+```
+
+### 2.2 Refinement
+
+- **Selected PBIs**: `PBI-139`（Dev 评估复杂度规模：**`L`**——覆盖全量 22 篇主题节点、`_index.md`、`SKILL.md`、`raws/_schema.md`、`raws/_log.md` 与 `scripts/wiki_lint.py` 溯源契约重构及 94+ 条自测）。
+- **已拍板口径**（Master 在 PO 全权授权下，结合 Dev 预核查与 Fable 只读 `stakeholder` SME & Governance 第二意见裁定）：
+  1. **溯源格式与校验契约（方案 B 增强版）**：正文常规条目尾标收紧为紧凑格式 `[RAW-04#1.2, SG2020]`（省去重复字面 `source: `、`| as-of: YYYY-MM-DD` 与冗余 `S28..S37`）；**删除任何 `S28..S37` 引用前，必须逐条核实剩余 `RAW-NN#X.Y` 或原典实质覆盖该条全部子句**。保持精确章节号解析与正文↔`frontmatter.sources` 1:1 双向全等防孤儿源；日期单调校验上移至节点 `frontmatter.updated >= max(cited RAW captured_at, body until)`，同时在 `raws/_schema.md` 明文要求被引活跃 `RAW` 修订 `updated_at` 时同步复核受影响规则（尊重显式 `supersedes_or_tensions` 优先）。
+  2. **退场历史 `(was ... until YYYY-MM-DD)` 策略**：先在 `raws/_schema.md` 明文更新历史注记留存规则（仅保留防当下误解的近期关键过渡说明；彻底退场且由 Git 历史与 `raws/_log.md` 承担溯源的陈旧注记可清理），**严禁把任何退场词（含反引号内）裸留在活跃正文或 Mermaid 中**；删除独占嵌套引用（如 `board-extraction.md` 的 `RAW-09#1.1`）须同步移除 `frontmatter.sources` 对应项。
+  3. **节点结构（22 → 24 篇，零断链）**：保留原有全部 22 个文件名以防外部直链断裂，按检索意图精准拆分 2 处双主题肥节点并建立双向 `[[wikilink]]` 导航与清晰 `aliases`：
+     - `architecture/dual-host-architecture.md`（保留：双插件边界与宿主开关）→ 拆出 `architecture/dsh-runtime.md`（DSH 加载、分片、`> 8,192 cp` 剪枝与恢复）；
+     - `workflows/lightweight-how-and-build.md`（保留：`## 3. How` 轻量规划与决策规则）→ 拆出 `workflows/increment-and-handback.md`（`## 4. Increment` 施工、Git 边界、硬停手与返工——**必须严格保留初交第 5 章 `blank` 与返工期 `untouched` 的区分**）。
+     - 同步移除 `SKILL.md`、`raws/_schema.md`、`terms-and-templates.md` 中写死的 `"22-node"` 篇数硬编码。
+  4. **本期验收安全余量线（纯 LF；永久 Schema 上限保持 `<= 6,144 B` 不变）**：
+     - 常规主题节点 `<= 5,300 B`（余量 `>= 844 B`），同步解压电报缩写与深层括号堆砌；
+     - 8 篇后续高频演进节点（`ideo-discovery-and-prototypes`、`sprint-close-and-retro`、`product-log`、`scrum-workspace`、`sprint-setup-and-splitting`、`delegation-and-authority`、`context-protection`、`stakeholder-review`）`<= 5,000 B`（余量 `>= 1,144 B`）；
+     - `_index.md` `<= 5,100 B`（计入新增 2 篇节点后仍为 Sprint 45 `PBI-142` 等后续新节点留出充裕余量，可移除 `## Where to start` 中重复路径串并精简域目录摘要）；
+     - `SKILL.md` 同步新溯源口径并守 `<= 6,144 B`、`< 7,200 cp`（DSH 260 字符 `&` 路径渲染 `< 8,192 cp`）。
+- **Acceptance Criteria（验收标准）**：
+  - **AC1（余量与结构底线）**：全量 24 篇主题节点、`_index.md`、`SKILL.md` 均为纯 LF 并达上述安全余量线；非 `departures` 节点 `>= 3` 条事实项；`departures.md` 保持 `# Departures from the Official Guides`、`> Source:`/`> License:` 及与 `README.md` 表格逐字一致；`SKILL.md` 与 `stage-gates.md` Mermaid 保留 `Gate (Increment -> Test)`。
+  - **AC2（条款级零丢失）**：原 234 条事实项中的全部现行有效规则（条件、例外、禁令、数值阈值、权责边界）均有明确归属与实质覆盖的紧凑来源；凡跨节点改为 `[[wikilink]]` 处，目标节点须完整承载原细则，零双向互指蒸发。
+  - **AC3（Schema、Linter 与日志同步）**：`raws/_schema.md`、`raws/_log.md`（按严格式追加 `revise`/`compile`/`lint` 条目）与 `scripts/wiki_lint.py` 升级至方案 B 增强版，全仓旧繁冗 `[source: ... | as-of: ...]` 零残留。
+  - **AC4（可读性与零断链）**：解压电报体与 600+ B 超长嵌套句，全仓 `[[wikilink]]`、`docs/`、`README*.md`、`AGENTS.md` 与 `check_dsh.mjs`（含 `verifiedSubdocLinkCount >= 95`）零断链。
+- **Outcome Criteria（结果标准）**：独立熟手读者（`veteran-user`）不查 `raws/` 仅凭精简后的 Wiki 节点，能对代表性决策场景得出与原版完全一致的操作结论与例外边界；后续 Sprint 45 规约扩展无需再贴着 `6,144 B` 上限挤压行文。
+- **可写／只读范围（并行 Sprint 44 零重叠围栏）**：
+  - 可写：`plugins/ideo-scrum-wiki/skills/wiki/**`、`raws/_schema.md`、`raws/_log.md`、`scripts/wiki_lint.py`、`scrum/sprint-43-wiki-lossless-slimming/SprintBacklog.md`。
+  - 严格 `0 B` 只读：`plugins/ideo-scrum/hooks/**`、`plugins/ideo-scrum-wiki/hooks/**`（并行 Sprint 44）、`plugins/ideo-scrum/**`（L0 零反向耦合）、`scrum/ProductBacklog.md`、`raws/01..11-*.md`、版本号与中英 README（不在此冲刺改号）。
+  - 施工与验证一律以当前工作树磁盘正文为唯一真源（本机已装 `0.9.3` 缓存滞后仓内 10 篇文件）。
+- **重点 `§1.3` DoD 护栏**：`自足、无死链与旧值`、`双端共正文且校验通过`、`源文忠实与授权合规`、`日志看板同步、零泄密`。
+- **冻结 `## 5. Test` 验收与红灯门槛**：
+  1. **确定性基线全绿**：`python -X utf8 -I scripts/wiki_lint.py check`、`python -X utf8 -I scripts/wiki_lint.py --selftest`（同步核增 `EXPECTED_SELFTEST_CASES`，零误删原有契约测试）、`node --test scripts/check_dsh.mjs`、`python -X utf8 -I scripts/check_docs.py` & `--selftest`、`python -X utf8 -I scripts/board_check/check.py selftest`、`python -X utf8 -I scripts/stranger_test/driver.py selftest`、`npm pack --dry-run --json --ignore-scripts`（0 `raws/`）、`claude plugin validate --strict`（主插件、伴生插件、市场根 `.` 3/3）。
+  2. **新增方案 B 增强版红灯负例自测**：`wiki_lint.py --selftest` 必须证明红灯拦截——非法紧凑源 token、不存在的 `RAW` 章节号、正文↔`frontmatter.sources` 缺失／孤儿源、`updated < max(RAW captured_at, body until)`、旧 `[source: ... | as-of: ...]` 残留、缺尾标、裸退场词未包 `(was ... until ...)`、以及超 `6,144 B`。
+  3. **独立语义与可读性核验（非施工方在 `## 5. Test` 执行）**：
+     - `f5368f9..HEAD` 全量 24 篇条款级无损对照审查（独立零偏见 `review` 子代理 + 冻结分支单遍只读 `codex` 异构审阅）；
+     - 全新只读 `stakeholder`（`veteran-user` 熟手角色卡）执行代表性决策场景通读（不看 `raws/`）验证去电报化与例外完整保留；
+     - 独立记录 `Output Done`、`Outcome Done` 与 `§1.2` 4 条风险验证结果三账本。
+
+Gate (What → How): 2026-12-22T15:30:00+08:00 — Master 经 PO 2026-12-22T15:09:15+08:00 全权授权并采纳 Fable 只读 stakeholder（SME & Governance）独立第二意见后，复读 Sprint Goal 签发进入 How
+
+## 3. How
+
+| Slice | Actionable Plan |
+| --- | --- |
+
+Gate (How → Increment): Pending
+
+## 4. Increment
+
+### PO 书面全权交接与第二意见记录（Master 留痕）
+
+- **PO 全权授权原文**（`2026-12-22T14:54:45+08:00` / `2026-12-22T15:09:15+08:00` / `2026-12-22T15:09:47+08:00` / `2026-12-22T15:23:33+08:00` / `2026-12-22T15:24:19+08:00`）：
+  - 「现在你就可以采用这个我刚才说的这个第二意见。什么的一个规矩了。然后现在我就全权授权给你，好吧。当然，嗯。有需要的话，你可以向我报告。但是我现在就全权授权给你。」
+  - 「我直接指定你调用第二意见的时候，直接调用 Fable 模型。」
+  - 「我现在来补充一条。就是能并发的情况下，我建议这些冲刺就并发进行。」「OK，后续依旧全部授权给你。」
+  - 完整范围：负责推进并收官本轮三期冲刺（Sprint 43 `PBI-139`、Sprint 44 `PBI-134`、Sprint 45 `PBI-138 + PBI-140 + PBI-142`）；全部完成后经远端查重与脱敏核验再执行 `git push` 与更新本机版本；遇 L3 红线／异常即停报。
+- **Fable 独立去偏第二意见记录**（`2026-12-22T15:29:18+08:00`，载体：内置只读 `ideo-scrum:stakeholder`，身份：`Subject Matter Expert (SME) & Governance`，模型：`fable`）：
+  - **结论**：推荐方案 B 紧凑行内溯源（保留条款级归属与双向防孤儿源，反对方案 C 丧失行级溯源），补充 4 项关键收紧——① 删除 `S28..S37` 前须逐条确认剩余源实质覆盖全部子句；② 活跃 `RAW` 就地修订使仅查 `captured_at` 不足，需在 `_schema.md` 明文约束被引 `RAW` 改 `updated_at` 时的复核义务；③ 建议拆分 `dual-host-architecture`（拆出 DSH 运行态）与 `lightweight-how-and-build`（拆出 Increment 与返工，严格区分初交第 5 章 `blank` vs 返工 `untouched`）至 24 篇，且将 `5,300 / 5,000 / 5,100 B` 定为本期验收门槛而非永久 Schema 上限；④ 清理 `(was ...)` 前先修订 `_schema.md` 历史留存政策，且在 `Test` 做全量 234 条子句映射与新鲜熟手读者无 `raws/` 场景盲测。
+  - **Master 裁决**：**全盘采纳**上述 4 项建议并写入 `§2.2 Refinement` 与 `## 5. Test` 冻结门槛。
+
+Gate (Increment → Test): Pending
+
+## 5. Test
+
+Gate (Test → Close): Pending
