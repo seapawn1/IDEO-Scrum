@@ -1,7 +1,7 @@
 # Sprint Backlog — Sprint 44 (双插件压缩条件核对钩子)
 
 > Started: 2026-12-22 | Branch: claude/sprint-44-compact-hook-role-check-7cd48c | PO: SeaPawn | SM: Master（全权代理，2026-12-22T15:09:15+08:00 起） | Dev: sprint-44-dev
-> Now: Dev 已提交 ## 3. How 极简 2 列计划并停手待命，待 Master 审阅并签发 Gate (How → Increment)
+> Now: Gate (How → Increment) 已由全权 Master 复读 Sprint Goal 签发，Dev 正在按 4 切片施工并将在 Gate (Increment → Test) 前硬停手
 > Waiting for PO: None（PO 全权授权并发推进中；遇 L3 异常即刻升级）
 
 ## 1. Why
@@ -83,7 +83,7 @@ Gate (What → How): 2026-12-22T15:32:00+08:00 — Master 经 PO 2026-12-22T15:0
 | 3. `scripts/check_dsh.mjs` 合成 JSONL 回归矩阵与旧断言迁移 | 迁移 `scripts/check_dsh.mjs:1017` 旧无条件 `compact` 断言，补充双插件合成 JSONL 单测矩阵：覆盖三角色双入口正例、角色切换、空白仓与 `IDEO_SCRUM_COMMITMENTS=off` / `IDEO_SCRUM_RULES=off` 正交、压缩后紧接 `UserPromptSubmit` `.fp` 无重复注入、`scrum/` 写操作正例与 `Read`/`Bash` 负例、各类伪造注入负例（`api-request-blob`/`attachment`/`isMeta`/`isSidechain`/`isCompactSummary`/`tool_result`/`assistant` `text`）、坏行/缺路径/符号链接/Windows 反斜杠与 UTF-8 路径退化，以及多 MB 合成日志耗时回归与 `rulesLeakRe`/LF 守卫。 |
 | 4. 施工自检、日志留痕与 Gate 前硬停手 | 产品代码与 `SprintBacklog.md` 分开逐文件 `git add` 提交，施工完成后自跑 `node --test scripts/check_dsh.mjs`、`claude plugin validate --strict`（主插件、伴生插件与 `.`）及围栏 `git diff --stat` 核查，将自检结论记入 `## 4. Increment`；保持 `Gate (Increment → Test): Pending` 与 `## 5. Test` 留白硬停手交回 SM 编排独立 `Test`。 |
 
-Gate (How → Increment): Pending
+Gate (How → Increment): 2026-12-22T15:35:00+08:00 — Master 经 PO 全权授权、复读 Sprint Goal 并核验 `dfa311f` 规划期 0 B 源码改动后签发进入 Increment；Git 边界：仅允许在 `claude/sprint-44-compact-hook-role-check-7cd48c` 分支本地逐文件提交（代码与日志分提交），仅限白名单（`plugins/ideo-scrum/hooks/`、`plugins/ideo-scrum-wiki/hooks/`、`scripts/check_dsh.mjs`、本冲刺日志），严守并行 Sprint 43 零重叠路径（`skills/wiki/`、`raws/`、`wiki_lint.py`、`ProductBacklog.md`、`dsh/`）0 B 改动，禁止 `merge`/`tag`/`push`/改版本号，严禁动 `## 5. Test` 或自派 Test 子代理，施工自检记入 `## 4. Increment` 后在 `Gate (Increment → Test)` 前硬停手。
 
 ## 4. Increment
 
