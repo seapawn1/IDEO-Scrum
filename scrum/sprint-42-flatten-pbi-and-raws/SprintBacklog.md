@@ -1,7 +1,7 @@
 # Sprint Backlog — Sprint 42 (flatten-pbi-and-raws)
 
 > Started: 2026-12-22 | Branch: claude/sprint-42-flatten-pbi-and-raws-ac0b57 | PO: SeaPawn | SM: Master (PO full-delegated before Review & Retro) | Dev: Developer (Claude Code)
-> Now: SM 已依 PO 全权授权复读 §1.1 并签发 Gate (How → Increment)，Developer 施工 ## 4. Increment 中（硬止于 Gate (Increment → Test) 前）
+> Now: Developer 已完成 ## 4. Increment 与全部 12 条自检并硬停在 Gate (Increment → Test) 前（## 5. Test 空白），待 SM 签发并调度独立 Test
 > Waiting for PO: None
 
 ## 1. Why
@@ -83,12 +83,12 @@ Gate (What → How): 2026-12-22T13:00:00+08:00 — SM 依 PO 全权授权复读 
 
 | Slice | Actionable Plan |
 | --- | --- |
-| (PBI-137) 松绑 `raws/` 规约与 `wiki_lint.py` | 同步修订 `raws/README.md`、`raws/_schema.md`、`AGENTS.md:11,49`、`scrum/ProductBacklog.md:118` 与 `.gitattributes`（扩 `raws/*.md text eol=lf`），将 `raws/01..11` frontmatter 迁为 `status: active-raw`。更新 `wiki_lint.py` 的 `load_raw_registry()`、`extract_doc_as_of()` 与 `prepare_corpus()` tier 标签并补红灯自测 `#7`（先红后绿）。 |
-| (PBI-136) L0 模板与 `board_check` 扁平化重构 | 删除 `product-backlog-template.md` 的 `### 3.1` 并将卡片升为 `### <ID>: <Title>`，同步 `sprint-map.md:12,24`。收紧 `scripts/board_check/check.py`（未围栏全文前扫 `3.1`/`3.2`、限 H1/H2 定位第 3 章、`item_lvls = {sec_lvl + 1}`、硬拒无编号残余小标题与混排漏升 `####`、保合法 `####` 子注），同步 `fixtures/acme`（H1→H2 与 `:2021,2451`）、`fixtures/blank`、`check_dsh.mjs:911-947`、`driver.py:1080` 并补红灯自测 `#1–#4`（`> 158` 例）。 |
-| (PBI-136) `wiki_lint.py` 新契约与 `raws/` 就地清理 | 收紧 `check_raw10_contract()` 与 `retired_checks`（模板禁 `3.1`/`#### <ID>`、Wiki 活跃正文与 Mermaid 禁独立 `§3.1`/`3.1 PBIs`/`#### <ID>`、保 `was` 从句放行、`prepare_corpus:1499` 改 `1-3`）并补红灯自测 `#5–#6`（`> 73` 例）。按 `PBI-137` 就地修订 `raws/10,11,03,06,07`（8 处 `§3.1`）与 `raws/01:63`（`7 列 PBI`），保留所有被引用节号并追加 `raws/_log.md` `revise` 条目。 |
-| (PBI-136, PBI-137) 伴生 Wiki 控盘同步 | 同步 `SKILL.md`、`_index.md`、`product-log.md`、`board-extraction.md`、`stateless-board.md`、`scrum-workspace.md`、`terms-and-templates.md`、`sprint-close-and-retro.md`、`sprint-setup-and-splitting.md` 及 `dual-host-architecture.md`，全员保持 `<= 6,144 B` 纯 LF（`SKILL.md < 7,200 cp`）。不新增 `RAW-12` 溯源开销，且误报文件（`delegation-and-authority.md`、`commitments-and-dod.md`、`independent-test.md`、`ATTRIBUTION.md:46,57`）保持 `0 B`。 |
-| (PBI-136) 中英文档与本仓 `ProductBacklog.md` 切换 | 同步 `README.md`、`README.zh-CN.md`、`docs/glossary.md`、`docs/quick-start.md`、`docs/quick-start.zh-CN.md`，并原子扁平化 `scrum/ProductBacklog.md` 第 3 章（`## 3` 直挂 `### PBI-...`、同步 `:116,122`）。不触碰 `PBI-136` 卡片自述、`CHANGELOG.md` 与 `0.9.3` 版本号。 |
-| (PBI-136, PBI-137) 全量校验与 `## 4` 停手 | 串行跑齐 `§2.2` 12 条确定性命令（临时目录生成并 `--render` 验 `ScrumBoard.html`、豁免外零 `3.1` grep、三端 `plugin validate --strict` 与 `npm pack --dry-run`）。将变更清单、校验证据与 PO 授权留痕写入 `## 4. Increment`，保持 `Gate (Increment → Test): Pending` 与 `## 5. Test` 空白停手。 |
+| ✓ (PBI-137) 松绑 `raws/` 规约与 `wiki_lint.py` | 同步修订 `raws/README.md`、`raws/_schema.md`、`AGENTS.md:11,49`、`scrum/ProductBacklog.md:118` 与 `.gitattributes`（扩 `raws/*.md text eol=lf`），将 `raws/01..11` frontmatter 迁为 `status: active-raw`。更新 `wiki_lint.py` 的 `load_raw_registry()`、`extract_doc_as_of()` 与 `prepare_corpus()` tier 标签并补红灯自测 `#7`（先红后绿）。 |
+| ✓ (PBI-136) L0 模板与 `board_check` 扁平化重构 | 删除 `product-backlog-template.md` 的 `### 3.1` 并将卡片升为 `### <ID>: <Title>`，同步 `sprint-map.md:12,24`。收紧 `scripts/board_check/check.py`（未围栏全文前扫 `3.1`/`3.2`、限 H1/H2 定位第 3 章、`item_lvls = {sec_lvl + 1}`、硬拒无编号残余小标题与混排漏升 `####`、保合法 `####` 子注），同步 `fixtures/acme`（H1→H2 与 `:2021,2451`）、`fixtures/blank`、`check_dsh.mjs:911-947`、`driver.py:1080` 并补红灯自测 `#1–#4`（`> 158` 例）。 |
+| ✓ (PBI-136) `wiki_lint.py` 新契约与 `raws/` 就地清理 | 收紧 `check_raw10_contract()` 与 `retired_checks`（模板禁 `3.1`/`#### <ID>`、Wiki 活跃正文与 Mermaid 禁独立 `§3.1`/`3.1 PBIs`/`#### <ID>`、保 `was` 从句放行、`prepare_corpus:1499` 改 `1-3`）并补红灯自测 `#5–#6`（`> 73` 例）。按 `PBI-137` 就地修订 `raws/10,11,03,06,07`（8 处 `§3.1`）与 `raws/01:63`（`7 列 PBI`），保留所有被引用节号并追加 `raws/_log.md` `revise` 条目。 |
+| ✓ (PBI-136, PBI-137) 伴生 Wiki 控盘同步 | 同步 `SKILL.md`、`_index.md`、`product-log.md`、`board-extraction.md`、`stateless-board.md`、`scrum-workspace.md`、`terms-and-templates.md`、`sprint-close-and-retro.md`、`sprint-setup-and-splitting.md` 及 `dual-host-architecture.md`，全员保持 `<= 6,144 B` 纯 LF（`SKILL.md < 7,200 cp`）。不新增 `RAW-12` 溯源开销，且误报文件（`delegation-and-authority.md`、`commitments-and-dod.md`、`independent-test.md`、`ATTRIBUTION.md:46,57`）保持 `0 B`。 |
+| ✓ (PBI-136) 中英文档与本仓 `ProductBacklog.md` 切换 | 同步 `README.md`、`README.zh-CN.md`、`docs/glossary.md`、`docs/quick-start.md`、`docs/quick-start.zh-CN.md`，并原子扁平化 `scrum/ProductBacklog.md` 第 3 章（`## 3` 直挂 `### PBI-...`、同步 `:116,122`）。不触碰 `PBI-136` 卡片自述、`CHANGELOG.md` 与 `0.9.3` 版本号。 |
+| ✓ (PBI-136, PBI-137) 全量校验与 `## 4` 停手 | 串行跑齐 `§2.2` 12 条确定性命令（临时目录生成并 `--render` 验 `ScrumBoard.html`、豁免外零 `3.1` grep、三端 `plugin validate --strict` 与 `npm pack --dry-run`）。将变更清单、校验证据与 PO 授权留痕写入 `## 4. Increment`，保持 `Gate (Increment → Test): Pending` 与 `## 5. Test` 空白停手。 |
 
 - **贴顶伴生 Wiki 节点字节控盘策略（目标全员 `<= 6,144 B` 纯 LF，严禁电报式丢规则）**：
   - `dual-host-architecture.md`（6,142 B，余 **2 B**）：L17 删 `immutable `（`-10 B` → `6,132 B`），以中性描述替代而不加 `(was ...)`。
@@ -108,6 +108,26 @@ Gate (How → Increment): 2026-12-22T13:03:00+08:00 — SM 依 PO 全权授权�
 ## 4. Increment
 
 - **PO 全权授权留痕（`master-full-delegate`）**：PO 于 `2026-12-22` 书面原话授权 SM 全权推进本冲刺至 Review 与 Retro 之前——「这次冲刺我全权授权给你。你来做就好。最后到 review 和 retro 之前向我报告。」授权覆盖本冲刺阶段门禁（`Why → What`、`What → How`、`How → Increment`、`Increment → Test`）、按规同步修订 `AGENTS.md`（`:11,49`）与独立 `## 5. Test`；硬止边界：`Gate (Test → Close)` 保持 `Pending`，绝不合入 `main`、绝不删活跃冲刺夹、绝不打 tag、绝不 `git push`、绝不改版本号 `0.9.3`，完成 `## 5. Test` 后向 PO 报告进入 Review 与 Retro。
+- **施工提交序列（产品提交与 `scrum/` 日志提交分离，逐文件 `git add`）**：
+  - `1b0ef71`（产品 / `PBI-137`）：松绑 `raws/` 不可变限制为 `status: active-raw`（`raws/README.md`、`raws/_schema.md`、`AGENTS.md:11,49`、`.gitattributes` 扩 `raws/*.md text eol=lf`、`raws/01..11` 翻 `status`），更新 `scripts/wiki_lint.py`（`load_raw_registry` 校 `active-raw` + ISO 日期 + 逐条校 `_log.md` 全部 `^## ` 标题接纳 `ingest|revise|compile|lint`、`extract_doc_as_of` 优先 `updated_at`、`bullet_as_of >= raw_captured_date`、`tier: L1-PRIMARY-RAW`、红灯自测 `#7` 73→80 例）。
+  - `6ca0427`（产品 / `PBI-136`）：扁平化 `plugins/ideo-scrum/template/product-backlog-template.md` 与 `sprint-map.md:12,24`；收紧 `scripts/board_check/check.py`（未围栏全文前扫 `3.1`/`3.2`、限 H1/H2 定位第 3 章、删 `:835` H4 回退改为 `item_lvl = sec_lvl + 1`、硬拒无编号残余小标题与混排漏升 `####`、保合法 `####` 子注）；同步 `fixtures/acme`（H1→H2 与 `:2021,2451`）、`fixtures/blank`、`check_dsh.mjs` 与 `driver.py:1080`，补红灯 `#1–#4`（158→168 例）。
+  - `0c6857c`（产品 / `PBI-136`）：收紧 `scripts/wiki_lint.py` `check_raw10_contract()` / `retired_checks`（模板禁 `3.1`/`#### <ID>`、Wiki 正文与 Mermaid 禁独立 `§3.1`/`3.1 PBIs`/`#### <ID>`、保 `was` 从句放行、`prepare_corpus:1499` 改 `1-3`）并补红灯 `#5–#6`（80→87 例）；就地修订 `raws/{01,03,06,07,10,11}`（标 `updated_at: "2026-12-22"`，清 8 处 `§3.1` 与 `01:63` `7 列 PBI`，保全部被引节号）、`raws/README.md:27`、`raws/_schema.md:68` 并追加 `raws/_log.md` `revise` 条目（先红捕获 9 篇未迁 Wiki）。
+  - `ed86916`（产品 / `PBI-136, PBI-137`）：同步 10 篇伴生 Wiki（均纯 LF `<= 6,144 B`）：`SKILL.md` 4,080 B（4,079 cp）/ `_index.md` 6,122 B（余 22 B）/ `dual-host-architecture.md` 6,143 B（余 1 B）/ `product-log.md` 6,126 B（余 18 B）/ `board-extraction.md` 6,029 B（余 115 B）/ `stateless-board.md` 5,396 B（余 748 B）/ `scrum-workspace.md` 5,829 B（余 315 B）/ `terms-and-templates.md` 6,108 B（余 36 B）/ `sprint-close-and-retro.md` 6,093 B（余 51 B）/ `sprint-setup-and-splitting.md` 6,111 B（余 33 B）；红→绿 `wiki_lint check` 0 错。
+  - `87a3960`（产品 / `PBI-136`）：同步 `README.md`、`README.zh-CN.md`、`docs/glossary.md`、`docs/quick-start.md`、`docs/quick-start.zh-CN.md`。
+  - `0f1ad09`（`scrum/` 日志 / `PBI-136, PBI-137`）：扁平化 `scrum/ProductBacklog.md` 第 3 章（删 `### 3.1 当前的 PBI`、9 张卡片 `####`→`###`、更新 `:116,118,122`），未动其他卡片状态／正文与 `PBI-136` 自述。
+  - `c2c8fa2`（产品 / `PBI-136`）：清理 `scripts/check_dsh.mjs:911` 注释中的旧 `3.1/3.2` 字样并重跑 `check_dsh.mjs`（13/13 过）。
+- **施工期自检输出摘要（非 `## 5. Test` 正式门禁；串行跑齐 `§2.2` 12 条命令）**：
+  - `wiki_lint.py check --repo-root .`：`ok: true`，`topic_nodes: 22`，`oversized: 0`，`errors: []`（且先红验过 9 篇旧 `§3.1` 节点均被拦）。
+  - `wiki_lint.py --selftest`：`PASSED`，`cases_verified: 87`（含红灯 `#5–#7`）。
+  - `board_check/check.py selftest`：`ok`，`cases: 168`，`failures: []`（含红灯 `#1–#4` 与围栏免疫）。
+  - 临时目录 `ScrumBoard.html` `--render`：`ok: true`，`errors: []`，`warnings: []`，`pbi: 9, nodes: 1, ideo_pills: 1, cards: 3, fail: false`（跑完已删临时目录）。
+  - `check_docs.py`：`230` 链 `0` 错；`--selftest`：`ok`，`19` 例。
+  - `stranger_test/driver.py selftest`：`ok`，`0` 败。
+  - `node --test scripts/check_dsh.mjs`：`13/13` 过（`c2c8fa2` 后复跑仍 `13/13` 过）。
+  - `npm pack --dry-run --json --ignore-scripts`：`108` 文件，`bad_raws_or_scrum: []`。
+  - `claude plugin validate --strict`（`plugins/ideo-scrum`、`plugins/ideo-scrum-wiki`、`.`）：三端全过。
+  - 边界与红线核验：`9338b21..HEAD` 对禁碰集合（`CHANGELOG.md`、`delegation-and-authority.md`、`commitments-and-dod.md`、`independent-test.md`、`ATTRIBUTION.md`、三份清单与 `package.json`）`0 B` diff；版本号均为 `0.9.3`；L0 主插件对 `raws/`/`wiki` 零反向引用；豁免表外全仓 `(?<!\d)3\.1(?!\d)|§3\.1` 命中 `0`（注：`driver.py:298` 为 `Python before 3.12`）；24 份 Wiki 文件全 `<= 6,144 B` 纯 LF、`SKILL.md` `4,079 cp < 7,200 cp`；14 份 `raws/*.md` 全纯 LF 且 11 份全 `active-raw`；新增行无凭据／真实私路径泄露（仅 `raws/_schema.md:68` 原有隐私规约举例 `C:\Users\`）。
+- **硬停手说明**：未运行 `Test` 子代理，未执行 `merge` / `tag` / `push`，保持 `Gate (Increment → Test): Pending` 与 `## 5. Test` 完全空白。
 
 Gate (Increment → Test): Pending
 
