@@ -1,8 +1,8 @@
 # Sprint Backlog — Sprint 43 (伴生 Wiki 全量保真精简与溯源口径升级)
 
 > Started: 2026-12-22 | Branch: claude/sprint-43-wiki-lossless-slimming-038da7 | PO: SeaPawn | SM: Master（全权代理，2026-12-22T15:09:15+08:00 起） | Dev: sprint-43-dev
-> Now: Dev 已起草并提交 ## 3. How（规划期 0 B 源码改动），等待全权 Master 审阅并签发 Gate (How → Increment)
-> Waiting for PO: None（PO 全权授权推进中；遇 L3 异常即刻升级）
+> Now: Gate (How → Increment) 已由全权 Master 复读 Sprint Goal 并裁决 3 项微决策后签发，Dev 正在按 5 切片施工并将在 Gate (Increment → Test) 前硬停手
+> Waiting for PO: None（PO 全权授权并发推进中；遇 L3 异常即刻升级）
 
 ## 1. Why
 
@@ -91,7 +91,7 @@ Gate (What → How): 2026-12-22T15:30:00+08:00 — Master 经 PO 2026-12-22T15:0
   2. **两处拆分的新增 `aliases` 归属**：`architecture/dsh-runtime.md` 承接 `DSH Config.rules`、`DSH continuation chunks`；`workflows/increment-and-handback.md` 承接 `handback out-of-scope`、`stop before chapter 5`、`per-file git staging`、`separate log and product commits`、`bounded Test remediation`（原文件保留其余旧 alias，保 `0 shared_aliases`）。
   3. **白名单外旁白标注（`ATTRIBUTION.md:20`）**：`ATTRIBUTION.md:20` 中文说明提及 `句末 [source: SG2020] 注明出处`（无 lint 耦合且在 `§2.2` 白名单外）；默认严守白名单 `0 B` 不动，留待后续文档清理或由 SM 在 Gate 明确是否顺手纳入。
 
-Gate (How → Increment): Pending
+Gate (How → Increment): 2026-12-22T15:36:00+08:00 — Master 经 PO 全权授权、复读 Sprint Goal 并核验 `1f1e1a5` 规划期 0 B 源码改动后签发进入 Increment；微决策裁决：① 采纳默认（保留 `(was ... until ...)` 时取消括号内嵌套 `[source: ...]`、统一行尾紧凑 `[RAW-NN#X.Y, ...]`，兼容可选紧凑内联与 `prepare-corpus` 大写头）；② 采纳默认 `aliases` 归属（0 `shared_aliases`）；③ 将 `ATTRIBUTION.md:20` 一处紧凑语法示例纳入白名单同步修正以清零旧语法漂移（与 Sprint 44 零重叠）。Git 边界：仅允许在 `claude/sprint-43-wiki-lossless-slimming-038da7` 本地逐文件提交（产品改动与日志分提交），仅限白名单（`plugins/ideo-scrum-wiki/skills/wiki/**`、`raws/_schema.md`、`raws/_log.md`、`scripts/wiki_lint.py`、`ATTRIBUTION.md` 单处语法示例、本冲刺日志），严守并行 Sprint 44 零重叠路径（`plugins/ideo-scrum/**`、`plugins/ideo-scrum-wiki/hooks/**`、`scripts/check_dsh.mjs`、`ProductBacklog.md`、`raws/01..11-*.md`、版本号与 README）0 B 改动；禁止 `merge`/`tag`/`push`/改版本号，严禁动 `## 5. Test` 或自派 Test 子代理，施工自检记入 `## 4. Increment` 后在 `Gate (Increment → Test)` 前硬停手。
 
 ## 4. Increment
 
