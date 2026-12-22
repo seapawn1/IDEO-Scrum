@@ -23,7 +23,7 @@ supersedes_or_tensions:
   - "显式优先级保留：本篇 §1.2 与 §2 早期文字中『4 道模式 Gate（Prototype ↔ Test 连体不设门）』仍由 RAW-08 §1.1（补齐 Gate (Prototype → <Next mode or Close>) 升级为 5 道模式 Gate）显式优先覆盖"
 ---
 
-# 05 · IDEO 顶层并列孵化、`Define` 双轨 `POV + HMW`、4 道模式门与无文档收口纪律
+# 05 · IDEO 顶层并列孵化、IdeoBacklog 摘要外置、Define 双轨 POV+HMW 与统一轻快收口纪律
 
 ## 1. PO 核心判断与原话理由
 

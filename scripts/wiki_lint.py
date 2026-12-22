@@ -1575,7 +1575,7 @@ def prepare_corpus(
         )
         staged_docs.append(("02_l0_core_contracts.txt", hdr_l0 + "\n\n" + "\n\n".join(l0_parts) + "\n"))
 
-        # 3. L2 post-v0.8 Sprint history: stage legacy archive files if present, else retained sprint-NN-* Git tags
+        # 3. L2 post-v0.8 Sprint history: stage legacy archive files if present, else retained sprint-NN-* Git tags + git log --all committed history fallback
         sprint_entries: list[tuple[int, str, Path]] = []
         sprint_dir = repo_root / TOK_SPRINT_DIR
         if sprint_dir.is_dir():

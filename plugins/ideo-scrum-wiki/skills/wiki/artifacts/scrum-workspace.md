@@ -8,7 +8,7 @@ updated: "2026-12-22"
 
 # Scrum Workspace and Directory Topology
 
-`scrum/` holds only live logs and the stateless board (zero Sprint or IDEO archives); specs go to `docs/`, Retro and dead-end lessons go to project memory, and Sprint history stays in Git commits (plus any retained historical or PO-requested `sprint-*` tags).
+`scrum/` holds only live logs and the stateless board (zero archives); lasting specs go to `docs/`, Retro and dead-end lessons go to project memory, and Sprint history lives in Git commits and retained `sprint-*` tags.
 
 ```mermaid
 flowchart TD
@@ -23,20 +23,20 @@ flowchart TD
 
 ## Standing Files and Zero Sprint Archive (`zero sprint archive`)
 
-- Keep two standing files at `scrum/` root: Git-tracked `scrum/ProductBacklog.md` ([[product-log]]) and gitignored `scrum/ScrumBoard.html` ([[stateless-board]], omitted from `.worktreeinclude`, regenerated mechanically, never force-staged); respect existing artifact paths if a repo already sets its own. [RAW-03#1.1, RAW-07#1.3, S29]
-- Keep zero Sprint or IDEO archive files or index in `scrum/`: unified Review deletes active `scrum/sprint-NN-<suffix>/` or `scrum/ideo-<suffix>/` and merges to `main` with no automatic tag by default, permanently retaining existing historical and PO-requested `sprint-*` tags (was `scrum/documents/` until 2026-12-12; was `scrum/sprint/` + `README.md` until 2026-12-14; was automatic `sprint-*` tag until 2026-12-22). [RAW-03#1.1, RAW-05#1.3, RAW-06#1.2, RAW-07#1.3, RAW-10#1.2, RAW-11#1.1]
+- Keep two standing files at `scrum/` root: Git-tracked `scrum/ProductBacklog.md` ([[product-log]]) and gitignored `scrum/ScrumBoard.html` ([[stateless-board]], omitted from `.worktreeinclude`, regenerated mechanically, never force-staged); honor existing repo artifact paths when already set. [RAW-03#1.1, RAW-07#1.3, S29]
+- Keep zero Sprint or IDEO archive files or index in `scrum/`: unified Review deletes active `scrum/sprint-NN-<suffix>/` or `scrum/ideo-<suffix>/` and merges to `main` with no automatic tag by default, permanently retaining existing historical and PO-requested `sprint-*` tags (was `scrum/documents/` until 2026-12-12; was `scrum/sprint/` + `README.md` until 2026-12-14; was automatic `sprint-*` tag until 2026-12-22). Without routine automatic tags, assign new PBI and Sprint numbers as `max + 1` across active cards/branches, `git log` history, and retained `sprint-*` tags ([[product-log]], [[sprint-setup-and-splitting]]). [RAW-03#1.1, RAW-05#1.3, RAW-06#1.2, RAW-07#1.3, RAW-10#1.2, RAW-11#1.1]
 - Active discovery matches only hyphenated `scrum/sprint-*/SprintBacklog.md` and `scrum/ideo-*/IdeoBacklog.md` (`active-path hook isolation`): `commitments.sh`, `dsh/commitments.js`, and `ScrumBoard.html` ignore `scrum/ideo-*/{sketches,prototype}/` subfolders and legacy archive or `design-*/` folders so stale commitments never leak (was reading `scrum/sprint/README.md` until 2026-12-14; [[commitments-and-dod]], [[stateless-board]], [[board-extraction]]). [RAW-01#1.3, RAW-03#1.1, RAW-05#1.1, RAW-07#1.3, RAW-10#1.3, RAW-11#1.3, S36]
 
 ## Active Sprint vs Co-Equal IDEO Folders
 
 - Bind each active `scrum/sprint-NN-<suffix>/SprintBacklog.md` (`sprint-folder`) 1-to-1 to branch `sprint-NN-<suffix>`, keeping at most one active Sprint per branch and deleting the folder at Review before merging to `main` (default no automatic tag; [[sprint-setup-and-splitting]], [[sprint-close-and-retro]]). [RAW-03#1.1, RAW-04#1.1, RAW-06#1.2, RAW-11#1.1]
-- Place multi-step discovery at `scrum/ideo-<suffix>/` as Sprint peers — keeping `IdeoBacklog.md` to concise summaries and 5 mode Gates while offloading raw pools, reference cards, full proposals, and prototypes to sibling `sketches/` and `prototype/` subfolders — and run unified Review + Retro + whole-folder deletion on closeout ([[ideo-discovery-and-prototypes]], [[sprint-close-and-retro]]). [RAW-03#1.1, RAW-05#1.1, RAW-05#1.3, RAW-11#1.1]
+- Place multi-step discovery at `scrum/ideo-<suffix>/` as Sprint peers — keeping concise summaries and 5 mode Gates in `IdeoBacklog.md` while offloading raw pools, reference cards, full proposals, and prototypes to sibling `sketches/` and `prototype/` — and close via unified Review + Retro + whole-folder deletion ([[ideo-discovery-and-prototypes]], [[sprint-close-and-retro]]). [RAW-03#1.1, RAW-05#1.1, RAW-05#1.3, RAW-11#1.1]
 
 ## Persistent Routing and Workspace Boundaries
 
-- Route durable architecture, interface, research, specs, and architecture/tech-direction rejection ADRs (needing cross-host CC/DSH visibility) to repo-root `docs/` and link them from the PBI `Refinement` field rather than storing reference prose in `scrum/`. [RAW-03#1.1, RAW-10#1.1, RAW-11#1.2]
+- Route durable architecture, interface, research, specs, and architecture/tech-direction rejection ADRs (needing cross-host CC/DSH visibility) to repo-root `docs/` and link them from PBI `Refinement` instead of storing reference prose in `scrum/`. [RAW-03#1.1, RAW-10#1.1, RAW-11#1.2]
 - Keep repo-root `raws/` (Wiki raw provenance corpus) separate from `scrum/` and public `docs/`, excluding `raws/` from distributed plugin bundles ([[dual-host-architecture]]). [RAW-01#1.1, RAW-07#1.2]
-- Record cross-Sprint Retro lessons and process/experiment dead-end negative results of rejected or abandoned PBIs solely as standalone host project-memory entries — never in `scrum/`, `CLAUDE.md`, or `AGENTS.md` (architecture/tech-direction ADRs go to `docs/` above) — using Git commit history (plus any retained `sprint-*` tags) for Sprint history ([[sprint-close-and-retro]]). [RAW-03#1.1, RAW-06#2.1, RAW-11#1.2]
+- Record cross-Sprint Retro lessons and process/experiment dead-end negative results of rejected or abandoned PBIs solely as standalone project-memory entries — never in `scrum/`, `CLAUDE.md`, or `AGENTS.md` (tech-direction ADRs go to `docs/` above) — keeping Sprint history in Git commits and retained `sprint-*` tags ([[sprint-close-and-retro]]). [RAW-03#1.1, RAW-06#2.1, RAW-11#1.2]
 
 ## Related nodes
 

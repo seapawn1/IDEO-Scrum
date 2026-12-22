@@ -37,7 +37,7 @@ Developer：    轻量方案已写进冲刺日志第 3 章，请签 Gate (How ->
                ……Developer 施工并在第 4 章记自检与笔记，停在 Gate (Increment -> Test) 前；放行后进入第 5 章 Test 独立审阅，经 Gate (Test -> Close) 收官……
 ```
 
-留在你仓库里的是可以直接读、直接改的纯 Markdown：`scrum/ProductBacklog.md` 和 `scrum/sprint-01-<名字>/SprintBacklog.md`。[快速上手](docs/quick-start.zh-CN.md)一步一步带你走完全程。
+留在你仓库里的是可以直接读、直接改的纯 Markdown：常驻的 `scrum/ProductBacklog.md`，以及冲刺活跃期存于工作区的 `scrum/sprint-01-<名字>/SprintBacklog.md`（收官删夹后，历史保留在 Git 提交记录中）。[快速上手](docs/quick-start.zh-CN.md)一步一步带你走完全程。
 
 ## 适合谁
 

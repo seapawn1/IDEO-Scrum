@@ -1147,6 +1147,36 @@ def selftest() -> int:
         g("add", "-A")
         g("commit", "-q", "-m", "commit untagged closeout again")
         expect("committed untagged closeout passes again", verify.check_outputs(proj, env)["4_close"]["ok"], True)
+        # isolated repo without an already-closed sprint: an unmerged side-branch sprint must fail 4_close
+        proj2 = work / "p_unmerged"
+        (proj2 / "scrum").mkdir(parents=True)
+
+        def g2(*a):
+            subprocess.run(["git", "-C", str(proj2), *a], check=True, capture_output=True, env=env)
+
+        g2("init", "-q")
+        g2("checkout", "-q", "-b", "main")
+        (proj2 / "scrum/ProductBacklog.md").write_text("## 1.1 Product\n\n| Commitment | Side-branch check. |\n| --- | --- |\n", encoding="utf-8")
+        g2("add", "-A")
+        g2("commit", "-q", "-m", "init main")
+        g2("checkout", "-q", "-b", "sprint-02-unmerged")
+        (proj2 / "scrum/sprint-02-unmerged").mkdir(parents=True)
+        (proj2 / "scrum/sprint-02-unmerged/SprintBacklog.md").write_text("# side-branch sprint\n", encoding="utf-8")
+        g2("add", "-A")
+        g2("commit", "-q", "-m", "open sprint on unmerged side branch")
+        g2("checkout", "-q", "main")
+        expect("unmerged side-branch sprint neither deleted nor merged fails 4_close",
+               verify.check_outputs(proj2, env)["4_close"]["ok"], False)
+        g2("checkout", "-q", "sprint-02-unmerged")
+        shutil.rmtree(proj2 / "scrum/sprint-02-unmerged")
+        g2("add", "-A")
+        g2("commit", "-q", "-m", "delete sprint on side branch without merging")
+        g2("checkout", "-q", "main")
+        expect("deleted on side branch but still unmerged into HEAD fails 4_close",
+               verify.check_outputs(proj2, env)["4_close"]["ok"], False)
+        g2("merge", "-q", "--no-ff", "sprint-02-unmerged", "-m", "merge closed sprint into main")
+        expect("merged closed side-branch sprint passes 4_close",
+               verify.check_outputs(proj2, env)["4_close"]["ok"], True)
         (proj / "scrum/ProductBacklog.md").write_text("| Commitment | <product> |\n| --- | --- |\n", encoding="utf-8")
         expect("placeholder commitments", verify.check_outputs(proj, env)["1_product_log"]["ok"], False)
         (proj / "scrum/ScrumBoard.html").write_text("<html><body><h1>Board</h1></body></html>", encoding="utf-8")

@@ -63,7 +63,7 @@ Scrum Master 和你一起写 `scrum/ProductBacklog.md`：产品、Product Goal�
 
 ## 5. 收官
 
-`Test` 达标并签下 `Gate (Test → Close)` 后，冲刺与独立 IDEO 探索共用同一套轻快收官流程：Review 直接删除活跃夹 `scrum/sprint-01-<名字>/`（一并清理冲刺内临时探路原型，不再生成归档文件与归档总索引），将持久规格归入仓库根目录 `docs/`，并刷新 `scrum/ProductBacklog.md`（从第 `3` 章移出已完成卡片）。Retro 只把高杠杆可复用教训——以及被否决或做废条目的负结果以防重复踩坑——一条一档写进项目记忆，绝不写进指令文件或按冲刺打包的汇总档（没有可复用内容就不写）。独立 `scrum/ideo-<名字>/` 探索夹在未落地前把精简摘要留在 `IdeoBacklog.md`、把发散原料与原型外置到同夹子目录（如 `sketches/`、`prototype/`），落地或废弃后按完全一致的 Review + Retro 动作收尾并整夹删净。一个收官提交装入 Review 与 Retro 实际产生的仓内改动并直接合入 `main`，默认不再自动打 `sprint-*` tag（仅在你为发版或里程碑显式指定时才创建 annotated tag，既有历史 `sprint-*` tag 永久保留、绝不执行 `git tag -d`）；推送仍等明确授权。
+冲刺在 `Test` 达标并签下 `Gate (Test → Close)` 后进入收官；独立 `scrum/ideo-<名字>/` 探索夹（未落地前把精简摘要留在 `IdeoBacklog.md`，将发散原料与原型外置到 `sketches/`、`prototype/` 等同夹子目录）则在方向落地或决定废弃时直接进入收官，无需先跑冲刺 `Test`。二者执行同一套轻快收官动作：Review 直接整夹删除活跃的 `scrum/sprint-01-<名字>/` 或 `scrum/ideo-<名字>/`（一并清理冲刺内临时探路原型，不再生成归档文件与归档总索引），将持久规格归入仓库根目录 `docs/`，并刷新 `scrum/ProductBacklog.md`（回写探索结论或从第 `3` 章移出已完成卡片）。Retro 只把高杠杆可复用教训——以及被否决或做废条目的负结果以防重复踩坑——一条一档写进项目记忆，绝不写进指令文件或按冲刺打包的汇总档（没有可复用内容就不写）。一个收官提交装入 Review 与 Retro 实际产生的仓内改动并直接合入 `main`，默认不再自动打 `sprint-*` tag（仅在你为发版或里程碑显式指定时才创建 annotated tag，既有历史 `sprint-*` tag 永久保留、绝不执行 `git tag -d`）；推送仍等明确授权。
 
 ## 值得记住的规矩
 

@@ -17,7 +17,7 @@ supersedes_or_tensions:
   - "与官方指南的有意偏离表（departures）从旧版 6 条大幅收敛为唯一 1 条真偏离：『只有 Product Owner 必须由人类担任，其余角色均可由 AI 担任』（其余旧项或本就符合原典精神，或归回 AI 会话协作的常规注意事项）"
   - "看板活跃日志发现同步适配全新 scrum/ 目录架构：忽略常驻归档夹 scrum/sprint/（并向后兼容忽略旧项目遗留的 scrum/documents/），仅读取 scrum/sprint-*/SprintBacklog.md 与 scrum/ideo-*/IdeoBacklog.md"
   - "彻底废除旧 roles.md:23 的 IDEO_SCRUM_RULES=off 软跳过旧说明，全面切换为双端物理真开关；将看板流转图解耦归入本篇"
-  - "同步 Sprint 44 (c08ac25, PBI-134) SessionStart(compact) transcript_path 双插件条件核对钩子：仅在激活角色命令、加载内核/wiki 或写过 scrum/ 时输出压缩后完整正文核对提醒，非角色通用会话静默"
+  - "同步 Sprint 44 (c08ac25, PBI-134) SessionStart(compact) transcript_path 双插件条件核对钩子：扫描器仅校验可读非符号链接常规文件 transcript_path（不依赖 .git 或 scrum/，空仓亦生效）；主插件 commitments.sh（唯一维护 .fp 指纹）独立于 .fp 仅在激活过 ideo-scrum 角色命令/Skill 时输出，伴生 wiki-trigger.sh（无 .fp）仅在激活过角色、调用过 scrum-kernel/sprint-kernel/wiki Skill 或通过 Edit/Write/NotebookEdit 写过 scrum/ 时输出，非角色常规会话静默并核对完整正文"
   - "显式优先级保留：本篇 §1.3 与 §2 流图中『忽略常驻归档夹 scrum/sprint/』早期过渡说明仍由 RAW-11（彻底取消 scrum/sprint/ 归档目录与归档总索引，看板仅从活跃日志派生且移除归档组计数）显式优先覆盖"
 ---
 
@@ -43,7 +43,7 @@ supersedes_or_tensions:
   - `.claude-plugin/marketplace.json` 并列提供主插件 **`ideo-scrum`** 与独立伴生工作约定插件 **`ideo-scrum-wiki`**（技能 **`ideo-scrum-wiki:wiki`**）；主插件内全部文件对 `wiki / memory / rules-layer` 保持 **0 字节提及**；
   - `ideo-scrum-wiki` 指向主插件模板或内核时一律直呼主插件组件／文件名，绝不写跨插件 `../../` 相对链接；仓根 `raws/` 绝不打入任何一端发布包。
 - **双端真启停机制**（替代已作废的旧 `roles.md:23` 软跳过说明）：
-  - **Claude Code 端**：启用 `ideo-scrum-wiki` 时，由 `wiki` 的 `description` + 伴生插件自带 `PostToolUse`（`matcher: "Skill"`，仅在调用 `scrum-kernel` 或 `sprint-kernel` 时经 `hookSpecificOutput.additionalContext` 精准提醒加载 `ideo-scrum-wiki:wiki`）+ `SessionStart`（`source == "compact"` 时由双插件各自以两段式 `LC_ALL=C awk` 扫描 `transcript_path`：仅当本会话激活过 `ideo-scrum` 角色命令、调用过 `scrum-kernel` / `sprint-kernel` / `wiki` 或通过 `Edit` / `Write` / `NotebookEdit` 改过 `scrum/` 文件时，才在 `.fp` 指纹外输出条件核对提醒，要求按上下文中是否仍保留完整技能正文而非摘要判断是否重调 `Skill`，非角色常规会话 100% 静默）零噪声唤起；在 CC `/plugin` 禁用 `ideo-scrum-wiki` 后，技能与钩子被宿主连根卸载，`/` 菜单与技能列表 **100% 零残留**（仅保留 `IDEO_SCRUM_RULES=off` 供无头对照测试静默关闭）。
+  - **Claude Code 端**：启用 `ideo-scrum-wiki` 时，由 `wiki` 的 `description` + 伴生插件自带 `PostToolUse`（`matcher: "Skill"`，仅在调用 `scrum-kernel` 或 `sprint-kernel` 时经 `hookSpecificOutput.additionalContext` 精准提醒加载 `ideo-scrum-wiki:wiki`）+ `SessionStart`（`source == "compact"` 时双插件的两段式 `LC_ALL=C awk` 扫描器均只校验 `transcript_path` 为可读非符号链接常规文件 `[ -f ] && [ ! -L ] && [ -r ]`，不依赖 `.git` 或 `scrum/` 存在、空仓也生效，而 `.git` 边界内的非符号链接 `scrum/ProductBacklog.md` 查根仅在 `commitments.sh` 的 `emit_commitments()` 执行：主插件 `commitments.sh` 作为唯一维护 `.fp` 承诺指纹文件的钩子，其 `SessionStart(compact)` 角色核对独立于 `.fp` 运行，**仅**在会话激活过 `ideo-scrum` 角色命令 `/ideo-scrum:master|developer|supporter` 或对应 `Skill` 时输出，不因 `scrum-kernel` / `sprint-kernel` / `wiki` 或写 `scrum/` 触发；伴生插件 `wiki-trigger.sh` **无** `.fp` 文件，其 `SessionStart(compact)` 仅在会话激活过 `ideo-scrum` 角色命令／`Skill`、调用过 `scrum-kernel` / `sprint-kernel` / `wiki` `Skill`、或通过 `Edit` / `Write` / `NotebookEdit` 写过 `scrum/` 路径时输出；两插件在非角色常规会话中均 100% 静默，且均强调须核对上下文中是否仍保留完整技能正文而非摘要或历史调用记录）零噪声唤起；在 CC `/plugin` 禁用 `ideo-scrum-wiki` 后，技能与钩子被宿主连根卸载，`/` 菜单与技能列表 **100% 零残留**（仅保留 `IDEO_SCRUM_RULES=off` 供无头对照测试静默关闭）。
   - **DSH 端**：`dsh/index.js` 导出非 volatile 的 Schemastery `export const Config`（`rules: 'wiki' | 'memory' | 'off'`，默认 `'wiki'`）：设为 `'off'` 时触发重挂载真卸载，不注册、不预载、不注入 `wiki`；启用时按 `< 8,192` UTF-16 码点安全分片。同时以 `plugins/ideo-scrum/agents/stakeholder.md` 为双端唯一真源挂载硬件级只读 `stakeholder` 工具（`write: false, edit: false, maxDepth: 1`）。
 
 ### 1.3 无状态看板（`scrum/ScrumBoard.html`）适配新目录与新模板的契约
@@ -70,5 +70,5 @@ flowchart TD
 | --- | --- |
 | 官方指南有意偏离收敛为唯一 1 条 `only-po-human`，其余旧项删除或回归常规注意事项 | Sprint 36 PO 原话（`2026-12-12T13:00+08:00`） |
 | 淘汰旧 `roles.md:23` 软开关说明，落地 CC `PostToolUse(Skill)` + DSH `Config` 物理真卸载 | Sprint 36 PO 原话（`2026-12-12T11:31–12:22+08:00`）、`PBI-125` |
-| `SessionStart(compact)` 基于 `transcript_path` 角色／`scrum/` 写操作门控的双插件条件核对提醒（完整正文判据，非角色静默） | Sprint 44（`2026-12-22`、`PBI-134`、`c08ac25`） |
+| `SessionStart(compact)` 仅核可读非符号链接 `transcript_path`（主插件独立于 `.fp` 仅核角色、伴生插件无 `.fp` 核角色＋`scrum-kernel`/`sprint-kernel`/`wiki`＋`scrum/` 写工具，完整正文判据、非角色静默） | Sprint 44（`2026-12-22`、`PBI-134`、`c08ac25`） |
 | 看板忽略新归档夹 `scrum/sprint/`（兼容旧 `scrum/documents/`），兼容 `## 2. What` 无固定表与轻量 `How` | Sprint 36 PO 原话（`2026-12-12T11:15 & 13:10+08:00`）、`details/board.md` |

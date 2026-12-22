@@ -408,6 +408,16 @@ def check_outputs(proj: pathlib.Path, env: dict, board_check=None, template_text
         )
         if r_head.returncode != 0 or r_head.stdout.strip():
             continue
+        r_hist = subprocess.run(
+            ["git", "-C", str(proj), "log", "--full-history", "-m", "HEAD", "--name-only", "--format=", "--", f"scrum/{n}"],
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+            timeout=90, env=env, stdin=subprocess.DEVNULL,
+        )
+        if r_hist.returncode != 0 or not any(
+            (m := SPRINT_FOLDER.match(ln.strip())) and m.group(1) == n
+            for ln in r_hist.stdout.splitlines()
+        ):
+            continue
         if n in tags:
             r_tree = subprocess.run(
                 ["git", "-C", str(proj), "ls-tree", "-d", f"refs/tags/{n}", "--", f"scrum/{n}"],

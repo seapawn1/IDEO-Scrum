@@ -37,7 +37,7 @@ You:            Sign Gate (How -> Increment) for local commits.
                 ... the Developer builds, checks in chapter 4, and stops before Gate (Increment -> Test); once signed, chapter 5 Test runs independent review, and Gate (Test -> Close) closes the Sprint ...
 ```
 
-What this leaves in your repository is plain Markdown you can read and edit: `scrum/ProductBacklog.md` and `scrum/sprint-01-<name>/SprintBacklog.md`. The [quick start](docs/quick-start.md) walks through the whole thing, step by step.
+What this leaves in your repository is plain Markdown you can read and edit: standing `scrum/ProductBacklog.md`, plus `scrum/sprint-01-<name>/SprintBacklog.md` in the working tree while the Sprint is active (deleted at closeout, with its history kept in Git commits). The [quick start](docs/quick-start.md) walks through the whole thing, step by step.
 
 ## Who it is for
 
