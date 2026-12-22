@@ -1,7 +1,7 @@
 # Sprint Backlog — Sprint 45 (IDEO 摘要外置、统一收官去自动 tag 与第二意见节点)
 
 > Started: 2026-12-22 | Branch: worktree-agent-a2fe9db8118fb2d40 | PO: SeaPawn | SM: Master（全权代理，2026-12-22T15:09:15+08:00 起） | Dev: sprint-45-dev
-> Now: Gate (How → Increment) 已由全权 Master 复读 Sprint Goal 并裁决 3 项微决策后签发，Dev 正在按 4 切片施工并将在 Gate (Increment → Test) 前硬停手
+> Now: Dev 已完成全部 4 个 Slice（产品冻结于 0bd1921）并在 ## 4. Increment 记入全套自检，按规在 Gate (Increment → Test) 前硬停手（## 5. Test 留空），待全权 Master 签发进入独立 ## 5. Test
 > Waiting for PO: None（PO 全权授权推进中；遇 L3 异常即刻升级）
 
 ## 1. Why
@@ -77,7 +77,7 @@ Gate (What → How): 2026-12-22T16:30:00+08:00 — Master 经 PO 2026-12-22T15:0
 | ✓ Slice 1: `raws/` 原料就地演进与 `_schema.md` 对齐 (PBI-138, PBI-140, PBI-142) | 按 1A 就地更新 `raws/01`（`§1.2` L1/L2/L3 升报与沉默不授权 L3）、`raws/02`（`§1.2`/`§2` 去偏打包、`stakeholder` SGEP 身份防反问、强推理档位与 Dev 形成性边界）、`raws/05`（`IdeoBacklog.md` 仅留精简摘要、发散与原型外置同夹子目录）、`raws/07`（Sprint 44 `transcript_path` 压缩钩子）与 `raws/11` + `raws/_schema.md`（Sprint/IDEO 统一收官、取消自动打 `sprint-*` tag、保留既有历史 tag）。同步在 `supersedes_or_tensions` 显式保护 `RAW-08..11` 对旧条款的优先覆盖，并向 `raws/_log.md` 追加 `revise` 记录。 |
 | ✓ Slice 2: `wiki_lint.py` 无 tag `S<NN>` 溯源与 `board_check` 子目录回归 (PBI-138, PBI-140) | 升级 `scripts/wiki_lint.py` 的 `discover_sprint_sources()`、`verify_source_token()` 与 `prepare-corpus`，在保留 `sprint-[0-9]*-*` 历史 tag 基础上扩展从已提交 Git 历史 `scrum/sprint-<NN>-*/SprintBacklog.md`（`NN >= 28`）发现无 tag 新冲刺，同步扩展 `--selftest` #27 正反红灯用例。更新 `scripts/board_check/check.py:819` 迁移提示文案，并新增含 `sketches/`、`prototype/` 子目录的 `scrum/ideo-*/` 解析回归自测（若 Gate 批准白名单补漏则同步对齐 `stranger_test` `4_close`）。 |
 | ✓ Slice 3: 新增 `roles/second-opinion.md` 与伴生 Wiki 25 节点编译 (PBI-138, PBI-140, PBI-142) | 新建 `plugins/ideo-scrum-wiki/skills/wiki/roles/second-opinion.md`（`<= 5,300 B` LF，零外部插件名，从 `context-protection.md` 迁入 `"neutral second-opinion brief"` 保 `0 shared_aliases`），并同步更新 `roles/{delegation-and-authority,context-protection,stakeholder-review}.md`。对齐收官／编号／IDEO 外置／压缩钩子涉及的 `workflows/`、`artifacts/`、`architecture/dual-host-architecture.md`、`_index.md`（`<= 5,500 B`）与 `SKILL.md`，全量复核引用 `RAW-01/02/05/07/11` 节点的 `updated` 日期并向 `raws/_log.md` 追加 `compile` 记录。 |
-| Slice 4: `AGENTS.md`、双语公开文档与 `ProductBacklog.md` 同步及门禁自检 (PBI-138, PBI-140, PBI-142) | 清零 `AGENTS.md`、`README*.md`（首行版本号 `0 B` 不动）、`docs/{quick-start,maintaining}*.md`、`docs/glossary.md`（保留 `sprint-* tag` 词条并更新为历史保留与 PO 指定可选 tag）及 `scrum/ProductBacklog.md`（仅 `§2.2` 图与 `§3` 备注行）中的「收官必打 tag」旧表述。跑通 AC5 全套确定性测试与只读路径 `0 B` diff 审计，向 `raws/_log.md` 追加 `lint` 记录，在第 4 章写入自检证据后保持 `## 5. Test` 留空硬停手。 |
+| ✓ Slice 4: `AGENTS.md`、双语公开文档与 `ProductBacklog.md` 同步及门禁自检 (PBI-138, PBI-140, PBI-142) | 清零 `AGENTS.md`、`README*.md`（首行版本号 `0 B` 不动）、`docs/{quick-start,maintaining}*.md`、`docs/glossary.md`（保留 `sprint-* tag` 词条并更新为历史保留与 PO 指定可选 tag）及 `scrum/ProductBacklog.md`（仅 `§2.2` 图与 `§3` 备注行）中的「收官必打 tag」旧表述。跑通 AC5 全套确定性测试与只读路径 `0 B` diff 审计，向 `raws/_log.md` 追加 `lint` 记录，在第 4 章写入自检证据后保持 `## 5. Test` 留空硬停手。 |
 
 - **规模核对确认（Dev Sizing）**：确认 `PBI-138` = `S`、`PBI-140` = `M`、`PBI-142` = `M`（含 Sprint 44 两行钩子文案同步 `S`），耦合跨 `raws/`、25 篇伴生 Wiki 节点、8 份仓库／公开中英配对文档与校验脚本，整期综合规模确认为 **`L`**，按「原料真源 → 校验器 → Wiki 节点 → 公开文档与全量回归」4 个切片单工作树顺序推进无需拆冲刺。
 - **Gate (`How → Increment`) 前待 Master 拍板的 3 项微决策（均附推荐默认方案）**：
@@ -98,6 +98,70 @@ Gate (How → Increment): 2026-12-22T16:42:00+08:00 — Master 经 PO 全权授�
 - **Fable 独立去偏第二意见记录**（`2026-12-22T16:29:38+08:00`，载体：内置只读 `ideo-scrum:stakeholder`，身份：`Subject Matter Expert (SME) & Governance`，模型：`fable`）：
   - **结论**：① `raws/` 采用 1A 就地演进（L1/L2/L3 升报放 `RAW-01 §1.2`，第二意见打包与 `stakeholder` 载体放 `RAW-02`，显式以分节 `supersedes_or_tensions` 保护 `RAW-08..11` 优先覆盖并复核引用节点），不拆 `RAW-12`；② L3 恒压过避死锁，全权代表上限而非保留决策空白支票，按决策意图而非口头媒介区分试探性偏好与明确 PO 拍板／否决，仅 L2 允许无及时回复继续，沉默与超时永不授权 L3。
   - **Master 裁决**：**全盘采纳**并写入 `§2.2 Refinement`。
+
+### Developer 施工交接与自检记录（Slice 1–4，产品与产品日志冻结于 `0bd1921`）
+
+#### 1. 逐文件分离提交台账（产品改动与 `SprintBacklog.md` 严格分离）
+
+| Slice / 类型 | Commit SHA | 范围摘要 |
+| --- | --- | --- |
+| Slice 1（原料层） | `a2c43fd` | 就地修订 `raws/{01,02,05,07,11}-*.md`（均设 `updated_at: "2026-12-22"` 并在 `supersedes_or_tensions` 显式保护 `RAW-08..11` 优先级；`raws/06` 保持 `0 B`）、`raws/_schema.md`、`raws/README.md`，追加 `raws/_log.md` `revise` 条目 |
+| Slice 1（冲刺日志） | `24368f7` | 标记 `✓ Slice 1` |
+| Slice 2（校验脚本） | `44a10a9` | 升级 `scripts/wiki_lint.py`（`discover_sprint_sources()` 与 `prepare-corpus` 兼容保留 `sprint-*` tag + 已提交 Git 历史 `scrum/sprint-<NN>-*/SprintBacklog.md`、`03_l2_sprint_tags.txt` 向后兼容、自测 `103 -> 105` 覆盖无 tag 提交正例与未提交脏目录负例）、`scripts/board_check/check.py`（`:819` 文案 + `PBI-138` 含 `sketches/`、`prototype/` 子目录隔离自测，`174 -> 176`）、`scripts/stranger_test/{verify,driver}.py`（`4_close` 支持无 tag 已提交删除收官并拦截未提交删除与删前错位 tag） |
+| Slice 2（冲刺日志） | `c3a35bf` | 标记 `✓ Slice 2` |
+| Slice 3（伴生 Wiki） | `40715e9` | 新增 `roles/second-opinion.md`（`5,296 B <= 5,300 B` LF，从 `context-protection.md` 迁入 `"neutral second-opinion brief"` 保 `0 shared_aliases`，零外部插件／厂商型号硬编码），同步 `roles/{delegation-and-authority,context-protection,stakeholder-review}.md`、`workflows/{sprint-close-and-retro,ideo-discovery-and-prototypes,sprint-setup-and-splitting,stage-gates,timed-waiting}.md`、`artifacts/{scrum-workspace,product-log,board-extraction}.md`、`architecture/dual-host-architecture.md`、`_index.md`（`4,847 B <= 5,500 B`）与 `SKILL.md`（`4,271 B`），追加 `raws/_log.md` `compile` 条目 |
+| Slice 3（冲刺日志） | `39916cf` | 标记 `✓ Slice 3` |
+| Slice 4（仓库与公开文档） | `7c4ee69` | 同步 `AGENTS.md`、`README.md`、`README.zh-CN.md`（顶部版本号 `0 B` 不动）、`docs/{quick-start,maintaining}{,.zh-CN}.md`、`docs/glossary.md`（保留 `sprint-* tag` 词条并更新为历史保留与 PO 指定可选 tag），追加 `raws/_log.md` `lint` 条目 |
+| Slice 4（产品日志） | `0bd1921` | 同步 `scrum/ProductBacklog.md` 的 `§2.2` Mermaid 节点与 `§3` 头部备注行（其余卡片 `0 B` 不动） |
+
+#### 2. AC1 伴生 Wiki 27 文件（25 主题节点 + `_index.md` + `SKILL.md`）字节与纯 LF 核验表
+
+> 校验结果：全部 25 篇主题节点 `<= 5,398 B <= 5,400 B`（新增 `roles/second-opinion.md` `5,296 B <= 5,300 B`），`_index.md` `4,847 B <= 5,500 B`，`SKILL.md` `4,271 B <= 6,144 B`，`27/27` 文件及 `raws/*.md` 均为无 BOM 纯 LF（`CRLF=False`）。
+
+| 文件（相对 `plugins/ideo-scrum-wiki/skills/wiki/`） | 字节数 | 上限门槛 | 纯 LF |
+| --- | ---: | ---: | --- |
+| `SKILL.md` | 4,271 B | `<= 6,144 B` | Yes |
+| `_index.md` | 4,847 B | `<= 5,500 B` | Yes |
+| `architecture/departures.md` | 4,006 B | `<= 5,400 B` | Yes |
+| `architecture/dsh-runtime.md` | 3,823 B | `<= 5,400 B` | Yes |
+| `architecture/dual-host-architecture.md` | 4,545 B | `<= 5,400 B` | Yes |
+| `artifacts/board-extraction.md` | 5,284 B | `<= 5,400 B` | Yes |
+| `artifacts/commitments-and-dod.md` | 5,261 B | `<= 5,400 B` | Yes |
+| `artifacts/product-log.md` | 5,013 B | `<= 5,400 B` | Yes |
+| `artifacts/scrum-workspace.md` | 5,284 B | `<= 5,400 B` | Yes |
+| `artifacts/stateless-board.md` | 5,121 B | `<= 5,400 B` | Yes |
+| `artifacts/terms-and-templates.md` | 5,254 B | `<= 5,400 B` | Yes |
+| `roles/context-protection.md` | 5,129 B | `<= 5,400 B` | Yes |
+| `roles/delegation-and-authority.md` | 5,382 B | `<= 5,400 B` | Yes |
+| `roles/five-roles.md` | 5,294 B | `<= 5,400 B` | Yes |
+| `roles/second-opinion.md`（新增） | 5,296 B | `<= 5,300 B` | Yes |
+| `roles/stakeholder-review.md` | 5,255 B | `<= 5,400 B` | Yes |
+| `roles/supporter-relay.md` | 4,526 B | `<= 5,400 B` | Yes |
+| `workflows/ideo-discovery-and-prototypes.md` | 5,398 B | `<= 5,400 B` | Yes |
+| `workflows/increment-and-handback.md` | 4,737 B | `<= 5,400 B` | Yes |
+| `workflows/independent-test.md` | 5,285 B | `<= 5,400 B` | Yes |
+| `workflows/lightweight-how-and-build.md` | 3,376 B | `<= 5,400 B` | Yes |
+| `workflows/session-handoff.md` | 5,171 B | `<= 5,400 B` | Yes |
+| `workflows/sprint-close-and-retro.md` | 5,386 B | `<= 5,400 B` | Yes |
+| `workflows/sprint-setup-and-splitting.md` | 5,147 B | `<= 5,400 B` | Yes |
+| `workflows/stage-gates.md` | 5,241 B | `<= 5,400 B` | Yes |
+| `workflows/team-and-refinement.md` | 5,221 B | `<= 5,400 B` | Yes |
+| `workflows/timed-waiting.md` | 5,261 B | `<= 5,400 B` | Yes |
+
+#### 3. AC2–AC5 确定性回归、旧说法清零与白名单边界自检（均在 `0bd1921` 核验）
+
+| 检查项 | 命令／核验方式 | 自检结果（非正式 Test，正式门禁见第 5 章） |
+| --- | --- | --- |
+| `wiki_lint` 知识图谱校验 | `python -X utf8 -I scripts/wiki_lint.py check` | `ok: true`，`topic_nodes: 25`，`has_raw08..11: true`，10 项图指标全 `0`（`shared_aliases: 0`），`errors: []` |
+| `wiki_lint` 变异红灯自测 | `python -X utf8 -I scripts/wiki_lint.py --selftest` | `PASSED`，`cases_verified: 105`（新增 27b 未提交脏目录 `S45` 红灯拒绝、27c 无 tag 已提交关闭 `S45` 通过并暂存进 `03_l2_sprint_tags.txt`） |
+| DSH 契约与压缩钩子测试 | `node --test scripts/check_dsh.mjs` | `14/14 pass`（0 fail，25 节点伴生 Wiki 单分片 `< 8,192 cp` 与双端承诺一致） |
+| 双语公开文档与词汇表校验 | `python -X utf8 -I scripts/check_docs.py` & `--selftest` | `234` 链接核验 `0` errors；`--selftest` `19` cases `ok` |
+| 看板解析与 IDEO 子目录隔离 | `python -X utf8 -I scripts/board_check/check.py selftest` + 工作区实测 | `176` cases `ok`（新增 `PBI-138` 含 `sketches/`、`prototype/` 子目录伪造头／门禁隔离回归）；当前工作区提取 Sprint 45 `items: ['PBI-138', 'PBI-140', 'PBI-142']`、`errors: []` |
+| 陌生人套件无 tag 收官自测 | `python -X utf8 -I scripts/stranger_test/driver.py selftest` | `selftest: ok`（`4_close` 无 tag 已提交删除通过、未提交删除失败、删前错位 tag 失败） |
+| DSH 打包白名单隔离 | `npm pack --dry-run --json --ignore-scripts` | `111` 文件（含 `27` 份 Wiki 文件），`0` `raws/`、`0` `scrum/` |
+| 双插件与市场严格校验 | `claude plugin validate --strict`（`plugins/ideo-scrum`、`plugins/ideo-scrum-wiki`、`.`） | `3/3 Validation passed` |
+| 全仓旧「必打 tag」与外部插件名自检 | 全仓正则检索 + 历史 tag 清点 | 全仓活跃文件零残留「收官必打／自动打 `sprint-*` tag」（仅只读锁定的历史被覆盖原文 `raws/06:49` 保留原貌）；`skills/wiki/**` 零外部插件名、零硬编码厂商型号；仓库既有 `41` 个历史 `sprint-[0-9]*-*` tag 完整保留（0 删除） |
+| 白名单与只读路径 `0 B` 审计 | `git diff main..0bd1921` | `main..0bd1921` 共 37 个文件 100% 落在 `Gate (How → Increment)` 白名单内；`plugins/ideo-scrum/**`、`plugins/ideo-scrum-wiki/hooks/**`、`dsh/**`、`raws/06`、各版本号文件、`README*.md` 首行版本与 `CHANGELOG.md` 均为严格 `0 B` diff |
 
 Gate (Increment → Test): Pending
 
