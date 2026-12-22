@@ -40,9 +40,7 @@ flowchart TD
 
 ## 3. Product Backlog Items
 
-### 3.1 Current items
-
-#### <ID>: <Title>
+### <ID>: <Title>
 
 - **Status**: <status>
 - **Size**: <size>

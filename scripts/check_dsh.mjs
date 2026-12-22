@@ -908,8 +908,8 @@ test('PBI-113 & PBI-125: commitments.sh and dsh/commitments.js extract §1.3 DoD
   assert.match(archPlusLiveJs, /Sprint Risks \(sprint-38-live\): Archive isolation holds/)
   assert.doesNotMatch(archPlusLiveJs, /ARCHIVED_/)
 
-  // Sprint 40/41: chunked §3.1 ProductBacklog.md (no §3.2) + optional legacy uncleaned archive index
-  // must yield byte-for-byte identical commitments/risks on both hosts without leaking §3.1 or legacy archive content
+  // Sprint 40/41/42: flattened chapter-3 ProductBacklog.md (no 3.1/3.2) + optional legacy uncleaned archive index
+  // must yield byte-for-byte identical commitments/risks on both hosts without leaking chapter-3 cards or legacy archive content
   const chunkFix = fixture(t)
   chunkFix.put('scrum/ProductBacklog.md', [
     '# Product Backlog — ChunkDemo',
@@ -936,14 +936,13 @@ test('PBI-113 & PBI-125: commitments.sh and dsh/commitments.js extract §1.3 DoD
     '    A["PO"] --> B["Board"]',
     '```',
     '## 3. Product Backlog Items',
-    '### 3.1 当前的 PBI',
-    '#### PBI-129：分块产品日志与归档迁出',
+    '### PBI-129：分块产品日志与归档迁出',
     '- **状态**：在冲刺中',
     '- **规模**：M',
     '- **位置**：核心模板',
     '- **用户故事**：作为 PO，我想产品日志长期轻薄。',
     '- **精化**：不应泄露此行下方伪表',
-    '  | 承诺 | LEAK_FROM_CHUNKED_31 |',
+    '  | 承诺 | LEAK_FROM_CHUNKED_CH3 |',
   ].join('\n'))
   chunkFix.put(`${legacySprintArchiveDir}/README.md`, [
     '# 冲刺与条目归档总索引',
@@ -987,7 +986,7 @@ test('PBI-113 & PBI-125: commitments.sh and dsh/commitments.js extract §1.3 DoD
     'Sprint Goal（sprint-40-sync）：轻薄产品日志与忠实看板。',
     '本期风险（sprint-40-sync）：产品日志重排波及双端承诺注入',
   ].join('\n'))
-  assert.doesNotMatch(chunkJs, /LEAK_FROM_CHUNKED_31|ARCHIVED_README_GOAL/)
+  assert.doesNotMatch(chunkJs, /LEAK_FROM_CHUNKED_CH3|ARCHIVED_README_GOAL/)
   // Unfilled new chunked product-backlog-template.md remains silent on both hosts
   const tplFix = fixture(t)
   tplFix.put('scrum/ProductBacklog.md', readFileSync(join(plugin, 'template', 'product-backlog-template.md'), 'utf8'))

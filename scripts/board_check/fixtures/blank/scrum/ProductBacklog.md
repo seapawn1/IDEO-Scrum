@@ -15,5 +15,3 @@
 | --- | --- |
 
 ## 3. Product Backlog Items
-
-### 3.1 当前的 PBI

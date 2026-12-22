@@ -50,6 +50,17 @@ PRODUCT_NAME_SPLIT_RE = re.compile(r"——| — |：|: ")
 PBI_PLACEHOLDER_HEADING_RE = re.compile(
     r"^<[^>\n]+>(?:[ \t]*[:：][ \t]*<[^>\n]+>|[ \t]+(?:——|[—–-])[ \t]+<[^>\n]+>|[ \t]+<[^>\n]+>)?$"
 )
+LEGACY_SUBSEC_HEADING_RE = re.compile(
+    r"^(?:current\s+(?:items|pbis?)|done\s+and\s+closed|archived?\s+items|当前的\s*pbi|已完成与已关闭)\b",
+    re.I,
+)
+UNPROMOTED_PBI_RE = re.compile(
+    r"^(?:`?[A-Za-z]+-\d+`?|`?#\d+`?|`?\d+`?)(?:[ \t]*[:：][ \t]*|[ \t]+(?:——|[—–-])[ \t]+)"
+)
+CHAPTER3_HEADING_RE = re.compile(
+    r"^(#{1,2})\s*(?:3(?:\.|[ \t]|、|$)|三(?:、|\.|[ \t]|$)|Product\s+Backlog\s+Items\b|产品日志条目|产品待办)",
+    re.I,
+)
 PBI_HEADING_RE = re.compile(
     r"^(?:"
     r"`?([A-Za-z][A-Za-z0-9_-]*)`?(?:[ \t]*[:：][ \t]*|[ \t]+(?:——|[—–-])[ \t]+|[ \t]+)"
@@ -637,7 +648,7 @@ def _consume_pbi_tokens(raw_text, ident, items, warns, seen, warned_new, strip_p
                 prefix = ("sprint %s: " % ident) if ident else ""
                 warns.append(
                     "%schapter 2 PBI selection holds unregistered placeholder %r; "
-                    "register a PBI in ProductBacklog.md section 3.1" % (prefix, tok)
+                    "register a PBI in ProductBacklog.md chapter 3" % (prefix, tok)
                 )
             continue
         if tok not in seen:
@@ -792,24 +803,38 @@ def extract_product_name(statement):
 
 
 def parse_product_items(text):
-    """Parse chunked §3.1 PBI blocks (Uniform Bullet Card) and reject legacy 7-column §3.1 tables or inline §3.2 sections.
+    """Parse flattened chapter-3 PBI cards (`### <ID>: <Title>` under `## 3.`) and reject legacy 3.1/3.2,
+    unpromoted deeper PBI cards, unnumbered residual subheadings, and legacy PBI tables.
     Returns `(items_list, format_errors)` where `items_list` is `[(id, title, status, size), ...]`."""
     errors = []
     unfenced = list(iter_unfenced(text))
+    found_leg32 = False
+    found_leg31 = False
     for line in unfenced:
-        if line is not None and re.match(r"^#{2,3}\s*3\.2\b", line):
+        if line is None:
+            continue
+        if not found_leg32 and re.match(r"^#{2,4}\s*3\.2\b", line):
             errors.append(
                 "product log still contains legacy section 3.2; delete section 3.2 from scrum/ProductBacklog.md "
                 "(Sprint history lives in git commits and sprint-* tags, lasting specs in docs/, and reusable lessons or negative results in project memory)"
             )
-            break
+            found_leg32 = True
+        if not found_leg31 and re.match(r"^#{2,4}\s*3\.1\b", line):
+            errors.append(
+                "product log still contains legacy section 3.1; remove the orphan 3.1 subheading and place "
+                "'### <ID>: <Title>' cards directly under '## 3. Product Backlog Items' "
+                "(see plugins/ideo-scrum/template/product-backlog-template.md)"
+            )
+            found_leg31 = True
+    if found_leg31:
+        return [], errors
 
     start_idx = None
-    sec_lvl = 3
+    sec_lvl = 2
     for i, line in enumerate(unfenced):
         if line is None:
             continue
-        hm = re.match(r"^(#{2,3})\s*3\.1\b", line)
+        hm = CHAPTER3_HEADING_RE.match(line)
         if hm:
             start_idx = i + 1
             sec_lvl = len(hm.group(1))
@@ -824,18 +849,16 @@ def parse_product_items(text):
             break
         sec_lines.append("" if line is None else line)
 
-    # Detect legacy PBI tables inside §3.1 (before any item block, or any >=4-col PBI table)
+    item_lvl = sec_lvl + 1
+    expected_prefix = "#" * item_lvl
+
+    # Detect legacy PBI tables inside chapter 3 (before any item block, or any >=4-col PBI table)
     tbl_cur = []
     tables_top = []
     seen_item_heading = False
-    has_direct_child = any(
-        (m_ch := re.match(r"^(#{1,6})\s+", ln)) and len(m_ch.group(1)) == sec_lvl + 1
-        for ln in sec_lines
-    )
-    item_lvls = {4} if (sec_lvl == 2 and not has_direct_child) else {sec_lvl + 1}
     for line in sec_lines:
         hm = re.match(r"^(#{1,6})\s+", line)
-        if hm and len(hm.group(1)) in item_lvls:
+        if hm and len(hm.group(1)) == item_lvl:
             if tbl_cur:
                 tables_top.append((tbl_cur, seen_item_heading))
                 tbl_cur = []
@@ -860,15 +883,16 @@ def parse_product_items(text):
         )
         if is_legacy_pbi_tbl:
             errors.append(
-                "product log section 3.1 uses the legacy table format; migrate each PBI row to a "
-                "#### <ID>: <Title> block with Status/Size/Place/User story/Refinement bullets "
-                "(see plugins/ideo-scrum/template/product-backlog-template.md)"
+                "product log chapter 3 uses the legacy table format; migrate each PBI row to a "
+                "%s <ID>: <Title> block with Status/Size/Place/User story/Refinement bullets "
+                "(see plugins/ideo-scrum/template/product-backlog-template.md)" % expected_prefix
             )
             return [], errors
 
     items = []
     cur = None
     in_placeholder = False
+    in_unpromoted = False
     reported_orphan = False
 
     def flush_cur():
@@ -878,7 +902,7 @@ def parse_product_items(text):
         fields = cur["fields"]
         status_val = fields.get("status")
         if not status_val or PLACEHOLDER_VAL_RE.fullmatch(status_val):
-            errors.append("product log section 3.1 item %s: missing required field 'Status' (or '状态')" % cur["id"])
+            errors.append("product log chapter 3 item %s: missing required field 'Status' (or '状态')" % cur["id"])
             status_val = status_val or ""
         size_val = fields.get("size", "")
         if PLACEHOLDER_VAL_RE.fullmatch(size_val):
@@ -886,33 +910,60 @@ def parse_product_items(text):
         items.append((cur["id"], cur["title"], status_val, size_val))
         cur = None
 
-    for line in sec_lines:
+    for idx, line in enumerate(sec_lines):
         hm = re.match(r"^(#{1,6})[ \t]+(.+?)\s*$", line)
-        if hm and len(hm.group(1)) in item_lvls:
+        if hm and len(hm.group(1)) == item_lvl:
             flush_cur()
             in_placeholder = False
+            in_unpromoted = False
             htext = re.sub(r"[ \t]+#+[ \t]*$", "", hm.group(2).strip())
             if PBI_PLACEHOLDER_HEADING_RE.fullmatch(htext):
                 in_placeholder = True
                 continue
+            if LEGACY_SUBSEC_HEADING_RE.match(htext):
+                errors.append(
+                    "product log chapter 3 still contains legacy subsection heading %r; remove it and place "
+                    "'%s <ID>: <Title>' cards directly under chapter 3 "
+                    "(see plugins/ideo-scrum/template/product-backlog-template.md)" % (htext, expected_prefix)
+                )
+                continue
             pm = PBI_HEADING_RE.match(htext)
             if not pm:
                 errors.append(
-                    "product log section 3.1 has malformed item heading %r; expected '#### <ID>: <Title>'" % htext
+                    "product log chapter 3 has malformed item heading %r; expected '%s <ID>: <Title>'" % (htext, expected_prefix)
                 )
                 continue
             pid = (pm.group(1) or pm.group(2)).strip()
             cur = {"id": pid, "title": pm.group(3).strip(), "fields": {}}
             continue
-        if in_placeholder:
+        if hm and len(hm.group(1)) > item_lvl:
+            htext = re.sub(r"[ \t]+#+[ \t]*$", "", hm.group(2).strip())
+            has_card_fields = False
+            for nxt in sec_lines[idx + 1:]:
+                if re.match(r"^(#{1,6})[ \t]+", nxt):
+                    break
+                if match_pbi_field(nxt):
+                    has_card_fields = True
+                    break
+            if UNPROMOTED_PBI_RE.match(htext) or has_card_fields:
+                flush_cur()
+                in_unpromoted = True
+                errors.append(
+                    "product log chapter 3 has unpromoted item heading %r at level %d; promote PBI cards to "
+                    "'%s <ID>: <Title>' directly under chapter 3 "
+                    "(see plugins/ideo-scrum/template/product-backlog-template.md)"
+                    % (htext, len(hm.group(1)), expected_prefix)
+                )
+                continue
+        if in_placeholder or in_unpromoted:
             continue
         fm = match_pbi_field(line)
         if fm:
             if cur is None:
                 if not reported_orphan:
                     errors.append(
-                        "product log section 3.1 has orphan field %r outside any item heading; "
-                        "add '#### <ID>: <Title>' above its fields" % fm[0].strip()
+                        "product log chapter 3 has orphan field %r outside any item heading; "
+                        "add '%s <ID>: <Title>' above its fields" % (fm[0].strip(), expected_prefix)
                     )
                     reported_orphan = True
                 continue
@@ -920,7 +971,7 @@ def parse_product_items(text):
             canon = PBI_FIELD_CANON.get(raw_key, raw_key)
             val = fm[1].strip()
             if canon in cur["fields"]:
-                errors.append("product log section 3.1 item %s: duplicate field %r" % (cur["id"], fm[0].strip()))
+                errors.append("product log chapter 3 item %s: duplicate field %r" % (cur["id"], fm[0].strip()))
             else:
                 cur["fields"][canon] = val
     flush_cur()
@@ -1204,7 +1255,7 @@ def check_data(D, P, errors, warnings):
     seen_log_ids = set()
     for i in pp["items"]:
         if i[0] in seen_log_ids:
-            errors.append("product log section 3.1 has duplicate item id %r" % i[0])
+            errors.append("product log chapter 3 has duplicate item id %r" % i[0])
         seen_log_ids.add(i[0])
     want = [{"id": i[0], "title": i[1], "status": i[2], "size": i[3]} for i in pp["items"]]
     got = []
@@ -2018,7 +2069,7 @@ def selftest():
         edge_proj = build_fixture("acme", pathlib.Path(tmp) / "edgecase")
         ep_path = edge_proj / "scrum/ProductBacklog.md"
         ep_text = ep_path.read_text(encoding="utf-8")
-        ep_path.write_text(ep_text.replace("### PBI-1: 订单列表", "### PBI-1: A | B 订单列表", 1), encoding="utf-8")
+        ep_path.write_text(ep_text.replace("## PBI-1: 订单列表", "## PBI-1: A | B 订单列表", 1), encoding="utf-8")
         es1_path = edge_proj / "scrum/sprint-01-alpha/SprintBacklog.md"
         es1_text = es1_path.read_text(encoding="utf-8")
         distractor_sub = (
@@ -2448,10 +2499,10 @@ def selftest():
         dup_log_proj = build_fixture("acme", pathlib.Path(tmp) / "m12duplog")
         dlp = dup_log_proj / "scrum/ProductBacklog.md"
         dlp.write_text(
-            dlp.read_text(encoding="utf-8") + "\n### PBI-1: 重复项\n\n- **状态**: 待选\n- **规模**: S\n",
+            dlp.read_text(encoding="utf-8") + "\n## PBI-1: 重复项\n\n- **状态**: 待选\n- **规模**: S\n",
             encoding="utf-8",
         )
-        check("M12 duplicate PBI ID in ProductBacklog §3.1 rejected", ref, project=dup_log_proj,
+        check("M12 duplicate PBI ID in ProductBacklog chapter 3 rejected", ref, project=dup_log_proj,
               want_ok=False, expect="duplicate item id")
 
         # 7. L6, L7, L8 (+ nit-5): Prototype-key safety (#toString / constructor), long IDEO wrapping & title, PBI-1 vs PBI-10/ISSUE-1/AC-118-1/5-Gate.
@@ -2541,7 +2592,7 @@ def selftest():
         if utpl_dom["closedText"] != "":
             failures.append("No .closed badge should render: %r" % utpl_dom["closedText"])
 
-        # 8b. Full-width Chinese colons & bold-inside colons in chunked §3.1 + Chinese em-dash product.name + single-PBI rollup + Waiting alert.
+        # 8b. Full-width Chinese colons & bold-inside colons in flattened chapter 3 + Chinese em-dash product.name + single-PBI rollup + Waiting alert.
         s40_proj = pathlib.Path(tmp) / "s40zh"
         (s40_proj / "scrum/sprint-01-core").mkdir(parents=True)
         (s40_proj / "scrum/ideo-loop").mkdir(parents=True)
@@ -2549,14 +2600,14 @@ def selftest():
             "# Product Backlog — IDEO-Scrum\n\n"
             "## 1. 产品\n\n### 1.1 Product\n\n| 承诺 | IDEO-Scrum——面向单人与 AI 协同的方法论插件。 |\n| --- | --- |\n\n"
             "### 1.2 Product Goal\n\n| 承诺 | 轻薄产品日志与忠实看板。 |\n| --- | --- |\n\n"
-            "## 3. Product Backlog Items\n\n### 3.1 当前的 PBI\n\n"
-            "#### PBI-9：全角冒号标题\n\n"
+            "## 3. Product Backlog Items\n\n"
+            "### PBI-9：全角冒号标题\n\n"
             "- **状态**：在冲刺中\n"
             "- **规模：** M\n"
             "- **位置**：核心模块\n"
             "- **用户故事**：作为用户……\n"
             "- **精化**：支持中文全角冒号与加粗内置冒号。\n\n"
-            "#### PBI-10: 无估算待选条目\n\n"
+            "### PBI-10: 无估算待选条目\n\n"
             "- **Status**: next\n"
             "- **Size**:\n",
             encoding="utf-8",
@@ -2630,15 +2681,59 @@ def selftest():
         if len(s40_dom["gateStrips"]) != 2 or len(s40_dom["gateStrips"][0]) != 5 or len(s40_dom["gateStrips"][1]) != 5:
             failures.append("Sprint 40 5-Gate / 5-Mode DOM strips count mismatch: %r" % s40_dom["gateStrips"])
 
-        # 8c. Legacy unmigrated format hard errors (7-col §3.1, inline §3.2, 4-col How, 3-col Slice, malformed README.md).
+        # 8c. Legacy unmigrated format hard errors (7-col directly under ## 3, inline 3.2, legacy 3.1, unpromoted ####, unnumbered subheads, 4-col How, 3-col Slice).
         leg7 = build_fixture("acme", pathlib.Path(tmp) / "leg7")
         (leg7 / "scrum/ProductBacklog.md").write_text(
             "## 1.1 Product\n| Commitment | X: y |\n| --- | --- |\n## 1.2 Product Goal\n| Commitment | G |\n| --- | --- |\n"
-            "### 3.1 Current items\n| # | Title | User story | Place | Status | Size | Refinement |\n| --- | --- | --- | --- | --- | --- | --- |\n| PBI-1 | Old | s | p | next | S | r |\n",
+            "## 3. Product Backlog Items\n| # | Title | User story | Place | Status | Size | Refinement |\n| --- | --- | --- | --- | --- | --- | --- |\n| PBI-1 | Old | s | p | next | S | r |\n",
             encoding="utf-8",
         )
-        check("Sprint 40 legacy 7-column §3.1 table rejected with migration hint", ref, project=leg7,
+        check("Sprint 40/42 legacy 7-column table directly under ## 3 rejected with migration hint", ref, project=leg7,
               want_ok=False, expect="legacy table format")
+
+        for tag_31, body_31 in (
+            ("under_h2_en", "## 3. Product Backlog Items\n### 3.1 Current items\n#### PBI-1: Old\n- **Status**: next\n"),
+            ("under_h2_zh", "## 3. Product Backlog Items\n### 3.1 当前的 PBI\n#### PBI-1: 旧项\n- **状态**: 待选\n"),
+            ("standalone_h3", "### 3.1 Current items\n#### PBI-1: Old\n- **Status**: next\n"),
+            ("standalone_h2", "## 3.1 Current items\n### PBI-1: Old\n- **Status**: next\n"),
+        ):
+            p31 = build_fixture("acme", pathlib.Path(tmp) / ("leg31_" + tag_31))
+            (p31 / "scrum/ProductBacklog.md").write_text(
+                "## 1.1 Product\n| Commitment | X: y |\n| --- | --- |\n## 1.2 Product Goal\n| Commitment | G |\n| --- | --- |\n" + body_31,
+                encoding="utf-8",
+            )
+            check("Sprint 42 legacy 3.1 (%s) rejected with migration hint" % tag_31, ref, project=p31,
+                  want_ok=False, expect="legacy section 3.1")
+
+        for tag_sub, h_sub in (("en_cur", "### Current items"), ("en_done", "### Done and closed"), ("zh_cur", "### 当前的 PBI")):
+            psub = build_fixture("acme", pathlib.Path(tmp) / ("legsub_" + tag_sub))
+            (psub / "scrum/ProductBacklog.md").write_text(
+                "## 1.1 Product\n| Commitment | X: y |\n| --- | --- |\n## 1.2 Product Goal\n| Commitment | G |\n| --- | --- |\n"
+                "## 3. Product Backlog Items\n" + h_sub + "\n#### PBI-1: Old\n- **Status**: next\n",
+                encoding="utf-8",
+            )
+            check("Sprint 42 residual unnumbered subheading (%s) rejected" % tag_sub, ref, project=psub,
+                  want_ok=False, expect="legacy subsection heading")
+
+        ph4_only = build_fixture("acme", pathlib.Path(tmp) / "leg_h4_only")
+        (ph4_only / "scrum/ProductBacklog.md").write_text(
+            "## 1.1 Product\n| Commitment | X: y |\n| --- | --- |\n## 1.2 Product Goal\n| Commitment | G |\n| --- | --- |\n"
+            "## 3. Product Backlog Items\n#### PBI-1: Unpromoted card\n- **Status**: next\n",
+            encoding="utf-8",
+        )
+        check("Sprint 42 standalone unpromoted #### PBI card rejected", ref, project=ph4_only,
+              want_ok=False, expect="unpromoted item heading")
+
+        ph4_mix = build_fixture("acme", pathlib.Path(tmp) / "leg_h4_mix")
+        (ph4_mix / "scrum/ProductBacklog.md").write_text(
+            "## 1.1 Product\n| Commitment | X: y |\n| --- | --- |\n## 1.2 Product Goal\n| Commitment | G |\n| --- | --- |\n"
+            "## 3. Product Backlog Items\n"
+            "### PBI-1: Valid\n- **Status**: next\n"
+            "#### PBI-2：漏升标题\n- **状态**：待选\n",
+            encoding="utf-8",
+        )
+        check("Sprint 42 mixed ### PBI-1 + unpromoted #### PBI-2 rejected", ref, project=ph4_mix,
+              want_ok=False, expect="unpromoted item heading")
 
         leg32 = build_fixture("acme", pathlib.Path(tmp) / "leg32")
         (leg32 / "scrum/ProductBacklog.md").write_text(
@@ -2711,13 +2806,13 @@ def selftest():
         if bad_r3:
             failures.append("R3 is_gate_signed misclassified: %r" % bad_r3)
 
-        # 8g. R7: Paired-bold fields & Gates, ## 3.1 strict item_lvls (#### inside Refinement safe), optional Size, orphan field error,
+        # 8g. R7: Paired-bold fields & Gates, ## 3 strict item_lvls (#### inside Refinement safe), optional Size, orphan field error,
         # numeric IDs with explicit delimiter, product.name colon check, Sprint full-width colon warning, and **None** waiting.
         r7_proj = build_fixture("acme", pathlib.Path(tmp) / "r7_ok")
         (r7_proj / "scrum/ProductBacklog.md").write_text(
             "# Product Backlog\n\n## 1.1 Product\n| Commitment | Bolt: fast widget |\n| --- | --- |\n"
             "## 1.2 Product Goal\n| Commitment | Ship clean |\n| --- | --- |\n"
-            "## 3.1 Current items\n\n"
+            "## 3. Product Backlog Items\n\n"
             "### #1: Alpha item\n"
             "- **Status**: **next**\n"
             "- **Place**: Core\n"
@@ -2747,6 +2842,24 @@ def selftest():
                 or not r7_ref["sprints"][0]["gates"][0]["signed"]):
             failures.append("R7 paired-bold / strict item_lvls / optional Size / numeric ID failed: items=%r gates=%r" % (r7_items, r7_ref["sprints"][0]["gates"]))
         check("R7 paired-bold, strict H2->H3 item_lvls, optional Size, numeric IDs pass", r7_ref, project=r7_proj, forbid_warning=True)
+        # Sprint 42 code-fence immunity: legacy 3.1 and #### PBI-99 inside fenced markdown block are ignored.
+        cf_proj = build_fixture("acme", pathlib.Path(tmp) / "s42_fence")
+        (cf_proj / "scrum/ProductBacklog.md").write_text(
+            "# Product Backlog\n\n## 1.1 Product\n| Commitment | Bolt: fast widget |\n| --- | --- |\n"
+            "## 1.2 Product Goal\n| Commitment | Ship clean |\n| --- | --- |\n"
+            "## 2. Context\n```markdown\n### 3.1 Current items\n#### PBI-99: Example\n```\n"
+            "## 3. Product Backlog Items\n"
+            "### #1: Alpha item\n- **Status**: **next**\n- **Place**: Core\n"
+            "- **Refinement**:\n```markdown\n### 3.1 Old\n#### PBI-99: Sample\n```\n"
+            "#### Sub-note inside Refinement\n- bullet under sub-note\n\n"
+            "### 2 — Beta item\n- **状态**：**在冲刺中**\n- **规模**：S\n",
+            encoding="utf-8",
+        )
+        shutil.copytree(r7_proj / "scrum/sprint-01-alpha", cf_proj / "scrum/sprint-01-alpha", dirs_exist_ok=True)
+        shutil.rmtree(cf_proj / "scrum/sprint-02-beta")
+        shutil.rmtree(cf_proj / "scrum/ideo-checkout-flow")
+        cf_ref = reference_data(cf_proj, {}, generated="2026-12-22 13:00")
+        check("Sprint 42 fenced legacy 3.1 and #### PBI-99 ignored cleanly", cf_ref, project=cf_proj, forbid_warning=True)
         # R7: **None** waiting stays hidden in DOM; single-PBI mixed 1/2 slices NOT marked 100% done!
         r7_dom, _ = run_node_dom(tpl, r7_ref)
         cases += 1
@@ -2762,7 +2875,7 @@ def selftest():
         r7_orphan = build_fixture("acme", pathlib.Path(tmp) / "r7_orphan")
         (r7_orphan / "scrum/ProductBacklog.md").write_text(
             "## 1.1 Product\n| Commitment | Bolt: x |\n| --- | --- |\n## 1.2 Product Goal\n| Commitment | G |\n| --- | --- |\n"
-            "### 3.1 Current items\n- **Status**: next\n",
+            "## 3. Product Backlog Items\n- **Status**: next\n",
             encoding="utf-8",
         )
         check("R7 orphan PBI field outside heading rejected", r7_ref, project=r7_orphan, want_ok=False, expect="orphan field")
@@ -2770,7 +2883,7 @@ def selftest():
         r7_bad_num = build_fixture("acme", pathlib.Path(tmp) / "r7_badnum")
         (r7_bad_num / "scrum/ProductBacklog.md").write_text(
             "## 1.1 Product\n| Commitment | Bolt: x |\n| --- | --- |\n## 1.2 Product Goal\n| Commitment | G |\n| --- | --- |\n"
-            "### 3.1 Current items\n#### 2026 sprint notes\n- **Status**: next\n",
+            "## 3. Product Backlog Items\n### 2026 sprint notes\n- **Status**: next\n",
             encoding="utf-8",
         )
         check("R7 space-only numeric heading rejected as malformed", r7_ref, project=r7_bad_num, want_ok=False, expect="malformed item heading")

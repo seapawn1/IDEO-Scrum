@@ -9,7 +9,7 @@
 
 ## Use Before
 
-When opening Sprint `### 2.1 Map` on demand after `§1.1` Sprint Goal is set and candidate PBIs exist in `ProductBacklog.md` `§3.1`.
+When opening Sprint `### 2.1 Map` on demand after `§1.1` Sprint Goal is set and candidate PBIs exist in `ProductBacklog.md` `## 3`.
 
 ## Method
 
@@ -21,7 +21,7 @@ Copying full rows from `ProductBacklog.md` into every Sprint log duplicates text
 
 1. **Frame actors and realized outcome**: place the human and AI/system actors who trigger or experience the flow at the top, and the realized user outcome aligned with `§1.1` Sprint Goal at the bottom.
 2. **Sketch the 5–15 step target main backbone (`flowchart TD`)**: connect the end-to-end main flow steps between actors and outcome; optionally append `(PBI-xxx)` inside affected node labels (always quoting labels that contain parentheses or punctuation).
-3. **Verify scope coherence**: check that every tagged `PBI-xxx` exists in `ProductBacklog.md` `§3.1` and directly serves `§1.1` Sprint Goal; if the flow exposes an essential missing step, register it as a new PBI with the Product Owner before closing `What`.
+3. **Verify scope coherence**: check that every tagged `PBI-xxx` exists in `ProductBacklog.md` `## 3` and directly serves `§1.1` Sprint Goal; if the flow exposes an essential missing step, register it as a new PBI with the Product Owner before closing `What`.
 
 ### Neutral Example
 

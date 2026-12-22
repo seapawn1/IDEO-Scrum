@@ -1077,7 +1077,7 @@ def selftest() -> int:
         (proj / "scrum/ProductBacklog.md").write_text(
             "## 1.1 Product\n\n| Commitment | Daily Quote: prints one sentence a day. |\n| --- | --- |\n\n"
             "## 1.2 Product Goal\n\n| Commitment | A morning ritual people enjoy. |\n| --- | --- |\n\n"
-            "### 3.1 Items\n", encoding="utf-8")
+            "## 3. Product Backlog Items\n", encoding="utf-8")
         (proj / "quote.py").write_text("print('Carpe diem')\n", encoding="utf-8")
         (proj / "scrum/sprint-01-daily/SprintBacklog.md").write_text(
             "### 1.1 Sprint Goal\n\n| Commitment | Print one quote, from a list. |\n| --- | --- |\n\n"
