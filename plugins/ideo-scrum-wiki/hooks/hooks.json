@@ -1,5 +1,5 @@
 {
-  "description": "Prompts Claude to load ideo-scrum-wiki:wiki right after loading scrum-kernel or sprint-kernel (and after compaction in an IDEO-Scrum workspace). Disable this companion plugin in Claude Code for a true zero-residue off state, or set IDEO_SCRUM_RULES=off in headless control runs.",
+  "description": "Prompts Claude to load ideo-scrum-wiki:wiki right after loading scrum-kernel or sprint-kernel, and after compaction reminds active roles or sessions that loaded core skills or edited scrum/ logs to verify and reload it only if missing or truncated. Disable this companion plugin in Claude Code for a true zero-residue off state, or set IDEO_SCRUM_RULES=off in headless control runs.",
   "hooks": {
     "PostToolUse": [
       {
