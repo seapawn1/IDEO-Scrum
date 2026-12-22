@@ -1,7 +1,7 @@
 # Sprint Backlog — Sprint 44 (双插件压缩条件核对钩子)
 
 > Started: 2026-12-22 | Branch: claude/sprint-44-compact-hook-role-check-7cd48c | PO: SeaPawn | SM: Master（全权代理，2026-12-22T15:09:15+08:00 起） | Dev: sprint-44-dev
-> Now: Gate (What → How) 已由获全权 Master 复读 Sprint Goal 签发，待 Dev 起草 ## 3. How
+> Now: Dev 已提交 ## 3. How 极简 2 列计划并停手待命，待 Master 审阅并签发 Gate (How → Increment)
 > Waiting for PO: None（PO 全权授权并发推进中；遇 L3 异常即刻升级）
 
 ## 1. Why
@@ -78,6 +78,10 @@ Gate (What → How): 2026-12-22T15:32:00+08:00 — Master 经 PO 2026-12-22T15:0
 
 | Slice | Actionable Plan |
 | --- | --- |
+| 1. 主插件 `commitments.sh` 压缩角色核对与 `.fp` 解耦 | 扩展 `parse_hook_json` 提取 `transcript_path`（透传 UTF-8 字节并按 `norm_dir` 折叠 Windows 反斜杠、验常规非符号链接可读），在 `SessionStart(compact)` 下独立运行两阶段单遍 `LC_ALL=C awk` 解析器（行级粗筛加字符级 JSON 状态机，仅认顶层非 `isMeta`/非 `isSidechain` 的 `user` 字符串开头 `<command-name>` 与 `assistant` 的 `Skill` `tool_use`，按行序取最后有效角色）。输出与写入 `.fp` 的承诺 `$out` 彻底分离，使空白仓或 `IDEO_SCRUM_COMMITMENTS=off` 下角色压缩仍出核心技能条件核对提示（`master`/`developer` 3 核、`supporter` 2 核，明文已完整保留则跳过、仅补载缺失或被截断项，并提醒参考原典按需重读），严守零 `wiki`/`memory`/`rules-layer` 字样，按需同步 `plugins/ideo-scrum/hooks/hooks.json` 描述且不新增重复 `SessionStart` 挂载。 |
+| 2. 伴生插件 `wiki-trigger.sh` 压缩三条件核对与真开关保持 | 扩展 `wiki-trigger.sh` 解析 `transcript_path`，保持 `IDEO_SCRUM_RULES=off` 最高优先级短路不变；在 `SessionStart(compact)` 下运行自足两阶段 `LC_ALL=C awk` 扫描器，仅当命中三条件之一（最后有效角色、`Skill` 调过 `scrum-kernel`/`sprint-kernel`/`ideo-scrum-wiki:wiki`、或 `Edit`/`Write`/`NotebookEdit` 的 `file_path` 命中 `scrum/` 路径段且兼容 `/` 与 `\`，严禁扫 `Bash` 或纯读工具）时输出 `ideo-scrum-wiki:wiki` 条件核对提示与 Wiki 子节点按需重读提醒。普通会话、伪造或注入输入、损坏 JSON 行及缺路径/符号链接均安全静默 `exit 0`，按需同步 `plugins/ideo-scrum-wiki/hooks/hooks.json` 描述且不新增重复 `SessionStart` 挂载。 |
+| 3. `scripts/check_dsh.mjs` 合成 JSONL 回归矩阵与旧断言迁移 | 迁移 `scripts/check_dsh.mjs:1017` 旧无条件 `compact` 断言，补充双插件合成 JSONL 单测矩阵：覆盖三角色双入口正例、角色切换、空白仓与 `IDEO_SCRUM_COMMITMENTS=off` / `IDEO_SCRUM_RULES=off` 正交、压缩后紧接 `UserPromptSubmit` `.fp` 无重复注入、`scrum/` 写操作正例与 `Read`/`Bash` 负例、各类伪造注入负例（`api-request-blob`/`attachment`/`isMeta`/`isSidechain`/`isCompactSummary`/`tool_result`/`assistant` `text`）、坏行/缺路径/符号链接/Windows 反斜杠与 UTF-8 路径退化，以及多 MB 合成日志耗时回归与 `rulesLeakRe`/LF 守卫。 |
+| 4. 施工自检、日志留痕与 Gate 前硬停手 | 产品代码与 `SprintBacklog.md` 分开逐文件 `git add` 提交，施工完成后自跑 `node --test scripts/check_dsh.mjs`、`claude plugin validate --strict`（主插件、伴生插件与 `.`）及围栏 `git diff --stat` 核查，将自检结论记入 `## 4. Increment`；保持 `Gate (Increment → Test): Pending` 与 `## 5. Test` 留白硬停手交回 SM 编排独立 `Test`。 |
 
 Gate (How → Increment): Pending
 
