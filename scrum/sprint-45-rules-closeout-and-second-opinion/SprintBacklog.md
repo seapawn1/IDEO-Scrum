@@ -1,7 +1,7 @@
 # Sprint Backlog — Sprint 45 (IDEO 摘要外置、统一收官去自动 tag 与第二意见节点)
 
 > Started: 2026-12-22 | Branch: worktree-agent-a2fe9db8118fb2d40 | PO: SeaPawn | SM: Master（全权代理，2026-12-22T15:09:15+08:00 起） | Dev: sprint-45-dev
-> Now: Dev 已起草极简 2 列 ## 3. How 切片计划并确认整期规模 L（附 3 项 Gate 前微决策），待全权 Master 复读 Sprint Goal 签发 Gate (How → Increment)
+> Now: Gate (How → Increment) 已由全权 Master 复读 Sprint Goal 并裁决 3 项微决策后签发，Dev 正在按 4 切片施工并将在 Gate (Increment → Test) 前硬停手
 > Waiting for PO: None（PO 全权授权推进中；遇 L3 异常即刻升级）
 
 ## 1. Why
@@ -39,7 +39,8 @@ flowchart TD
 
 ### 2.2 Refinement
 
-- **Selected PBIs**: `PBI-138`（S）、`PBI-140`（M）、`PBI-142`（M），另顺手完成 Sprint 44 预留的 `PBI-134` 两行钩子文案同步（S）；整期规模 **`L`**（Dev 在 `## 3. How` 核对确认或微调）。
+- **Selected PBIs**: `PBI-138`, `PBI-140`, `PBI-142`
+  - Dev 核对复杂度规模：`PBI-138`（S）、`PBI-140`（M）、`PBI-142`（M），另顺手完成 Sprint 44 预留的两行钩子文案同步（S），整期综合规模 **`L`**。
 - **已拍板口径（PO 全权授权 + Fable 只读 `stakeholder` SME & Governance 第二意见裁定）**：
   1. **`PBI-140`（统一 Sprint/IDEO 收官 + 取消自动打 `sprint-*` tag）**：
      - 统一 Sprint 与独立 IDEO 收官动作：二者均走 Review（验收／结论落账、直接删活跃 `scrum/sprint-*/` 或 `scrum/ideo-*/` 夹与原型、刷新 `ProductBacklog.md`、持久规格归入 `docs/`）与 Retro（跨期教训与被否决／做废项负结果单条写入项目记忆），在单次收官提交合入 `main`、清分支与 worktree 并刷新 `ScrumBoard.html`。
@@ -84,7 +85,7 @@ Gate (What → How): 2026-12-22T16:30:00+08:00 — Master 经 PO 2026-12-22T15:0
   2. **`wiki_lint.py` 无 tag `S<NN>` 发现边界与语料文件名兼容**：**推荐默认**：`discover_sprint_sources()` 仅从保留的 `git tag -l "sprint-[0-9]*-*"`、已提交 Git 历史（`git log --all --name-only --format= -- scrum` 匹配 `^scrum/sprint-(\d{2,})-[^/]+/SprintBacklog\.md$`，`NN >= 28`）及遗留归档夹提取 `S<NN>`（不扫未提交工作区脏目录防伪造）；`prepare-corpus` 保持 `03_l2_sprint_tags.txt` 文件名向后兼容，合并输出历史 tag 行与无 tag 提交派生冲刺摘要行。
   3. **`SprintBacklog.md §2.2` `Selected PBIs:` 行看板提取净化**：核查 `scripts/board_check/check.py:634-657` 发现 `_consume_pbi_tokens()` 会把 `Selected PBIs:` 同行分号／逗号后的散文说明词（含已收官的 `PBI-134` 及中文词）一并拆入 `sprints[].items`。**推荐默认**：获准进入 `Increment` 后把 `§2.2` 首条拆为纯编号行 `- **Selected PBIs**: \`PBI-138\`（S）、\`PBI-140\`（M）、\`PBI-142\`（M）`，将「顺手完成 Sprint 44 两行钩子同步 + 整期规模 `L`」移作其下缩进子项，确保 `ScrumBoard.html` / `board_check` 提取零杂词。
 
-Gate (How → Increment): Pending
+Gate (How → Increment): 2026-12-22T16:42:00+08:00 — Master 经 PO 全权授权、复读 Sprint Goal 并核验 `a863641` 规划期 0 B 源码改动后签发进入 Increment；3 项微决策全部采纳默认：① 将 `raws/README.md` 与 `scripts/stranger_test/{verify,driver}.py` 增补进可写白名单一并清零旧必打 tag 契约（`raws/06` 保持 0 B 不动）；② `discover_sprint_sources()` 仅扫保留 tag + 已提交 Git 历史 `scrum/sprint-<NN>-*/SprintBacklog.md`（不扫未提交脏目录），`prepare-corpus` 保持 `03_l2_sprint_tags.txt` 文件名兼容；③ `§2.2` `Selected PBIs:` 已拆为纯编号行保看板提取零杂词。Git 边界：仅允许在 `worktree-agent-a2fe9db8118fb2d40` 本地逐文件提交（产品改动与日志分提交），仅限白名单（含新增 `raws/README.md` 与 `scripts/stranger_test/{verify,driver}.py`），严守只读路径（`plugins/ideo-scrum/**`、`plugins/ideo-scrum-wiki/hooks/**`、`dsh/**`、`raws/06`、版本号文件与 `CHANGELOG.md`）0 B 改动；禁止 `merge`/`tag`/`push`/改版本号，严禁动 `## 5. Test` 或自派 Test 子代理，施工自检记入 `## 4. Increment` 后在 `Gate (Increment → Test)` 前硬停手。
 
 ## 4. Increment
 
