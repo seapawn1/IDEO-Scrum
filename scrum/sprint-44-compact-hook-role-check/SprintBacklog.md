@@ -1,7 +1,7 @@
 # Sprint Backlog — Sprint 44 (双插件压缩条件核对钩子)
 
 > Started: 2026-12-22 | Branch: claude/sprint-44-compact-hook-role-check-7cd48c | PO: SeaPawn | SM: Master（全权代理，2026-12-22T15:09:15+08:00 起） | Dev: sprint-44-dev
-> Now: Gate (How → Increment) 已由全权 Master 复读 Sprint Goal 签发，Dev 正在按 4 切片施工并将在 Gate (Increment → Test) 前硬停手
+> Now: Dev 已完成全部 4 切片施工与自检（产品提交 d85f559），在 Gate (Increment → Test) 前硬停手待命，待 Master 签发并编排独立 ## 5. Test
 > Waiting for PO: None（PO 全权授权并发推进中；遇 L3 异常即刻升级）
 
 ## 1. Why
@@ -78,10 +78,10 @@ Gate (What → How): 2026-12-22T15:32:00+08:00 — Master 经 PO 2026-12-22T15:0
 
 | Slice | Actionable Plan |
 | --- | --- |
-| 1. 主插件 `commitments.sh` 压缩角色核对与 `.fp` 解耦 | 扩展 `parse_hook_json` 提取 `transcript_path`（透传 UTF-8 字节并按 `norm_dir` 折叠 Windows 反斜杠、验常规非符号链接可读），在 `SessionStart(compact)` 下独立运行两阶段单遍 `LC_ALL=C awk` 解析器（行级粗筛加字符级 JSON 状态机，仅认顶层非 `isMeta`/非 `isSidechain` 的 `user` 字符串开头 `<command-name>` 与 `assistant` 的 `Skill` `tool_use`，按行序取最后有效角色）。输出与写入 `.fp` 的承诺 `$out` 彻底分离，使空白仓或 `IDEO_SCRUM_COMMITMENTS=off` 下角色压缩仍出核心技能条件核对提示（`master`/`developer` 3 核、`supporter` 2 核，明文已完整保留则跳过、仅补载缺失或被截断项，并提醒参考原典按需重读），严守零 `wiki`/`memory`/`rules-layer` 字样，按需同步 `plugins/ideo-scrum/hooks/hooks.json` 描述且不新增重复 `SessionStart` 挂载。 |
-| 2. 伴生插件 `wiki-trigger.sh` 压缩三条件核对与真开关保持 | 扩展 `wiki-trigger.sh` 解析 `transcript_path`，保持 `IDEO_SCRUM_RULES=off` 最高优先级短路不变；在 `SessionStart(compact)` 下运行自足两阶段 `LC_ALL=C awk` 扫描器，仅当命中三条件之一（最后有效角色、`Skill` 调过 `scrum-kernel`/`sprint-kernel`/`ideo-scrum-wiki:wiki`、或 `Edit`/`Write`/`NotebookEdit` 的 `file_path` 命中 `scrum/` 路径段且兼容 `/` 与 `\`，严禁扫 `Bash` 或纯读工具）时输出 `ideo-scrum-wiki:wiki` 条件核对提示与 Wiki 子节点按需重读提醒。普通会话、伪造或注入输入、损坏 JSON 行及缺路径/符号链接均安全静默 `exit 0`，按需同步 `plugins/ideo-scrum-wiki/hooks/hooks.json` 描述且不新增重复 `SessionStart` 挂载。 |
-| 3. `scripts/check_dsh.mjs` 合成 JSONL 回归矩阵与旧断言迁移 | 迁移 `scripts/check_dsh.mjs:1017` 旧无条件 `compact` 断言，补充双插件合成 JSONL 单测矩阵：覆盖三角色双入口正例、角色切换、空白仓与 `IDEO_SCRUM_COMMITMENTS=off` / `IDEO_SCRUM_RULES=off` 正交、压缩后紧接 `UserPromptSubmit` `.fp` 无重复注入、`scrum/` 写操作正例与 `Read`/`Bash` 负例、各类伪造注入负例（`api-request-blob`/`attachment`/`isMeta`/`isSidechain`/`isCompactSummary`/`tool_result`/`assistant` `text`）、坏行/缺路径/符号链接/Windows 反斜杠与 UTF-8 路径退化，以及多 MB 合成日志耗时回归与 `rulesLeakRe`/LF 守卫。 |
-| 4. 施工自检、日志留痕与 Gate 前硬停手 | 产品代码与 `SprintBacklog.md` 分开逐文件 `git add` 提交，施工完成后自跑 `node --test scripts/check_dsh.mjs`、`claude plugin validate --strict`（主插件、伴生插件与 `.`）及围栏 `git diff --stat` 核查，将自检结论记入 `## 4. Increment`；保持 `Gate (Increment → Test): Pending` 与 `## 5. Test` 留白硬停手交回 SM 编排独立 `Test`。 |
+| ✓ 1. 主插件 `commitments.sh` 压缩角色核对与 `.fp` 解耦 | 扩展 `parse_hook_json` 提取 `transcript_path`（透传 UTF-8 字节并按 `norm_dir` 折叠 Windows 反斜杠、验常规非符号链接可读），在 `SessionStart(compact)` 下独立运行两阶段单遍 `LC_ALL=C awk` 解析器（行级粗筛加字符级 JSON 状态机，仅认顶层非 `isMeta`/非 `isSidechain` 的 `user` 字符串开头 `<command-name>` 与 `assistant` 的 `Skill` `tool_use`，按行序取最后有效角色）。输出与写入 `.fp` 的承诺 `$out` 彻底分离，使空白仓或 `IDEO_SCRUM_COMMITMENTS=off` 下角色压缩仍出核心技能条件核对提示（`master`/`developer` 3 核、`supporter` 2 核，明文已完整保留则跳过、仅补载缺失或被截断项，并提醒参考原典按需重读），严守零 `wiki`/`memory`/`rules-layer` 字样，按需同步 `plugins/ideo-scrum/hooks/hooks.json` 描述且不新增重复 `SessionStart` 挂载。 |
+| ✓ 2. 伴生插件 `wiki-trigger.sh` 压缩三条件核对与真开关保持 | 扩展 `wiki-trigger.sh` 解析 `transcript_path`，保持 `IDEO_SCRUM_RULES=off` 最高优先级短路不变；在 `SessionStart(compact)` 下运行自足两阶段 `LC_ALL=C awk` 扫描器，仅当命中三条件之一（最后有效角色、`Skill` 调过 `scrum-kernel`/`sprint-kernel`/`ideo-scrum-wiki:wiki`、或 `Edit`/`Write`/`NotebookEdit` 的 `file_path` 命中 `scrum/` 路径段且兼容 `/` 与 `\`，严禁扫 `Bash` 或纯读工具）时输出 `ideo-scrum-wiki:wiki` 条件核对提示与 Wiki 子节点按需重读提醒。普通会话、伪造或注入输入、损坏 JSON 行及缺路径/符号链接均安全静默 `exit 0`，按需同步 `plugins/ideo-scrum-wiki/hooks/hooks.json` 描述且不新增重复 `SessionStart` 挂载。 |
+| ✓ 3. `scripts/check_dsh.mjs` 合成 JSONL 回归矩阵与旧断言迁移 | 迁移 `scripts/check_dsh.mjs:1017` 旧无条件 `compact` 断言，补充双插件合成 JSONL 单测矩阵：覆盖三角色双入口正例、角色切换、空白仓与 `IDEO_SCRUM_COMMITMENTS=off` / `IDEO_SCRUM_RULES=off` 正交、压缩后紧接 `UserPromptSubmit` `.fp` 无重复注入、`scrum/` 写操作正例与 `Read`/`Bash` 负例、各类伪造注入负例（`api-request-blob`/`attachment`/`isMeta`/`isSidechain`/`isCompactSummary`/`tool_result`/`assistant` `text`）、坏行/缺路径/符号链接/Windows 反斜杠与 UTF-8 路径退化，以及多 MB 合成日志耗时回归与 `rulesLeakRe`/LF 守卫。 |
+| ✓ 4. 施工自检、日志留痕与 Gate 前硬停手 | 产品代码与 `SprintBacklog.md` 分开逐文件 `git add` 提交，施工完成后自跑 `node --test scripts/check_dsh.mjs`、`claude plugin validate --strict`（主插件、伴生插件与 `.`）及围栏 `git diff --stat` 核查，将自检结论记入 `## 4. Increment`；保持 `Gate (Increment → Test): Pending` 与 `## 5. Test` 留白硬停手交回 SM 编排独立 `Test`。 |
 
 Gate (How → Increment): 2026-12-22T15:35:00+08:00 — Master 经 PO 全权授权、复读 Sprint Goal 并核验 `dfa311f` 规划期 0 B 源码改动后签发进入 Increment；Git 边界：仅允许在 `claude/sprint-44-compact-hook-role-check-7cd48c` 分支本地逐文件提交（代码与日志分提交），仅限白名单（`plugins/ideo-scrum/hooks/`、`plugins/ideo-scrum-wiki/hooks/`、`scripts/check_dsh.mjs`、本冲刺日志），严守并行 Sprint 43 零重叠路径（`skills/wiki/`、`raws/`、`wiki_lint.py`、`ProductBacklog.md`、`dsh/`）0 B 改动，禁止 `merge`/`tag`/`push`/改版本号，严禁动 `## 5. Test` 或自派 Test 子代理，施工自检记入 `## 4. Increment` 后在 `Gate (Increment → Test)` 前硬停手。
 
@@ -93,6 +93,19 @@ Gate (How → Increment): 2026-12-22T15:35:00+08:00 — Master 经 PO 全权授�
   - 「现在你就可以采用这个我刚才说的这个第二意见。什么的一个规矩了。然后现在我就全权授权给你，好吧。当然，嗯。有需要的话，你可以向我报告。但是我现在就全权授权给你。」
   - 「我现在来补充一条。就是能并发的情况下，我建议这些冲刺就并发进行。」「OK，后续依旧全部授权给你。」
   - 完整范围：与 Sprint 43 零重叠并发推进并收官本冲刺（Sprint 44 `PBI-134`）；三期全量完成后统一查重脱敏再执行 `git push` 与本机版本更新；遇 L3 红线／异常即停报。
+
+### 施工增量与自检记录（Dev，2026-12-22）
+
+- **产品提交**：`d85f559`（`feat(hooks): SessionStart(compact) 按角色与 scrum/ 写操作条件核对缺失技能与 Wiki（PBI-134）`），仅改动 5 个白名单文件：
+  - `plugins/ideo-scrum/hooks/commitments.sh`、`plugins/ideo-scrum/hooks/hooks.json`：新增 `norm_file`、支持全 UTF-8 `\uXXXX` 解码的 `transcript_path` 提取、`detect_transcript_role`（两阶段单遍 `LC_ALL=C awk` 行粗筛 + 字符级 JSON 状态机，兼容 `"message"` 在 `"type"` 前、双形态角色入口、按行序取最后有效角色、拒绝伪造/注入/坏行/符号链接）与 `emit_compact_role_hint`；将承诺 `.fp` 写入拆入 `emit_commitments`，使 `compact` 角色核对输出与 `.fp` 彻底隔离且与空白仓、`IDEO_SCRUM_COMMITMENTS=off` 正交；零 `memory`/`wiki`/`rules-layer` 提及；不新增重复 `SessionStart` 挂载。
+  - `plugins/ideo-scrum-wiki/hooks/wiki-trigger.sh`、`plugins/ideo-scrum-wiki/hooks/hooks.json`：保持 `IDEO_SCRUM_RULES=off` 最高优先级短路与 `PostToolUse(Skill)` 逻辑不变；在 `SessionStart(compact)` 下以自足两阶段 `LC_ALL=C awk` 扫描 `transcript_path`（命中三条件之一即短路退出，严禁扫 `Bash` 或只读工具），非相关会话与异常路径静默 `exit 0`。
+  - `scripts/check_dsh.mjs`：迁移第 1017 行旧无条件 `compact` 断言，并新增 `Sprint 44 (PBI-134)` 全量合成 JSONL 回归测试（测试总数由 13 增至 14）。
+- **施工期意外发现与就地修复**：初跑单测发现空白非 git 目录下 `commitments.sh` 单次耗时 `~2.4 s`；定位到原 `find_root_set` 向上走到 `/` 时 `[ -d "$d/scrum" ]` 拼出 `//scrum`，在 Windows Git Bash 下触发 SMB/UNC 主机查询超时（实测 `[ -d //scrum ]` `2,303 ms` vs `[ -d /scrum ]` `35 ms`）。已在 `commitments.sh` `find_root_set` 内规范根目录前缀（`/` → 空串、`[A-Za-z]:/` 去尾斜杠），修复后 `Sprint 44` 单测集耗时由 `45.6 s` 降至 `6.4 s`。
+- **施工期自检结果（非正式 `## 5. Test` 验收，留待 SM 独立编排）**：
+  - `node --test scripts/check_dsh.mjs`：**14/14 pass**（`0 fail`，耗时 `13.8 s`，覆盖双脚本 LF 换行、`rulesLeakRe` 零反向耦合、`.fp` 无串扰、抗注入矩阵、UTF-8/反斜杠/`\uXXXX` 路径与 8 MB 合成日志性能）；
+  - `claude plugin validate --strict`：**3/3 pass**（`plugins/ideo-scrum`、`plugins/ideo-scrum-wiki`、`.`）；
+  - 本机真实 51.00 MB transcript 实测：`commitments.sh` `749 ms`、`wiki-trigger.sh` `308 ms`（远低于 `timeout: 10s`）；两 `.sh` 均无 `find` 命令调用；
+  - 围栏核查（`git diff --stat f5368f9..HEAD`）：仅含白名单内 5 个代码/测试文件与本 `SprintBacklog.md`，并行 Sprint 43 路径（`plugins/ideo-scrum-wiki/skills/wiki/**`、`raws/**`、`scripts/wiki_lint.py`、`scrum/ProductBacklog.md`）、`dsh/**`、版本号与中英 README 保持严格 `0 B` 改动。
 
 Gate (Increment → Test): Pending
 
