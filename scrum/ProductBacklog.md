@@ -209,3 +209,11 @@ flowchart TD
 - **用户故事**：作为维护 IDEO-Scrum 仓库的 PO，我想把本仓库改造成基于 GitHub PR 与自动化 CI 的维护方式，以便每次改动在合并进 `main` 前由 CI 自动跑全套确定性校验、提升质量防线并减轻本地手动门禁负担
 - **精化**：**2026-12-22 PO 提出并确认入库**：目标是为本仓建立标准的 GitHub PR + CI 维护流程——在 `.github/workflows/` 落地快速确定性 CI（覆盖 `wiki_lint`、`board_check selftest`、`check_docs`、`driver selftest`、`check_dsh.mjs`、`npm pack --dry-run` 及清单校验等），并同步更新本仓 `AGENTS.md` 与合入维护约定。待开冲刺精化锁定：CI 运行矩阵（系统/运行时版本与是否含浏览器渲染）、PR 模板与合并策略，以及是否顺带纳入开放反馈 `fb-029`（面向 `ideo-scrum-wiki` 的通用 PR+CI、常驻测试资产与合并冲突角色分工规约）。
 
+### PBI-142：伴生 Wiki 新增独立去偏第二意见节点（复用 `stakeholder` 与 L1/L2/L3 决策边界）
+
+- **状态**：待选
+- **规模**：待估
+- **位置**：伴生 Wiki（新增独立节点如 `roles/second-opinion.md`，`roles/delegation-and-authority.md`、`roles/context-protection.md`、`roles/stakeholder-review.md` 与 `_index.md` 短引用）与 `raws/`（`01`/`02`）
+- **用户故事**：作为在全权授权下把冲刺交给 Master 推进、同时希望团队关键权衡更稳健的 PO，我想在伴生 Wiki 单设一篇自足的「独立去偏第二意见」指南，规范 Master 与 Developer 复用内置只读 `stakeholder` 获取高水平独立反证的做法，并划清即使全权也必须硬停升报 PO 的三层边界，以便重要决策更稳健且绝不越权拍板
+- **精化**：**2026-12-22 PO 提出并定调入库（拟并入 Sprint 45 与 `PBI-138`、`PBI-140` 同批落地）**：① **插件独立自足**：单设伴生 Wiki 节点写清去偏打包流程（剥离前置讨论、己方草稿与倾向，只传待决问题、硬约束与一手原始材料），**严禁点名绑定任何外部插件／技能名**，保持插件市场独立性；② **载体复用与护栏**：复用到双端硬件只读 `ideo-scrum:stakeholder`，但须写死两条防卡壳约束——(a) 召唤时必须显式指派具体 SGEP 身份（体验／产品题传 `§2.1` 角色卡，技术／可行性题传 `Subject matter expert (SME)`，规范／流程题传 `Governance`），避免触发 `stakeholder.md` 无身份停手反问；(b) 因 `stakeholder` 先载两内核有开销，仅用于**重要、高成本或确实拿不准的决策**；③ **强模型档位要求**：明确要求使用**强推理高能力模型档位**（不硬编码特定厂商版本号以保跨宿主自足，严禁降级为轻量快模型做评判；若宿主受限则按 `model-alias readback` 如实披露并核对实际模型）；④ **Master 与 Developer 共用边界**：Dev 仅限设计／施工期**形成性参考**，**严禁替代 `## 5. Test` 正式独立审阅**（`reviewer-required`），涉及范围、AC、品味或跨角色流程决策仍交 SM／PO；⑤ **L1/L2/L3 三层决策与升报边界**：L1 PO 在场（未放权）由 PO 拍板，不绕开 PO 主动调用；L2 PO 全权且不在场时，在书面授权范围内的不确定权衡由 SM 主动发起并吸收反证后拍板，要点与采纳／否决理由写入冲刺日志；L3 即使已全权，外发／不可逆红线（`outward-needs-po`）以及更改 `Product`／`Product Goal`、推翻 PO 明确品味或既定否决、重大方向转弯，除非书面交接明文逐项豁免，否则只能先整理第二意见利弊与推荐方案后**硬停升报 PO**（同步评估收紧现行 `delegation-and-authority.md` 避死锁口径）。
+
