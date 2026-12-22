@@ -161,14 +161,6 @@ flowchart TD
 - **用户故事**：作为用 DSH 的熟手，我想在 DSH `0.3.0-rc.4` 中启用 `@seapawn/ideo-scrum` 时 Stakeholder 预设能正常加载而不报 `ENOENT`，以便在 DSH 内顺利召唤只读 Stakeholder 评审
 - **精化**：**2026-12-22 PO 核实后立项（来源：`fb-018`，已核实属实）**：`cordis.patch.yml:17` 使用 `new URL('./plugins/ideo-scrum/agents/stakeholder.md', baseUrl)`，在 `@deepseek-ai/dsh-agent-preset` 子插件上下文中 `baseUrl` 指向用户 profile 目录（`~/.dsh/profiles/web/`）而非 `@seapawn/ideo-scrum` 包根，导致加载即报 `ENOENT` 标红失败。同步核查 `package.json` `exports`（缺 `./package.json` 等导出）及 `scripts/check_dsh.mjs:368` 静态字面量断言，并在隔离 DSH `0.3.0-rc.4` profile 实机验通。
 
-### PBI-134：`SessionStart(compact)` 钩子按当前角色条件核对并重载缺失核心技能与 Wiki
-
-- **状态**：待选
-- **规模**：S
-- **位置**：钩子：`plugins/ideo-scrum/hooks/` 与 `plugins/ideo-scrum-wiki/hooks/`
-- **用户故事**：作为用 Claude Code 的熟手，我想在长会话触发自动压缩后由主插件与伴生 Wiki 各自的钩子按当前角色提醒核对上下文并仅重载被截断或挤掉的技能，以便既不因 CC 25,000 token 上限静默丢规约，也不在宿主已完整重注入时浪费轮次重复加载
-- **精化**：**2026-12-22 PO 分诊立项并补充定调（来源：`fb-012`）**：CC 自动压缩重注入受单篇 5,000 tok / 总量 25,000 tok 静默截断，且 `Read` 读过的子文档（22 篇 Wiki、事件原典等）必丢；但当单会话未超 25K 上限时，CC 原生重注入已完整保留技能正文，旧版无条件命令式「reload via Skill」会导致白重复调用一次工具。改为**双插件各自挂精准 `SessionStart(compact)` 条件核对钩子**（保持主插件零反向耦合）：① 主插件 `commitments.sh` 扫 `transcript_path` 识别最近激活角色（非角色会话零输出），只提醒核对对应核心技能是否完整保留、**已完整在上下文中的直接跳过、仅重调缺失／被截断项**；② 伴生插件 `wiki-trigger.sh` 同步改为按 `transcript_path` 识别角色或 `scrum/` 改动后才出条件核对提醒（已完整保留则跳过，消除普通闲聊盲触发与重复提醒），并保持物理真开关。改动 `hooks/` 属结构变化，收官须跑 `claude plugin validate --strict` 与 `plugin-validator`。
-
 ### PBI-135：`hooks` 仿 `CLAUDE.md` 支持 `PostToolUse` 按触摸懒加载子目录 `scrum/` 承诺
 
 - **状态**：待选
