@@ -1,8 +1,8 @@
 # Sprint Backlog — Sprint 43 (伴生 Wiki 全量保真精简与溯源口径升级)
 
 > Started: 2026-12-22 | Branch: claude/sprint-43-wiki-lossless-slimming-038da7 | PO: SeaPawn | SM: Master（全权代理，2026-12-22T15:09:15+08:00 起） | Dev: sprint-43-dev
-> Now: Gate (Increment → Test) 已由全权 Master 复读 Sprint Goal 签发，正在独立编排 ## 5. Test 验证（固定产品提交 31b8ac7）
-> Waiting for PO: None（PO 全权授权并发推进中；遇 L3 异常即刻升级）
+> Now: ## 5. Test 全部独立验收、三路审阅与 4 项定修复验全绿（1ae1486），Gate (Test → Close) 已由全权 Master 签发，进入 Review / Retro 收官
+> Waiting for PO: None（PO 全权授权推进中）
 
 ## 1. Why
 
@@ -176,4 +176,34 @@ Gate (Increment → Test): 2026-12-22T16:07:00+08:00 — Master 经 PO 全权授
 
 ## 5. Test
 
-Gate (Test → Close): Pending
+> 独立验证编排：Master（非施工方），基线对比 `f5368f9`，初验固定产品提交 `31b8ac7`，定修复验固定产品提交 `1ae1486`（仅改 `commitments-and-dod.md`、`dsh-runtime.md`、`independent-test.md`、`scripts/wiki_lint.py`；其余 26 份产品文件较 `31b8ac7` 零差异沿用）。注：外部只读 `codex exec` 因本机上游网络超时（`workspace routing discovery timed out`）退出，已由独立 `fable` 零偏见二路审阅补位覆盖全部高风险面。
+
+### 5.1 Output Done 与 AC 验证账本
+
+| 门禁 / 验收项 | 覆盖提交 | 执行方 | 结果与关键证据 |
+| --- | --- | --- | --- |
+| `wiki_lint.py check` 与 `--selftest` | `1ae1486` | SM 独立复跑 | **PASS**：`topic_nodes: 24`、`has_raw08..11: true`、10 项图指标全 `0`、`errors: []`；`--selftest` **`103/103`**（较基线 `94→103` 只增不减，含尾反引号绕过、裸 `[source:` 与方案 B 增强版全套红灯负例） |
+| `node --test scripts/check_dsh.mjs`、`check_docs.py`、`board_check`、`driver.py`、`npm pack --dry-run`、`claude plugin validate --strict` | `31b8ac7` → `1ae1486` | SM 独立复跑 | **全部 PASS**：`check_dsh.mjs` `13/13`（单分片 `SKILL.md` `< 7,200 cp` / `< 8,192 cp`、`verifiedSubdocLinkCount >= 95`）、`check_docs.py` `230` 链 0 错 & `19/19` 自测、`board_check` `174/174`、`driver.py` ok、`npm pack` `110` 文件（26 份 Wiki、0 `raws/`、0 `scrum/`）、`validate --strict` `3/3` |
+| 独立 26 文件字节、纯 LF 与旧语法清零审计 | `1ae1486` | SM 独立脚本 | **PASS**：24 篇主题节点总计 `116,707 B`（净减 `13,176 B`）、最大 `5,294 B`（最小余量 `850 B`）、8 篇高频全 `<= 5,000 B`、16 篇常规全 `<= 5,300 B`、`_index.md` `4,592 B`（`<= 5,100 B`）、`SKILL.md` `4,190 B`；`0` CRLF、`0` 超线、`0` `[source:` 旧语法 |
+| 全量 24 篇条款级无损独立审查（`f5368f9..31b8ac7`） | `31b8ac7` → `1ae1486` | 独立 `sonnet` 零偏见审查 + SM 复核 | **PASS（0 Blocking）**：核实全部 31 份改动文件、2 组拆页（含初交第 5 章 `blank` vs 返工 `untouched`）、3 篇减条节点、`160/160` aliases 零丢失、零双向 `[[wikilink]]` 规则蒸发、`S28..S37` 覆盖与 `departures.md`↔`README.md` 逐字一致；所报 1 处 Minor（尾标后接反引号代码段绕过）已于 `1ae1486` 修复并增红灯自测 `#80` |
+| 二路高强独立审阅（`wiki_lint.py`、`_schema.md`、拆页与高风险节点） | `31b8ac7` → `1ae1486` | 独立 `fable` 零偏见审查（补位超时的 `codex`） + SM 复核 | 初审捕获 1 处 Blocking（`commitments-and-dod.md:28` 丢 `any uncleaned` 限定词）与 1 处 Minor（`SKILL.md` 裸 `[source:` 校验范围）；两项均已于 `1ae1486` 修复并增红灯自测 `#81–#82`，SM 逐行复核 diff 确认闭合 |
+| 只读 `veteran-user` 5 场景无 `raws/` 盲测 | `31b8ac7` → `1ae1486` | 独立 `veteran-user`（`fable`） | **PASS（5/5 场景全准确，0 阻塞）**：全部 5 项操作决策与例外均仅凭精简 Wiki 准确还原，紧凑 `[RAW-NN#X.Y]` 显著降噪；所提 2 项非阻塞可读性建议（`dsh-runtime:22` 补 `[[independent-test]]` 直链、`independent-test:28` 拆句）已于 `1ae1486` 顺手落地 |
+| 围栏与零重叠核验 | `1ae1486` / `308eb4b` | SM 独立核查 | 全部 31 份改动文件严格落在 Gate `03b0d74` 白名单内，并行 Sprint 44 路径、`plugins/ideo-scrum/**`、`scripts/check_dsh.mjs`、`ProductBacklog.md`、`raws/01..11-*.md`、版本号与 README 严格 `0 B` |
+
+### 5.2 Outcome Done 信号账本
+
+| Outcome Done 护栏 | 本期实测状态 | 说明 |
+| --- | --- | --- |
+| 角色守规约、少靠口述 | **支持（静态盲测验证；长周期日常 Not yet observed）** | `veteran-user`（Fable）不查 `raws/` 在 5 个典型场景均 100% 准确还原规则与例外；多项目长周期实战表现待后续观察 |
+| 其余三项 Outcome Done | **Not yet observed** | 非本冲刺主要触达面，确定性基线无回归 |
+
+### 5.3 `§1.2` 风险验证问题回复账本
+
+| 风险 | 结论 | 验证证据 |
+| --- | --- | --- |
+| 隐性丢规则或改弱约束 | **Yes** | 独立 `sonnet` 全量 24 篇条款级审阅 + `fable` 二路审阅捕获并已于 `1ae1486` 恢复 `commitments-and-dod.md:28` `any uncleaned` 限定词；全量 `160/160` aliases、边界例外（含初交 `blank` vs 返工 `untouched`）与跨节点 `[[wikilink]]` 零蒸发 |
+| 电报体降可读性 | **Yes** | `veteran-user`（`fable`）在 5 场景无 `raws/` 盲测中 5/5 准确复述关键约束与例外，明确评价紧凑溯源不干扰扫描；`1ae1486` 进一步补齐 `dsh-runtime` 直链并拆分 `independent-test` 过载句，全仓零 `>= 600 B` 长句 |
+| 溯源口径放松失防 | **Yes** | `wiki_lint.py` 改 Wiki 前先红拦截 `905` 条旧格式，`1ae1486` 封堵尾反引号绕过与裸 `[source:` 并在 `--selftest` 固化 `103/103` 红灯负例（含缺源、孤儿源、无效章号、`updated` 倒挂、裸退场词与超 `6,144 B`） |
+| 余量不足以承接后续演进 | **Yes** | 24 篇主题节点最小余量 `850 B`（中位 `~1,149 B`），8 篇高频节点全 `<= 5,000 B`（余量 `>= 1,144 B`），`_index.md` `4,592 B`（余量 `1,552 B`），仅按检索意图精准拆 2 篇（零碎片化） |
+
+Gate (Test → Close): 2026-12-22T16:22:00+08:00 — Master 经 PO 全权授权、复读 Sprint Goal 并核验三账本全绿（固定定修提交 1ae1486，含 103/103 自测、三路独立审阅与 Fable 5 场景盲测全通），签发进入 Review / Retro 收官并合入 main
