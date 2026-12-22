@@ -163,6 +163,42 @@ Gate (How → Increment): 2026-12-22T16:42:00+08:00 — Master 经 PO 全权授�
 | 全仓旧「必打 tag」与外部插件名自检 | 全仓正则检索 + 历史 tag 清点 | 全仓活跃文件零残留「收官必打／自动打 `sprint-*` tag」（仅只读锁定的历史被覆盖原文 `raws/06:49` 保留原貌）；`skills/wiki/**` 零外部插件名、零硬编码厂商型号；仓库既有 `41` 个历史 `sprint-[0-9]*-*` tag 完整保留（0 删除） |
 | 白名单与只读路径 `0 B` 审计 | `git diff main..0bd1921` | `main..0bd1921` 共 37 个文件 100% 落在 `Gate (How → Increment)` 白名单内；`plugins/ideo-scrum/**`、`plugins/ideo-scrum-wiki/hooks/**`、`dsh/**`、`raws/06`、各版本号文件、`README*.md` 首行版本与 `CHANGELOG.md` 均为严格 `0 B` diff |
 
+### Test 阶段三路独立审阅一次性定向定修记录（产品定修提交 `2797b57`，`2026-12-22T17:30:00+08:00`）
+
+#### 1. 定修清单（单次产品提交 `2797b57`，共 14 文件；已有 `Gate (Increment → Test)` 与空白 `## 5. Test` 保持 untouched）
+
+1. **[Blocking 1] 钩子文档与两份钩子脚本 100% 事实对齐**（`plugins/ideo-scrum-wiki/skills/wiki/architecture/dual-host-architecture.md:24`、`raws/07-board-departures-and-dual-host-boundary.md:20,46,73`、`docs/maintaining{,.zh-CN}.md:16`、`raws/_log.md`）：
+   - 明确 `.git` 边界内的非符号链接 `scrum/ProductBacklog.md` 向上查根仅在 `commitments.sh` 的 `emit_commitments()` 执行；双插件 `SessionStart(compact)` 的两段式 `LC_ALL=C awk` 扫描器均仅校验 `transcript_path` 为可读非符号链接常规文件（`[ -f ] && [ ! -L ] && [ -r ]`），不依赖 `.git` 或 `scrum/` 存在（空仓也生效）。
+   - 分开写清 `.fp` 归属与触发集合：主插件 `commitments.sh` 是唯一维护 `.fp` 承诺指纹文件的钩子，其 `SessionStart(compact)` 角色核对独立于 `.fp` 运行，**仅**在会话激活过 `ideo-scrum` 角色命令（`/ideo-scrum:master|developer|supporter`）或对应角色 `Skill` 时输出，不因 `scrum-kernel`/`sprint-kernel`/`wiki` 或写 `scrum/` 触发；伴生插件 `wiki-trigger.sh` **无** `.fp` 文件，其 `SessionStart(compact)` 仅在会话激活过 `ideo-scrum` 角色命令／`Skill`、调用过 `scrum-kernel`/`sprint-kernel`/`wiki` `Skill`、或通过 `Edit`/`Write`/`NotebookEdit` 写过 `scrum/` 路径时输出（两插件在非角色常规会话中均静默，且均强调核对完整技能正文而非摘要或历史调用记录）；`raws/07:21` 对 `RAW-11` 的显式优先级声明保持原样不变。
+2. **[Blocking 2] 修复 `scripts/stranger_test/verify.py` `4_close` 未合入旁支假阳性并补独立红灯自测**（`scripts/stranger_test/verify.py:403-428`、`scripts/stranger_test/driver.py:1150-1182`）：
+   - `verify.py`：判定 `n` 进 `committed_deleted` 前，除工作区不存在、`git ls-tree -d HEAD -- scrum/{n}` 为空（及 `n in tags` 时 `refs/tags/{n}` 树无 `scrum/{n}`）外，新增 `git -C <proj> log --full-history -m HEAD --name-only --format= -- scrum/{n}` 返回 `0` 且命中 `scrum/{n}/...` 历史记录的 fail-closed 断言，确认 `scrum/{n}` 曾在 `HEAD` 自身可达提交历史中出现过（兼顾 `--no-ff` 合入场景）。
+   - `driver.py` `selftest`：在无任何已关冲刺掩盖的独立夹具仓库 `p_unmerged` 中新增 3 条断言——未合入旁支提交 `scrum/sprint-02-unmerged/SprintBacklog.md` 后切回 `main`（不删不合）断言 `4_close["ok"] == False`、旁支删夹提交但仍未合入 `main` 断言 `4_close["ok"] == False`、`--no-ff` 合入 `main` 后断言 `4_close["ok"] == True`。
+3. **[`veteran-user` 场景 4] `artifacts/scrum-workspace.md` 增补 `max + 1` 编号查找锚点**（`plugins/ideo-scrum-wiki/skills/wiki/artifacts/scrum-workspace.md:27`）：
+   - 在 `## Standing Files and Zero Sprint Archive` 明确写清取消日常自动 tag 后，新开 PBI 与冲刺编号统一跨「活跃卡片／分支 + `git log` 历史 + 既有 `sprint-*` tag」取 `max + 1`（指向 `[[product-log]]` 与 `[[sprint-setup-and-splitting]]`），且 `frontmatter.sources` 与正文尾标 1:1 对齐。
+4. **[`first-time-user` 新手清晰度] 公开文档 2 处微修**：
+   - `README.md:40` & `README.zh-CN.md:40`：写清 `scrum/ProductBacklog.md` 常驻，而 `scrum/sprint-01-<name>/SprintBacklog.md` 在冲刺活跃期存于工作区、收官删夹后历史保留在 Git 提交记录中（首行版本号 `0 B` 不动）。
+   - `docs/quick-start.md:66` & `docs/quick-start.zh-CN.md:66`：将收官触发条件与共用收官动作拆开写清——冲刺在 `Test` 达标并签下 `Gate (Test → Close)` 后进入收官，独立 `scrum/ideo-<name>/` 在方向落地或决定废弃时直接进入收官（无需跑冲刺 `Test`），二者共用同一套 Review + Retro + 整夹删净 + 单提交无自动 tag 合入 `main` 动作。
+5. **[Nits 顺手齐修]**：
+   - `scripts/wiki_lint.py:1578`：行内注释补齐 `+ git log --all committed history fallback`。
+   - `raws/05-ideo-toolbox-and-disposable-prototypes.md:26`：H1 标题与第 3 行 frontmatter `title` 逐字对齐（保留第 23 行对 `RAW-08 §1.1` 的显式优先级声明不变）。
+
+#### 2. 定修后相关节点字节数更新与全套确定性自检（均在产品提交 `2797b57` 核验）
+
+- **更新节点字节数与纯 LF 核验**：
+  - `architecture/dual-host-architecture.md`：`4,545 B → 5,136 B`（`<= 5,400 B`，纯 LF）
+  - `artifacts/scrum-workspace.md`：`5,284 B → 5,381 B`（`<= 5,400 B`，纯 LF）
+  - 其余节点字节数不变（`roles/second-opinion.md` `5,296 B <= 5,300 B`，25 篇主题节点最大 `5,398 B <= 5,400 B`，`_index.md` `4,847 B <= 5,500 B`，`SKILL.md` `4,271 B <= 6,144 B`；全部 27 份伴生 Wiki 文件及 `raws/*.md` 均为无 BOM 纯 LF）。
+- **全套 9 项确定性套件 + `board_check` 工作区实测 + 只读路径 `0 B` 复核（于 `2797b57`）**：
+  - `python -X utf8 -I scripts/wiki_lint.py check`：`ok: true`，`topic_nodes: 25`，`has_raw08..11: true`，10 项图指标全 `0`，`errors: []`
+  - `python -X utf8 -I scripts/wiki_lint.py --selftest`：`PASSED`，`cases_verified: 105`
+  - `node --test scripts/check_dsh.mjs`：`14/14 pass`（`0 fail`）
+  - `python -X utf8 -I scripts/check_docs.py` & `--selftest`：`234` 链接 `0` errors；`--selftest` `19` cases `ok`
+  - `python -X utf8 -I scripts/board_check/check.py selftest`：`176` cases `ok`（`failures: []`）
+  - `python -X utf8 -I scripts/stranger_test/driver.py selftest`：`selftest: ok`（`failures: []`，含独立 `p_unmerged` 未合入旁支红灯负例与合入正例）
+  - `claude plugin validate --strict`（`plugins/ideo-scrum`、`plugins/ideo-scrum-wiki`、`.`）：`3/3 Validation passed`
+  - `npm pack --dry-run --json --ignore-scripts`：`111` 文件（含 `27` 份 Wiki 文件），`0` `raws/`、`0` `scrum/`
+  - 只读路径与版本边界 `git diff main..2797b57`：`plugins/ideo-scrum/**`、`plugins/ideo-scrum-wiki/hooks/**`、`dsh/**`、`raws/06`、各版本号文件、`README*.md` 版本号行与 `CHANGELOG.md` 均为严格 `0 B` diff；既有 `41` 个历史 `sprint-*` tag 完整保留。
+
 Gate (Increment → Test): 2026-12-22T17:12:00+08:00 — Master 经 PO 全权授权、复读 Sprint Goal 并核验工作区干净、37 份改动 100% 落在白名单（只读路径与 L0 严格 0 B）、4 切片全勾且 ## 5. Test 留白（产品固定提交 0bd1921，日志提交 5bfdde6），签发进入独立 ## 5. Test 阶段
 
 ## 5. Test
