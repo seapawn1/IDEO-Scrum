@@ -1,8 +1,8 @@
 # Sprint Backlog — Sprint 42 (flatten-pbi-and-raws)
 
 > Started: 2026-12-22 | Branch: claude/sprint-42-flatten-pbi-and-raws-ac0b57 | PO: SeaPawn | SM: Master (PO full-delegated before Review & Retro) | Dev: Developer (Claude Code)
-> Now: 独立 ## 5. Test 与定向返工 R1–R4 全绿通过（最终基线 8f2f78d），三份证据台账已落盘，待 PO 审阅并主持 Review 与 Retro
-> Waiting for PO: 审阅 ## 5. Test 结论并决定是否签发 Gate (Test → Close) 进入 Review 与 Retro
+> Now: PO 已签发 Gate (Test → Close) 进入 Review 与 Retro，待 PO 确认新增 PBI 与 Retro 记忆勾选后执行单提交收官
+> Waiting for PO: 确认 Sprint 42 Review 新增 PBI 勾选、fb-033 关闭及 Retro 候选记忆是否写入，批准后执行收官合入 main 与打 sprint-42-flatten-pbi-and-raws tag
 
 ## 1. Why
 
@@ -180,4 +180,4 @@ Gate (Increment → Test): 2026-12-22T13:16:00+08:00 — SM 依 PO 全权授权�
 | 松绑 `raws/` 不可变后溯源日期失真或误删被引节号致静默断链 | **Yes**（优先级正确且断链即 fail-closed） | `prepare-corpus` 实测 `RAW-01..08` 保持 `2026-12-12`、`RAW-09` `2026-12-13`、`RAW-10..11` `2026-12-22`；`wiki_lint --selftest` `94` 例验证 `active-raw`、`updated_at` 优先、`_log.md` `revise`、删改被引节号 fail-closed、非法 `status` fail-closed 及 Wiki `as-of`/`updated` 日期防倒流。 |
 | 全仓旧 `3.1` 口径同步不全或越界改动版本号与历史记录 | **Yes**（零越界、零未豁免残留） | 冻结豁免表外全仓 `3.1`/`§3.1` 残留 `0`；插件版本号保持 `0.9.3`；`CHANGELOG.md`、`ATTRIBUTION.md`、三份清单、`package.json` 与既有 `sprint-*` tags 均 `0 B` diff。 |
 
-Gate (Test → Close): Pending
+Gate (Test → Close): 2026-12-22T13:50:21+08:00 — PO 确认「进 Review & Retro」，签发进入 Sprint 42 Review 与 Retrospective（待 PO 拍板候选后续 PBI 与 Retro 记忆后执行收官合入）
