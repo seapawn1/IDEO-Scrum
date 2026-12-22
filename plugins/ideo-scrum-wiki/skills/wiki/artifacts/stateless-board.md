@@ -3,7 +3,7 @@ name: stateless-board
 description: "Offline mechanical derivation of scrum/ScrumBoard.html strictly from active workspace and branch logs."
 aliases: ["ScrumBoard.html", "stateless scrum board", "board-owns-nothing", "ideos board capsules"]
 sources: [RAW-02#1.4, RAW-05#1.1, RAW-07#1.3, RAW-07#2, RAW-10#1.2, RAW-10#1.3, RAW-10#1.4, RAW-11#1.3, S28, S29, S30, S33, S34]
-updated: "2026-12-14"
+updated: "2026-12-22"
 ---
 
 # Stateless Scrum Board (`scrum/ScrumBoard.html`)

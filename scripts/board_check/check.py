@@ -51,7 +51,7 @@ PBI_PLACEHOLDER_HEADING_RE = re.compile(
     r"^<[^>\n]+>(?:[ \t]*[:：][ \t]*<[^>\n]+>|[ \t]+(?:——|[—–-])[ \t]+<[^>\n]+>|[ \t]+<[^>\n]+>)?$"
 )
 LEGACY_SUBSEC_HEADING_RE = re.compile(
-    r"^(?:current\s+(?:items|pbis?)|done\s+and\s+closed|archived?\s+items|当前的\s*pbi|已完成与已关闭)\b",
+    r"^(?:current\s+(?:items|pbis?)|done\s+and\s+closed|archived?\s+items|当前的\s*pbi|当前条目|现有条目|已完成与已关闭)\b",
     re.I,
 )
 UNPROMOTED_PBI_RE = re.compile(
@@ -821,9 +821,9 @@ def parse_product_items(text):
             found_leg32 = True
         if not found_leg31 and re.match(r"^#{2,4}\s*3\.1\b", line):
             errors.append(
-                "product log still contains legacy section 3.1; remove the orphan 3.1 subheading and place "
-                "'### <ID>: <Title>' cards directly under '## 3. Product Backlog Items' "
-                "(see plugins/ideo-scrum/template/product-backlog-template.md)"
+                "product log still contains legacy section 3.1; remove the orphan 3.1 subheading and promote "
+                "each card heading up one level (e.g., #### -> ### under ## 3, or ### -> ## under H1 chapter 3) "
+                "(see ideo-scrum's product-backlog-template.md)"
             )
             found_leg31 = True
     if found_leg31:
@@ -885,7 +885,7 @@ def parse_product_items(text):
             errors.append(
                 "product log chapter 3 uses the legacy table format; migrate each PBI row to a "
                 "%s <ID>: <Title> block with Status/Size/Place/User story/Refinement bullets "
-                "(see plugins/ideo-scrum/template/product-backlog-template.md)" % expected_prefix
+                "(see ideo-scrum's product-backlog-template.md)" % expected_prefix
             )
             return [], errors
 
@@ -893,6 +893,8 @@ def parse_product_items(text):
     cur = None
     in_placeholder = False
     in_unpromoted = False
+    in_refinement = False
+    in_refinement_subnote = False
     reported_orphan = False
 
     def flush_cur():
@@ -916,6 +918,8 @@ def parse_product_items(text):
             flush_cur()
             in_placeholder = False
             in_unpromoted = False
+            in_refinement = False
+            in_refinement_subnote = False
             htext = re.sub(r"[ \t]+#+[ \t]*$", "", hm.group(2).strip())
             if PBI_PLACEHOLDER_HEADING_RE.fullmatch(htext):
                 in_placeholder = True
@@ -924,7 +928,7 @@ def parse_product_items(text):
                 errors.append(
                     "product log chapter 3 still contains legacy subsection heading %r; remove it and place "
                     "'%s <ID>: <Title>' cards directly under chapter 3 "
-                    "(see plugins/ideo-scrum/template/product-backlog-template.md)" % (htext, expected_prefix)
+                    "(see ideo-scrum's product-backlog-template.md)" % (htext, expected_prefix)
                 )
                 continue
             pm = PBI_HEADING_RE.match(htext)
@@ -939,23 +943,43 @@ def parse_product_items(text):
         if hm and len(hm.group(1)) > item_lvl:
             htext = re.sub(r"[ \t]+#+[ \t]*$", "", hm.group(2).strip())
             has_card_fields = False
+            bold_field_count = 0
+            has_bold_status = False
             for nxt in sec_lines[idx + 1:]:
                 if re.match(r"^(#{1,6})[ \t]+", nxt):
                     break
                 if match_pbi_field(nxt):
                     has_card_fields = True
-                    break
-            if UNPROMOTED_PBI_RE.match(htext) or has_card_fields:
+                for b_idx in (0, 1):
+                    bm = PBI_FIELD_RES[b_idx].match(nxt)
+                    if bm:
+                        bold_field_count += 1
+                        bk = re.sub(r"\s+", " ", bm.group(1).strip()).lower()
+                        if PBI_FIELD_CANON.get(bk, bk) == "status":
+                            has_bold_status = True
+                        break
+            if in_refinement and cur is not None:
+                is_pbi_id_h = bool(
+                    re.match(r"^(?:`?PBI-\d+`?)(?:[ \t]*[:：][ \t]*|[ \t]+(?:——|[—–-])[ \t]+)", htext, re.I)
+                )
+                is_unpromoted = is_pbi_id_h or has_bold_status or bold_field_count >= 2
+            else:
+                is_unpromoted = bool(UNPROMOTED_PBI_RE.match(htext)) or has_card_fields
+            if is_unpromoted:
                 flush_cur()
                 in_unpromoted = True
+                in_refinement = False
                 errors.append(
                     "product log chapter 3 has unpromoted item heading %r at level %d; promote PBI cards to "
                     "'%s <ID>: <Title>' directly under chapter 3 "
-                    "(see plugins/ideo-scrum/template/product-backlog-template.md)"
+                    "(see ideo-scrum's product-backlog-template.md)"
                     % (htext, len(hm.group(1)), expected_prefix)
                 )
                 continue
-        if in_placeholder or in_unpromoted:
+            if in_refinement and cur is not None:
+                in_refinement_subnote = True
+                continue
+        if in_placeholder or in_unpromoted or in_refinement_subnote:
             continue
         fm = match_pbi_field(line)
         if fm:
@@ -970,6 +994,7 @@ def parse_product_items(text):
             raw_key = re.sub(r"\s+", " ", fm[0].strip()).lower()
             canon = PBI_FIELD_CANON.get(raw_key, raw_key)
             val = fm[1].strip()
+            in_refinement = (canon == "refinement")
             if canon in cur["fields"]:
                 errors.append("product log chapter 3 item %s: duplicate field %r" % (cur["id"], fm[0].strip()))
             else:
@@ -1181,6 +1206,7 @@ def check_page(page, project, template_text=None):
         errors.extend(P["security_errors"])
     if P.get("format_errors"):
         errors.extend(P["format_errors"])
+        return errors, warnings
     if P["product"] is None:
         return errors + ["no scrum/ProductBacklog.md in the project"], warnings
     check_data(D, P, errors, warnings)
@@ -2705,7 +2731,13 @@ def selftest():
             check("Sprint 42 legacy 3.1 (%s) rejected with migration hint" % tag_31, ref, project=p31,
                   want_ok=False, expect="legacy section 3.1")
 
-        for tag_sub, h_sub in (("en_cur", "### Current items"), ("en_done", "### Done and closed"), ("zh_cur", "### 当前的 PBI")):
+        for tag_sub, h_sub in (
+            ("en_cur", "### Current items"),
+            ("en_done", "### Done and closed"),
+            ("zh_cur", "### 当前的 PBI"),
+            ("zh_cur_items", "### 当前条目"),
+            ("zh_existing", "### 现有条目"),
+        ):
             psub = build_fixture("acme", pathlib.Path(tmp) / ("legsub_" + tag_sub))
             (psub / "scrum/ProductBacklog.md").write_text(
                 "## 1.1 Product\n| Commitment | X: y |\n| --- | --- |\n## 1.2 Product Goal\n| Commitment | G |\n| --- | --- |\n"
@@ -2733,6 +2765,54 @@ def selftest():
             encoding="utf-8",
         )
         check("Sprint 42 mixed ### PBI-1 + unpromoted #### PBI-2 rejected", ref, project=ph4_mix,
+              want_ok=False, expect="unpromoted item heading")
+
+        # R3: verify short-circuit suppresses secondary "the log lists []" noise and uses self-contained template reference
+        r3_errs, _ = check_page(make_page(ref, tpl), ph4_only, template_text=tpl)
+        cases += 1
+        if any("the log lists []" in e for e in r3_errs) or not any("ideo-scrum's product-backlog-template.md" in e for e in r3_errs):
+            failures.append("R3 format_errors short-circuit or self-contained template hint failed: %r" % r3_errs)
+
+        # R3: Refinement #### 1：备选 / #### FB-014： / non-bold - 位置： stay valid; #### PBI-2 / bold Status rejected
+        ref_ok = build_fixture("acme", pathlib.Path(tmp) / "r3_ref_ok")
+        (ref_ok / "scrum/ProductBacklog.md").write_text(
+            "# Product Backlog\n\n## 1.1 Product\n| Commitment | Bolt: fast widget |\n| --- | --- |\n"
+            "## 1.2 Product Goal\n| Commitment | Ship clean |\n| --- | --- |\n"
+            "## 3. Product Backlog Items\n"
+            "### PBI-1: Alpha item\n"
+            "- **状态**：在冲刺中\n- **规模**：S\n- **位置**：核心\n- **用户故事**：故事\n"
+            "- **精化**：说明\n"
+            "#### 1：备选路线\n- 位置：模块 A（非粗体）\n"
+            "#### FB-014：用户反馈原文\n- 记录内容\n",
+            encoding="utf-8",
+        )
+        (ref_ok / "scrum/sprint-01-alpha/SprintBacklog.md").write_text(
+            "# Sprint 01\n> Now: Build | Waiting for PO: None\n\n"
+            "### 1.1 Sprint Goal\n| Commitment | Fast delivery |\n| --- | --- |\n"
+            "Gate (Why → What): 2026-12-22 — PO approved\n\n"
+            "## 2. What\nSelected PBIs: PBI-1\n\n"
+            "## 3. How\n| Slice | Actionable Plan |\n| --- | --- |\n| ✓ Step one (PBI-1) | done |\n",
+            encoding="utf-8",
+        )
+        shutil.rmtree(ref_ok / "scrum/sprint-02-beta")
+        shutil.rmtree(ref_ok / "scrum/ideo-checkout-flow")
+        ref_ok_data = reference_data(ref_ok, {}, generated="2026-12-22 13:40")
+        check("R3 Refinement #### 1：/#### FB-014：/non-bold - 位置： allowed", ref_ok_data, project=ref_ok, forbid_warning=True)
+
+        ref_bad_pbi = build_fixture("acme", pathlib.Path(tmp) / "r3_ref_bad_pbi")
+        (ref_bad_pbi / "scrum/ProductBacklog.md").write_text(
+            (ref_ok / "scrum/ProductBacklog.md").read_text("utf-8") + "\n#### PBI-2：漏升标题\n",
+            encoding="utf-8",
+        )
+        check("R3 Refinement #### PBI-2： without fields still rejected", ref_ok_data, project=ref_bad_pbi,
+              want_ok=False, expect="unpromoted item heading")
+
+        ref_bad_status = build_fixture("acme", pathlib.Path(tmp) / "r3_ref_bad_status")
+        (ref_bad_status / "scrum/ProductBacklog.md").write_text(
+            (ref_ok / "scrum/ProductBacklog.md").read_text("utf-8") + "\n#### CardX: 漏升卡片\n- **状态**：待选\n",
+            encoding="utf-8",
+        )
+        check("R3 Refinement #### with bold Status rejected", ref_ok_data, project=ref_bad_status,
               want_ok=False, expect="unpromoted item heading")
 
         leg32 = build_fixture("acme", pathlib.Path(tmp) / "leg32")

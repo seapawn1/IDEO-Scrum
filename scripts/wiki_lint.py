@@ -29,7 +29,7 @@ DSH_PRUNER_CP = 8192
 BATCH_CHARS = 120_000
 TURN_CHUNK_CHARS = 3200
 SPRINT_28_CUTOFF_UTC = datetime.datetime(2026, 11, 23, 12, 0, 0, tzinfo=datetime.timezone.utc)
-EXPECTED_SELFTEST_CASES = 87
+EXPECTED_SELFTEST_CASES = 94
 
 ALLOWED_DOMAINS = {"roles", "artifacts", "workflows", "architecture", "concepts", "guides"}
 DOMAIN_SECTION_KEYWORDS = {
@@ -768,7 +768,7 @@ def check_raw10_contract(repo_root: Path, files: dict[str, str], errors: list[st
                 errors.append(
                     f"skills/wiki/{rel}: Mermaid flowchart must not retain superseded 7-col or §3.2 wording (RAW-10)"
                 )
-            if re.search(r"\b3\.1\s+(?:PBIs?|Chunked|cards?)\b|refresh\s+3\.1\b|§\s*3\.1\b", mb, re.I):
+            if re.search(r"\b3\.1\s+(?:PBIs?|Chunked|cards?)\b|refresh\s+3\.1\b|§\s*3\.1\b|#{2,4}\s*3\.1\b|####\s*(?:<ID>|[A-Za-z]+-\d+)\s*:", mb, re.I):
                 errors.append(
                     f"skills/wiki/{rel}: Mermaid flowchart must not retain superseded '3.1' PBI label (PBI-136)"
                 )
@@ -1011,7 +1011,7 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
             (
                 "superseded ProductBacklog §3.1 / #### <ID> claim (PBI-136)",
                 re.compile(
-                    r"ProductBacklog\.md\s*§\s*3\.1|(?<!\w)§\s*3\.1\b|###\s*3\.1\b|\bsection\s+3\.1\b|\bchunked\s+`?3\.1`?\b|####\s*<ID>:\s*<Title>",
+                    r"ProductBacklog\.md\s*§\s*3\.1|(?<!\w)§\s*3\.1\b|###\s*3\.1\b|\bsection\s+3\.1\b|\bchunked\s+`?3\.1`?\b|\b3\.1\s+(?:PBIs?|Current\s+items|当前的\s*PBI)\b|####\s*(?:<ID>|[A-Za-z]+-\d+)\s*:",
                     re.I,
                 ),
             ),
@@ -1171,11 +1171,14 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
         cur_h2 = ""
         fact_count = 0
         body_source_norms: set[str] = set()
+        max_body_as_of = ""
         for body_line_no, line in strip_fences(body):
             file_line_no = fm_line_offset + body_line_no
             unquoted_line = CODE_SPAN_RE.sub("", line)
             for pm_any in INLINE_PROVENANCE_RE.finditer(unquoted_line):
                 tag_as_of = pm_any.group(2)
+                if tag_as_of > max_body_as_of:
+                    max_body_as_of = tag_as_of
                 for raw_tok in pm_any.group(1).split(","):
                     err = verify_source_token(raw_tok, raw_registry, repo_root, attrib_text, sprint_sources)
                     if err:
@@ -1208,6 +1211,19 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
                     )
                 else:
                     fact_count += 1
+                    pm_tail = PROVENANCE_TAIL_RE.search(line)
+                    if pm_tail:
+                        tail_as_of = pm_tail.group(2)
+                        for u_dt in re.findall(r"\buntil\s+(\d{4}-\d{2}-\d{2})", unquoted_line):
+                            if tail_as_of < u_dt:
+                                errors.append(
+                                    f"skills/wiki/{rel}:{file_line_no}: trailing as-of '{tail_as_of}' predates 'until {u_dt}'"
+                                )
+        node_updated = fm.get("updated", "").strip("\"'")
+        if node_updated and max_body_as_of and node_updated < max_body_as_of:
+            errors.append(
+                f"skills/wiki/{rel}: frontmatter updated '{node_updated}' predates max body as-of '{max_body_as_of}'"
+            )
         for unused_src in sorted(fm_source_norms - body_source_norms):
             errors.append(f"skills/wiki/{rel}: frontmatter source '{unused_src}' is unreferenced in node body")
         if fact_count < 3 and stem != "departures":
@@ -3145,15 +3161,111 @@ def run_selftest() -> int:
         build_synthetic_fixture(d_was31)
         write_lf(
             w(d_was31) / "roles" / "five-roles.md",
-            read_lf(w(d_was31) / "roles" / "five-roles.md").replace(
-                "## Related nodes",
-                "- Write cards under `## 3` (was 7-col table until 2026-12-13; was ### 3.1 / #### <ID>: <Title> until 2026-12-22). [source: RAW-01 §1.1 | as-of: 2026-12-22]\n\n## Related nodes",
+            re.sub(
+                r'^updated:\s*"\d{4}-\d{2}-\d{2}"$',
+                'updated: "2026-12-22"',
+                read_lf(w(d_was31) / "roles" / "five-roles.md").replace(
+                    "## Related nodes",
+                    "- Write cards under `## 3` (was 7-col table until 2026-12-13; was ### 3.1 / #### <ID>: <Title> until 2026-12-22). [source: RAW-01 §1.1 | as-of: 2026-12-22]\n\n## Related nodes",
+                ),
+                count=1,
+                flags=re.M,
             ),
         )
         cases_run += 1
         rep_was31 = check_wiki_repo(d_was31)
         if not rep_was31["ok"]:
             failures.append(f"pbi136_was_clause_ok: expected ok, got {rep_was31['errors']}")
+        # 67. R2 trailing as-of predating same-line until YYYY-MM-DD rejected
+        expect_fail(
+            "r2_as_of_predates_until",
+            lambda d: write_lf(
+                w(d) / "roles" / "five-roles.md",
+                read_lf(w(d) / "roles" / "five-roles.md").replace(
+                    "## Related nodes",
+                    "- Flat cards under `## 3` (was old layout until 2026-12-22). [source: RAW-01 §1.1 | as-of: 2026-12-13]\n\n## Related nodes",
+                ),
+            ),
+            "trailing as-of '2026-12-13' predates 'until 2026-12-22'",
+        )
+        # 68. R2 frontmatter updated predating max body as-of rejected
+        expect_fail(
+            "r2_updated_predates_max_as_of",
+            lambda d: write_lf(
+                w(d) / "roles" / "five-roles.md",
+                re.sub(
+                    r'^updated:\s*"\d{4}-\d{2}-\d{2}"$',
+                    'updated: "2026-12-12"',
+                    read_lf(w(d) / "roles" / "five-roles.md").replace(
+                        "## Related nodes",
+                        "- Flat cards under `## 3`. [source: RAW-01 §1.1 | as-of: 2026-12-22]\n\n## Related nodes",
+                    ),
+                    count=1,
+                    flags=re.M,
+                ),
+            ),
+            "frontmatter updated '2026-12-12' predates max body as-of '2026-12-22'",
+        )
+        # 69. R4 Mermaid containing '### 3.1' rejected
+        expect_fail(
+            "r4_mermaid_h3_31",
+            lambda d: write_lf(
+                w(d) / "artifacts" / "product-log.md",
+                read_lf(w(d) / "artifacts" / "product-log.md").replace(
+                    "## Related nodes",
+                    "```mermaid\nflowchart TD\n    A[\"### 3.1 Current items\"] --> B[\"Done\"]\n```\n\n## Related nodes",
+                ),
+            ),
+            "must not retain superseded '3.1' PBI label",
+        )
+        # 70. R4 Mermaid containing '#### PBI-9:' rejected
+        expect_fail(
+            "r4_mermaid_h4_pbi",
+            lambda d: write_lf(
+                w(d) / "artifacts" / "product-log.md",
+                read_lf(w(d) / "artifacts" / "product-log.md").replace(
+                    "## Related nodes",
+                    "```mermaid\nflowchart TD\n    A[\"#### PBI-9: Demo\"] --> B[\"Done\"]\n```\n\n## Related nodes",
+                ),
+            ),
+            "must not retain superseded '3.1' PBI label",
+        )
+        # 71. R4 active prose containing '3.1 Current items' rejected
+        expect_fail(
+            "r4_prose_31_current_items",
+            lambda d: write_lf(
+                w(d) / "roles" / "five-roles.md",
+                read_lf(w(d) / "roles" / "five-roles.md").replace(
+                    "## Related nodes",
+                    "- See 3.1 Current items for active cards. [source: RAW-01 §1.1 | as-of: 2026-12-22]\n\n## Related nodes",
+                ),
+            ),
+            "superseded ProductBacklog §3.1 / #### <ID> claim",
+        )
+        # 72. R4 active prose containing '3.1 当前的 PBI' rejected
+        expect_fail(
+            "r4_prose_31_zh_current",
+            lambda d: write_lf(
+                w(d) / "roles" / "five-roles.md",
+                read_lf(w(d) / "roles" / "five-roles.md").replace(
+                    "## Related nodes",
+                    "- See 3.1 当前的 PBI for active cards. [source: RAW-01 §1.1 | as-of: 2026-12-22]\n\n## Related nodes",
+                ),
+            ),
+            "superseded ProductBacklog §3.1 / #### <ID> claim",
+        )
+        # 73. R4 active prose containing '#### PBI-9: Demo' rejected
+        expect_fail(
+            "r4_prose_h4_pbi",
+            lambda d: write_lf(
+                w(d) / "roles" / "five-roles.md",
+                read_lf(w(d) / "roles" / "five-roles.md").replace(
+                    "## Related nodes",
+                    "- Format cards as #### PBI-9: Demo. [source: RAW-01 §1.1 | as-of: 2026-12-22]\n\n## Related nodes",
+                ),
+            ),
+            "superseded ProductBacklog §3.1 / #### <ID> claim",
+        )
 
     if cases_run != EXPECTED_SELFTEST_CASES:
         failures.append(f"EXPECTED_SELFTEST_CASES={EXPECTED_SELFTEST_CASES} drifted from actual cases_run={cases_run}")

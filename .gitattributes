@@ -2,6 +2,6 @@
 # core.autocrlf would write CRLF into the working copy (a CR in a sh script is a syntax error).
 *.sh text eol=lf
 
-# Knowledge Wiki nodes and maintenance schema/log enforce deterministic LF byte budgets across Windows/POSIX.
+# Knowledge Wiki nodes and all raws/*.md enforce deterministic LF line endings across Windows/POSIX.
 plugins/ideo-scrum-wiki/skills/wiki/** text eol=lf
 raws/*.md text eol=lf

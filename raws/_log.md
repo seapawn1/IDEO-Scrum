@@ -1,6 +1,6 @@
 # IDEO-Scrum Knowledge Wiki Maintenance Log (`_log.md`)
 
-Append-only chronological record of raw-corpus ingests, four-phase Knowledge Wiki compilations, incremental updates, and lint audits (`## [YYYY-MM-DDTHH:MM:SS+08:00[Asia/Shanghai]] <ingest|compile|lint> | <title>`).
+Append-only chronological record of raw-corpus ingests, in-place revisions, four-phase Knowledge Wiki compilations, incremental updates, and lint audits (`## [YYYY-MM-DDTHH:MM:SS+08:00[Asia/Shanghai]] <ingest|revise|compile|lint> | <title>`).
 
 ## [2026-12-12T15:52:00+08:00[Asia/Shanghai]] ingest | Seeded `_schema.md` and registered immutable baseline `RAW-01..07` + Sprint 28–37 sanitized dialogue corpus
 - Established two-plane separation (`raws/_schema.md` + `raws/_log.md` in repository maintenance plane; pure-English Agent Knowledge nodes + `_index.md` + `SKILL.md` under `plugins/ideo-scrum-wiki/skills/wiki/`).
@@ -85,3 +85,10 @@ Append-only chronological record of raw-corpus ingests, four-phase Knowledge Wik
 ## [2026-12-22T13:10:00+08:00[Asia/Shanghai]] revise | Relaxed raws/ immutability to active-raw & flattened ProductBacklog Ch 3 references (PBI-136, PBI-137)
 - Transitioned `raws/01..11-*.md` to `status: active-raw` (`raws/README.md`, `raws/_schema.md`, `AGENTS.md:11,49`, `.gitattributes` `raws/*.md text eol=lf`); kept `01..11` IDs, `captured_at`, and all cited `## X` / `### X.Y` section numbers intact.
 - Edited `raws/{01,03,06,07,10,11}-*.md` in place (`updated_at: "2026-12-22"`) plus `raws/README.md:27` and `raws/_schema.md:68` to flatten retired orphan `3.1` / `#### <ID>: <Title>` / `7 列 PBI` wording to `## 3` / `### <ID>: <Title>`.
+
+## [2026-12-22T13:38:00+08:00[Asia/Shanghai]] compile | Synced 8 Wiki nodes (`updated: "2026-12-22"`) & R1–R4 remediation (PBI-136, PBI-137)
+- R1: updated `raws/_schema.md` precedence rule (`supersedes_or_tensions` > `updated_at`) and removed `updated_at` from `raws/{01,03,06,07}-*.md` (keeping `updated_at: "2026-12-22"` only on `raws/{10,11}-*.md`).
+- R2/R3: synced frontmatter `updated: "2026-12-22"` on all 8 modified Wiki nodes (`product-log.md`, `board-extraction.md`, `dual-host-architecture.md`, `stateless-board.md`, `scrum-workspace.md`, `terms-and-templates.md`, `sprint-close-and-retro.md`, `sprint-setup-and-splitting.md`), synced `as-of: 2026-12-22` on updated bullets (`product-log.md:39`, `board-extraction.md:16,29`, `dual-host-architecture.md:17`), and added migration steps to `board-extraction.md:29` (all 24 files `<= 6,144 B` pure LF).
+
+## [2026-12-22T13:40:00+08:00[Asia/Shanghai]] lint | Post-remediation verification (R1–R4, PBI-136 & PBI-137)
+- Verified `wiki_lint.py check` (`ok: true`, `topic_nodes: 22`, `oversized: 0`, `errors: []`), `wiki_lint.py --selftest` (`94` cases passed), `board_check/check.py selftest` (`174` cases ok), temp `ScrumBoard.html --render` (`ok: true`, 0 err / 0 warn), `check_docs.py` (`230` links, `0` errors) & `--selftest` (`19` cases), `stranger_test/driver.py selftest` (`ok`), `node --test scripts/check_dsh.mjs` (`13/13`), `npm pack --dry-run` (`108` files, 0 `raws/` / 0 `scrum/`), and `claude plugin validate --strict` (`3/3`).

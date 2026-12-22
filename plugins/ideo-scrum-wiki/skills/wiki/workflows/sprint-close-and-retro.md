@@ -3,7 +3,7 @@ name: sprint-close-and-retro
 description: "Sprint Review folder deletion and ProductBacklog refresh, docs/ and memory routing, standalone Retro memory, and single closing commit keeping sprint-* tags."
 aliases: ["review-at-close", "fresh-at-review", "retro-in-memory", "one-closing-commit", "disputed-points", "zero-residue migration check", "no-pick-no-write"]
 sources: [RAW-01#1.2, RAW-03#1.1, RAW-03#1.2, RAW-04#1.1, RAW-05#1.1, RAW-05#1.3, RAW-06#1.2, RAW-06#2.1, RAW-06#2.2, RAW-07#1.3, RAW-10#1.2, RAW-11#1.1, RAW-11#1.2, S28, S29, S30, S31, S32, S33, S34, S35, S36, S37]
-updated: "2026-12-14"
+updated: "2026-12-22"
 ---
 
 # Sprint Closeout: Review Cleanup, Retro Memory, and Retained `sprint-*` Tags

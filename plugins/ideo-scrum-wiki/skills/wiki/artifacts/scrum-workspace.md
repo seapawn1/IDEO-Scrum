@@ -3,7 +3,7 @@ name: scrum-workspace
 description: "Minimalist scrum/ layout holding only live logs and the stateless board (zero Sprint archive files), plus docs/, memory, and sprint-* tag routing."
 aliases: ["scrum-layout", "sprint-folder", "zero sprint archive", "repository docs boundary", "active-path hook isolation"]
 sources: [RAW-01#1.1, RAW-01#1.3, RAW-03#1.1, RAW-04#1.1, RAW-05#1.1, RAW-05#1.3, RAW-06#1.2, RAW-06#2.1, RAW-07#1.2, RAW-07#1.3, RAW-10#1.1, RAW-10#1.2, RAW-10#1.3, RAW-11#1.1, RAW-11#1.2, RAW-11#1.3, S29, S36]
-updated: "2026-12-14"
+updated: "2026-12-22"
 ---
 
 # Scrum Workspace and Directory Topology
