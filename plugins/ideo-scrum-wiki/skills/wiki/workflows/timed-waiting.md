@@ -35,13 +35,14 @@ flowchart TD
 
 ## Hard Circuit-Breaker on Irreversible Actions
 
-- Permanently exclude `git push`, formal releases, deleting unmerged branches or work, and external write requests from timed-waiting auto-advancement; irreversible or outward actions always wait for explicit human confirmation ([[delegation-and-authority]], [[sprint-close-and-retro]]). [RAW-01#1.2, RAW-06#2.2]
+- Permanently exclude `git push`, formal releases, deleting unmerged branches or work, external write requests, and L3 escalations (`Product`/`Product Goal` edits, overturning explicit PO taste/vetoes, or major pivots unless waived item-by-item in writing, [[second-opinion]]) from timed-waiting auto-advancement; silence or timer expiry never authorizes irreversible or L3 actions ([[delegation-and-authority]], [[sprint-close-and-retro]]). [RAW-01#1.2, RAW-06#2.2]
 - Prevent 5-minute wake loops (`no in-place CronCreate re-arm`): always use `recurring: false`, never arm `CronCreate` at an explicit hard-stop checkpoint (such as batch review before `Gate (Test -> Close)`) or circuit-breaker lacking an auto-advance default, and never re-arm `CronCreate` in place if a wake fires without advancing. [RAW-01#1.2, RAW-04#1.2, RAW-06#2.2]
 
 ## Related nodes
 
 - [[stage-gates]] (`workflows/stage-gates.md`) — Sprint & IDEO Gates
 - [[delegation-and-authority]] (`roles/delegation-and-authority.md`) — delegation vs timed waiting
+- [[second-opinion]] (`roles/second-opinion.md`) — L3 hard-stop escalation bounds
 - [[supporter-relay]] (`roles/supporter-relay.md`) — verbatim PO reply relay
 - [[session-handoff]] (`workflows/session-handoff.md`) — `Waiting for PO` lifecycle
 - [[dual-host-architecture]] (`architecture/dual-host-architecture.md`) — host split

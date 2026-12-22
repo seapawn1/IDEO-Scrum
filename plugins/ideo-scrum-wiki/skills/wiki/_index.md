@@ -4,7 +4,7 @@ Complete catalog of `ideo-scrum-wiki` conventions. Read the matching `<domain>/<
 
 ## Where to start
 
-- **Roles** — [[five-roles]], [[context-protection]], [[delegation-and-authority]].
+- **Roles** — [[five-roles]], [[context-protection]], [[delegation-and-authority]], [[second-opinion]].
 - **Artifacts** — [[scrum-workspace]], [[commitments-and-dod]], [[product-log]], [[stateless-board]], [[board-extraction]].
 - **Workflows** — [[stage-gates]], [[timed-waiting]], [[team-and-refinement]], [[lightweight-how-and-build]], [[increment-and-handback]], [[independent-test]], [[sprint-close-and-retro]], [[ideo-discovery-and-prototypes]].
 - **Architecture** — [[dual-host-architecture]], [[dsh-runtime]], [[departures]].
@@ -13,13 +13,14 @@ Complete catalog of `ideo-scrum-wiki` conventions. Read the matching `<domain>/<
 
 - [[five-roles]] (`roles/five-roles.md`) — Five roles, ordered kernel loading, single-Master scope, and Developer bounds.
 - [[context-protection]] (`roles/context-protection.md`) — SM context guard, `<= 30`-word briefs, tiered `Workflow`, candor, and review routing.
-- [[delegation-and-authority]] (`roles/delegation-and-authority.md`) — 100% SM delegable parity with PO, written handovers, and outward guards.
+- [[delegation-and-authority]] (`roles/delegation-and-authority.md`) — 100% SM delegable parity ceiling with PO, written handovers, and outward guards.
+- [[second-opinion]] (`roles/second-opinion.md`) — Self-contained bias-free `stakeholder` second opinions, SGEP personas, strong reasoning tiers, and L1/L2/L3 escalation bounds.
 - [[supporter-relay]] (`roles/supporter-relay.md`) — Zero-decision PO's secretary for non-source chores, question routing, and verbatim relay.
 - [[stakeholder-review]] (`roles/stakeholder-review.md`) — Read-only Stakeholder isolation, `§2.1` role cards, and Review summoning.
 
 ## Artifacts & Workspace
 
-- [[scrum-workspace]] (`artifacts/scrum-workspace.md`) — Clean `scrum/` (zero Sprint archive files), `docs/` & memory routing, and `sprint-*` tags.
+- [[scrum-workspace]] (`artifacts/scrum-workspace.md`) — Clean `scrum/` (zero archive files), `docs/` & memory routing, and Git history / retained tags.
 - [[commitments-and-dod]] (`artifacts/commitments-and-dod.md`) — Fixed `Commitment`, dual `Guardrail` DoD, `Risk` hook tables, and canonical reading.
 - [[product-log]] (`artifacts/product-log.md`) — `ProductBacklog.md`: listen-first, `no-tbd`, `§2.2` map, flat `## 3` cards, and status/ID truth.
 - [[stateless-board]] (`artifacts/stateless-board.md`) — Offline `ScrumBoard.html` template copy, JSON injection, active discovery, and DOM safety.
@@ -36,8 +37,8 @@ Complete catalog of `ideo-scrum-wiki` conventions. Read the matching `<domain>/<
 - [[increment-and-handback]] (`workflows/increment-and-handback.md`) — Scoped `## 4. Increment`, per-file staging, handback, hard stop (`blank` Ch 5), and remediation (`untouched` Ch 5).
 - [[session-handoff]] (`workflows/session-handoff.md`) — Disk logs as handoff ledger, `Now`/`Waiting`, staggered writes, `/compact`, and ad-hoc Daily Scrums.
 - [[independent-test]] (`workflows/independent-test.md`) — Non-builder `## 5. Test`, shrink-not-skip probes, red-light gates, beyond-literal AC, and 3 ledgers.
-- [[sprint-close-and-retro]] (`workflows/sprint-close-and-retro.md`) — Review folder deletion & PB refresh, `docs/`/memory routing, Retro memory, and single commit + tag.
-- [[ideo-discovery-and-prototypes]] (`workflows/ideo-discovery-and-prototypes.md`) — Inline vs `scrum/ideo-*/` five-mode discovery, 5 mode Gates, isolated `Ideate`, and disposable prototypes.
+- [[sprint-close-and-retro]] (`workflows/sprint-close-and-retro.md`) — Unified Sprint/IDEO Review folder deletion, PB refresh, `docs/` & Retro memory, and single commit to `main` (optional tag).
+- [[ideo-discovery-and-prototypes]] (`workflows/ideo-discovery-and-prototypes.md`) — Inline vs `scrum/ideo-*/` concise `IdeoBacklog.md` + subfolders, 5 mode Gates, isolated `Ideate`, and disposable prototypes.
 
 ## Architecture & Departures
 

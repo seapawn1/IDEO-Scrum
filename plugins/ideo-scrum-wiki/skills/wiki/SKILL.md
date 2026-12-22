@@ -33,7 +33,7 @@ flowchart TD
     DEV --> S2 & S3 & S4
     S4 -- "Gate (Increment -> Test)" --> S5["5. Test: Master routes independent checks & 3 ledgers"]
     SH -. "critique" .-> S5
-    S5 -- "Gate (Test -> Close)" --> CL["Close: Review (delete folder, refresh PB, docs/ & memory) + Retro memory + 1 commit & sprint-* tag"]
+    S5 -- "Gate (Test -> Close)" --> CL["Close: Review (delete folder, refresh PB, docs/ & memory) + Retro memory + 1 commit to main (optional PO tag)"]
     CL -. "derived HTML" .-> BD["scrum/ScrumBoard.html (active logs only)"]
     IDEO -. "on-demand" .-> PB & S1 & S3
 ```
@@ -42,7 +42,7 @@ flowchart TD
 
 Read `_index.md` for the complete topical-node index and `## Where to start` routing map across the four semantic domains:
 
-- **Roles & Authority (`roles/`)**: five-role loading, SM context guard & tiered Workflows, 100% PO delegation ceiling, PO's secretary Supporter relay, read-only Stakeholder review.
+- **Roles & Authority (`roles/`)**: five-role loading, SM context guard & tiered Workflows, 100% PO delegation ceiling, bias-free `stakeholder` second opinions & L1/L2/L3 escalation bounds, PO's secretary Supporter relay, read-only Stakeholder review.
 - **Artifacts & Workspace (`artifacts/`)**: clean `scrum/` layout (zero Sprint archive files), hook commitment/DoD/risk tables, flat `## 3` `ProductBacklog.md`, offline `ScrumBoard.html` & extraction rules, pure-skeleton templates.
 - **Workflows & Gates (`workflows/`)**: 5 Sprint Gates & 5 IDEO mode Gates, timed waiting, setup/splitting, pre-`What` refinement, minimal 2-col `How`, Ch 4 build/handback & hard stop, log handoff, independent `Test`, Review/Retro closeout, IDEO discovery.
 - **Architecture & Departures (`architecture/`)**: dual-plugin zero-coupling toggles, DSH runtime/chunking, and our single SGEP departure.

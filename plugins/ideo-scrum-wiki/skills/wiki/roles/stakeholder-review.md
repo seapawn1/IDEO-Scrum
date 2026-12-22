@@ -19,7 +19,7 @@ An outside Stakeholder critique comes from a fresh, hardware-isolated read-only 
 
 ## Formative vs Formal Summoning Boundary
 
-- Any role (including Devs) may summon a fresh `stakeholder` mid-build for formative feedback; at `## 5. Test` ([[independent-test]]) and Sprint Review ([[sprint-close-and-retro]]), only PO or SM may summon it (never the builder), keeping caller leanings out of prompts ([[context-protection]]). [RAW-02#1.2, RAW-02#2, RAW-06#1.2, SGEP-2026.1, S30]
+- Any role (including Devs) may summon a fresh `stakeholder` mid-build for formative feedback or bias-free tradeoff checks (explicitly assigning a `§2.1` card, `Subject matter expert (SME)`, or `Governance` identity so it never halts to ask, [[second-opinion]]); at `## 5. Test` ([[independent-test]]) and Sprint Review ([[sprint-close-and-retro]]), only PO or SM may summon it (never the builder), keeping caller leanings out of prompts ([[context-protection]]). [RAW-02#1.2, RAW-02#2, RAW-06#1.2, SGEP-2026.1, S30]
 - Judge deliverables against Stakeholder expectations, visible AC, and `Outcome Done` signals ([[commitments-and-dod]]) without replacing `Output Done` checks or running suites: try the Product firsthand within read-only limits (including AI-user personas), lead with unvarnished satisfaction gaps, and expose real-world variations (handwritten logs, worktree ergonomics) scripts miss. [RAW-02#1.2, RAW-02#2, RAW-06#1.1, RAW-06#1.2, SGEP-2026.1, S29, S35]
 - Match personas to touched surfaces: summon a daily practitioner before closing `## 5. Test` on workflow, template, skill, command, board, hook, or UX changes (and in `## 3. How` before major redesigns, skipping internal bugfixes); a first-time stranger on install, entrypoint, `README`, quick-start, or migration changes; a public reader on outward shares; or an inline ad-hoc card until recurring. [RAW-02#1.2, RAW-02#2, RAW-03#1.2, S33]
 - Keep Stakeholder personas on in-process read-only subagents (`stakeholder vs code reviewer`, native skills and visibility limits) while keeping external cross-model CLI reviewers as pure Code Reviewers unless PO explicitly requests cross-model UX review on an isolated public-only copy. [RAW-02#1.2, RAW-02#2, RAW-06#1.1, S33]
@@ -28,6 +28,7 @@ An outside Stakeholder critique comes from a fresh, hardware-isolated read-only 
 ## Related nodes
 
 - [[five-roles]] (`roles/five-roles.md`) — role entry
+- [[second-opinion]] (`roles/second-opinion.md`) — bias-free briefs & SGEP personas
 - [[context-protection]] (`roles/context-protection.md`) — review routing
 - [[product-log]] (`artifacts/product-log.md`) — `§2.1` cards
 - [[independent-test]] (`workflows/independent-test.md`) — Ch 5 Test

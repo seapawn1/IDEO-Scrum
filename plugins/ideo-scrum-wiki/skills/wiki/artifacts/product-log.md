@@ -16,7 +16,7 @@ flowchart TD
     CLEAR -- "No (no TBD)" --> EMP["Empathize + Define"] --> SET["1.1-1.3 Commitments"]
     CLEAR -- "Yes" --> SET --> CTX["2.1-2.2 Context"]
     CTX --> PBI["Ch 3 PBI cards"] --> SP["Sprint"]
-    SP -- "Review" --> REV["Delete, tag, refresh Ch 3"] --> PBI
+    SP -- "Review" --> REV["Delete folder, refresh Ch 3"] --> PBI
 ```
 
 ## Starting Clean and Commitments (`§§1.1–1.3`)
@@ -33,7 +33,7 @@ flowchart TD
 
 ## PBI Ledger Invariants (`## 3`)
 
-- Treat PBI IDs (`PBI-001`, ...) as non-recycled counters (`numbers-not-ranks`): check `## 3` plus Git history (`git log -p -- scrum/ProductBacklog.md` or `sprint-*` tag notes) for `max + 1` (was `scrum/sprint/README.md` until 2026-12-14), locate by ID, rank top-down. [RAW-03#1.2, RAW-10#1.1, RAW-10#1.2, RAW-11#1.2, SG2020]
+- Treat PBI IDs (`PBI-001`, ...) as non-recycled counters (`numbers-not-ranks`): check `## 3` plus Git commit history (`git log -p -- scrum/ProductBacklog.md`, plus any retained `sprint-*` tag notes) for `max + 1` (was `scrum/sprint/README.md` until 2026-12-14), locate by ID, rank top-down. [RAW-03#1.2, RAW-10#1.1, RAW-10#1.2, RAW-11#1.2, SG2020]
 - Write `## 3` as Uniform Bullet Cards (`### <ID>: <Title>` + bold `Status`/`Size`/`Place`/`User story`/`Refinement`, `:`/`：`, no inline archive; was 7-col table/§3.2 until 2026-12-13; was ### 3.1/#### until 2026-12-22); `Status` lives solely here (`status-lives-here`; Sprints cite IDs). [RAW-03#1.2, RAW-10#1.1]
 - Leave `Size` to Dev (blank ok); put decisions, origin, open points, `docs/`, and AC in `Refinement` (`精化`), plans in `## 3. How`, Sprint scope/tests in `SprintBacklog.md §2.2` ([[team-and-refinement]]). [RAW-03#1.1, RAW-03#1.2, RAW-10#1.1, SGEP-2026.1]
 - Refresh at Review ([[sprint-close-and-retro]]): delete done cards, keep open items in `## 3`, route specs to `docs/` and dead ends to memory, paraphrase retired terms ([[terms-and-templates]]), prune stale text. [RAW-03#1.2, RAW-06#1.2, RAW-10#1.2, RAW-11#1.1, RAW-11#1.2, S28, S31]

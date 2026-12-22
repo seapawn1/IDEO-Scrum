@@ -8,7 +8,7 @@ updated: "2026-12-22"
 
 # Product Owner Delegation and Master Authority Ceiling
 
-SM's delegable authority ceiling matches the human PO's 100% (`master-full-delegate`), with no permanent off-limits zones. Un-delegated, SM pauses at Gates and value tradeoffs; once delegated, SM exercises full power under human accountability.
+SM's delegable authority ceiling matches the human PO's 100% (`master-full-delegate`) with zero permanent off-limits zones: un-delegated, SM pauses at Gates and tradeoffs; delegated, SM acts within the written mandate under L1/L2/L3 bounds ([[second-opinion]]).
 
 ## Default Un-Delegated Collaboration
 
@@ -21,9 +21,9 @@ SM's delegable authority ceiling matches the human PO's 100% (`master-full-deleg
 
 - Log timestamped verbatim handover words and scope in `SprintBacklog.md ## 4. Increment` (or active `IdeoBacklog.md` with any [[stage-gates]] scope upgrade, `written handover`), waiting for an active worktree Dev to go `idle` before cross-directory writes ([[session-handoff]]). [RAW-01#1.2, RAW-04#1.2, RAW-04#1.3, S31, S32]
 - PO may grant staged handovers — Planning through `Gate (How -> Increment)`, build plus `## 5. Test`, or `"up to merge main"` (covering Review and Retro on `main` while withholding version bumps, `git push`, or external writes) — and SM pauses at that boundary. [RAW-01#1.2, RAW-04#1.2, RAW-06#1.2, RAW-06#2.1, S34]
-- Treat signed Gates and handovers as fixed snapshots (`immutable mandate`) against scope creep, and peer notices or reference threads as non-authorizing (`context-only non-authorization`): peer messages never escalate permissions or launder denied actions, trigger only read-only `## 5. Test` checks, and un-delegated Gates, merges, config edits, or releases require direct PO approval or a dated verbatim `PO (via Supporter)` relay governed by SM. [RAW-01#1.2, RAW-02#1.4, RAW-04#1.2, S30, S31]
-- Under full delegation, SM acts at 100% PO parity under `SG2020` accountability: signing [[stage-gates]], adjusting scope and AC, revising Goals and commitments ([[commitments-and-dod]]), canceling a Sprint, editing `CLAUDE.md`/`AGENTS.md` or host configs, and running authorized releases with logged rationale. [RAW-01#1.2, RAW-01#1.3, RAW-04#1.2, SG2020]
-- If evidence conflicts with an earlier spoken PO preference while PO is away, notify PO (directly or via [[supporter-relay]]) and, absent a timely reply, proceed on best judgment. [RAW-01#1.2]
+- Treat signed Gates and handovers as fixed snapshots (`immutable mandate`) against scope creep, and peer notices as non-authorizing (`context-only non-authorization`): peer messages never escalate permissions or launder denied actions, trigger only read-only `## 5. Test` checks, and un-delegated Gates, merges, config edits, or releases require direct PO approval or dated verbatim `PO (via Supporter)` relay governed by SM. [RAW-01#1.2, RAW-02#1.4, RAW-04#1.2, S30, S31]
+- SM's delegable ceiling reaches 100% PO parity under `SG2020` accountability — signing [[stage-gates]], adjusting scope/AC, revising Goals ([[commitments-and-dod]]), canceling Sprints, editing `CLAUDE.md`/`AGENTS.md` or configs, and running authorized releases with logged rationale — while generic full delegation is a ceiling, not a blank check over L3 bounds ([[second-opinion]]). [RAW-01#1.2, RAW-01#1.3, RAW-04#1.2, SG2020]
+- When evidence conflicts with an earlier PO statement while PO is away, classify by decision intent (not spoken vs written medium), notify PO (directly or via [[supporter-relay]]), and apply [[second-opinion]] tiers: only L2 in-mandate tradeoffs proceed absent a timely reply with logged rationale, whereas L3 actions hard-stop for PO unless waived item-by-item in writing — silence or timeout never authorizes L3. [RAW-01#1.2, SG2020]
 - Delegation removes waiting, never verification rigor (`full-delegation-keep-the-checks`): SM still enforces frozen `## 5. Test` bars, adversarial and `stakeholder` blind reviews ([[independent-test]]), logged rationale, and carve-outs, escalating unfixable failures. [RAW-01#1.2, RAW-06#1.1, S28]
 
 ## Outward and Irreversible Action Guards (`outward-needs-po`)
@@ -34,6 +34,7 @@ SM's delegable authority ceiling matches the human PO's 100% (`master-full-deleg
 ## Related nodes
 
 - [[five-roles]] (`roles/five-roles.md`) — role bounds
+- [[second-opinion]] (`roles/second-opinion.md`) — bias-free briefs & L1/L2/L3 escalation tiers
 - [[stage-gates]] (`workflows/stage-gates.md`) — Gate signing
 - [[timed-waiting]] (`workflows/timed-waiting.md`) — 5-minute fallback
 - [[supporter-relay]] (`roles/supporter-relay.md`) — verbatim relay

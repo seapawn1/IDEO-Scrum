@@ -21,7 +21,7 @@ flowchart TD
     INC --> G4{"Gate (Increment -> Test)<br/>PO / delegated SM / timed-waiting"}
     G4 --> TEST["5. Test: independent verification"]
     TEST --> G5{"Gate (Test -> Close)"}
-    G5 --> CLOSE["Closeout: Review, Retro & tag"]
+    G5 --> CLOSE["Closeout: Review, Retro & main merge"]
 ```
 
 ## Signing Authority and Goal Reread (`read-the-goal`)
