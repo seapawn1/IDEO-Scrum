@@ -1,7 +1,7 @@
 # Sprint Backlog — Sprint 43 (伴生 Wiki 全量保真精简与溯源口径升级)
 
 > Started: 2026-12-22 | Branch: claude/sprint-43-wiki-lossless-slimming-038da7 | PO: SeaPawn | SM: Master（全权代理，2026-12-22T15:09:15+08:00 起） | Dev: sprint-43-dev
-> Now: Gate (What → How) 已由获全权 Master 复读 Sprint Goal 签发，待 Dev 起草 ## 3. How
+> Now: Dev 已起草并提交 ## 3. How（规划期 0 B 源码改动），等待全权 Master 审阅并签发 Gate (How → Increment)
 > Waiting for PO: None（PO 全权授权推进中；遇 L3 异常即刻升级）
 
 ## 1. Why
@@ -76,8 +76,20 @@ Gate (What → How): 2026-12-22T15:30:00+08:00 — Master 经 PO 2026-12-22T15:0
 
 ## 3. How
 
+> `§2.2` 方案 B 增强版、22→24 精准拆分与余量线均已定案，路径清晰无需额外 `Ideate`；施工期采用「先 Schema/Linter 先红 → 先 2→4 拆页定台账 → 分层 `Workflow` 四域互斥并行改写其余 20 篇 → 双入口与全量自检」顺序，严守并行 Sprint 44 `0 B` 围栏、产品提交与 `scrum/` 日志提交分离，且绝不在 `## 5. Test` 越界或派发验证。
+
 | Slice | Actionable Plan |
 | --- | --- |
+| Schema 与历史留存契约 | 修订 `raws/_schema.md` 固化方案 B 增强版（紧凑句末 `[RAW-NN#X.Y, SG2020]`、删 `S28..S37` 前须逐条核实剩余源全覆盖、`frontmatter.updated >= max(RAW captured_at, body until)`、被引活跃 `RAW` 改 `updated_at` 须复核规则且尊重 `supersedes_or_tensions` 优先、近期关键 `(was ...)` 留存与陈旧注记清理准则、去 `"22-node"` 硬编码），并向 `raws/_log.md` 追加 `revise` 条目。 |
+| Linter 升级与先红自测 | 更新 `scripts/wiki_lint.py` 切换方案 B 增强版（解析紧凑尾标与内联源、拒旧 `[source: ... \| as-of: ...]` 与缺尾标、校验正文↔`frontmatter.sources` 1:1 双向全等与 `updated >= max(RAW captured_at, body until)`、保留 `RAW-08..11` 与裸退场词拦截），同步改造并扩增 `--selftest` 全部红灯负例与 `EXPECTED_SELFTEST_CASES`（零误删旧契约）；改 Wiki 前先跑 `wiki_lint.py check` 确认旧 Wiki 触发预期红灯。 |
+| 2→4 精准拆页与去重台账 | 手工落盘两处拆分——保留 `architecture/dual-host-architecture.md` 并拆出 `architecture/dsh-runtime.md`，保留 `workflows/lightweight-how-and-build.md` 并拆出 `workflows/increment-and-handback.md`（严格保留初交第 5 章 `blank` 与返工期 `untouched` 区分、拆清唯一 `aliases` 与双向 `[[wikilink]]`）——并冻结全仓跨节点去重归属映射表，保证每条改短链的细则由唯一规范目标节点完整承接。 |
+| 20 篇分波保真精简（Workflow） | 按 `roles/`、`artifacts/`、`workflows/`（前/后半）互斥文件集通过施工期分层 `Workflow` 并行改写其余 20 篇（`sonnet` 分域改写 + 逐条核对删 `S28..S37` 后覆盖度 + 清理独占嵌套源如 `board-extraction.md` 的 `RAW-09#1.1` + 去重与解压电报体，单线程合并核查并保 `departures.md` 表格与 `README.md` 逐字一致）；8 篇高频演进节点压至 `<= 5,000 B`，其余主题节点 `<= 5,300 B`，全员纯 LF 且零裸退场词。 |
+| 双入口同步与全量自检硬停手 | 精简 `_index.md`（删 `## Where to start` 冗余路径并纳入 2 篇新节点，压至 `<= 5,100 B`）与 `SKILL.md`（同步紧凑溯源口径、去 `22-node` 硬编码、守 `< 7,200 cp` 单分片），向 `raws/_log.md` 追加 `compile` 与 `lint` 条目；串行跑通 `§2.2` 全部确定性校验与 24 篇字节／234 条覆盖自检写入 `## 4. Increment`，分产品提交与日志提交后在 `Gate (Increment → Test)` 前硬停手（`## 5. Test` 留空）。 |
+
+- **在 `Gate (How → Increment)` 前需确认的 3 个微决策（均附默认方案）**：
+  1. **保留 `(was ... until YYYY-MM-DD)` 时的内联引用口径**：默认取消括号内冗余嵌套 `[source: ...]`，统一由行尾紧凑 `[RAW-NN#X.Y, ...]` 承接（同时让 `TEMPORAL_WAS_CLAUSE_RE` 与行内源解析器兼容可选紧凑 `[ID, ...]`，而外部临时批次 `prepare-corpus` 大写头 `[SOURCE: ... | as-of: ...]` 保持不变）。
+  2. **两处拆分的新增 `aliases` 归属**：`architecture/dsh-runtime.md` 承接 `DSH Config.rules`、`DSH continuation chunks`；`workflows/increment-and-handback.md` 承接 `handback out-of-scope`、`stop before chapter 5`、`per-file git staging`、`separate log and product commits`、`bounded Test remediation`（原文件保留其余旧 alias，保 `0 shared_aliases`）。
+  3. **白名单外旁白标注（`ATTRIBUTION.md:20`）**：`ATTRIBUTION.md:20` 中文说明提及 `句末 [source: SG2020] 注明出处`（无 lint 耦合且在 `§2.2` 白名单外）；默认严守白名单 `0 B` 不动，留待后续文档清理或由 SM 在 Gate 明确是否顺手纳入。
 
 Gate (How → Increment): Pending
 
