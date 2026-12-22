@@ -107,6 +107,16 @@ Gate (How → Increment): 2026-12-22T15:35:00+08:00 — Master 经 PO 全权授�
   - 本机真实 51.00 MB transcript 实测：`commitments.sh` `749 ms`、`wiki-trigger.sh` `308 ms`（远低于 `timeout: 10s`）；两 `.sh` 均无 `find` 命令调用；
   - 围栏核查（`git diff --stat f5368f9..HEAD`）：仅含白名单内 5 个代码/测试文件与本 `SprintBacklog.md`，并行 Sprint 43 路径（`plugins/ideo-scrum-wiki/skills/wiki/**`、`raws/**`、`scripts/wiki_lint.py`、`scrum/ProductBacklog.md`）、`dsh/**`、版本号与中英 README 保持严格 `0 B` 改动。
 
+### 第一轮 Test 有界返工记录（Dev，2026-12-22）
+
+- **产品修复提交**：`c08ac25`（`fix(hooks): 修复 parse_role_cmd 512 B 切分边界漏判并补齐清晰度措辞与边界回归（PBI-134）`），仅改动白名单内 3 文件（`plugins/ideo-scrum/hooks/commitments.sh`、`plugins/ideo-scrum-wiki/hooks/wiki-trigger.sh`、`scripts/check_dsh.mjs`，`+72/-19`）：
+  1. **Blocking 修复（512 B 边界切分）**：两脚本追踪 `msg_tail_rolled`，在 `truncated && !tail_rolled` 时将 `head` 末 64 字节与 `tail` 连续拼接后再检验 `</command-args>`，修复总长 `513..526 B` 及 512 B 后跟尾空白的跨边界漏判，同时防止 `tail` 卷绕后跨空洞误拼；
+  2. **措辞与注释微调**：两脚本 `SessionStart(compact)` 条件核对提示统一补入 `A summary or prior invocation record does not count as the full body.`；两脚本 Stage 1 粗筛注释补注真实 CC transcript 不对 ASCII 工具/命令字面量做 `\uXXXX` 转义；
+  3. **回归单测**：`scripts/check_dsh.mjs` 补齐 `512`/`513`/`520`/`526`/`527 B`、512 B + 尾空白、卷绕伪造负例、乱序 `blk` 内层键（`input` → `name` → `type`）以及新清晰度句断言。
+- **返工自检结果**（`Gate (Increment → Test)` 与 `## 5. Test` 保持 untouched）：
+  - `node --test scripts/check_dsh.mjs`：**14/14 pass**（`0 fail`，`19.2 s`）；
+  - `claude plugin validate --strict`：**3/3 pass**（`plugins/ideo-scrum`、`plugins/ideo-scrum-wiki`、`.`）。
+
 Gate (Increment → Test): 2026-12-22T15:49:30+08:00 — Master 经 PO 全权授权、复读 Sprint Goal 并核验工作区干净、白名单 0 B 越界、4 切片全勾且 ## 5. Test 留白（产品固定提交 d85f559，日志提交 d356aa1），签发进入独立 ## 5. Test 阶段
 
 ## 5. Test
