@@ -1,7 +1,7 @@
 # Sprint Backlog — Sprint 45 (IDEO 摘要外置、统一收官去自动 tag 与第二意见节点)
 
 > Started: 2026-12-22 | Branch: worktree-agent-a2fe9db8118fb2d40 | PO: SeaPawn | SM: Master（全权代理，2026-12-22T15:09:15+08:00 起） | Dev: sprint-45-dev
-> Now: Gate (What → How) 已由获全权 Master 复读 Sprint Goal 签发，待 Dev 起草 ## 3. How
+> Now: Dev 已起草极简 2 列 ## 3. How 切片计划并确认整期规模 L（附 3 项 Gate 前微决策），待全权 Master 复读 Sprint Goal 签发 Gate (How → Increment)
 > Waiting for PO: None（PO 全权授权推进中；遇 L3 异常即刻升级）
 
 ## 1. Why
@@ -73,6 +73,16 @@ Gate (What → How): 2026-12-22T16:30:00+08:00 — Master 经 PO 2026-12-22T15:0
 
 | Slice | Actionable Plan |
 | --- | --- |
+| Slice 1: `raws/` 原料就地演进与 `_schema.md` 对齐 (PBI-138, PBI-140, PBI-142) | 按 1A 就地更新 `raws/01`（`§1.2` L1/L2/L3 升报与沉默不授权 L3）、`raws/02`（`§1.2`/`§2` 去偏打包、`stakeholder` SGEP 身份防反问、强推理档位与 Dev 形成性边界）、`raws/05`（`IdeoBacklog.md` 仅留精简摘要、发散与原型外置同夹子目录）、`raws/07`（Sprint 44 `transcript_path` 压缩钩子）与 `raws/11` + `raws/_schema.md`（Sprint/IDEO 统一收官、取消自动打 `sprint-*` tag、保留既有历史 tag）。同步在 `supersedes_or_tensions` 显式保护 `RAW-08..11` 对旧条款的优先覆盖，并向 `raws/_log.md` 追加 `revise` 记录。 |
+| Slice 2: `wiki_lint.py` 无 tag `S<NN>` 溯源与 `board_check` 子目录回归 (PBI-138, PBI-140) | 升级 `scripts/wiki_lint.py` 的 `discover_sprint_sources()`、`verify_source_token()` 与 `prepare-corpus`，在保留 `sprint-[0-9]*-*` 历史 tag 基础上扩展从已提交 Git 历史 `scrum/sprint-<NN>-*/SprintBacklog.md`（`NN >= 28`）发现无 tag 新冲刺，同步扩展 `--selftest` #27 正反红灯用例。更新 `scripts/board_check/check.py:819` 迁移提示文案，并新增含 `sketches/`、`prototype/` 子目录的 `scrum/ideo-*/` 解析回归自测（若 Gate 批准白名单补漏则同步对齐 `stranger_test` `4_close`）。 |
+| Slice 3: 新增 `roles/second-opinion.md` 与伴生 Wiki 25 节点编译 (PBI-138, PBI-140, PBI-142) | 新建 `plugins/ideo-scrum-wiki/skills/wiki/roles/second-opinion.md`（`<= 5,300 B` LF，零外部插件名，从 `context-protection.md` 迁入 `"neutral second-opinion brief"` 保 `0 shared_aliases`），并同步更新 `roles/{delegation-and-authority,context-protection,stakeholder-review}.md`。对齐收官／编号／IDEO 外置／压缩钩子涉及的 `workflows/`、`artifacts/`、`architecture/dual-host-architecture.md`、`_index.md`（`<= 5,500 B`）与 `SKILL.md`，全量复核引用 `RAW-01/02/05/07/11` 节点的 `updated` 日期并向 `raws/_log.md` 追加 `compile` 记录。 |
+| Slice 4: `AGENTS.md`、双语公开文档与 `ProductBacklog.md` 同步及门禁自检 (PBI-138, PBI-140, PBI-142) | 清零 `AGENTS.md`、`README*.md`（首行版本号 `0 B` 不动）、`docs/{quick-start,maintaining}*.md`、`docs/glossary.md`（保留 `sprint-* tag` 词条并更新为历史保留与 PO 指定可选 tag）及 `scrum/ProductBacklog.md`（仅 `§2.2` 图与 `§3` 备注行）中的「收官必打 tag」旧表述。跑通 AC5 全套确定性测试与只读路径 `0 B` diff 审计，向 `raws/_log.md` 追加 `lint` 记录，在第 4 章写入自检证据后保持 `## 5. Test` 留空硬停手。 |
+
+- **规模核对确认（Dev Sizing）**：确认 `PBI-138` = `S`、`PBI-140` = `M`、`PBI-142` = `M`（含 Sprint 44 两行钩子文案同步 `S`），耦合跨 `raws/`、25 篇伴生 Wiki 节点、8 份仓库／公开中英配对文档与校验脚本，整期综合规模确认为 **`L`**，按「原料真源 → 校验器 → Wiki 节点 → 公开文档与全量回归」4 个切片单工作树顺序推进无需拆冲刺。
+- **Gate (`How → Increment`) 前待 Master 拍板的 3 项微决策（均附推荐默认方案）**：
+  1. **可写白名单补漏（`raws/README.md` 与 `scripts/stranger_test/{verify,driver}.py`）**：全仓扫描发现 `raws/README.md`（第 12/22/23/28 行仍写「收官即删活跃夹并保留 `sprint-*` tag」且未反映 `01/02/05` 演进）及 `scripts/stranger_test/verify.py:403-414` + `driver.py:1137-1140`（`4_close` 硬卡 `if n not in tags: continue`，未来陌生人按新规无 tag 合入收官会被误判失败）未列入 `§2.2` 初始可写名单。**推荐默认**：在 `Gate (How → Increment)` 将 `raws/README.md` 与 `scripts/stranger_test/{verify,driver}.py` 增补进可写白名单一并对齐（`verify.py` `4_close` 改为校验 Git 历史曾出现 `scrum/sprint-*/` 且工作区与 `HEAD` 树均已删净、若存在可选同名 tag 则该 tag 树亦须已删净；`raws/06` 作为已被 `RAW-11` `supersedes_or_tensions` 显式覆盖的历史条款保持 `0 B` 不动）。
+  2. **`wiki_lint.py` 无 tag `S<NN>` 发现边界与语料文件名兼容**：**推荐默认**：`discover_sprint_sources()` 仅从保留的 `git tag -l "sprint-[0-9]*-*"`、已提交 Git 历史（`git log --all --name-only --format= -- scrum` 匹配 `^scrum/sprint-(\d{2,})-[^/]+/SprintBacklog\.md$`，`NN >= 28`）及遗留归档夹提取 `S<NN>`（不扫未提交工作区脏目录防伪造）；`prepare-corpus` 保持 `03_l2_sprint_tags.txt` 文件名向后兼容，合并输出历史 tag 行与无 tag 提交派生冲刺摘要行。
+  3. **`SprintBacklog.md §2.2` `Selected PBIs:` 行看板提取净化**：核查 `scripts/board_check/check.py:634-657` 发现 `_consume_pbi_tokens()` 会把 `Selected PBIs:` 同行分号／逗号后的散文说明词（含已收官的 `PBI-134` 及中文词）一并拆入 `sprints[].items`。**推荐默认**：获准进入 `Increment` 后把 `§2.2` 首条拆为纯编号行 `- **Selected PBIs**: \`PBI-138\`（S）、\`PBI-140\`（M）、\`PBI-142\`（M）`，将「顺手完成 Sprint 44 两行钩子同步 + 整期规模 `L`」移作其下缩进子项，确保 `ScrumBoard.html` / `board_check` 提取零杂词。
 
 Gate (How → Increment): Pending
 
