@@ -71,7 +71,7 @@ flowchart TD
     GA["⑤ 阶段门放行（Gate，默认 PO 或获权 Master）"]
     INC["⑥ Increment 施工（原型不进增量）"]
     TST["⑦ Test 与独立审阅（经 Gate Increment→Test 交非施工方核验 DoD 与 AC）"]
-    REV["⑧ Sprint Review（删除活冲刺夹 · 保留 sprint-* tag · 保鲜产品日志）"]
+    REV["⑧ Sprint / IDEO Review（删除活跃夹 · 默认不打 tag · 保鲜产品日志）"]
     RET["⑨ Retrospective（跨冲刺教训与负结果分条写入记忆）"]
     OBS["态势与防漂移（承诺／护栏／风险注入 · 双端真开关 · 只读离线看板）"]
 
@@ -119,7 +119,7 @@ flowchart TD
 
 ## 3. Product Backlog Items
 
-> 编号仅作唯一枚举，不代表优先级（取新号须同时核对 `## 3` 与 Git 历史——`git log -p -- scrum/ProductBacklog.md` 或带 PBI 编号的 `sprint-*` tag 附注——取历史最大号 `+ 1`）；精化只记决定、来源与开放点，做法留到冲刺日志（PO 2026-11-13）。卡片分块写法见伴生 Wiki 的 `numbers-not-ranks`；历史冲刺回溯靠 `git` 提交历史与永久保留的 `sprint-*` annotated tag，持久架构／规格入 `docs/`，跨冲刺教训与被否决／做废 PBI 负结果入项目记忆。
+> 编号仅作唯一枚举，不代表优先级（取新号须同时核对 `## 3` 与 Git 提交历史——`git log -p -- scrum/ProductBacklog.md`，兼容既有带 PBI 编号的 `sprint-*` tag 附注——取历史最大号 `+ 1`）；精化只记决定、来源与开放点，做法留到冲刺日志（PO 2026-11-13）。卡片分块写法见伴生 Wiki 的 `numbers-not-ranks`；历史冲刺回溯靠 `git` 提交历史（及永久保留的既有或 PO 显式指定 `sprint-*` annotated tag，日常收官默认不自动打 tag），持久架构／规格入 `docs/`，跨冲刺教训与被否决／做废 PBI 负结果入项目记忆。
 
 ### PBI-12：方法论分享——公开系列
 
