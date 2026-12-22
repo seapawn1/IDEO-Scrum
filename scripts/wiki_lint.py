@@ -29,7 +29,7 @@ DSH_PRUNER_CP = 8192
 BATCH_CHARS = 120_000
 TURN_CHUNK_CHARS = 3200
 SPRINT_28_CUTOFF_UTC = datetime.datetime(2026, 11, 23, 12, 0, 0, tzinfo=datetime.timezone.utc)
-EXPECTED_SELFTEST_CASES = 100
+EXPECTED_SELFTEST_CASES = 103
 
 ALLOWED_DOMAINS = {"roles", "artifacts", "workflows", "architecture", "concepts", "guides"}
 DOMAIN_SECTION_KEYWORDS = {
@@ -51,6 +51,7 @@ LEGACY_PROVENANCE_RE = re.compile(
     re.I,
 )
 LEGACY_SOURCE_TAG_RE = re.compile(r"\[source:\s*[^\]\n]+\]", re.I)
+LEGACY_SOURCE_PREFIX_RE = re.compile(r"\[source:", re.I)
 PROVENANCE_TAIL_RE = re.compile(r"(?<!\[)\[([^\[\]\n]+)\]\s*$")
 COMPACT_INLINE_PROVENANCE_RE = re.compile(r"(?<!\[)\[([^\[\]\n]+)\](?!\]|\()")
 BULLET_ITEM_RE = re.compile(r"^[ \t]*(?:[-*+]|\d+\.)\s+")
@@ -1079,11 +1080,15 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
             if ".." in target_rel.split("/") or not (wiki_dir / target_rel).is_file():
                 errors.append(f"skills/wiki/{rel}: broken skill-relative path '{target_rel}'")
 
-        # Reject retired verbose `[source: ... | as-of: ...]` anywhere in unfenced Wiki files (including SKILL.md docs)
+        # Reject retired `[source: ... | as-of: ...]` and any bare `[source:` anywhere in unfenced Wiki files (including SKILL.md)
         for line_no, line in no_fence_lines:
             if LEGACY_PROVENANCE_RE.search(line):
                 errors.append(
                     f"skills/wiki/{rel}:{line_no}: legacy verbose '[source: ... | as-of: ...]' provenance is retired; use compact '[<ID>, ...]'"
+                )
+            elif LEGACY_SOURCE_PREFIX_RE.search(line):
+                errors.append(
+                    f"skills/wiki/{rel}:{line_no}: legacy '[source: ...]' provenance is retired; use compact '[<ID>, ...]'"
                 )
 
         # Bare [[wikilinks]] graph check outside fences and code spans
@@ -1203,10 +1208,6 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
         for body_line_no, line in strip_fences(body):
             file_line_no = fm_line_offset + body_line_no
             unquoted_line = CODE_SPAN_RE.sub("", line)
-            if LEGACY_SOURCE_TAG_RE.search(unquoted_line) and not LEGACY_PROVENANCE_RE.search(line):
-                errors.append(
-                    f"skills/wiki/{rel}:{file_line_no}: legacy '[source: ...]' provenance is retired; use compact '[<ID>, ...]'"
-                )
             for u_dt in re.findall(r"\buntil\s+(\d{4}-\d{2}-\d{2})", unquoted_line):
                 if fm_upd_valid and fm_upd < u_dt:
                     errors.append(
@@ -1253,7 +1254,13 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
                 continue
             if BULLET_ITEM_RE.match(line):
                 pm_tail = PROVENANCE_TAIL_RE.search(unquoted_line)
-                if not pm_tail or LEGACY_SOURCE_TAG_RE.fullmatch(pm_tail.group(0)):
+                pm_raw_tail = PROVENANCE_TAIL_RE.search(line)
+                if (
+                    not pm_tail
+                    or not pm_raw_tail
+                    or pm_tail.group(0) != pm_raw_tail.group(0)
+                    or LEGACY_SOURCE_TAG_RE.fullmatch(pm_tail.group(0))
+                ):
                     errors.append(
                         f"skills/wiki/{rel}:{file_line_no}: fact bullet under '## {cur_h2}' lacks trailing compact provenance '[<ID>, ...]'"
                     )
@@ -3357,6 +3364,36 @@ def run_selftest() -> int:
         rep_opt_was = check_wiki_repo(d_opt_was)
         if not rep_opt_was["ok"]:
             failures.append(f"pbi139_optional_compact_was_ok: expected ok, got {rep_opt_was['errors']}")
+        # 80. PBI-139 remediation: trailing backtick span after compact provenance rejected
+        expect_fail(
+            "pbi139_trailing_code_span_after_provenance_rejected",
+            lambda d: write_lf(
+                w(d) / "roles" / "five-roles.md",
+                read_lf(w(d) / "roles" / "five-roles.md").replace(
+                    "## Related nodes",
+                    "- Trailing code span bypasses raw tail. [RAW-01#1.1] `trailing`\n\n## Related nodes",
+                ),
+            ),
+            "lacks trailing compact provenance",
+        )
+        # 81. PBI-139 remediation: legacy `[source: SG2020]` without as-of inside SKILL.md rejected
+        expect_fail(
+            "pbi139_skill_md_legacy_source_no_asof",
+            lambda d: write_lf(
+                w(d) / "SKILL.md",
+                read_lf(w(d) / "SKILL.md") + "\n- Bullets cite `[source: SG2020]`.\n",
+            ),
+            "legacy '[source: ...]' provenance is retired",
+        )
+        # 82. PBI-139 remediation: bare unclosed `[source:` inside SKILL.md rejected
+        expect_fail(
+            "pbi139_skill_md_bare_source_prefix",
+            lambda d: write_lf(
+                w(d) / "SKILL.md",
+                read_lf(w(d) / "SKILL.md") + "\n- Never use `[source:` tags.\n",
+            ),
+            "legacy '[source: ...]' provenance is retired",
+        )
 
     if cases_run != EXPECTED_SELFTEST_CASES:
         failures.append(f"EXPECTED_SELFTEST_CASES={EXPECTED_SELFTEST_CASES} drifted from actual cases_run={cases_run}")

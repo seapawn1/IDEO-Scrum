@@ -8,7 +8,7 @@ updated: "2026-12-22"
 
 # Independent `## 5. Test` and Three-Ledger Evidence
 
-`## 5. Test` separates builder from verifier (`reviewer-required`): Dev stops with `## 5. Test` blank; SM verifies frozen `§2.2` bars across three ledgers.
+`## 5. Test` separates builder from verifier (`reviewer-required`): Dev leaves it blank; SM checks frozen `§2.2` bars across three ledgers.
 
 ## Non-Builder Orchestration (`reviewer-required`)
 
@@ -24,8 +24,9 @@ updated: "2026-12-22"
 
 ## Three Evidence Ledgers (`record-the-tests`)
 
-- Bind `Output Done`, AC, and risk/isolation checks to a frozen commit SHA (`0 B` Dev freeze during diff audits so fixes batch into one remediation commit); after fixes, re-run touched checks on the new SHA, audit diff lines as SM, and note carried-forward zero-diff items. [RAW-06#1.1, SGEP-2026.1, S29, S30, S31, S32, S33, S36]
-- On UI, offline HTML, mount, or compaction checks (`isolated runtime probes`), verify host logs (`skill-invocation`/`runtime-context`, never self-reports) or live DOM (`navigator.onLine === false`, `<details>` `open`, `checkVisibility()`, height delta) — with a failing positive control when UI commands bypass code paths (`/compact` vs `ToolResultPruner`, [[dsh-runtime]]), in private BOM-free UTF-8 temp dirs/profiles (no `dsh plugin add`, `?token=` echoes, or `main` `cwd`/full-perm binds), unlinking junctions before deletion. [RAW-02#1.2, RAW-06#1.1, S29, S30, S32]
+- Bind `Output Done`, AC, and risk/isolation checks to a frozen commit SHA (`0 B` Dev freeze during diff audits, batching fixes into one remediation commit); after fixes, re-run touched checks on the new SHA, audit diff lines as SM, and note carried-forward zero-diff items. [RAW-06#1.1, SGEP-2026.1, S29, S30, S31, S32, S33, S36]
+- On UI, offline HTML, mount, or compaction checks (`isolated runtime probes`), verify host logs (`skill-invocation`/`runtime-context`, never self-reports) or live DOM (`navigator.onLine === false`, `<details>` `open`, `checkVisibility()`, height delta). [RAW-02#1.2, RAW-06#1.1, S29, S30, S32]
+- Add a failing positive control when UI commands bypass code paths (`/compact` vs `ToolResultPruner`, [[dsh-runtime]]), in private BOM-free UTF-8 temp dirs/profiles (no `dsh plugin add`, `?token=` echoes, or `main` `cwd`/full-perm binds), unlinking junctions before deletion. [RAW-02#1.2, RAW-06#1.1, S29, S30, S32]
 - Store raw outputs outside the repo (summaries in `## 5. Test`), paraphrase retired terms, and split fixture strings against grep self-hits. [RAW-06#1.1, RAW-06#2.2, S29, S30]
 - Log `Outcome Done` ([[commitments-and-dod]]) apart from `Output Done`, marking long-horizon signals `not yet observed` without blocking `Test`. [RAW-06#1.1, SGEP-2026.1]
 - Answer each `§1.2` risk `Yes`, `No`, or `Not yet observed` with evidence; mandatory risks block `Gate (Test -> Close)` if unproven or `No`. [RAW-04#1.2, RAW-06#1.1]

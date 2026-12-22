@@ -19,7 +19,7 @@ DeepSeek Harness (DSH) mounts the shared canonical sources from `plugins/ideo-sc
 
 - Keep shared Claude skills full-length (`description <= 1,024` chars; never trim shared Markdown or fork a drifting `dsh/` copy) without `cordis.patch.yml` preset overrides or `systemPrompt.section()`/`runtime-context` full-body dumps. [RAW-07#1.2, S30, S32]
 - `dsh/chunks.js` maps over-500-char model-invocable kernel descriptions to `<= 480` UTF-16 code-unit catalog entries, throwing on unmapped `> 500`-char `modelInvocable` skills while `/role` commands retain full text. [RAW-07#1.2, S30, S32]
-- Split `> 8,192` cp skills into `*-2`/`*-3` continuation parts (`userInvocable: false, modelInvocable: true`, staying `< 8,192` cp *after* XML and 260-char `&`-escaped path overhead, co-locating attribution/table headers and `resourceBase`) so compaction `ToolResultPruner` never clips them; slim `wiki` `SKILL.md` (`< 7,200` cp body) fits in one chunk with zero `wiki-2`. [RAW-07#1.2, RAW-09#1.3, S30, S32]
+- Split `> 8,192` cp skills into `*-2`/`*-3` continuation parts (`userInvocable: false, modelInvocable: true`, staying `< 8,192` cp *after* XML and 260-char `&`-escaped path overhead, co-locating attribution/table headers and `resourceBase`) so compaction `ToolResultPruner` never clips them (manual `/compact` skips the pruner; see [[independent-test]] for live pruner probes); slim `wiki` `SKILL.md` (`< 7,200` cp body) fits in one chunk with zero `wiki-2`. [RAW-07#1.2, RAW-09#1.3, S30, S32]
 
 ## Role Preloading, Compaction Recovery, and Read-Only Stakeholder
 
@@ -33,4 +33,5 @@ DeepSeek Harness (DSH) mounts the shared canonical sources from `plugins/ideo-sc
 - [[five-roles]] (`roles/five-roles.md`) — kernel loading order
 - [[stakeholder-review]] (`roles/stakeholder-review.md`) — read-only `stakeholder`
 - [[commitments-and-dod]] (`artifacts/commitments-and-dod.md`) — commitment injection
+- [[independent-test]] (`workflows/independent-test.md`) — live `ToolResultPruner` probes
 - [[terms-and-templates]] (`artifacts/terms-and-templates.md`) — portable frontmatter
