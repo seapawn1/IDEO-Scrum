@@ -1,0 +1,95 @@
+# Sprint Backlog — Sprint 45 (IDEO 摘要外置、统一收官去自动 tag 与第二意见节点)
+
+> Started: 2026-12-22 | Branch: worktree-agent-a2fe9db8118fb2d40 | PO: SeaPawn | SM: Master（全权代理，2026-12-22T15:09:15+08:00 起） | Dev: sprint-45-dev
+> Now: Gate (What → How) 已由获全权 Master 复读 Sprint Goal 签发，待 Dev 起草 ## 3. How
+> Waiting for PO: None（PO 全权授权推进中；遇 L3 异常即刻升级）
+
+## 1. Why
+
+### 1.1 Sprint Goal
+
+| 承诺 | 规约更顺手、收官更轻快、决策更有边界：独立 IDEO 日志只留精简摘要而把发散原料放进同夹外置文件、Sprint 与 IDEO 按同一套轻快 Review 与 Retro 收官且不再强制自动打日常冲刺 tag，同时团队拥有插件自足的独立去偏第二意见指南与三层不可越权边界，照着就能在日常与全权委托下稳健推进。 |
+| --- | --- |
+
+> 背景（表外，不进承诺）：Sprint 43 已把伴生 Wiki 24 篇余量拉开（中位余量 1,149 B、`_index.md` 余 1,552 B），现集中落地积攒的 3 项规约演进并顺手同步 Sprint 44 预留的两行钩子文案。
+
+### 1.2 Risk & Fear Questions
+
+| 风险 | 验证问题 |
+| --- | --- |
+| 取消自动 tag 破坏历史溯源与编号 | 取消未来冲刺自动打 `sprint-*` tag 后，`wiki_lint.py`、新 PBI 编号（`max+1`）与新冲刺号规则是否仍完整兼容既有 `sprint-28..44` 历史 tag、不动任何历史 tag，且在全仓活跃文件（`AGENTS.md`、Wiki、`raws/`、`README`、`quick-start`、`glossary`）零残留「收官必打 tag」旧说法？ |
+| `IdeoBacklog` 摘要规约破坏 L0 零耦合 | 明确 `IdeoBacklog.md` 仅留摘要、发散材料放同夹子目录并在收官时整夹删净后，主插件 L0 模板（`ideo-backlog-template.md`）与核心内核是否保持严格零改动与零 Wiki 反向耦合，且 `board_check` 正常解析含子目录的 `scrum/ideo-*/`？ |
+| 第二意见节点触发 `stakeholder` 停手或越权 | 新增的 `roles/second-opinion.md` 是否零绑定外部插件名，并写清 SGEP 身份指派防停手反问、强推理模型档位（不写死厂商型号）、Dev 仅限形成性参考禁代第 5 章 Test、以及 L3 恒压过避死锁且沉默永不构成 L3 授权？ |
+| 多规约叠加撞线或引发现有校验回归 | 本次叠加 3 项规约演进与 Sprint 44 两行钩子同步后，全部 25 篇主题节点、`_index.md` 与 `SKILL.md` 是否均保持 `<= 6,144 B` 纯 LF 且留有充足余量，且 `wiki_lint`、`check_docs`、`check_dsh`、`board_check` 与 `validate --strict` 全绿？ |
+
+Gate (Why → What): 2026-12-22T16:30:00+08:00 — Master 经 PO 2026-12-22T15:09:15+08:00 全权授权，复读 Sprint Goal 签发进入 What
+
+## 2. What
+
+### 2.1 Map
+
+```mermaid
+flowchart TD
+    PO(["PO / AI 角色会话"]) --> S1["1. 遇重要不确定决策时按 roles/second-opinion.md 走去偏 stakeholder 第二意见并严守 L1/L2/L3 边界 (PBI-142)"]
+    S1 --> S2["2. 独立 IDEO 探索只留精简摘要于 IdeoBacklog.md，发散原料放同夹子目录 (PBI-138)"]
+    S2 --> S3["3. Sprint 与 IDEO 统一走 Review 与 Retro 轻快收官、删活跃夹合入 main 且不再强制自动打 sprint-* tag (PBI-140)"]
+    S3 --> S4["4. wiki_lint、check_docs、board_check 与双端文档全量自洽无旧说法 (PBI-138/140/142)"]
+    S4 --> E(["规约顺手、收官轻快、决策有边界的跨宿主方法论体系"])
+```
+
+### 2.2 Refinement
+
+- **Selected PBIs**: `PBI-138`（S）、`PBI-140`（M）、`PBI-142`（M），另顺手完成 Sprint 44 预留的 `PBI-134` 两行钩子文案同步（S）；整期规模 **`L`**（Dev 在 `## 3. How` 核对确认或微调）。
+- **已拍板口径（PO 全权授权 + Fable 只读 `stakeholder` SME & Governance 第二意见裁定）**：
+  1. **`PBI-140`（统一 Sprint/IDEO 收官 + 取消自动打 `sprint-*` tag）**：
+     - 统一 Sprint 与独立 IDEO 收官动作：二者均走 Review（验收／结论落账、直接删活跃 `scrum/sprint-*/` 或 `scrum/ideo-*/` 夹与原型、刷新 `ProductBacklog.md`、持久规格归入 `docs/`）与 Retro（跨期教训与被否决／做废项负结果单条写入项目记忆），在单次收官提交合入 `main`、清分支与 worktree 并刷新 `ScrumBoard.html`。
+     - 取消「收官必须自动打 `sprint-*` tag」强制规定，改为**默认不打 tag、仅在 PO 显式指定（如发版或里程碑）时才打**；既有历史 `sprint-*` tag 永久保留、绝不执行 `git tag -d`；未来无 tag 冲刺的新 PBI 号（`max + 1`）、新冲刺号与已删终版日志回溯改靠 `git log` / 提交历史（兼容既有历史 tag）。
+     - 全仓清零「收官必打 `sprint-*` tag」旧说法：同步更新 `AGENTS.md`（PO 已全权授权本轮改 `AGENTS.md`）、`README.md`、`README.zh-CN.md`、`docs/quick-start.md`、`docs/quick-start.zh-CN.md`、`docs/maintaining.md`、`docs/maintaining.zh-CN.md`、`docs/glossary.md`（保留 `sprint-* tag` 词条以满足 `check_docs.py:37` `GLOSSARY_TERMS`，将其定义更新为历史保留与 PO 显式指定可选 tag）、`scrum/ProductBacklog.md`（仅 §2.2 架构图与 §3 备注行，不提前删待选 PBI 卡片）、`raws/11`、`raws/_schema.md`、伴生 Wiki（`SKILL.md` Mermaid、`_index.md`、`workflows/sprint-close-and-retro.md`、`workflows/ideo-discovery-and-prototypes.md`、`artifacts/scrum-workspace.md`、`workflows/sprint-setup-and-splitting.md`、`artifacts/product-log.md`）与 `scripts/board_check/check.py:819` 提示文案。
+     - `scripts/wiki_lint.py` 兼容升级：`discover_sprint_sources()` 与 `prepare-corpus` 保留既有 `git tag -l "sprint-[0-9]*-*"`（保证历史 `S28..S44` 有效），同时扩展从 Git 提交历史中出现过的 `scrum/sprint-<NN>-*/SprintBacklog.md`（`NN >= 28`）发现无 tag 新冲刺 `S45+`；`--selftest` #27 同步覆盖「历史 tag + 无 tag 提交派生 `S<NN>` 通过、不存在 `S<NN>` 红灯失败」。
+  2. **`PBI-138`（独立 `IdeoBacklog.md` 精简摘要与外置发散／过程材料）**：
+     - 严守 L0 零耦合：`plugins/ideo-scrum/template/ideo-backlog-template.md` 与 `plugins/ideo-scrum/skills/ideo-kernel/SKILL.md` 严格 `0 B` 不动。
+     - 就地修订 `raws/05-ideo-toolbox-and-disposable-prototypes.md`（`updated_at: "2026-12-22"`）、`workflows/ideo-discovery-and-prototypes.md` 与 `artifacts/scrum-workspace.md`：明文规定 `IdeoBacklog.md` 只留精简摘要、核心共识、选定原型方向与 5 道模式 Gate；参考扫描卡、头脑风暴原始池、候选方案全文、原型脚本统一外置到同夹子目录（如 `sketches/`、`prototype/`），收官时整夹删净；在 `scripts/board_check/check.py` 补 1 条含子目录 `scrum/ideo-*/` 的解析回归自测。
+  3. **`PBI-142`（伴生 Wiki 新增 `roles/second-opinion.md`；采纳 Fable 第二意见 1A + L3 压过避死锁）**：
+     - `raws/` 采用 **1A 就地演进**（不新建 `RAW-12`）：在 `raws/01`（`§1.2`）补入 L1/L2/L3 升级与沉默不授权边界，在 `raws/02`（`§1.2`/`§2`）补入去偏打包法、`stakeholder` 身份防反问、强推理模型档位与 Master/Dev 边界，并在 `supersedes_or_tensions` 显式保留 `RAW-08..11` 对旧条款的优先覆盖，同步复核并刷新受影响引用 Wiki 节点的 `updated`。
+     - 新增 `plugins/ideo-scrum-wiki/skills/wiki/roles/second-opinion.md`（紧凑 `[RAW-NN#X.Y]` 溯源、纯 LF、`<= 5,300 B`，从 `roles/context-protection.md:4` 迁入 `"neutral second-opinion brief"` 别名确保 `0 shared_aliases`）：① 插件独立自足、严禁点名任何外部插件／技能名；② 去偏打包法（剥离前置讨论、己方草稿与倾向，只传待决问题、硬约束与一手原始材料）；③ 载体复用双端硬件只读 `ideo-scrum:stakeholder` 并必须显式指派 SGEP 身份（`§2.1` 角色卡 / `Subject matter expert (SME)` / `Governance`）防停手反问，因先载两内核仅用于重要／高成本／拿不准决策；④ 显式要求强推理高能力模型档位（不写死厂商型号、严禁轻量快模型评判、宿主受限时按 `model-alias readback` 披露）；⑤ Master 与 Dev 共用边界（Dev 仅限设计／施工期形成性参考，严禁替代 `## 5. Test` 正式独立审阅，不越权改范围／AC）；⑥ **L1 / L2 / L3** 三层边界（按决策意图而非口头媒介区分试探性偏好与明确 PO 拍板／否决；L1 PO 在场问 PO；L2 PO 全权且不在场且在书面授权内且无 L3 触发时征求后由 SM 拍板并记理由；L3 外发／不可逆红线、`Product`/`Product Goal` 变更、推翻 PO 明确品味或否决、重大方向转弯，先整理第二意见利弊与推荐后**硬停升报 PO**，除非书面交接明文逐项豁免，**沉默与超时永不构成 L3 授权**）。
+     - 同步对齐 `roles/delegation-and-authority.md`（明确全权为上限而非保留决策空白支票；遇实证冲突先通知 PO 并按 `[[second-opinion]]` 分级，仅 L2 允许无及时回复继续，沉默永不授权 L3）、`roles/context-protection.md`、`roles/stakeholder-review.md` 与 `_index.md`（保持 `<= 5,500 B` 充裕余量）。
+  4. **Sprint 44 预留 2 行钩子文案同步**：就地更新 `raws/07-board-departures-and-dual-host-boundary.md:41`（`updated_at: "2026-12-22"`）与 `architecture/dual-host-architecture.md:24`，准确同步 `c08ac25` 落地的 `transcript_path` 双插件条件核对压缩钩子（角色/`scrum/` 写操作门控、非角色静默、完整正文判据）。
+  5. **日志追加**：按严格式向 `raws/_log.md` 追加 `revise`、`compile`、`lint` 条目。
+- **Acceptance Criteria（验收标准）**：
+  - **AC1**：全部 25 篇主题节点（含新增 `roles/second-opinion.md`）、`_index.md`、`SKILL.md` 均为纯 LF、`<= 6,144 B`（主题节点 `<= 5,400 B`、`_index.md <= 5,500 B`），`wiki_lint.py check` 0 错 0 警，`0 shared_aliases`。
+  - **AC2**：`PBI-140` 全仓活跃文件 grep「收官必打／自动打 `sprint-*` tag」归零，Sprint 与 IDEO 收官表述一致，历史 tag 零删除且 `wiki_lint.py` 兼容既有 tag 与无 tag 提交派生 `S<NN>`。
+  - **AC3**：`PBI-138` 零触碰 L0 `plugins/ideo-scrum/**`，`board_check` 对含子目录的 `scrum/ideo-*/` 回归通过。
+  - **AC4**：`PBI-142` 新节点零外部插件名、L1/L2/L3 与 `delegation-and-authority.md` 零矛盾，且 `dual-host-architecture.md` / `raws/07` 准确同步 Sprint 44 压缩钩子现状。
+  - **AC5**：全套确定性回归全绿（`wiki_lint` check + `--selftest`、`check_dsh.mjs` 14/14、`check_docs.py` + `--selftest`、`board_check` selftest、`driver.py selftest`、`npm pack --dry-run` 0 `raws/`、`validate --strict` 3/3）。
+- **Outcome Criteria（结果标准）**：独立熟手与陌生人读者仅凭公开文档与伴生 Wiki，能准确说出统一后的轻快收官流程、IDEO 摘要与外置文件做法、以及全权委托下第二意见 L1/L2/L3 边界而不被旧「必打 tag」说法误导。
+- **可写／只读范围**：
+  - 可写：`plugins/ideo-scrum-wiki/skills/wiki/**`、`raws/01,02,05,07,11`、`raws/_schema.md`、`raws/_log.md`、`AGENTS.md`、`README.md`、`README.zh-CN.md`、`docs/quick-start.md`、`docs/quick-start.zh-CN.md`、`docs/maintaining.md`、`docs/maintaining.zh-CN.md`、`docs/glossary.md`、`scrum/ProductBacklog.md`（仅 §2.2 架构图与 §3 备注行）、`scripts/wiki_lint.py`、`scripts/board_check/check.py`、`scrum/sprint-45-rules-closeout-and-second-opinion/SprintBacklog.md`。
+  - 严格 `0 B` 只读：`plugins/ideo-scrum/**`（L0 纯净零耦合）、`plugins/ideo-scrum-wiki/hooks/**`、`dsh/**`、版本号文件（`plugin.json`、`marketplace.json`、`package.json`、`README*.md` 首行版本号）与 `CHANGELOG.md`（留待三期全量收官后统一发版）。
+- **冻结 `## 5. Test` 验收门槛**（由非施工方 SM 独立编排）：全套确定性基线 + `wiki_lint` 无 tag `S<NN>` 正反红灯自测 + `board_check` IDEO 子目录自测 + 全仓旧 tag 说法 grep 归零 + 独立零偏见代码／规约审查 + 只读 `veteran-user`（`fable`）与 `first-time-user`（`fable`）双盲审 + 三账本。
+
+Gate (What → How): 2026-12-22T16:30:00+08:00 — Master 经 PO 2026-12-22T15:09:15+08:00 全权授权并采纳 Fable 只读 stakeholder（SME & Governance）第二意见（1A 就地演进 + L3 压过避死锁）后，复读 Sprint Goal 签发进入 How
+
+## 3. How
+
+| Slice | Actionable Plan |
+| --- | --- |
+
+Gate (How → Increment): Pending
+
+## 4. Increment
+
+### PO 书面全权交接与第二意见记录（Master 留痕）
+
+- **PO 全权授权原文**（`2026-12-22T14:54:45+08:00` / `2026-12-22T15:09:15+08:00` / `2026-12-22T15:09:47+08:00` / `2026-12-22T15:24:19+08:00`）：
+  - 「现在你就可以采用这个我刚才说的这个第二意见。什么的一个规矩了。然后现在我就全权授权给你，好吧。当然，嗯。有需要的话，你可以向我报告。但是我现在就全权授权给你。」
+  - 「我直接指定你调用第二意见的时候，直接调用 Fable 模型。」
+  - 完整范围：推进并收官本轮三期冲刺（含本 Sprint 45 授权修订 `AGENTS.md`）；全部完成后经远端查重与脱敏核验再执行发版、`git push` 与更新本机版本；遇 L3 红线／异常即停报。
+- **Fable 独立去偏第二意见记录**（`2026-12-22T16:29:38+08:00`，载体：内置只读 `ideo-scrum:stakeholder`，身份：`Subject Matter Expert (SME) & Governance`，模型：`fable`）：
+  - **结论**：① `raws/` 采用 1A 就地演进（L1/L2/L3 升报放 `RAW-01 §1.2`，第二意见打包与 `stakeholder` 载体放 `RAW-02`，显式以分节 `supersedes_or_tensions` 保护 `RAW-08..11` 优先覆盖并复核引用节点），不拆 `RAW-12`；② L3 恒压过避死锁，全权代表上限而非保留决策空白支票，按决策意图而非口头媒介区分试探性偏好与明确 PO 拍板／否决，仅 L2 允许无及时回复继续，沉默与超时永不授权 L3。
+  - **Master 裁决**：**全盘采纳**并写入 `§2.2 Refinement`。
+
+Gate (Increment → Test): Pending
+
+## 5. Test
+
+Gate (Test → Close): Pending
