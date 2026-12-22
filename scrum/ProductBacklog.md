@@ -113,17 +113,15 @@ flowchart TD
 | 核心方法论内核 | `plugins/ideo-scrum/skills/{ideo-kernel,scrum-kernel,sprint-kernel}/` | 单向被依赖（零 `memory`／`wiki`／`rules-layer` 反向引用）：`ideo-kernel`（开放触发，单一 `## Use Protocol`，`modes/` 5 篇 + `methods/` 42 篇含 38 篇 Bootleg 2018 与 4 篇原创 MIT，5 列方法表）、`scrum-kernel`（召唤触发，SG2020／SGEP v2026.1 与 4 份工件摘录）、`sprint-kernel`（召唤触发，5 份事件摘录、`methods/` 3 篇原创 MIT 冲刺专属方法与五阶段按需 IDEO 映射，零 `CC BY-NC-SA`） | CC & DSH 共用 |
 | 独立伴生规约层（Wiki） | `plugins/ideo-scrum-wiki/`（`skills/wiki/`、`hooks/`） | 单向引用主插件组件名，承载按 LLM-Wiki 与 Knowledge Wiki 规范编译的纯英文双入口知识图谱：轻量单分片入口 `SKILL.md`（≤ 6 KB / < 7,200 cp，核心规则 + 5-Gate 图 + 路由至 `_index.md`）→ 唯一完整目录 `_index.md`（≤ 6 KB）→ 4 域 22 原子节点（`roles/`、`artifacts/` 含 `board-extraction.md`、`workflows/`、`architecture/`，全员 ≤ 6 KB，行级 `[source \| as-of]` 溯源与 `[[slug]]` 互链）；CC 经 `PostToolUse(Skill)` + `SessionStart(compact)` 精准唤起、禁用即零残留卸载，DSH 经非 volatile `Config.rules`（`"wiki"` / `"memory"` / `"off"`）挂载期真启停 | CC & DSH 共用 |
 | 角色命令与只读 Stakeholder | `plugins/ideo-scrum/commands/`、`plugins/ideo-scrum/agents/stakeholder.md`、`dsh/`、`cordis.patch.yml` | `master`、`developer`、`supporter` 三个薄核命令（去个人私货化，含 `supporter` PO 秘书定位与 `master` 授权/兼任精准边界）+ 单源硬件级只读 `stakeholder` Agent（CC 锁只读工具，DSH 挂只读 `preset-stakeholder` 与 `maxDepth: 1` `stakeholder` 工具）；DSH 由 `dsh/chunks.js` 承担 ≤500 字符短描述与按 7,200 码点预算切分（保渲染正文 <8,192 cp；三核心内核分片，瘦身 `wiki` 单分片）、`dsh/index.js` 承担挂载期 `Config` 规约开关与压缩重装提示（含 `dsh/locale/{en,zh}.json`） | 正文共用；入口与预算各自适配 |
-| 纯骨架模板与只读看板 | `plugins/ideo-scrum/template/`、`plugins/ideo-scrum/board/` | 零 HTML 备注的产品（分块卡片 `§3.1`）／冲刺（5 道 `Gate` + `## 3. How` 极简 2 列 `\| Slice \| Actionable Plan \|` 表头与行首 `✓ ` 切片标记）／IDEO（5 道 `Gate`）三份纯格式骨架模板，与 `board/scrum-board-template.html` 单页无状态离线看板（架构与提取规则在 `plugins/ideo-scrum-wiki/skills/wiki/artifacts/{stateless-board,board-extraction}.md`） | CC & DSH 共用 |
+| 纯骨架模板与只读看板 | `plugins/ideo-scrum/template/`、`plugins/ideo-scrum/board/` | 零 HTML 备注的产品（分块卡片 `## 3`）／冲刺（5 道 `Gate` + `## 3. How` 极简 2 列 `\| Slice \| Actionable Plan \|` 表头与行首 `✓ ` 切片标记）／IDEO（5 道 `Gate`）三份纯格式骨架模板，与 `board/scrum-board-template.html` 单页无状态离线看板（架构与提取规则在 `plugins/ideo-scrum-wiki/skills/wiki/artifacts/{stateless-board,board-extraction}.md`） | CC & DSH 共用 |
 | 承诺与风险注入 | `plugins/ideo-scrum/hooks/`（`hooks.json`、`commitments.sh`）、`dsh/commitments.js` | 注入 `Product`、`Product Goal`、`§1.3` DoD 护栏（仅认 `Guardrail`／`护栏`）与单开冲刺 `Sprint Goal` 及 `§1.2` 本期风险（`Risk`／`风险`首列，仅扫 `scrum/sprint-*/` 活动路径）；可用 `IDEO_SCRUM_COMMITMENTS=off` 关闭 | CC & DSH 各自适配 |
-| 清单、原料库、文档与校验 | `.claude-plugin/marketplace.json`、双插件 `plugin.json`、`package.json`、`raws/`、`ATTRIBUTION.md`、`CHANGELOG.md`、`README*.md`、`docs/`、`scripts/`、`.claude/agents/` | CC 双插件市场／清单与 DSH 包配置（物理排除 `raws/`）；不可变方法论原料库与编译宪法 `raws/`（`01–11`、`_schema.md`、`_log.md`）；授权署名、更新记录、中英 README、`docs/`（含 `ExpertNotes.md`）；校验脚本（`wiki_lint.py`、`check_dsh.mjs`、`check_docs.py`、`board_check/check.py`、`stranger_test/`）；`.claude/agents/` 三张只读角色卡仅本仓自用 | 仓库级 |
+| 清单、原料库、文档与校验 | `.claude-plugin/marketplace.json`、双插件 `plugin.json`、`package.json`、`raws/`、`ATTRIBUTION.md`、`CHANGELOG.md`、`README*.md`、`docs/`、`scripts/`、`.claude/agents/` | CC 双插件市场／清单与 DSH 包配置（物理排除 `raws/`）；活跃方法论原料库与编译宪法 `raws/`（按主题就地修订、Git 留史）（`01–11`、`_schema.md`、`_log.md`）；授权署名、更新记录、中英 README、`docs/`（含 `ExpertNotes.md`）；校验脚本（`wiki_lint.py`、`check_dsh.mjs`、`check_docs.py`、`board_check/check.py`、`stranger_test/`）；`.claude/agents/` 三张只读角色卡仅本仓自用 | 仓库级 |
 
 ## 3. Product Backlog Items
 
-> 编号仅作唯一枚举，不代表优先级（取新号须同时核对 `§3.1` 与 Git 历史——`git log -p -- scrum/ProductBacklog.md` 或带 PBI 编号的 `sprint-*` tag 附注——取历史最大号 `+ 1`）；精化只记决定、来源与开放点，做法留到冲刺日志（PO 2026-11-13）。卡片分块写法见伴生 Wiki 的 `numbers-not-ranks`；历史冲刺回溯靠 `git` 提交历史与永久保留的 `sprint-*` annotated tag，持久架构／规格入 `docs/`，跨冲刺教训与被否决／做废 PBI 负结果入项目记忆。
+> 编号仅作唯一枚举，不代表优先级（取新号须同时核对 `## 3` 与 Git 历史——`git log -p -- scrum/ProductBacklog.md` 或带 PBI 编号的 `sprint-*` tag 附注——取历史最大号 `+ 1`）；精化只记决定、来源与开放点，做法留到冲刺日志（PO 2026-11-13）。卡片分块写法见伴生 Wiki 的 `numbers-not-ranks`；历史冲刺回溯靠 `git` 提交历史与永久保留的 `sprint-*` annotated tag，持久架构／规格入 `docs/`，跨冲刺教训与被否决／做废 PBI 负结果入项目记忆。
 
-### 3.1 当前的 PBI
-
-#### PBI-12：方法论分享——公开系列
+### PBI-12：方法论分享——公开系列
 
 - **状态**：以后
 - **规模**：L
@@ -131,7 +129,7 @@ flowchart TD
 - **用户故事**：作为读者，我想要一套公开的方法论分享（系列文章、网页或视频），讲清 solo + AI 怎么用 Scrum 和设计思维，以便不装插件也能学会、用到自己的项目里
 - **精化**：置顶 #1（PO 2026-12-09 指定放首行，暂不选）：尚未成熟，预计结合 SuperAgent 理论再构思；公开发布前须核 d.school 非商业授权并经 PO 确认。素材：[ExpertNotes.md](../docs/ExpertNotes.md)、`git show 3f43476:scrum/documents/five-stage-mapping.svg`（旧三段图，用前需改）。来源：2026-10-24 PO 改为方法论分享。
 
-#### PBI-111：可选自动做梦／自演化机制
+### PBI-111：可选自动做梦／自演化机制
 
 - **状态**：以后
 - **规模**：L
@@ -139,7 +137,7 @@ flowchart TD
 - **用户故事**：作为 PO，我想有一个可开关的自动「做梦」机制，定期扫描本地项目记录并提出或执行对插件自身的改进，以便插件能随真实使用持续自演化
 - **精化**：置顶 #2（PO 2026-12-09 指定放「以后」组，远期做；来源 `FB-007` LLM-Wiki 机制）。与 `PBI-109`（静态互链 Wiki，不做梦）并列独立，作为额外可选开关；DSH 侧较易落地，Claude Code 侧难度较高，需评估安全与人工确认边界。
 
-#### PBI-124：看板系统重新设计
+### PBI-124：看板系统重新设计
 
 - **状态**：待选
 - **规模**：待估
@@ -147,7 +145,7 @@ flowchart TD
 - **用户故事**：作为 PO，我想重新设计整个看板系统（包含维护方式与整体 HTML 模板）及插件图标，以便看板与插件在视觉与日常维护体验上统一、简洁顺手
 - **精化**：来源：2026-12-10 PO 提出（2026-12-12 PO 由「以后」调为「待选」）。整体重做看板维护机制与 HTML 模板，届时拟借助 Claude Design 设计；**2026-12-12 PO 补充**：更新看板系统时一并重新设计插件图标 `plugins/ideo-scrum/icon.png`（届时同步检视 DSH 图标导出与伴生插件图标视觉一致性）；**2026-12-22 PO 分诊并入 `fb-006`**：同步评估看板服务端实时扫描自动更新（与简化后的 `scrum/` 结构对接，以及看板整体定位再思考；另留 `fb-030` 开放讨论 CC 静态看板 vs DSH 看板及通用/自用边界）。
 
-#### PBI-100：DSH 深度原生插件重构
+### PBI-100：DSH 深度原生插件重构
 
 - **状态**：待选
 - **规模**：L
@@ -155,7 +153,7 @@ flowchart TD
 - **用户故事**：作为用 DSH 的熟手，我想把 DSH 重构为深度原生插件（含自定义模式与 Web UI，同时共用核心方法论正文），以便摆脱组合式分发限制、发挥 DSH 原生能力
 - **精化**：2026-12-12 PO 由「以后」调为「待选」；原第一步「现行薄壳原型解耦与截断修复」已于 Sprint 32 / `PBI-112` 完成。本条聚焦深度原生 Cordis 插件重构：自定义 Web UI、专属 `IDEO-Scrum` 模式、原生配置与钩子。**底线**：核心方法论正文继续单源共用，不分裂两套规则；涉及大量 tradeoff 待后续细聊。**2026-12-22 PO 分诊并入三项输入**：① **`fb-014`**：评估移除或放宽 `package.json` 的 `engines.dsh` 版本门禁（当前 `<0.3.0` 硬上限在 DSH `0.3.0-rc.x` 被跳过）；② **`fb-015`**：评估 1.0.0 采用 npm 分发与预编译产物（规避 `pnpm>=10` `prepare`/`allowBuilds` 阻力）；③ **`fb-021`**：角色分权薄 UI 插件方向（借壳 `dsh-timeline` 四机制与右侧栏/停靠条，同时严守 Git Markdown 唯一真源、不另存状态）。
 
-#### PBI-133：修复 DSH 0.3.0-rc.4 Stakeholder 预设因 `baseUrl` 指向 profile 目录报 `ENOENT`
+### PBI-133：修复 DSH 0.3.0-rc.4 Stakeholder 预设因 `baseUrl` 指向 profile 目录报 `ENOENT`
 
 - **状态**：待选
 - **规模**：S
@@ -163,7 +161,7 @@ flowchart TD
 - **用户故事**：作为用 DSH 的熟手，我想在 DSH `0.3.0-rc.4` 中启用 `@seapawn/ideo-scrum` 时 Stakeholder 预设能正常加载而不报 `ENOENT`，以便在 DSH 内顺利召唤只读 Stakeholder 评审
 - **精化**：**2026-12-22 PO 核实后立项（来源：`fb-018`，已核实属实）**：`cordis.patch.yml:17` 使用 `new URL('./plugins/ideo-scrum/agents/stakeholder.md', baseUrl)`，在 `@deepseek-ai/dsh-agent-preset` 子插件上下文中 `baseUrl` 指向用户 profile 目录（`~/.dsh/profiles/web/`）而非 `@seapawn/ideo-scrum` 包根，导致加载即报 `ENOENT` 标红失败。同步核查 `package.json` `exports`（缺 `./package.json` 等导出）及 `scripts/check_dsh.mjs:368` 静态字面量断言，并在隔离 DSH `0.3.0-rc.4` profile 实机验通。
 
-#### PBI-134：`SessionStart(compact)` 钩子按当前角色提醒重载核心技能与 Wiki
+### PBI-134：`SessionStart(compact)` 钩子按当前角色提醒重载核心技能与 Wiki
 
 - **状态**：待选
 - **规模**：S
@@ -171,7 +169,7 @@ flowchart TD
 - **用户故事**：作为用 Claude Code 的熟手，我想在长会话触发自动压缩后由钩子按当前角色自动提醒重载核心技能与伴生 Wiki，以便不会因为 CC 25,000 token 重注入上限而静默丢掉 Wiki 或角色规约
 - **精化**：**2026-12-22 PO 分诊立项（来源：`fb-012`）**：CC 自动压缩重注入受单篇 5,000 tok / 总量 25,000 tok 静默截断，且 `Read` 读过的 Wiki 节点不会自动重挂。评估在 `commitments.sh` 增加 `SessionStart(compact)` 分支（扫描 `transcript_path` 识别最近角色命令，对普通无角色会话零输出）并保持 `wiki-trigger.sh` 可独立关闭、零反向耦合；改动 `hooks/` 属结构变化，收官须跑 `claude plugin validate --strict` 与 `plugin-validator`。
 
-#### PBI-135：`hooks` 仿 `CLAUDE.md` 支持 `PostToolUse` 按触摸懒加载子目录 `scrum/` 承诺
+### PBI-135：`hooks` 仿 `CLAUDE.md` 支持 `PostToolUse` 按触摸懒加载子目录 `scrum/` 承诺
 
 - **状态**：待选
 - **规模**：待估
@@ -179,7 +177,7 @@ flowchart TD
 - **用户故事**：作为在单仓多轨（如根 `scrum/` + `paper/scrum/` 或 `packages/<plugin>/scrum/`）下使用 Worktree 的熟手，我想在读写任意子目录文件时由钩子像 `CLAUDE.md` 一样自动按触摸懒加载该子树最近的 `scrum/` 承诺表，以便从仓根开 Worktree 也能准确拿到子目录的产品/冲刺承诺而不串轨或漏读
 - **精化**：**2026-12-22 PO 分诊立项并进入精化（来源：`fb-031`）**：核心动机为单仓多 `scrum/` 轨道 + Worktree 始终落在仓根 `.claude/worktrees/<name>/`，现行仅靠 `$PWD` 向上查找无法命中子目录 `scrum/`。待精化锁定：触发范围（`PostToolUse(Read|Edit|Write)`）、JSON `additionalContext` 输出与多根签名缓存/压缩清缓存、作用域路径头、同仓防跨仓污染围栏、以及 DSH 端是否同批落地。
 
-#### PBI-136：移除 `ProductBacklog.md` 孤立的 `### 3.1` 子标题，在 `## 3` 下直接列出 PBI 卡片
+### PBI-136：移除 `ProductBacklog.md` 孤立的 `### 3.1` 子标题，在 `## 3` 下直接列出 PBI 卡片
 
 - **状态**：待选
 - **规模**：待估
@@ -187,7 +185,7 @@ flowchart TD
 - **用户故事**：作为维护与阅读产品日志的 PO 和 AI 角色，我想删掉 `ProductBacklog.md` 里在 `### 3.2` 废除后悬空的 `### 3.1` 子标题并在 `## 3` 下直接以 `### <ID>: <Title>` 列出所有 PBI 卡片，以便文档层级干净自洽、不留历史残余空层级
 - **精化**：**2026-12-22 PO 拍板定稿（来源：`fb-033`）**：① **已定决策**：自 `v0.9.2`/`v0.9.3` 废除 `### 3.2` 后 `### 3.1` 沦为孤立层级，改为在 `## 3` 下直接挂 `### <ID>: <Title>` 卡片（卡片内 5 个粗体字段不变）；对旧 `### 3.1` 日志沿用 `strict legacy log errors`（硬报错并给出清晰迁移提示，不留静默双兼容）；历史发布记录（`CHANGELOG.md` 旧条目）不动；`raws/` 同步方式协同 `PBI-137` 口径处理，具体改法与受影响清单留至冲刺 `How`。② **Outcome Criteria**：PO 与 AI 读/写任意 `ProductBacklog.md` 时结构一眼自洽、不再出现「只有 3.1 没有 3.2」的困惑或错层级写入。③ **Acceptance Criteria**：(a) 模板与本仓全部活文件及说明文档零 `3.1`/`§3.1` 残留（仅豁免历史发布记录、Wiki 退场注记与旧格式报错/负例测试）；(b) `board_check`（含旧 `3.1` 负例红灯自测）、`wiki_lint`、`check_dsh` 与 `claude plugin validate --strict` 全绿；(c) 下游各项目产品日志与看板脚本列为发版后同步项、不混入插件本体提交。④ **开放点**：`Size` 与具体改动面待开工前由 Developer 复核。
 
-#### PBI-137：松绑 `raws/`「只增不改」不可变限制，改为按主题就地修订并依托 Git 留史
+### PBI-137：松绑 `raws/`「只增不改」不可变限制，改为按主题就地修订并依托 Git 留史
 
 - **状态**：待选
 - **规模**：待估
