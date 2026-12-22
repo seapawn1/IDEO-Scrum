@@ -1,8 +1,8 @@
 # Sprint Backlog — Sprint 42 (flatten-pbi-and-raws)
 
 > Started: 2026-12-22 | Branch: claude/sprint-42-flatten-pbi-and-raws-ac0b57 | PO: SeaPawn | SM: Master (PO full-delegated before Review & Retro) | Dev: Developer (Claude Code)
-> Now: SM 已复读 §1.1 并签发 Gate (Increment → Test)（基线 4fdfb86），独立 ## 5. Test 执行中
-> Waiting for PO: None
+> Now: 独立 ## 5. Test 与定向返工 R1–R4 全绿通过（最终基线 8f2f78d），三份证据台账已落盘，待 PO 审阅并主持 Review 与 Retro
+> Waiting for PO: 审阅 ## 5. Test 结论并决定是否签发 Gate (Test → Close) 进入 Review 与 Retro
 
 ## 1. Why
 
@@ -138,5 +138,46 @@ Gate (How → Increment): 2026-12-22T13:03:00+08:00 — SM 依 PO 全权授权�
 Gate (Increment → Test): 2026-12-22T13:16:00+08:00 — SM 依 PO 全权授权复读 §1.1 Sprint Goal 并核验工作树干净、禁碰集合 0 B diff 与空白 ## 5. Test 后签发进入独立 Test（冻结基线 `4fdfb86`）
 
 ## 5. Test
+
+> 独立验证由 SM（非施工方）在冻结基线 `4fdfb86` 上启动四路并行检验（SM 确定性套件 + `opus` 零偏置 diff 盲审 + `veteran-user` / `first-time-user` 两路只读 Stakeholder），并将一手核实的 4 组缺陷收拢为单次白名单返工（`R1–R4`，产品提交 `5cb9a30` + 日志提交 `8f2f78d`）；以下全部确定性证据均由 SM 在返工后冻结提交 `8f2f78d` 上独立重跑并逐行审阅 diff 验证通过（未改动源码或禁碰集合）。
+
+### 5.1 Output Done 与确定性验证台账（基线 `4fdfb86` → 复验基线 `8f2f78d`）
+
+| 护栏 / 验证项 | 结论 | 独立实测证据（基线 `8f2f78d`） |
+| --- | --- | --- |
+| **Output Done：源文忠实与授权合规** | 通过 | `e67c541..8f2f78d` 对 `ATTRIBUTION.md`、第三方原典摘录（`scrum-guide-2020.md`、`scrum-guide-expansion-pack-2026.1.md`、d.school `modes/` 与 38 篇 Bootleg）均保持 `0 B` diff；仅同步 L0 模板 `product-backlog-template.md` 与 MIT 原创 `sprint-map.md`。 |
+| **Output Done：自足、无死链与旧值** | 通过 | `check_docs.py` `230` 链 `0` 错（`--selftest` `19` 例全绿）；L0 主插件对 `ideo-scrum-wiki`/`skills/wiki`/`raws/` 反向引用 `0` 命中；`board_check` 四处迁移报错改自足表述 `ideo-scrum's product-backlog-template.md`；豁免表外全仓 `(?<!\d)3\.1(?!\d)|§3\.1` 仅剩 5 处且全在冻结豁免内（Wiki `was ... until 2026-12-22` 2 处 + `ProductBacklog.md` `PBI-136` 自述 3 处）。 |
+| **Output Done：双端共正文且校验通过** | 通过 | `node --test scripts/check_dsh.mjs` `13/13` 通过；`claude plugin validate --strict` 三端（`plugins/ideo-scrum`、`plugins/ideo-scrum-wiki`、`.`）全过；`npm pack --dry-run --json --ignore-scripts` `108` 文件，`bad_raws_or_scrum: []`；`stranger_test/driver.py selftest` `ok`。 |
+| **Output Done：日志看板同步、零泄密** | 通过 | 临时目录渲染 `ScrumBoard.html` 并执行 `board_check check --render` 返回 `ok: true, errors: [], warnings: [], pbi: 9, nodes: 1, ideo_pills: 1, cards: 3, fail: false`；版本号全链（双 `plugin.json`、`package.json`、中英 `README*.md`）守住 `0.9.3`，`CHANGELOG.md` 与全部禁碰集合 `0 B` diff；新增行凭据／私路径／邮箱扫描 `0` 命中。 |
+| **`wiki_lint` 全检与红灯自测（`PBI-136`/`137`）** | 通过 | `wiki_lint.py check --repo-root .`：`ok: true`、`topic_nodes: 22`、`has_raw08..11: true`、`oversized: 0`、`errors: []`；24 份 Wiki 文件全 `<= 6,144 B` 纯 LF（最紧 `dual-host-architecture.md` `6,143 B` 余 `1 B`，`product-log.md` `6,126 B` 余 `18 B`，`board-extraction.md` `6,072 B` 余 `72 B`），`SKILL.md` `4,079 cp < 7,200 cp`；`--selftest` `PASSED` **`94`** 例（基线 71 → 87 → 94，含 R2 日期逆序与 R4 Mermaid/正文 `3.1`/`#### <ID>:` 7 条新增红灯）。 |
+| **`raws/` 松绑与时间优先级核验（R1）** | 通过 | 14 份 `raws/*.md` 全纯 LF，`01..11` 全 `status: active-raw`；仅 `raws/{10,11}` 设 `updated_at: "2026-12-22"`；实跑 `wiki_lint.py prepare-corpus` 确认 batch-01 头：`RAW-01..08` 均 `as-of: 2026-12-12`、`RAW-09` `2026-12-13`、`RAW-10..11` `2026-12-22`，彻底消除历史清理文件时间倒挂风险；`raws/_log.md` 已补 `revise` 契约并留痕 `revise`/`compile`/`lint`。 |
+| **`board_check` 严格拒旧与真实下游试跑（R3）** | 通过 | `board_check/check.py selftest`：`ok`、**`174`** 例（基线 158 → 168 → 174）、`failures: []`；覆盖 `3.1`/`3.2`、中英无编号残余子标题（含 `当前条目`/`现有条目`）、独立与混排 `####` 卡片、`Refinement` 内合法 `####` 子注与非粗体 `- 位置：`、围栏免疫及 `format_errors` 短路消除 `"the log lists []"` 噪音。另对 3 个真实下游中文产品日志只读试跑：迁移前均只报 1 条清晰自足迁移错（0 噪音），内存模拟按提示迁移后分别解析出 `10 / 2 / 11` 张卡片且全部 `0` 错（真含 `Refinement` 内 `####` 子注零误杀）。 |
+| **定向返工 `R1–R4` 审阅与零改动承继项** | 通过 | SM 逐行审阅 `4fdfb86..8f2f78d`（18 文件 `+240/-39`）：`R1–R4` 全部闭环且无白名单外改动；`plugins/ideo-scrum/`、`docs/`、`README*.md`、`AGENTS.md`、`scrum/ProductBacklog.md` 在 `4fdfb86..8f2f78d` 间 `0 B` diff，初轮 `4fdfb86` 通过项全部有效承继。 |
+
+### 5.2 Outcome Done 与独立审阅／Stakeholder 反馈台账
+
+- **Outcome Done 信号对照**（与 Output Done 分账，长周期信号诚实标注未观察、不阻塞 Test）：
+  - `角色守规约、少靠口述`：**局部近端信号已观察，跨多冲刺长周期 `Not yet observed`** — 伴生 Wiki 22 节点、`AGENTS.md`、`raws/_schema.md` 及双校验脚本已同步扁平结构与 `active-raw` 规约，实际长程少口述效果待后续冲刺日常使用验证。
+  - `压缩重开与换端可续接`：**机制链路通过，跨多会话长周期 `Not yet observed`** — `check_dsh.mjs` `13/13` 与 `claude plugin validate --strict` `3/3` 验证双端正文、单块 `SKILL.md` 及 hook 注入无退化。
+  - `IDEO 先发散、助拍板`：**Not applicable（本冲刺为路径清晰的规约收口冲刺，未触发额外 IDEO 阶段）**。
+  - `凭公开文档可走通首冲刺`：**静态体验通过（`0` 阻塞），真用户冷启动 `Not yet observed`** — `first-time-user` 独立审阅公开入口文档无结构断层或新旧术语冲突。
+- **三路独立定性审阅与处置台账（初轮基线 `4fdfb86`，缺陷均于 `5cb9a30`/`8f2f78d` 复验闭环）**：
+  1. **`opus` 零偏置只读 diff 盲审**（Verdict: `PASS WITH NOTES` — `0` Blocker / `3` Major / `2` Minor）：
+     - 采纳闭环：`M-1`（`wiki_lint.py` Mermaid 与活跃正文漏拦截 `#{2,4}\s*3\.1`、`3.1 Current items/当前的 PBI`、`#### <ID>:`）→ **R4 已修并补 5 条红灯自测**；`N-2`（`raws/_log.md:3` 缺 `revise`、`.gitattributes:7` 注释仍写 schema/log）→ **R2 已修**。
+     - 记录留观：其余措辞细节无正确性或契约缺陷，不阻塞交付。
+  2. **`veteran-user` 独立只读 Stakeholder**（`3` 阻塞 + `2` 重要改进 + `2` 远期演进建议）：
+     - 采纳闭环：阻塞 #1（`raws/{01,03,06,07}` 刷 `updated_at` 致 `prepare-corpus` 覆盖 `RAW-08/09/11`）→ **R1 已修并实跑 `prepare-corpus` 验证**；阻塞 #2（8 篇改动 Wiki `updated` 滞后、部分条目 `as-of` 早于同句 `until 2026-12-22`、`_log.md` 缺 `compile`/`lint`）→ **R2 已修并写入 `wiki_lint` 机械防线（+2 红灯自测）**；阻塞 #3 + 改进 #1/#2（迁移报错引用下游不存在的源码路径、硬编码 H2/H3、漏中文常见子标题 `当前条目`/`现有条目`、误杀真实 `Refinement` 内 `####` 与非粗体 `- 位置：`、次生 `"the log lists []"` 噪音及 `board-extraction.md` 迁移步缺漏）→ **R3 已修并用 3 个真实下游产品日志实测 0 误杀**。
+     - 转 Review/Retro 候选 PBI（不阻塞本冲刺）：① 将 `raws/08..11` 补丁式原料按主题并回 `01..07`（或留作独立新 PBI，本冲刺已冻结不合并）；② 为最紧节点（`dual-host-architecture.md` 余 `1 B`、`independent-test.md` 余 `5 B`）预留 `6,144 B` 呼吸空间。
+  3. **`first-time-user` 独立只读 Stakeholder**（`0` 阻塞 / `4` 非回归润色建议）：
+     - 处置：确认公开 README / `quick-start` / `glossary` / 模板对新手无阻断；4 条非回归可读性建议（README 首提 `raws/` 补一句面向贡献者的说明、`quick-start` 第 2 步直链模板、首次出现缩写 `HMW`/`AC`/`project memory` 展开、`scrum-kernel/SKILL.md:103` `comments` 措辞对齐零注释模板）留作 Review 候选后续打磨项。
+
+### 5.3 `§1.2` 风险与验证问题逐条结论
+
+| §1.2 风险 | 验证结论 | 对应证据（基线 `8f2f78d`） |
+| --- | --- | --- |
+| 删除 `### 3.1` 后校验器对漏改 `####` 卡片或残余英文小标题静默放行／误吞 | **Yes**（全部拦清且合法子注与围栏全放行） | `board_check selftest` `174` 例全绿（含 `3.1`/`3.2`、中英 5 类无编号残余小标题、独立/混排 `####` 卡片、`Refinement` 内 `####` 子注与围栏免疫）；3 份真实下游产品日志只读实测：迁移前各报 1 条清晰自足迁移错且 0 噪音，模拟迁移后 `10/2/11` 卡全过 0 误杀。 |
+| 贴顶伴生 Wiki 节点同步后突破 `6,144 B` 硬上限 | **Yes**（全员合规） | 24 份 Wiki 文件全部 `<= 6,144 B` 纯 LF（最紧 `dual-host-architecture.md` `6,143 B`、`product-log.md` `6,126 B`、`board-extraction.md` `6,072 B`），`SKILL.md` `4,079 cp < 7,200 cp`，`wiki_lint check` `oversized: 0`、`errors: []`。 |
+| 松绑 `raws/` 不可变后溯源日期失真或误删被引节号致静默断链 | **Yes**（优先级正确且断链即 fail-closed） | `prepare-corpus` 实测 `RAW-01..08` 保持 `2026-12-12`、`RAW-09` `2026-12-13`、`RAW-10..11` `2026-12-22`；`wiki_lint --selftest` `94` 例验证 `active-raw`、`updated_at` 优先、`_log.md` `revise`、删改被引节号 fail-closed、非法 `status` fail-closed 及 Wiki `as-of`/`updated` 日期防倒流。 |
+| 全仓旧 `3.1` 口径同步不全或越界改动版本号与历史记录 | **Yes**（零越界、零未豁免残留） | 冻结豁免表外全仓 `3.1`/`§3.1` 残留 `0`；插件版本号保持 `0.9.3`；`CHANGELOG.md`、`ATTRIBUTION.md`、三份清单、`package.json` 与既有 `sprint-*` tags 均 `0 B` diff。 |
 
 Gate (Test → Close): Pending
