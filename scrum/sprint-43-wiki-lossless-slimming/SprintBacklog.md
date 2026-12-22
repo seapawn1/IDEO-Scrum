@@ -157,6 +157,21 @@ Gate (How → Increment): 2026-12-22T15:36:00+08:00 — Master 经 PO 全权授�
   - `claude plugin validate --strict`：`plugins/ideo-scrum`、`plugins/ideo-scrum-wiki`、`.` 三路全 PASS。
   - **并行 Sprint 44 零重叠围栏核验**：`git diff --name-only f5368f9..HEAD` 共 31 份文件全部落在 Gate `03b0d74` 白名单内，`plugins/ideo-scrum/**`、`plugins/ideo-scrum-wiki/hooks/**`、`scripts/check_dsh.mjs`、`scrum/ProductBacklog.md`、`raws/01..11-*.md`、版本号与中英 README 均保持严格 `0 B` 改动。
 
+### 定修记录（`## 5. Test` 返工，产品提交 `1ae1486`，2026-12-22，保持 `## 5. Test` untouched）
+
+- **4 处定修落盘（单提交 `1ae1486`，4 份文件，`+51 / -12`）**：
+  1. `plugins/ideo-scrum-wiki/skills/wiki/artifacts/commitments-and-dod.md:28`：恢复精确限定词 `ignoring any uncleaned legacy archive folder`（`5,261 B <= 5,300 B`，余量 `+883 B`，最长单条 `598 B < 600 B`，纯 LF）。
+  2. `scripts/wiki_lint.py`：正文尾标同时校验 `PROVENANCE_TAIL_RE.search(line)` 与 `PROVENANCE_TAIL_RE.search(unquoted_line)` 且断言匹配一致，封堵 `- Rule. [RAW-01#1.1] \`trailing\`` 绕过；在非围栏全 Wiki 通用扫描（含 `SKILL.md`）中新增 `LEGACY_SOURCE_PREFIX_RE`（`r"\[source:"`）统一拦截无 `| as-of:` 的裸 `[source:` 前缀并去除主题节点重复报错；补 3 条红灯负例自测（`#80` 尾标后接反引号代码段、`#81` `SKILL.md` 无 `as-of` `[source: SG2020]`、`#82` `SKILL.md` 裸 `[source:`），`EXPECTED_SELFTEST_CASES` 同步升至 `103`。
+  3. `plugins/ideo-scrum-wiki/skills/wiki/architecture/dsh-runtime.md:22` 与 `## Related nodes`：补直链 `[[independent-test]]` 指引手动 `/compact` 跳过 `ToolResultPruner` 的运行态探针规约（`3,823 B <= 5,300 B`，余量 `+2,321 B`，纯 LF）。
+  4. `plugins/ideo-scrum-wiki/skills/wiki/workflows/independent-test.md:28`：拆分为 2 条清晰短句（证据／DOM 判据 vs `/compact` 失控正例与隔离环境要求，`5,285 B <= 5,300 B`，余量 `+859 B`，13 条事实项，最长单条降至 `464 B`，纯 LF）。
+- **返工后实测自检（基于 `1ae1486`）**：
+  - 26 份伴生 Wiki 文件全部满足余量线与纯 LF（24 篇主题节点总计 `116,707 B`，最长单条 `598 B < 600 B`）；
+  - `python -X utf8 -I scripts/wiki_lint.py check`：`ok: true`、`topic_nodes: 24`、`errors: []`；
+  - `python -X utf8 -I scripts/wiki_lint.py --selftest`：`PASSED`（`103` 条）；
+  - `node --test scripts/check_dsh.mjs`：`13/13` PASS；
+  - `python -X utf8 -I scripts/check_docs.py` & `--selftest`：`230` 链接 `0` 错误、`19/19` ok；
+  - `Gate (Increment → Test)` 与 `## 5. Test` 保持 `0 B` untouched，白名单外文件 `0 B` 改动。
+
 Gate (Increment → Test): 2026-12-22T16:07:00+08:00 — Master 经 PO 全权授权、复读 Sprint Goal 并核验工作区干净、31 份改动全部落在白名单（与并行 Sprint 44 0 B 重叠）、5 切片全勾且 ## 5. Test 留白（产品固定提交 31b8ac7，日志提交 0a992ce），签发进入独立 ## 5. Test 阶段
 
 ## 5. Test
