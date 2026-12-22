@@ -5,6 +5,7 @@ captured_at: "2026-12-12T13:12:00+08:00[Asia/Shanghai]"
 participants:
   - "SeaPawn (Product Owner & co-Developer)"
   - "Sprint 36 Developer (Claude Code)"
+updated_at: "2026-12-22"
 status: active-raw
 sources:
   - "Sprint 36 PO 结对逐条审定原话 (2026-12-12T11:02–13:10+08:00)"
@@ -60,7 +61,7 @@ flowchart TD
 
     PO <--> SM
     PO -. "纯传话通道" .-> SU -. "原话转交，由 Master 决策" .-> SM
-    SM --> PB["scrum/ProductBacklog.md（产品陈述 / Product Goal / DoD / 7 列 PBI）"]
+    SM --> PB["scrum/ProductBacklog.md（产品陈述 / Product Goal / DoD / 分块 PBI 卡片）"]
     PB -- "开新冲刺分支 scrum/sprint-NN-*/" --> S1["1. Why：Sprint Goal 与风险问题"]
     S1 -- "Gate (Why → What) + Master 先拉齐团队与各 worktree" --> S2["2. What：按需纯体验 Map + Scrum 自由精化"]
     S2 -- "Gate (What → How)" --> S3["3. How：Dev 拟定够开工即止的轻量涌现方案"]

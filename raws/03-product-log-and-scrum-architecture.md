@@ -5,6 +5,7 @@ captured_at: "2026-12-12T13:12:00+08:00[Asia/Shanghai]"
 participants:
   - "SeaPawn (Product Owner & co-Developer)"
   - "Sprint 36 Developer (Claude Code)"
+updated_at: "2026-12-22"
 status: active-raw
 sources:
   - "Sprint 36 PO 结对逐条审定原话 (2026-12-12T11:04 & 12:43–13:10+08:00)"
@@ -53,11 +54,11 @@ supersedes_or_tensions:
 4. **`§2.1` 角色卡与 `§2.2` 顶层图边界**：
    - `§2.1 Stakeholders` 每行是一张外部视角角色卡（供只读 `stakeholder` Agent 代入），空表时主动问清补齐；
    - `§2.2 Architecture` 流程图须把**人类与 AI 参与方**都画进去，且**只画业务／交互顶层流向，严禁在产品日志里写模块接口等内部技术详设**（`no-technical-design`）。
-5. **PBI 表的非显而易见铁律（`§§3.1–3.2`）**：
+5. **PBI 卡片的非显而易见铁律（`## 3`，扁平单层卡片）**：
    - **编号仅计数，绝非优先级（`numbers-not-ranks`）**：`PBI-001`、`PBI-002` 永不重排复用；先后顺序由 PO 排位决定；
-   - **状态只存产品日志（`status-lives-here`）**：PBI 的 `Status`（如 `待选`、`在 Sprint NN`、`以后`）只写在 `ProductBacklog.md §3.1`，冲刺日志只引编号不抄状态；
+   - **状态只存产品日志（`status-lives-here`）**：PBI 的 `Status`（如 `待选`、`在 Sprint NN`、`以后`）只写在 `ProductBacklog.md` 第 3 章，冲刺日志只引编号不抄状态；
    - **`Size` 归 Developer 估算**，产品日志 `Refinement` 列只记来源、待决点与初步 AC，最终精化留到入选冲刺的 `SprintBacklog.md §2.2` 收口（`refine-in-sprint`，已有 AC 冲刺日志不重抄 `acceptance-written-once`）；
-   - **每次 Review 保鲜（`fresh-at-review`）**：完工条目移入 `§3.2`（`Source` 链向 `scrum/sprint/sprint-NN-<suffix>.md`），未完退回 `§3.1`，顺手删净过时文字。
+   - **每次 Review 保鲜（`fresh-at-review`）**：完工条目随 Review 移出产品日志（历史留 Git 提交与 `sprint-*` tag），未完留在 `## 3`，顺手删净过时文字。
 
 ## 2. 产品日志流转图（解耦自原 `flow-maps.md` 并校准）
 
@@ -68,9 +69,9 @@ flowchart TD
     EMP --> FILL["填妥 §1.1 Product、§1.2 Product Goal 与 §1.3 双层全局 DoD"]
     CHECK -- "已清晰" --> FILL
     FILL --> CTX["§2.1 维护 Stakeholder 角色卡 + §2.2 顶层流程图（含人/AI，禁写内部技术详设）"]
-    CTX --> PBI["§3.1 登记 7 列 PBI（编号仅计数 / 状态唯一真源 / Dev 估 Size）"]
+    CTX --> PBI["## 3 直挂 ### <ID> 分块卡片（编号仅计数 / 状态唯一真源 / Dev 估 Size）"]
     PBI -- "开启冲刺：入选条目进 SprintBacklog §2.2 终精化" --> SP["执行 Sprint（scrum/sprint-NN-*/）"]
-    SP -- "Sprint Review 保鲜" --> FRESH["已完移 §3.2（链向 scrum/sprint/ 归档）、未完回 §3.1、删净过时描述"]
+    SP -- "Sprint Review 保鲜" --> FRESH["已完移出并留 sprint-* tag、未完留 ## 3、删净过时描述"]
     FRESH --> PBI
 ```
 

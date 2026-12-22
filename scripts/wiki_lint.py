@@ -29,7 +29,7 @@ DSH_PRUNER_CP = 8192
 BATCH_CHARS = 120_000
 TURN_CHUNK_CHARS = 3200
 SPRINT_28_CUTOFF_UTC = datetime.datetime(2026, 11, 23, 12, 0, 0, tzinfo=datetime.timezone.utc)
-EXPECTED_SELFTEST_CASES = 80
+EXPECTED_SELFTEST_CASES = 87
 
 ALLOWED_DOMAINS = {"roles", "artifacts", "workflows", "architecture", "concepts", "guides"}
 DOMAIN_SECTION_KEYWORDS = {
@@ -727,7 +727,7 @@ def check_raw09_contract(repo_root: Path, files: dict[str, str], errors: list[st
 
 
 def check_raw10_contract(repo_root: Path, files: dict[str, str], errors: list[str], has_raw11: bool = False) -> None:
-    """Mechanically assert RAW-10 contracts: chunked §3.1 product template (zero §3.2 / 7-col) and clean Mermaid."""
+    """Mechanically assert RAW-10 / PBI-136 contracts: flattened ## 3 product template (zero 3.1/3.2/####/7-col) and clean Mermaid."""
     pb_tpl = repo_root / "plugins" / "ideo-scrum" / "template" / "product-backlog-template.md"
     if pb_tpl.is_file():
         pb_txt = read_lf(pb_tpl)
@@ -735,23 +735,31 @@ def check_raw10_contract(repo_root: Path, files: dict[str, str], errors: list[st
             errors.append(
                 "plugins/ideo-scrum/template/product-backlog-template.md: retired '### 3.2' section must be removed (RAW-10)"
             )
+        if re.search(r"^#{2,4}\s+3\.1\b", pb_txt, flags=re.M):
+            errors.append(
+                "plugins/ideo-scrum/template/product-backlog-template.md: retired '### 3.1' subheading must be removed (PBI-136)"
+            )
         if re.search(r"^\|\s*(?:#|ID|Number|编号)\s*\|\s*(?:Title|标题)\s*\|", pb_txt, flags=re.M | re.I):
             errors.append(
-                "plugins/ideo-scrum/template/product-backlog-template.md: retired 7-column §3.1 table must be replaced by chunked cards (RAW-10)"
+                "plugins/ideo-scrum/template/product-backlog-template.md: retired 7-column PBI table must be replaced by chunked cards (RAW-10)"
             )
-        m_s31 = re.search(r"^###\s+3\.1\b([\s\S]*)$", pb_txt, flags=re.M)
-        if not m_s31:
-            errors.append("plugins/ideo-scrum/template/product-backlog-template.md: missing '### 3.1' section (RAW-10)")
+        m_ch3 = re.search(r"^##\s+3\.\s+Product Backlog Items\b([\s\S]*)$", pb_txt, flags=re.M)
+        if not m_ch3:
+            errors.append("plugins/ideo-scrum/template/product-backlog-template.md: missing '## 3. Product Backlog Items' section (PBI-136)")
         else:
-            s31 = m_s31.group(1)
-            if not re.search(r"^####\s+<ID>:\s*<Title>", s31, flags=re.M):
+            ch3 = m_ch3.group(1)
+            if re.search(r"^####\s+<ID>:", ch3, flags=re.M):
                 errors.append(
-                    "plugins/ideo-scrum/template/product-backlog-template.md: §3.1 missing chunked '#### <ID>: <Title>' card skeleton (RAW-10)"
+                    "plugins/ideo-scrum/template/product-backlog-template.md: '#### <ID>:' must be promoted to '### <ID>: <Title>' directly under '## 3.' (PBI-136)"
+                )
+            if not re.search(r"^###\s+<ID>:\s*<Title>", ch3, flags=re.M):
+                errors.append(
+                    "plugins/ideo-scrum/template/product-backlog-template.md: missing flattened '### <ID>: <Title>' card skeleton under '## 3.' (PBI-136)"
                 )
             for req_field in ("Status", "Size", "Place", "User story", "Refinement"):
-                if not re.search(rf"^-\s+\*\*{re.escape(req_field)}\*\*:", s31, flags=re.M):
+                if not re.search(rf"^-\s+\*\*{re.escape(req_field)}\*\*:", ch3, flags=re.M):
                     errors.append(
-                        f"plugins/ideo-scrum/template/product-backlog-template.md: §3.1 card missing '- **{req_field}**:' field (RAW-10)"
+                        f"plugins/ideo-scrum/template/product-backlog-template.md: card missing '- **{req_field}**:' field (RAW-10)"
                     )
 
     for rel, txt in sorted(files.items()):
@@ -759,6 +767,10 @@ def check_raw10_contract(repo_root: Path, files: dict[str, str], errors: list[st
             if re.search(r"\b(?:7-col|seven-col(?:umn)?)\b|(?:->|→)\s*3\.2\b|§\s*3\.2\b", mb, re.I):
                 errors.append(
                     f"skills/wiki/{rel}: Mermaid flowchart must not retain superseded 7-col or §3.2 wording (RAW-10)"
+                )
+            if re.search(r"\b3\.1\s+(?:PBIs?|Chunked|cards?)\b|refresh\s+3\.1\b|§\s*3\.1\b", mb, re.I):
+                errors.append(
+                    f"skills/wiki/{rel}: Mermaid flowchart must not retain superseded '3.1' PBI label (PBI-136)"
                 )
             if not has_raw11 and re.search(r"(?:ScrumBoard\.html|Active logs|Board)[^\n]*(?:ignoring|not)\s+" + re.escape(TOK_SPRINT_ARCHIVE), mb, re.I):
                 errors.append(
@@ -995,6 +1007,13 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
             (
                 "superseded 7-column ProductBacklog §3.1 claim (RAW-10)",
                 re.compile(r"\b(?:7-col(?:umn)?|seven-col(?:umn)?)\b|§\s*3\.1`?\s+col(?:umn)?\s*7", re.I),
+            ),
+            (
+                "superseded ProductBacklog §3.1 / #### <ID> claim (PBI-136)",
+                re.compile(
+                    r"ProductBacklog\.md\s*§\s*3\.1|(?<!\w)§\s*3\.1\b|###\s*3\.1\b|\bsection\s+3\.1\b|\bchunked\s+`?3\.1`?\b|####\s*<ID>:\s*<Title>",
+                    re.I,
+                ),
             ),
             (
                 "superseded empty-blocks / no-ticks 2-col How claim (RAW-10)",
@@ -1538,7 +1557,7 @@ def prepare_corpus(
             ctx_dates.append(extract_doc_as_of(pb_raw, pb_p))
             pb_lines = pb_raw.splitlines()[:135]
             ctx_parts.append(
-                "==== scrum/ProductBacklog.md (sections 1-3.1) ====\n" + sanitize_text("\n".join(pb_lines), private_tokens)
+                "==== scrum/ProductBacklog.md (sections 1-3) ====\n" + sanitize_text("\n".join(pb_lines), private_tokens)
             )
         if en_p.is_file():
             en_raw = read_lf(en_p)
@@ -1752,7 +1771,7 @@ def build_synthetic_fixture(base: Path) -> Path:
     )
     write_lf(
         base / "plugins" / "ideo-scrum" / "template" / "product-backlog-template.md",
-        "# Product Backlog — <Product>\n\n## 3. Product Backlog Items\n\n### 3.1 Current PBIs\n\n#### <ID>: <Title>\n\n- **Status**: <status>\n- **Size**: <S / M / L>\n- **Place**: <where>\n- **User story**: <story>\n- **Refinement**: <notes>\n",
+        "# Product Backlog — <Product>\n\n## 3. Product Backlog Items\n\n### <ID>: <Title>\n\n- **Status**: <status>\n- **Size**: <S / M / L>\n- **Place**: <where>\n- **User story**: <story>\n- **Refinement**: <notes>\n",
     )
     write_lf(
         base / "plugins" / "ideo-scrum" / "template" / "sprint-backlog-template.md",
@@ -2806,14 +2825,14 @@ def run_selftest() -> int:
             ),
             "retired '### 3.2' section must be removed",
         )
-        # 39. RAW-10 product-backlog-template.md real retired 7-col table rejected
+        # 39. RAW-10 product-backlog-template.md real retired 7-col table directly under ## 3 rejected (no ### 3.1 mask)
         expect_fail(
             "raw10_template_old_7col",
             lambda d: write_lf(
                 d / "plugins" / "ideo-scrum" / "template" / "product-backlog-template.md",
-                "# Product Backlog\n\n## 3. Product Backlog Items\n\n### 3.1 Current items\n\n| # | Title | User story | Place | Status | Size | Refinement |\n| --- | --- | --- | --- | --- | --- | --- |\n",
+                "# Product Backlog\n\n## 3. Product Backlog Items\n\n| # | Title | User story | Place | Status | Size | Refinement |\n| --- | --- | --- | --- | --- | --- | --- |\n",
             ),
-            "retired 7-column §3.1 table",
+            "retired 7-column PBI table",
         )
         # 40. RAW-10 product-backlog-template.md missing chunked field rejected
         expect_fail(
@@ -2824,7 +2843,7 @@ def run_selftest() -> int:
                     "- **Status**: <status>\n", ""
                 ),
             ),
-            "§3.1 card missing '- **Status**:' field",
+            "card missing '- **Status**:' field",
         )
         # 41. RAW-10 Mermaid 7-col or -> 3.2 rejected
         expect_fail(
@@ -3053,6 +3072,88 @@ def run_selftest() -> int:
             ),
             "raws/_log.md:2: invalid log heading",
         )
+        # 60. PBI-136 template re-introducing ### 3.1 rejected
+        expect_fail(
+            "pbi136_template_reintro_31",
+            lambda d: write_lf(
+                d / "plugins" / "ideo-scrum" / "template" / "product-backlog-template.md",
+                "# Product Backlog\n\n## 3. Product Backlog Items\n\n### 3.1 Current items\n\n### <ID>: <Title>\n\n- **Status**: <s>\n- **Size**: <z>\n- **Place**: <p>\n- **User story**: <u>\n- **Refinement**: <r>\n",
+            ),
+            "retired '### 3.1' subheading must be removed",
+        )
+        # 61. PBI-136 template reverting to #### <ID>: <Title> rejected
+        expect_fail(
+            "pbi136_template_h4_card",
+            lambda d: write_lf(
+                d / "plugins" / "ideo-scrum" / "template" / "product-backlog-template.md",
+                read_lf(d / "plugins" / "ideo-scrum" / "template" / "product-backlog-template.md").replace(
+                    "### <ID>: <Title>", "#### <ID>: <Title>"
+                ),
+            ),
+            "must be promoted to '### <ID>: <Title>'",
+        )
+        # 62. PBI-136 active Wiki prose containing §3.1 rejected
+        expect_fail(
+            "pbi136_wiki_active_sec31",
+            lambda d: write_lf(
+                w(d) / "roles" / "five-roles.md",
+                read_lf(w(d) / "roles" / "five-roles.md").replace(
+                    "## Related nodes",
+                    "- Append new items to `ProductBacklog.md §3.1`. [source: RAW-01 §1.1 | as-of: 2026-12-22]\n\n## Related nodes",
+                ),
+            ),
+            "superseded ProductBacklog §3.1 / #### <ID> claim",
+        )
+        # 63. PBI-136 active Wiki prose containing #### <ID>: <Title> rejected
+        expect_fail(
+            "pbi136_wiki_active_h4_id",
+            lambda d: write_lf(
+                w(d) / "roles" / "five-roles.md",
+                read_lf(w(d) / "roles" / "five-roles.md").replace(
+                    "## Related nodes",
+                    "- Write cards as `#### <ID>: <Title>`. [source: RAW-01 §1.1 | as-of: 2026-12-22]\n\n## Related nodes",
+                ),
+            ),
+            "superseded ProductBacklog §3.1 / #### <ID> claim",
+        )
+        # 64. PBI-136 Wiki Mermaid containing '3.1 PBIs' rejected
+        expect_fail(
+            "pbi136_mermaid_31_pbis",
+            lambda d: write_lf(
+                w(d) / "artifacts" / "product-log.md",
+                read_lf(w(d) / "artifacts" / "product-log.md").replace(
+                    "## Related nodes",
+                    "```mermaid\nflowchart TD\n    A[\"3.1 PBIs\"] --> B[\"Done\"]\n```\n\n## Related nodes",
+                ),
+            ),
+            "must not retain superseded '3.1' PBI label",
+        )
+        # 65. PBI-136 Wiki Mermaid containing 'refresh 3.1' rejected
+        expect_fail(
+            "pbi136_mermaid_refresh_31",
+            lambda d: write_lf(
+                w(d) / "artifacts" / "product-log.md",
+                read_lf(w(d) / "artifacts" / "product-log.md").replace(
+                    "## Related nodes",
+                    "```mermaid\nflowchart TD\n    A[\"Close\"] --> B[\"refresh 3.1\"]\n```\n\n## Related nodes",
+                ),
+            ),
+            "must not retain superseded '3.1' PBI label",
+        )
+        # 66. PBI-136 positive: retired ### 3.1 / #### <ID> inside '; was ... until YYYY-MM-DD' passes
+        d_was31 = Path(tmp) / "pbi136_was_clause_ok"
+        build_synthetic_fixture(d_was31)
+        write_lf(
+            w(d_was31) / "roles" / "five-roles.md",
+            read_lf(w(d_was31) / "roles" / "five-roles.md").replace(
+                "## Related nodes",
+                "- Write cards under `## 3` (was 7-col table until 2026-12-13; was ### 3.1 / #### <ID>: <Title> until 2026-12-22). [source: RAW-01 §1.1 | as-of: 2026-12-22]\n\n## Related nodes",
+            ),
+        )
+        cases_run += 1
+        rep_was31 = check_wiki_repo(d_was31)
+        if not rep_was31["ok"]:
+            failures.append(f"pbi136_was_clause_ok: expected ok, got {rep_was31['errors']}")
 
     if cases_run != EXPECTED_SELFTEST_CASES:
         failures.append(f"EXPECTED_SELFTEST_CASES={EXPECTED_SELFTEST_CASES} drifted from actual cases_run={cases_run}")

@@ -5,6 +5,7 @@ captured_at: "2026-12-14T20:55:00+08:00[Asia/Shanghai]"
 participants:
   - "Product Owner"
   - "Sprint 41 Scrum Master & Developer (Claude Code)"
+updated_at: "2026-12-22"
 status: active-raw
 sources:
   - "Sprint 41 (PBI-132, 来源 fb-005) PO 2026-12-14 拍板修正口径与 Gate (How -> Increment) 书面授权"
@@ -16,7 +17,7 @@ sources:
 supersedes_or_tensions:
   - "覆盖 RAW-03 §1.1、RAW-06 §1.2 与 RAW-10 §1.2 中『收官将 SprintBacklog.md 压缩归档至 scrum/sprint/sprint-NN-<suffix>.md 并维护 scrum/sprint/README.md 两节分表归档总索引』：冲刺收官后直接删除活跃 scrum/sprint-NN-<suffix>/ 目录与冲刺临时原型，彻底取消 scrum/sprint/ 归档目录与 scrum/sprint/README.md 归档总索引；scrum/ 仅留 ProductBacklog.md、派生 ScrumBoard.html 与活跃 sprint-NN-*/、ideo-*/"
   - "重申并加固 RAW-06 §2.2：保留全部既有与新建 sprint-NN-<suffix> annotated tag 作为冲刺里程碑标志，-m 附注写清 Sprint Goal 与关闭 PBI 编号，绝不执行任何 git tag -d；历史冲刺追溯交由 git commit 历史与 sprint-* annotated tag 承担（回读已删终版日志用 <tag>~1:scrum/<tag>/SprintBacklog.md 或 git show <tag> -- scrum/<tag>/）"
-  - "覆盖 RAW-03 §1.2、RAW-10 §1.1 与 RAW-10 §1.2 中『新开 PBI 编号须核 scrum/sprint/README.md 取 max+1；非冲刺关闭项记入 scrum/sprint/README.md §2』：新开 PBI 编号须同时核对 ProductBacklog.md §3.1 与 Git 历史（git log -p -- scrum/ProductBacklog.md 或带 PBI 编号的 sprint-* tag 附注）取历史最大号 + 1，新开冲刺编号从 git tag -l 'sprint-*' 与活跃分支取最大 NN + 1；非冲刺关闭、合并或否决的条目直接从 main 上 ProductBacklog.md §3.1 移出、提交说明记原因，架构/技术路线级否决结论（ADR）可入 docs/，纯流程/实验踩坑类负结果单条写入项目记忆防重复踩坑"
+  - "覆盖 RAW-03 §1.2、RAW-10 §1.1 与 RAW-10 §1.2 中『新开 PBI 编号须核 scrum/sprint/README.md 取 max+1；非冲刺关闭项记入 scrum/sprint/README.md §2』：新开 PBI 编号须同时核对 ProductBacklog.md 第 3 章与 Git 历史（git log -p -- scrum/ProductBacklog.md 或带 PBI 编号的 sprint-* tag 附注）取历史最大号 + 1，新开冲刺编号从 git tag -l 'sprint-*' 与活跃分支取最大 NN + 1；非冲刺关闭、合并或否决的条目直接从 main 上 ProductBacklog.md 第 3 章移出、提交说明记原因，架构/技术路线级否决结论（ADR）可入 docs/，纯流程/实验踩坑类负结果单条写入项目记忆防重复踩坑"
   - "覆盖 RAW-10 §1.3 与 RAW-10 §1.4 中『离线看板与 board_check 读取同源 scrum/sprint/README.md 统计已归档组数（Archived · N groups / 已归档 N 组）』：移除 scrum-board-template.html 归档组计数 UI 与 board_check 对归档总索引的读取依赖；Product 卡片不再渲染已归档组数徽章"
 ---
 
@@ -39,14 +40,14 @@ supersedes_or_tensions:
   2. **跨冲刺可复用教训与纯流程／实验踩坑类被否决／做废 PBI 的负结果** → 一条一档写入宿主项目记忆（Retro 记忆 + 负结果记忆，明确写清为何否决或为何走不通以防后续会话重复踩坑），绝不塞进 `scrum/`、`CLAUDE.md` 或 `AGENTS.md`。
   3. **过程历史追溯** → 交由 Git 提交历史与永久保留的 `sprint-*` annotated tag 承担。
 - **PBI 与冲刺编号防撞号（`numbers-not-ranks`）**：
-  - 废止归档总索引后，新开 PBI 编号须同时核对 `scrum/ProductBacklog.md §3.1` 与 Git 历史（`git log -p -- scrum/ProductBacklog.md` 或带 PBI 编号的 `sprint-*` tag 附注）取历史最大号 `+ 1`，确保编号永不复用、不重排；新开冲刺编号从 `git tag -l 'sprint-*'` 与活跃分支取最大 `NN + 1`。
+  - 废止归档总索引后，新开 PBI 编号须同时核对 `scrum/ProductBacklog.md` 第 3 章与 Git 历史（`git log -p -- scrum/ProductBacklog.md` 或带 PBI 编号的 `sprint-*` tag 附注）取历史最大号 `+ 1`，确保编号永不复用、不重排；新开冲刺编号从 `git tag -l 'sprint-*'` 与活跃分支取最大 `NN + 1`。
 - **非冲刺关闭、已满足或被否决 PBI 的处置**：
-  - 经 `pre-Sprint origin check` 或 PO 拍板不经冲刺直接关闭的条目，在 `main` 上直接从 `scrum/ProductBacklog.md §3.1` 移出，在提交说明记录关闭原因；属于方向被否决或实验证伪的负结果，同步单条写入项目记忆。
+  - 经 `pre-Sprint origin check` 或 PO 拍板不经冲刺直接关闭的条目，在 `main` 上直接从 `scrum/ProductBacklog.md` 第 3 章移出，在提交说明记录关闭原因；属于方向被否决或实验证伪的负结果，同步单条写入项目记忆。
 
 ### 1.3 看板、双端承诺 hook、主插件、文档与校验脚本全仓对齐
 - **无状态看板（`scrum-board-template.html`）与 `board_check`**：
   - `scrum/ScrumBoard.html` 仅从活跃日志（`scrum/ProductBacklog.md`、`scrum/sprint-*/SprintBacklog.md`、`scrum/ideo-*/IdeoBacklog.md`）机械派生，彻底移除归档总索引读取与 `product.closed` 归档组数展示（模板删除 `.closed` 样式、中英文 `closed` 文案与渲染节点）。
-  - `scripts/board_check/check.py` 移除对归档总索引的读取与校验依赖，规范输出 `product` 不再包含 `closed` 字段（对遗留 `closed: 0` 宽容兼容，对非零或非法类型 `closed` 报错），并将旧 `§3.2` 报错迁移指引改指向「删除 `§3.2`，历史留 git 提交与 `sprint-*` tag、持久规格入 `docs/`、教训与负结果入项目记忆」。
+  - `scripts/board_check/check.py` 移除对归档总索引的读取与校验依赖，规范输出 `product` 不再包含 `closed` 字段（对遗留 `closed: 0` 宽容兼容，对非零或非法类型 `closed` 报错），并将旧内联归档节报错迁移指引改指向「删除旧归档节，历史留 git 提交与 `sprint-*` tag、持久规格入 `docs/`、教训与负结果入项目记忆」。
 - **双端承诺 hook 与主插件自足性**：
   - `commitments.sh` 与 `dsh/commitments.js` 仅扫描 `scrum/ProductBacklog.md` 与单开活跃 `scrum/sprint-*/SprintBacklog.md`，天然忽略下游仓库可能尚未清理的遗留归档目录，零反向引用 `wiki`。
   - `plugins/ideo-scrum/skills/ideo-kernel/methods/cross-domain-reference-scan.md` 将本地回溯来源对齐为 `Grep`、`git log`、`sprint-*` tags、`docs/`（零旧归档路径）。
@@ -59,7 +60,7 @@ supersedes_or_tensions:
 
 ```mermaid
 flowchart TD
-    PB["scrum/ProductBacklog.md<br/>1.1-1.3 Commitments/DoD + 2.x Context + 3.1 Chunked Cards"]
+    PB["scrum/ProductBacklog.md<br/>1.1-1.3 Commitments/DoD + 2.x Context + Ch 3 Chunked Cards"]
     SP["scrum/sprint-NN-*/SprintBacklog.md<br/>5 Gates + Waiting + 2-col How"]
     ID["scrum/ideo-*/IdeoBacklog.md<br/>5 Mode Gates + Waiting"]
     CL["Gate (Test -> Close): Review & Retro<br/>Delete active sprint-NN-*/ & prototypes (no archive file)"]
@@ -73,6 +74,6 @@ flowchart TD
     CL --> DOCS
     CL --> MEM
     CL --> GIT
-    CL -- "refresh 3.1" --> PB
+    CL -- "refresh Ch 3" --> PB
     PB & SP & ID -. "mechanical extract" .-> BD
 ```

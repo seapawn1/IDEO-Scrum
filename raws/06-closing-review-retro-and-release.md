@@ -5,6 +5,7 @@ captured_at: "2026-12-12T13:17:00+08:00[Asia/Shanghai]"
 participants:
   - "SeaPawn (Product Owner & co-Developer)"
   - "Sprint 36 Developer (Claude Code)"
+updated_at: "2026-12-22"
 status: active-raw
 sources:
   - "Sprint 36 PO 结对逐条审定原话 (2026-12-12T12:22–13:10+08:00)"
@@ -34,7 +35,7 @@ supersedes_or_tensions:
 - **直接归档至 `scrum/sprint/` 并清场（`review-at-close`）**（PO `2026-12-12 13:10+08:00` 新目录定案）：
   1. 将 `scrum/sprint-NN-<suffix>/SprintBacklog.md` 压缩提炼为关键决策、认知转折与测试证据摘要（保留历史承诺表与门禁快照原字不动），保存为 **`scrum/sprint/sprint-NN-<suffix>.md`**，随即删除活跃文件夹 `scrum/sprint-NN-<suffix>/` 及本期附属临时草稿／探路原型；
   2. 若本期顺带触发某个已落地独立 `scrum/ideo-<suffix>/` 的收口，按 `RAW-05` 执行 Review 动作 + Retro 记忆后将该 `ideo-<suffix>/` 整夹删净（不留归档 `.md`）；
-  3. **刷新 `scrum/ProductBacklog.md`（`fresh-at-review`）**：完工条目移入 `§3.2 Done and closed`（`Source` 链向 `sprint/sprint-NN-<suffix>.md`），未完退回 `§3.1`，删净过时描述（历史交由 Git）。
+  3. **刷新 `scrum/ProductBacklog.md`（`fresh-at-review`）**：完工条目从 `## 3` 移出（历史交由 Git 提交与 `sprint-*` tag），未完保留在 `## 3`，删净过时描述。
 
 ## 2. Retro 独立单条记忆与单提交收官六步曲
 

@@ -5,6 +5,7 @@ captured_at: "2026-12-12T13:17:00+08:00[Asia/Shanghai]"
 participants:
   - "SeaPawn (Product Owner & co-Developer)"
   - "Sprint 36 Developer (Claude Code)"
+updated_at: "2026-12-22"
 status: active-raw
 sources:
   - "Sprint 36 PO 结对逐条审定原话 (2026-12-12T10:17–13:10+08:00)"
@@ -52,7 +53,7 @@ supersedes_or_tensions:
 
 ```mermaid
 flowchart TD
-    LOGS["活日志真源（工作区优先 + 本地 refs/heads/ 分支）<br/>ProductBacklog.md · sprint-NN-*/SprintBacklog.md · ideo-*/IdeoBacklog.md<br/>（自动忽略常驻归档夹 scrum/sprint/）"] --> EXT["脚本机械逐字提取 ★ 字段<br/>（承诺 / §3.1 PBI / ## 2. What 入选条目 / 头部 Now & For）"]
+    LOGS["活日志真源（工作区优先 + 本地 refs/heads/ 分支）<br/>ProductBacklog.md · sprint-NN-*/SprintBacklog.md · ideo-*/IdeoBacklog.md<br/>（自动忽略常驻归档夹 scrum/sprint/）"] --> EXT["脚本机械逐字提取 ★ 字段<br/>（承诺 / ## 3 PBI / ## 2. What 入选条目 / 头部 Now & For）"]
     TPL["主插件 board/scrum-board-template.html"] -- "原样拷贝（一字不改 HTML/CSS/JS）" --> FILL["注入转义后的单行 board-data JSON（< 转 \\u003c）"]
     EXT --> FILL
     FILL --> OUT["scrum/ScrumBoard.html（纯离线只读视图，删后可随时重算）"]

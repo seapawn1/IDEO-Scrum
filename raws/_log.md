@@ -81,3 +81,7 @@ Append-only chronological record of raw-corpus ingests, four-phase Knowledge Wik
 ## [2026-12-14T21:19:00+08:00[Asia/Shanghai]] lint | Post-`RAW-11` Knowledge Wiki, tag-based `S28+` provenance, and full verification
 - Verified `scripts/wiki_lint.py check` (`ok: true`, `topic_nodes: 22`, `has_raw08/09/10/11: true`, all 10 graph metrics `0`, all 24 files `<= 6,144 B` LF, `SKILL.md` `3,658 cp < 7,200 cp`) and `--selftest` (`PASSED`, `71` cases including `RAW-11` red-light guards and tag-based `S28+`/`S39` resolution).
 - Verified `claude plugin validate --strict` (`3/3` pass), `node --test scripts/check_dsh.mjs` (`13/13` pass), `scripts/check_docs.py` (`230` links, `0` errors) & `--selftest` (`19` cases ok), `scripts/board_check/check.py selftest` (`158` cases ok), and `scripts/stranger_test/driver.py selftest` (`ok`, 0 failures).
+
+## [2026-12-22T13:10:00+08:00[Asia/Shanghai]] revise | Relaxed raws/ immutability to active-raw & flattened ProductBacklog Ch 3 references (PBI-136, PBI-137)
+- Transitioned `raws/01..11-*.md` to `status: active-raw` (`raws/README.md`, `raws/_schema.md`, `AGENTS.md:11,49`, `.gitattributes` `raws/*.md text eol=lf`); kept `01..11` IDs, `captured_at`, and all cited `## X` / `### X.Y` section numbers intact.
+- Edited `raws/{01,03,06,07,10,11}-*.md` in place (`updated_at: "2026-12-22"`) plus `raws/README.md:27` and `raws/_schema.md:68` to flatten retired orphan `3.1` / `#### <ID>: <Title>` / `7 列 PBI` wording to `## 3` / `### <ID>: <Title>`.
