@@ -1,8 +1,8 @@
 # Sprint Backlog — Sprint 44 (双插件压缩条件核对钩子)
 
 > Started: 2026-12-22 | Branch: claude/sprint-44-compact-hook-role-check-7cd48c | PO: SeaPawn | SM: Master（全权代理，2026-12-22T15:09:15+08:00 起） | Dev: sprint-44-dev
-> Now: Gate (Increment → Test) 已由全权 Master 复读 Sprint Goal 签发，正在独立编排 ## 5. Test 验证（固定产品提交 d85f559）
-> Waiting for PO: None（PO 全权授权并发推进中；遇 L3 异常即刻升级）
+> Now: ## 5. Test 全部独立验收与三臂实机 /compact 探针通过（c08ac25），Gate (Test → Close) 已由全权 Master 签发，进入 Review / Retro 收官
+> Waiting for PO: None（PO 全权授权并发推进中）
 
 ## 1. Why
 
@@ -121,4 +121,35 @@ Gate (Increment → Test): 2026-12-22T15:49:30+08:00 — Master 经 PO 全权授
 
 ## 5. Test
 
-Gate (Test → Close): Pending
+> 独立验证编排：Master（非施工方），基线对比 `f5368f9`，初验固定产品提交 `d85f559`，返工复验固定产品提交 `c08ac25`（仅改 `commitments.sh`、`wiki-trigger.sh`、`scripts/check_dsh.mjs`；`hooks.json` 与双清单较 `d85f559` 零差异沿用）。
+
+### 5.1 Output Done 与 AC 验证账本
+
+| 门禁 / 验收项 | 覆盖提交 | 执行方 | 结果与关键证据 |
+| --- | --- | --- | --- |
+| `claude plugin validate --strict`（主插件、伴生插件、`.`） | `c08ac25` | SM 独立复跑 | **PASS (3/3)**，零错误 |
+| `plugin-dev:plugin-validator`（显式 `model: Haiku`） | `d85f559`（`c08ac25` `hooks.json`/清单 0 差异沿用 + SM 复跑 `sh -n` 通过） | 独立 `plugin-validator` | **PASS**（0 Critical；4 条非阻塞提示中 Stage 1 ASCII `\uXXXX` 注释已于 `c08ac25` 补齐） |
+| `node --test scripts/check_dsh.mjs` + 测试条数审计 | `c08ac25` | SM 独立复跑 + 代码审阅 | **PASS (14/14, 0 fail, 16.6 s)**；较基线 `13→14` 只增不减，0 条旧断言误删，覆盖双脚本 LF、`rulesLeakRe` 零反向耦合、512/513/520/526/527 B 跨边界与 `tail_rolled` 伪造负例、`blk` 内层乱序键、`.fp` 隔离、多 MB 性能与 `IDEO_SCRUM_RULES=off` / `IDEO_SCRUM_COMMITMENTS=off` 正交 |
+| 零偏见独立代码审阅（`f5368f9..d85f559` + SM 逐行复核 `d85f559..c08ac25`） | `d85f559` → `c08ac25` | 独立 `sonnet` 审阅 + SM | 初审捕获 1 处 Blocking（`message.content` 总长 `513..526 B` 跨 512 B 切分漏判）与 1 处 Minor（`blk` 乱序键缺单测）；`c08ac25` 引入 `msg_tail_rolled` 完整修复并补齐全套边界与卷绕伪造回归，SM 逐行核验 diff 无缺陷 |
+| 只读 `veteran-user` 熟手盲审（`model: fable`） | `d85f559` → `c08ac25` | 独立 `veteran-user`（Fable） | **PASS（0 阻塞）**；采纳其清晰度建议于 `c08ac25` 补入 `A summary or prior invocation record does not count as the full body.`；记录「同会话从 Sprint 转普通编码仍带历史角色」为已知非阻塞边界（符合本期冻结契约） |
+| 隔离 `claude-magpie` 实机三臂 `/compact` 探针（中性目录、独立 `CLAUDE_CONFIG_DIR`、最小白名单 env、禁写工具、仓外日志） | `c08ac25` | SM 独立实测（非自述，核 `--include-hook-events` 原生流） | **PASS (3/3 臂, exit 0)**：① **角色臂**（`/ideo-scrum:developer` → `/compact` → 续轮）：`compact_boundaries=1`，`wiki-trigger.sh` 与 `commitments.sh` 均精准输出 `developer` 条件核对文案（含新增判据句，主插件零 Wiki 提及）；Turn 3 模型 `tool_uses=[]` 明确跳过重复调 `Skill`，且 `UserPromptSubmit` `out=""` 证实 `.fp` 无污染；② **非角色对照臂**：`/compact` 后 `commitments.sh` 零角色提示、`wiki-trigger.sh` 零输出（`""`）；③ **`IDEO_SCRUM_RULES=off` 臂**：`/compact` 后伴生钩子严格保持 opt-out 声明零重载提醒，主插件照常输出 `developer` 条件核对 |
+| 围栏、脱敏与 POSIX/LF 底线 | `c08ac25` / `df07075` | SM 独立核查 | 仅改动 5 个白名单产品/测试文件 + 本日志；并行 Sprint 43 路径（`skills/wiki/**`、`raws/**`、`wiki_lint.py`、`ProductBacklog.md`）、`dsh/**`、版本号与 README 严格 `0 B`；两 `.sh` 均为纯 LF、`sh -n` 零错、无 `find`、无私有路径/凭据泄露 |
+
+### 5.2 Outcome Done 信号账本
+
+| Outcome Done 护栏 | 本期实测状态 | 说明 |
+| --- | --- | --- |
+| 压缩重开与换端可续接 | **部分支持（CC `/compact` 已实机验证；重开/换端长周期 Not yet observed）** | CC 角色会话 `/compact` 精准提示且在完整保留时跳过冗余重调、普通闲聊零盲打扰已获原生 hook 流实证；多项目长周期跨重启与换端体验待日常实战观察 |
+| 角色守规约、少靠口述 | **支持（CC 压缩场景）** | 角色切换、空白仓与双开关正交均自动化生效，无需人手提醒重装内核 |
+| 其余两项 Outcome Done | **Not yet observed** | 非本冲刺触达面，无回归 |
+
+### 5.3 `§1.2` 风险验证问题回复账本
+
+| 风险 | 结论 | 验证证据 |
+| --- | --- | --- |
+| 角色识别误判或漏判 | **Yes** | `c08ac25` 修复 `513..526 B` 边界并增加 `tail_rolled` 防伪造；`check_dsh.mjs` 14/14 覆盖双入口、角色切换、乱序键、多类伪造注入、坏行/缺路径/符号链接全通过，实机三臂探针 0 误报 |
+| 已完整保留仍触发盲重载 | **Yes** | 实机角色臂 Turn 2 双钩子均输出条件核对提示（含「摘要不等于正文」判据），Turn 3 在未超 25K 上限时模型 `skills_called=[]` 主动跳过重复调 `Skill` |
+| 主插件反向耦合或破真开关 | **Yes** | `plugins/ideo-scrum/hooks/*` 全文 0 处 `wiki`/`memory`/`rules-layer` 命中；`arm-c-rules-off` 实机与 `check_dsh.mjs` 均证实 `IDEO_SCRUM_RULES=off` 物理短路；`validate --strict` 3/3 与 `plugin-validator`（Haiku）通过 |
+| 性能退化与 `.fp` 指纹串扰 | **Yes** | 顺手修复根目录 `//scrum` Windows UNC 超时；51 MB 真实日志实测 `< 0.75 s`、8 MB 合成回归通过；实机角色臂 `/compact` 后紧接 Turn 3 `UserPromptSubmit` 输出为空，确认 `.fp` 零污染 |
+
+Gate (Test → Close): 2026-12-22T16:08:30+08:00 — Master 经 PO 全权授权、复读 Sprint Goal 并核验三账本全绿（固定提交 c08ac25，含三臂实机 /compact 探针与零阻塞审阅），签发进入 Review / Retro 收官并合入 main
