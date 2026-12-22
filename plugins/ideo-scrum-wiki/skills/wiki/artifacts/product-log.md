@@ -1,6 +1,6 @@
 ---
 name: product-log
-description: "Operational rules for scrum/ProductBacklog.md: blank-page Empathize, no TBD, actor map, chunked §3.1 PBI cards, and status/number invariants."
+description: "Operational rules for scrum/ProductBacklog.md: blank-page Empathize, no TBD, actor map, chunked ## 3 PBI cards, and status/number invariants."
 aliases: ["one-product-log", "ProductBacklog.md", "blank-page", "no-tbd", "numbers-not-ranks", "status-lives-here", "architecture-map", "markdown-and-git-only state", "DoD authoring anti-patterns", "listen-first product log"]
 sources: [RAW-01#1.1, RAW-01#1.3, RAW-02#1.4, RAW-02#2, RAW-03#1.1, RAW-03#1.2, RAW-04#1.1, RAW-06#1.2, RAW-08#1.5, RAW-10#1.1, RAW-10#1.2, RAW-11#1.1, RAW-11#1.2, SG2020, SGEP-2026.1, S28, S29, S30, S31, S33, S34, S35, S36, S37]
 updated: "2026-12-14"
@@ -15,8 +15,8 @@ flowchart TD
     INIT["Init ProductBacklog.md"] --> CLEAR{"Product & Goal clear?"}
     CLEAR -- "No (no TBD)" --> EMP["Empathize + Define"] --> SET["1.1-1.3 Commitments & DoD"]
     CLEAR -- "Yes" --> SET --> CTX["2.1 cards + 2.2 map"]
-    CTX --> PBI["3.1 Chunked PBI cards"] --> SP["Sprint (sprint-NN-*/)"]
-    SP -- "Review" --> REV["Delete folder, tag sprint-*, refresh 3.1"] --> PBI
+    CTX --> PBI["Ch 3 Chunked PBI cards"] --> SP["Sprint (sprint-NN-*/)"]
+    SP -- "Review" --> REV["Delete folder, tag sprint-*, refresh Ch 3"] --> PBI
 ```
 
 ## Starting Clean and Blank-Page Discovery
@@ -33,20 +33,20 @@ flowchart TD
 - Fill `§2.1 Stakeholders` (`Who | What they want | When to summon`, optional `Perspective and boundary`) for [[stakeholder-review]]; ask PO if blank. [source: RAW-02 §2, RAW-03 §1.2, S33, S34 | as-of: 2026-12-12]
 - Draw `§2.2 Architecture` (`architecture-map`) as a `flowchart TD` of human/AI actors, omitting internal design (`no-technical-design`). [source: RAW-03 §1.2 | as-of: 2026-12-12]
 
-## PBI Ledger Invariants (`§3.1`)
+## PBI Ledger Invariants (`## 3`)
 
-- Treat PBI IDs (`PBI-001`, ...) as permanent non-recycled counters (`numbers-not-ranks`): always check `§3.1` and Git history (`git log -p -- scrum/ProductBacklog.md` or `sprint-*` tag notes with PBI IDs) for `max + 1` (was `scrum/sprint/README.md` until 2026-12-14), locate by ID, rank top-down. [source: RAW-03 §1.2, RAW-10 §1.1, RAW-10 §1.2, RAW-11 §1.2, SG2020, S31 | as-of: 2026-12-14]
-- Write `§3.1` as Uniform Bullet Cards (`#### <ID>: <Title>` + bold `Status`/`Size`/`Place`/`User story`/`Refinement`, `:`/`：`, no inline archive; was 7-col table and §3.2 until 2026-12-13); `Status` lives solely here (`status-lives-here`; Sprints cite IDs). [source: RAW-03 §1.2, RAW-10 §1.1 | as-of: 2026-12-13]
+- Treat PBI IDs (`PBI-001`, ...) as non-recycled counters (`numbers-not-ranks`): always check `## 3` and Git history (`git log -p -- scrum/ProductBacklog.md` or `sprint-*` tag notes with PBI IDs) for `max + 1` (was `scrum/sprint/README.md` until 2026-12-14), locate by ID, rank top-down. [source: RAW-03 §1.2, RAW-10 §1.1, RAW-10 §1.2, RAW-11 §1.2, SG2020, S31 | as-of: 2026-12-14]
+- Write `## 3` as Uniform Bullet Cards (`### <ID>: <Title>` + bold `Status`/`Size`/`Place`/`User story`/`Refinement`, `:`/`：`, no inline archive; was 7-col table/§3.2 until 2026-12-13; was ### 3.1/#### until 2026-12-22); `Status` lives solely here (`status-lives-here`; Sprints cite IDs). [source: RAW-03 §1.2, RAW-10 §1.1 | as-of: 2026-12-13]
 - Leave `Size` to Dev (blank ok); put decisions, origin, open points, `docs/`, and AC in `Refinement`/`精化` (was `Notes` until 2026-12-10), plans in `How`, Sprint scope/tests in `SprintBacklog.md §2.2` ([[team-and-refinement]]). [source: RAW-03 §1.1, RAW-03 §1.2, RAW-10 §1.1, SGEP-2026.1, S34, S36 | as-of: 2026-12-13]
-- Refresh at Review ([[sprint-close-and-retro]]): delete done cards, return open items to `§3.1`, route specs to `docs/` and dead ends to project memory (was `scrum/sprint/README.md` until 2026-12-14), paraphrase retired terms ([[terms-and-templates]]), prune stale text. [source: RAW-03 §1.2, RAW-06 §1.2, RAW-10 §1.2, RAW-11 §1.1, RAW-11 §1.2, S28, S31, S36 | as-of: 2026-12-14]
+- Refresh at Review ([[sprint-close-and-retro]]): delete done cards, keep open items in `## 3`, route specs to `docs/` and dead ends to memory (was `scrum/sprint/README.md` until 2026-12-14), paraphrase retired terms ([[terms-and-templates]]), prune stale text. [source: RAW-03 §1.2, RAW-06 §1.2, RAW-10 §1.2, RAW-11 §1.1, RAW-11 §1.2, S28, S31, S36 | as-of: 2026-12-14]
 - Keep `ProductBacklog.md` `0 B` in normal Dev worktrees (stage SM notes in `SprintBacklog.md`), except cutover Sprints ([[lightweight-how-and-build]], [[commitments-and-dod]]). [source: RAW-01 §1.3, RAW-03 §1.2, RAW-06 §1.2, S33, S34 | as-of: 2026-12-12]
-- On mid-Sprint asks (or [[supporter-relay]]), append a `§3.1` card on `main` (`next`, blank `Size`, `Refinement`) and refresh `ScrumBoard.html` without changing Sprint scope unless asked. [source: RAW-02 §1.4, RAW-03 §1.2, RAW-10 §1.1, S33, S34 | as-of: 2026-12-13]
+- On mid-Sprint asks (or [[supporter-relay]]), append a `## 3` card on `main` (`next`, blank `Size`, `Refinement`) and refresh `ScrumBoard.html` without changing Sprint scope unless asked. [source: RAW-02 §1.4, RAW-03 §1.2, RAW-10 §1.1, S33, S34 | as-of: 2026-12-13]
 
 ## Related nodes
 
 - [[scrum-workspace]] (`artifacts/scrum-workspace.md`) — `scrum/` layout
 - [[commitments-and-dod]] (`artifacts/commitments-and-dod.md`) — DoD
-- [[board-extraction]] (`artifacts/board-extraction.md`) — `§3.1` parsing
+- [[board-extraction]] (`artifacts/board-extraction.md`) — `## 3` parsing
 - [[terms-and-templates]] (`artifacts/terms-and-templates.md`) — templates
 - [[stakeholder-review]] (`roles/stakeholder-review.md`) — cards
 - [[team-and-refinement]] (`workflows/team-and-refinement.md`) — `§2.2`

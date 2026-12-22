@@ -26,7 +26,7 @@ flowchart TD
 ## Active-Path Discovery and Zero Archive Reading
 
 - Discover `scrum/ProductBacklog.md`, `scrum/sprint-*/SprintBacklog.md`, and `scrum/ideo-*/IdeoBacklog.md` from the working tree first (`"working copy"`), then local `refs/heads/` (full refnames + 40-char SHAs avoiding tag clashes, NUL trees keeping non-ASCII paths; latest commit timestamp then sorted branch wins). [source: RAW-07 §1.3, S30, S33 | as-of: 2026-12-12]
-- Show the Product card (short name + chunked `§3.1` PBIs, zero archived group badge), active Sprint cards (5 Gates, `Waiting for PO`, 2-column `How` slice progress), and `ideos` capsules (5 mode Gates + `Waiting for PO`, retiring pre-2026-11-24 design-track cards). [source: RAW-07 §1.3, RAW-10 §1.3, RAW-11 §1.3, S28, S30 | as-of: 2026-12-14]
+- Show the Product card (short name + flat `## 3` PBIs, zero archived group badge), active Sprint cards (5 Gates, `Waiting for PO`, 2-column `How` slice progress), and `ideos` capsules (5 mode Gates + `Waiting for PO`, retiring pre-2026-11-24 design-track cards). [source: RAW-07 §1.3, RAW-10 §1.3, RAW-11 §1.3, S28, S30 | as-of: 2026-12-14]
 - Read only active log paths (`ProductBacklog.md`, `sprint-*/SprintBacklog.md`, `ideo-*/IdeoBacklog.md`) and ignore legacy uncleaned archive, `scrum/documents/`, or `scrum/design-*/` folders in older repositories (was reading `scrum/sprint/README.md` for archived group counts until 2026-12-14, [source: RAW-10 §1.2, RAW-10 §1.3, RAW-11 §1.3 | as-of: 2026-12-14]; [[scrum-workspace]]). [source: RAW-07 §1.3, RAW-10 §1.2, RAW-10 §1.3, RAW-11 §1.3, S28, S30 | as-of: 2026-12-14]
 - List each active `scrum/ideo-*/` ([[ideo-discovery-and-prototypes]]) once in top-level `ideos` (`[]` when none; `{id, question, for, target, now, waiting, gates, source}` renders as cold-gray dashed `ideos board capsules` vs solid-blue Sprints, keeping PBI groups to `sprint`, `next`, `later`, with percent-encoded links and safe `decodeURIComponent` hash routing), attaching via bare `For: ../ProductBacklog.md` (`"product"`) or `For: ../sprint-NN-<suffix>/SprintBacklog.md` (open `"<sprint-id>"`, warning and falling back to `"unattached"` on closed Sprints or Markdown links). [source: RAW-05 §1.1, RAW-07 §1.3, RAW-10 §1.3, S30, S33 | as-of: 2026-12-13]
 
@@ -39,6 +39,6 @@ flowchart TD
 - [[board-extraction]] (`artifacts/board-extraction.md`) — `board-data` extraction, 2-col `How`, 5 Gates & strict errors
 - [[scrum-workspace]] (`artifacts/scrum-workspace.md`) — clean `scrum/` layout
 - [[supporter-relay]] (`roles/supporter-relay.md`) — Supporter board refreshes
-- [[product-log]] (`artifacts/product-log.md`) — `ProductBacklog.md` chunked `§3.1`
+- [[product-log]] (`artifacts/product-log.md`) — `ProductBacklog.md` flat `## 3`
 - [[ideo-discovery-and-prototypes]] (`workflows/ideo-discovery-and-prototypes.md`) — `ideos` capsules & 5 mode Gates
 - [[sprint-close-and-retro]] (`workflows/sprint-close-and-retro.md`) — post-merge refresh

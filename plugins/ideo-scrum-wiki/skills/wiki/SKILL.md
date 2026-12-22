@@ -25,7 +25,7 @@ flowchart TD
 
     PO <--> SM
     PO -. "verbatim" .-> SU -. "PO (via Supporter)" .-> SM
-    SM --> PB["scrum/ProductBacklog.md (Product, Goal, 1.3 DoD, 2.1 cards, 2.2 map, 3.1 PBIs)"]
+    SM --> PB["scrum/ProductBacklog.md (Product, Goal, 1.3 DoD, 2.1 cards, 2.2 map, ## 3 PBIs)"]
     PB -- "1:1 branch & sprint-NN-*/" --> S1["1. Why: Sprint Goal & 2-5 Risk | Question"]
     S1 -- "Gate (Why -> What) + team/worktrees" --> S2["2. What: optional 2.1 Map + free-form 2.2 Refinement"]
     S2 -- "Gate (What -> How)" --> S3["3. How: minimal 2-col | Slice | Actionable Plan |"]

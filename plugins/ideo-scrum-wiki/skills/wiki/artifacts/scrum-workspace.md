@@ -40,7 +40,7 @@ flowchart TD
 
 ## Related nodes
 
-- [[product-log]] (`artifacts/product-log.md`) — `ProductBacklog.md` chunked `§3.1`
+- [[product-log]] (`artifacts/product-log.md`) — `ProductBacklog.md` flat `## 3`
 - [[stateless-board]] (`artifacts/stateless-board.md`) — `ScrumBoard.html` discovery
 - [[board-extraction]] (`artifacts/board-extraction.md`) — `board-data` & legacy errors
 - [[sprint-setup-and-splitting]] (`workflows/sprint-setup-and-splitting.md`) — branch binding
