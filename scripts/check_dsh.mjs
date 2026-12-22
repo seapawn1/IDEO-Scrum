@@ -908,7 +908,7 @@ test('PBI-113 & PBI-125: commitments.sh and dsh/commitments.js extract §1.3 DoD
   assert.match(archPlusLiveJs, /Sprint Risks \(sprint-38-live\): Archive isolation holds/)
   assert.doesNotMatch(archPlusLiveJs, /ARCHIVED_/)
 
-  // Sprint 40/41/42: flattened chapter-3 ProductBacklog.md (no 3.1/3.2) + optional legacy uncleaned archive index
+  // Sprint 40/41/42: flattened chapter-3 ProductBacklog.md (no orphan subheading or inline archive) + optional legacy uncleaned archive index
   // must yield byte-for-byte identical commitments/risks on both hosts without leaking chapter-3 cards or legacy archive content
   const chunkFix = fixture(t)
   chunkFix.put('scrum/ProductBacklog.md', [
