@@ -83,7 +83,7 @@ claude plugin update ideo-scrum@ideo-scrum
 
 **DSH。** 在 DSH `0.2.2-rc.5` 上，指向本地目录的链接在插件详情页没有原地更新按钮，只有**卸载**。`6.0.3 → 0.6.3` 实测通过的路径是：在**插件**页**卸载**旧链接，再用**添加插件**填新路径，重启 DSH，然后新开一个 **Standard** 会话。原地更新链接仓库未单独实测。
 
-**迁移旧仓库日志。** 升级已有项目时，若 `scrum/ProductBacklog.md` 仍在使用 7 列 `3.1` 宽表或内联 `3.2` 归档，或 `SprintBacklog.md ## 3. How` 仍在使用 4 列工作项表，请将 `3.1` 条目转为分块 `#### <ID>: <Title>` 卡片（见 [`product-backlog-template.md`](plugins/ideo-scrum/template/product-backlog-template.md)），删除内联 `3.2` 及历史遗留冲刺归档夹（已收官冲刺历史留在 git 提交与保留的 `sprint-*` tag 中，持久规格归入 `docs/`，可复用教训与被否决 PBI 负结果写入项目记忆），并将 `## 3. How` 改为 2 列 `| Slice | Actionable Plan |` 表（已完成切片在首列行首加 `✓ `）；细则见 [`artifacts/board-extraction.md`](plugins/ideo-scrum-wiki/skills/wiki/artifacts/board-extraction.md)（英文）。
+**迁移旧仓库日志。** 升级已有项目时，若 `scrum/ProductBacklog.md` 仍在使用旧 7 列宽表、`## 3` 下的孤立子标题（如 `当前的 PBI`）、`#### <ID>: <Title>` 卡片或内联归档节，或 `SprintBacklog.md ## 3. How` 仍在使用 4 列工作项表，请删除孤立子标题并在 `## 3. Product Backlog Items` 下直接挂 `### <ID>: <Title>` 分块卡片（见 [`product-backlog-template.md`](plugins/ideo-scrum/template/product-backlog-template.md)），删除内联归档节及历史遗留冲刺归档夹（已收官冲刺历史留在 git 提交与保留的 `sprint-*` tag 中，持久规格归入 `docs/`，可复用教训与被否决 PBI 负结果写入项目记忆），并将 `## 3. How` 改为 2 列 `| Slice | Actionable Plan |` 表（已完成切片在首列行首加 `✓ `）；细则见 [`artifacts/board-extraction.md`](plugins/ideo-scrum-wiki/skills/wiki/artifacts/board-extraction.md)（英文）。
 
 ## 第一句话怎么说
 
@@ -141,7 +141,7 @@ IDEO-Scrum 有意在一处根本设定上和官方 Scrum／SGEP 指南不一样�
 
 项目里日志一多，有两样小东西帮你找回方位。
 
-**看板。** 请 Supporter（秘书）或 Scrum Master 要一份看板：它照你的日志写出 `scrum/ScrumBoard.html`，用浏览器打开。一张流向图画出产品（短名与分块 `3.1` 条目）、每条流进哪个冲刺，以及活动路径（`scrum/ideo-*/`）下的全部 IDEO 探索日志——按 `For:` 挂在产品或开着的冲刺下，`For:` 未填或指向已关闭冲刺时以「未挂靠」列在产品层。点冲刺卡看目标、路线、五道 Gate、`Waiting for PO` 与 2 列 `How` 切片进展（`✓ `），点 IDEO 胶囊看探索问题、当前进展、五模式 Gate、`Waiting for PO` 与服务的日志。它是为瞥一眼做的：宽屏、竖屏、手机上都读得顺，配色跟着系统的浅色或深色。便宜的模型就能写，照 [`artifacts/stateless-board.md`](plugins/ideo-scrum-wiki/skills/wiki/artifacts/stateless-board.md) 与 [`artifacts/board-extraction.md`](plugins/ideo-scrum-wiki/skills/wiki/artifacts/board-extraction.md)（英文）的约定；随时可以删掉再要一份。
+**看板。** 请 Supporter（秘书）或 Scrum Master 要一份看板：它照你的日志写出 `scrum/ScrumBoard.html`，用浏览器打开。一张流向图画出产品（短名与第 `3` 章分块条目）、每条流进哪个冲刺，以及活动路径（`scrum/ideo-*/`）下的全部 IDEO 探索日志——按 `For:` 挂在产品或开着的冲刺下，`For:` 未填或指向已关闭冲刺时以「未挂靠」列在产品层。点冲刺卡看目标、路线、五道 Gate、`Waiting for PO` 与 2 列 `How` 切片进展（`✓ `），点 IDEO 胶囊看探索问题、当前进展、五模式 Gate、`Waiting for PO` 与服务的日志。它是为瞥一眼做的：宽屏、竖屏、手机上都读得顺，配色跟着系统的浅色或深色。便宜的模型就能写，照 [`artifacts/stateless-board.md`](plugins/ideo-scrum-wiki/skills/wiki/artifacts/stateless-board.md) 与 [`artifacts/board-extraction.md`](plugins/ideo-scrum-wiki/skills/wiki/artifacts/board-extraction.md)（英文）的约定；随时可以删掉再要一份。
 
 ![本仓库的看板，由它自己的日志画出，浅色](docs/images/board-overview-light.png)
 
