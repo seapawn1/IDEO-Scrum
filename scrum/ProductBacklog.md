@@ -177,19 +177,19 @@ flowchart TD
 - **用户故事**：作为在单仓多轨（如根 `scrum/` + `paper/scrum/` 或 `packages/<plugin>/scrum/`）下使用 Worktree 的熟手，我想在读写任意子目录文件时由钩子像 `CLAUDE.md` 一样自动按触摸懒加载该子树最近的 `scrum/` 承诺表，以便从仓根开 Worktree 也能准确拿到子目录的产品/冲刺承诺而不串轨或漏读
 - **精化**：**2026-12-22 PO 分诊立项并进入精化（来源：`fb-031`）**：核心动机为单仓多 `scrum/` 轨道 + Worktree 始终落在仓根 `.claude/worktrees/<name>/`，现行仅靠 `$PWD` 向上查找无法命中子目录 `scrum/`。待精化锁定：触发范围（`PostToolUse(Read|Edit|Write)`）、JSON `additionalContext` 输出与多根签名缓存/压缩清缓存、作用域路径头、同仓防跨仓污染围栏、以及 DSH 端是否同批落地。
 
-### PBI-136：移除 `ProductBacklog.md` 孤立的 `### 3.1` 子标题，在 `## 3` 下直接列出 PBI 卡片
+### PBI-138：明确独立 `IdeoBacklog.md` 精简摘要与外置发散／过程材料规约
 
 - **状态**：待选
 - **规模**：待估
-- **位置**：模板：`plugins/ideo-scrum/template/product-backlog-template.md`、伴生 Wiki、`scripts/board_check/` 与产品日志
-- **用户故事**：作为维护与阅读产品日志的 PO 和 AI 角色，我想删掉 `ProductBacklog.md` 里在 `### 3.2` 废除后悬空的 `### 3.1` 子标题并在 `## 3` 下直接以 `### <ID>: <Title>` 列出所有 PBI 卡片，以便文档层级干净自洽、不留历史残余空层级
-- **精化**：**2026-12-22 PO 拍板定稿（来源：`fb-033`）**：① **已定决策**：自 `v0.9.2`/`v0.9.3` 废除 `### 3.2` 后 `### 3.1` 沦为孤立层级，改为在 `## 3` 下直接挂 `### <ID>: <Title>` 卡片（卡片内 5 个粗体字段不变）；对旧 `### 3.1` 日志沿用 `strict legacy log errors`（硬报错并给出清晰迁移提示，不留静默双兼容）；历史发布记录（`CHANGELOG.md` 旧条目）不动；`raws/` 同步方式协同 `PBI-137` 口径处理，具体改法与受影响清单留至冲刺 `How`。② **Outcome Criteria**：PO 与 AI 读/写任意 `ProductBacklog.md` 时结构一眼自洽、不再出现「只有 3.1 没有 3.2」的困惑或错层级写入。③ **Acceptance Criteria**：(a) 模板与本仓全部活文件及说明文档零 `3.1`/`§3.1` 残留（仅豁免历史发布记录、Wiki 退场注记与旧格式报错/负例测试）；(b) `board_check`（含旧 `3.1` 负例红灯自测）、`wiki_lint`、`check_dsh` 与 `claude plugin validate --strict` 全绿；(c) 下游各项目产品日志与看板脚本列为发版后同步项、不混入插件本体提交。④ **开放点**：`Size` 与具体改动面待开工前由 Developer 复核。
+- **位置**：伴生 Wiki：`plugins/ideo-scrum-wiki/skills/wiki/workflows/ideo-discovery-and-prototypes.md`、`artifacts/scrum-workspace.md`、`raws/05-ideo-toolbox-and-disposable-prototypes.md` 与 `ideo-backlog-template.md`
+- **用户故事**：作为阅读和拍板 IDEO 探索的 PO，我想在插件规约里明确要求 `IdeoBacklog.md` 只保留精简摘要、共识、选定原型方向与阶段门禁，而把参考扫描卡、头脑风暴原始池、候选方案全文和原型脚本统一放到同夹外部文件／子目录并在收官时整夹删净，以便主日志始终一眼可读、不被发散原料淹没
+- **精化**：**2026-12-22 PO 提出并确认入库**：起因来自多轮 IDEO 探索实战发现——现行规约虽写明独立 `scrum/ideo-<suffix>/` 在收官时整夹删净，但未明确约束「发散原始材料、参考卡、候选方案全文应外置到同夹子目录（如 `sketches/`、`prototype/`），主日志 `IdeoBacklog.md` 仅留摘要与做原型的收敛方向、不堆长文与全部候选方案」。届时核查 L0 `ideo-backlog-template.md` 骨架与伴生 Wiki / `raws/05` 表述，保持零反向耦合与 `6,144 B` 上限。
 
-### PBI-137：松绑 `raws/`「只增不改」不可变限制，改为按主题就地修订并依托 Git 留史
+### PBI-139：为贴顶 `6,144 B` 硬上限的伴生 Wiki 节点留出安全余量
 
 - **状态**：待选
 - **规模**：待估
-- **位置**：原料库与校验：`raws/`（`README.md`、`_schema.md`、`_log.md`）、`scripts/wiki_lint.py` 与 `AGENTS.md`
-- **用户故事**：作为持续演进方法论规约的 PO，我想允许按主题直接就地修订 `raws/` 里的规约文档、把历史版本留给 Git，而不再为每次小调整被迫追加新的 `RAW-NN` 补丁文件，以便原料库长期保持精简好读、维护成本低
-- **精化**：**2026-12-22 PO 拍板立项**：① **起因与已定方向**：`raws/` 原照搬 LLM-Wiki 外部文献「只增不改」规约，但本仓 `raws/` 实为 AI 整理的仓内规约文档且受 Git 完整留史；松绑后允许按主题就地编辑 `raws/`，避免后续堆出大量互相覆盖的补丁编号文件。② **Outcome Criteria**：后续修改一条工作约定（如 `PBI-136`）时，无需新增一整篇补丁式 `RAW-NN` 即可干净完成原料更新、Wiki 同步与校验通过。③ **Acceptance Criteria**：(a) `raws/README.md`、`raws/_schema.md`、`AGENTS.md` 与伴生 Wiki 对 `raws/` 维护规约口径一致；(b) `wiki_lint.py` 适配就地修订后的溯源校验并全绿；(c) 保留明确的历史回溯路径（Git 历史与 `_log.md`）。④ **开放点**：是否进一步合并已互相覆盖的旧 `RAW-01..11` 重叠条款，以及 `Size` 评估，留待冲刺精化由 PO 与 Developer 敲定。
+- **位置**：伴生 Wiki：`plugins/ideo-scrum-wiki/skills/wiki/`（`architecture/dual-host-architecture.md`、`workflows/independent-test.md`、`workflows/lightweight-how-and-build.md`、`artifacts/product-log.md` 等）
+- **用户故事**：作为持续维护伴生 Wiki 的 PO 与 AI 角色，我想为目前仅余个位数到十余字节的贴顶 Wiki 节点去冗余或做合理拆分，以便后续常规规约演进不再每次都撞 `6,144 B` 硬上限或被迫做电报式压缩
+- **精化**：**2026-12-22 Sprint 42 Review 登记**：Sprint 42 收官时 `dual-host-architecture.md` 已达 `6,143 B`（仅余 `1 B`），`independent-test.md` `6,139 B`（余 `5 B`）、`lightweight-how-and-build.md` `6,133 B`（余 `11 B`）、`product-log.md` `6,126 B`（余 `18 B`）、`five-roles.md` `6,122 B`（余 `22 B`）。后续按 `llm-wiki-native-entry-and-byte-headroom` 经验在不丢规则与溯源的前提下合并重复措辞或拆出聚焦子节点（同步更新 `_index.md` 并保持全员 `<= 6,144 B` 纯 LF）。
 
