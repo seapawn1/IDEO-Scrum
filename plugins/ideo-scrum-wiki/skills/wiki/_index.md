@@ -1,44 +1,46 @@
 # IDEO-Scrum Knowledge Wiki Index
 
-Single complete catalog of `ideo-scrum-wiki` working conventions. Read the matching `<domain>/<slug>.md` node from this skill's base directory before acting.
+Complete catalog of `ideo-scrum-wiki` conventions. Read the matching `<domain>/<slug>.md` from this skill's base directory before acting.
 
 ## Where to start
 
-- **Roles & authority** — [[five-roles]] (`roles/five-roles.md`) for role scope and kernel loading, [[context-protection]] (`roles/context-protection.md`) for Master orchestration, [[delegation-and-authority]] (`roles/delegation-and-authority.md`) for 100% delegable parity.
-- **Workspace & artifacts** — [[scrum-workspace]] (`artifacts/scrum-workspace.md`) for `scrum/` layout, [[commitments-and-dod]] (`artifacts/commitments-and-dod.md`) for hook tables, [[product-log]] (`artifacts/product-log.md`) for chunked `ProductBacklog.md`, [[stateless-board]] (`artifacts/stateless-board.md`) & [[board-extraction]] (`artifacts/board-extraction.md`) for `ScrumBoard.html`.
-- **Workflows & Gates** — [[stage-gates]] (`workflows/stage-gates.md`) & [[timed-waiting]] (`workflows/timed-waiting.md`) for stage permissions, [[team-and-refinement]] (`workflows/team-and-refinement.md`) & [[lightweight-how-and-build]] (`workflows/lightweight-how-and-build.md`) for Planning/build, [[independent-test]] (`workflows/independent-test.md`) & [[sprint-close-and-retro]] (`workflows/sprint-close-and-retro.md`) for Test/closeout, [[ideo-discovery-and-prototypes]] (`workflows/ideo-discovery-and-prototypes.md`) for IDEO modes.
-- **Host toggles & departures** — [[dual-host-architecture]] (`architecture/dual-host-architecture.md`) for zero-coupling toggles and [[departures]] (`architecture/departures.md`) for our single SGEP departure.
+- **Roles** — [[five-roles]], [[context-protection]], [[delegation-and-authority]].
+- **Artifacts** — [[scrum-workspace]], [[commitments-and-dod]], [[product-log]], [[stateless-board]], [[board-extraction]].
+- **Workflows** — [[stage-gates]], [[timed-waiting]], [[team-and-refinement]], [[lightweight-how-and-build]], [[increment-and-handback]], [[independent-test]], [[sprint-close-and-retro]], [[ideo-discovery-and-prototypes]].
+- **Architecture** — [[dual-host-architecture]], [[dsh-runtime]], [[departures]].
 
 ## Roles & Authority
 
-- [[five-roles]] (`roles/five-roles.md`) — Five role identities, ordered kernel loading on entry, single-Master project scope, and Developer execution bounds.
-- [[context-protection]] (`roles/context-protection.md`) — Scrum Master context guard, `<= 30`-word dispatch, complexity-tiered `Workflow` orchestration, candor-over-sycophancy, and five-mode verification.
-- [[delegation-and-authority]] (`roles/delegation-and-authority.md`) — 100% parity between the Master's delegable ceiling and the PO, written handovers, and outward guards.
-- [[supporter-relay]] (`roles/supporter-relay.md`) — Zero-decision PO's secretary Supporter rules for non-source chores, Master question routing, and verbatim PO relay.
-- [[stakeholder-review]] (`roles/stakeholder-review.md`) — Read-only Stakeholder subagent isolation, `ProductBacklog.md §2.1` role-card boundaries, and Review summoning.
+- [[five-roles]] (`roles/five-roles.md`) — Five roles, ordered kernel loading, single-Master scope, and Developer bounds.
+- [[context-protection]] (`roles/context-protection.md`) — SM context guard, `<= 30`-word briefs, tiered `Workflow`, candor, and review routing.
+- [[delegation-and-authority]] (`roles/delegation-and-authority.md`) — 100% SM delegable parity with PO, written handovers, and outward guards.
+- [[supporter-relay]] (`roles/supporter-relay.md`) — Zero-decision PO's secretary for non-source chores, question routing, and verbatim relay.
+- [[stakeholder-review]] (`roles/stakeholder-review.md`) — Read-only Stakeholder isolation, `§2.1` role cards, and Review summoning.
 
 ## Artifacts & Workspace
 
-- [[scrum-workspace]] (`artifacts/scrum-workspace.md`) — Clean `scrum/` layout (active Sprint & peer `scrum/ideo-*/` only, zero Sprint archive files), `docs/` & memory routing, and `sprint-*` tags.
-- [[commitments-and-dod]] (`artifacts/commitments-and-dod.md`) — Fixed `Commitment`, dual `Guardrail` DoD, and `Risk` hook tables plus mandatory canonical reading before Goal drafting.
-- [[product-log]] (`artifacts/product-log.md`) — `ProductBacklog.md` rules: listen-first drafting, `Empathize` + `Define` (`no-tbd`), `§2.2` actor map, chunked `## 3` cards, and status/ID truth.
-- [[stateless-board]] (`artifacts/stateless-board.md`) — Offline `ScrumBoard.html` template copy, JSON injection, active workspace/branch discovery, and DOM/symlink safety.
-- [[board-extraction]] (`artifacts/board-extraction.md`) — Mechanical `board-data` extraction for short product name, chunked PBIs, 2-col `How` `✓ ` ticks, 5 Sprint & 5 IDEO Gates, `Waiting`, and strict legacy errors.
-- [[terms-and-templates]] (`artifacts/terms-and-templates.md`) — Zero-comment 5-Gate L0 templates, 7 `MIT` methods across kernels, plain log names, deviation notes, file-first review, and frozen quotes.
+- [[scrum-workspace]] (`artifacts/scrum-workspace.md`) — Clean `scrum/` (zero Sprint archive files), `docs/` & memory routing, and `sprint-*` tags.
+- [[commitments-and-dod]] (`artifacts/commitments-and-dod.md`) — Fixed `Commitment`, dual `Guardrail` DoD, `Risk` hook tables, and canonical reading.
+- [[product-log]] (`artifacts/product-log.md`) — `ProductBacklog.md`: listen-first, `no-tbd`, `§2.2` map, flat `## 3` cards, and status/ID truth.
+- [[stateless-board]] (`artifacts/stateless-board.md`) — Offline `ScrumBoard.html` template copy, JSON injection, active discovery, and DOM safety.
+- [[board-extraction]] (`artifacts/board-extraction.md`) — `board-data` schema: short name, flat `## 3`, 2-col `How` ticks, 5 Gates, and legacy-halt errors.
+- [[terms-and-templates]] (`artifacts/terms-and-templates.md`) — Pure 5-Gate skeletons, plain log names, 7 MIT methods, deviations, and frozen quotes.
 
 ## Workflows & Gates
 
-- [[stage-gates]] (`workflows/stage-gates.md`) — Five explicit Sprint Gates (including `Gate (Increment -> Test)`), five IDEO mode Gates, `Sprint Goal` reread checks, and inline Git reach.
-- [[timed-waiting]] (`workflows/timed-waiting.md`) — Opt-in 5-minute `CronCreate` soft-gate mode, `+1m` jitter shift, `CronDelete` cancellation, and irreversible circuit-breaker.
-- [[sprint-setup-and-splitting]] (`workflows/sprint-setup-and-splitting.md`) — 1-to-1 Sprint-to-branch binding, compact small Sprints, no calendar end date, and empirical Sprint splitting.
-- [[team-and-refinement]] (`workflows/team-and-refinement.md`) — Pre-`What` team/worktree spin-up, optional `§2.1 Map`, and free-form `§2.2 Refinement` with complexity-based PBI `Size` (never session count).
-- [[lightweight-how-and-build]] (`workflows/lightweight-how-and-build.md`) — Minimal 2-col `| Slice | Actionable Plan |` `## 3. How` (leading `✓ ` in col 1), split commits, scoped `## 4. Increment`, and pre-Test hard stop.
-- [[session-handoff]] (`workflows/session-handoff.md`) — Disk logs as sole handoff ledger, live `Now`/`Waiting for PO`, staggered writes, targeted `/compact`, zero busy-session pings, and ad-hoc Daily Scrums.
-- [[independent-test]] (`workflows/independent-test.md`) — Non-builder `## 5. Test` after `Gate (Increment -> Test)`, shrink-not-skip probes, red-light mutation gates, beyond-literal AC review, and three-ledger evidence.
-- [[sprint-close-and-retro]] (`workflows/sprint-close-and-retro.md`) — Sprint Review direct folder deletion & `ProductBacklog.md` refresh, `docs/` & memory routing, project-memory Retro, and single closing commit keeping `sprint-*` tags.
-- [[ideo-discovery-and-prototypes]] (`workflows/ideo-discovery-and-prototypes.md`) — Inline vs `scrum/ideo-<suffix>/` five-mode discovery with five explicit mode Gates, isolated `Ideate`, disposable prototypes, and closeout deletion.
+- [[stage-gates]] (`workflows/stage-gates.md`) — Five Sprint Gates (incl. `Gate (Increment -> Test)`), five IDEO mode Gates, Goal reread, and Git scope.
+- [[timed-waiting]] (`workflows/timed-waiting.md`) — Opt-in 5-min `CronCreate` soft-gate mode, `+1m` jitter shift, `CronDelete`, and hard circuit-breaker.
+- [[sprint-setup-and-splitting]] (`workflows/sprint-setup-and-splitting.md`) — 1:1 branch binding, compact small Sprints, no end date, and empirical splitting.
+- [[team-and-refinement]] (`workflows/team-and-refinement.md`) — Pre-`What` team/worktrees, optional `§2.1 Map`, free-form `§2.2`, and complexity `Size`.
+- [[lightweight-how-and-build]] (`workflows/lightweight-how-and-build.md`) — Minimal 2-col `| Slice | Actionable Plan |` `## 3. How` (`✓ ` ticks) and on-demand `Ideate`.
+- [[increment-and-handback]] (`workflows/increment-and-handback.md`) — Scoped `## 4. Increment`, per-file staging, handback, hard stop (`blank` Ch 5), and remediation (`untouched` Ch 5).
+- [[session-handoff]] (`workflows/session-handoff.md`) — Disk logs as handoff ledger, `Now`/`Waiting`, staggered writes, `/compact`, and ad-hoc Daily Scrums.
+- [[independent-test]] (`workflows/independent-test.md`) — Non-builder `## 5. Test`, shrink-not-skip probes, red-light gates, beyond-literal AC, and 3 ledgers.
+- [[sprint-close-and-retro]] (`workflows/sprint-close-and-retro.md`) — Review folder deletion & PB refresh, `docs/`/memory routing, Retro memory, and single commit + tag.
+- [[ideo-discovery-and-prototypes]] (`workflows/ideo-discovery-and-prototypes.md`) — Inline vs `scrum/ideo-*/` five-mode discovery, 5 mode Gates, isolated `Ideate`, and disposable prototypes.
 
 ## Architecture & Departures
 
-- [[dual-host-architecture]] (`architecture/dual-host-architecture.md`) — Zero-reverse-reference split between `ideo-scrum` and `ideo-scrum-wiki`, `/plugin` & DSH `Config.rules` toggles, and `< 8,192` cp chunks.
-- [[departures]] (`architecture/departures.md`) — The single intentional departure from official Scrum/SGEP guides (`only-po-human`), aligned word for word with `README.md`.
+- [[dual-host-architecture]] (`architecture/dual-host-architecture.md`) — Zero-coupling split between `ideo-scrum` & `ideo-scrum-wiki`, `raws/` exclusion, and CC toggle.
+- [[dsh-runtime]] (`architecture/dsh-runtime.md`) — DSH `Config.rules` toggle, `<= 480` catalog, `> 8,192 cp` chunking, turn-1 preload, and reloads.
+- [[departures]] (`architecture/departures.md`) — Single intentional departure from Scrum/SGEP (`only-po-human`), word-for-word aligned with `README.md`.
