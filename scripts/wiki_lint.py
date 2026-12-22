@@ -29,7 +29,7 @@ DSH_PRUNER_CP = 8192
 BATCH_CHARS = 120_000
 TURN_CHUNK_CHARS = 3200
 SPRINT_28_CUTOFF_UTC = datetime.datetime(2026, 11, 23, 12, 0, 0, tzinfo=datetime.timezone.utc)
-EXPECTED_SELFTEST_CASES = 94
+EXPECTED_SELFTEST_CASES = 103
 
 ALLOWED_DOMAINS = {"roles", "artifacts", "workflows", "architecture", "concepts", "guides"}
 DOMAIN_SECTION_KEYWORDS = {
@@ -46,13 +46,19 @@ WIKILINK_RE = re.compile(r"\[\[([^\[\]]+)\]\]")
 FENCE_RE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
 CODE_SPAN_RE = re.compile(r"`[^`\n]*`")
 STUB_RE = re.compile(r"^\s*MOVED TO \[\[[^\]]+\]\]\s*$")
-PROVENANCE_TAIL_RE = re.compile(r"\[source:\s*([^\]|]+?)\s*\|\s*as-of:\s*(\d{4}-\d{2}-\d{2})\s*\]\.?\s*$")
-INLINE_PROVENANCE_RE = re.compile(r"\[source:\s*([^\]|]+?)\s*\|\s*as-of:\s*(\d{4}-\d{2}-\d{2})\s*\]")
+LEGACY_PROVENANCE_RE = re.compile(
+    r"\[source:\s*[^\]|]+?\s*\|\s*as-of:\s*(?:\d{4}-\d{2}-\d{2}|YYYY-MM-DD)\s*\]",
+    re.I,
+)
+LEGACY_SOURCE_TAG_RE = re.compile(r"\[source:\s*[^\]\n]+\]", re.I)
+LEGACY_SOURCE_PREFIX_RE = re.compile(r"\[source:", re.I)
+PROVENANCE_TAIL_RE = re.compile(r"(?<!\[)\[([^\[\]\n]+)\]\s*$")
+COMPACT_INLINE_PROVENANCE_RE = re.compile(r"(?<!\[)\[([^\[\]\n]+)\](?!\]|\()")
 BULLET_ITEM_RE = re.compile(r"^[ \t]*(?:[-*+]|\d+\.)\s+")
 PAREN_SPAN_RE = re.compile(r"\((?:[^()\n]|\([^()\n]*\))*\)")
 TEMPORAL_WAS_CLAUSE_RE = re.compile(
     r"(?:(?<=\()|(?<=[;,]\s))was\b[^;\n]*?until \d{4}-\d{2}-\d{2}"
-    r"(?:,?\s*\[source:\s*[^\]|]+?\s*\|\s*as-of:\s*\d{4}-\d{2}-\d{2}\s*\])?",
+    r"(?:,?\s*(?<!\[)\[(?!\[)[^\]\n]+\])?",
     re.I,
 )
 
@@ -639,12 +645,16 @@ def verify_source_token(
     repo_root: Path,
     attrib_text: str,
     sprint_sources: set[str] | None = None,
+    *,
+    require_hash: bool = False,
 ) -> str | None:
     """Return None if token resolves, else an error message."""
     tok = token.strip()
-    m_raw = re.match(r"^(RAW-\d{2})(?:(?:#|\s+§)(\d+(?:\.\d+)*))?$", tok)
+    if require_hash and "§" in tok:
+        return f"use compact '#' delimiter instead of '§' in '{tok}'"
+    m_raw = re.match(r"^(RAW-\d{2})(?:(#|\s+§)(\d+(?:\.\d+)*))?$", tok)
     if m_raw:
-        rid, sec = m_raw.group(1), m_raw.group(2)
+        rid, sec = m_raw.group(1), m_raw.group(3)
         if rid not in raw_registry:
             return f"unknown raw source '{rid}'"
         if sec and sec not in raw_registry[rid]:
@@ -1070,6 +1080,17 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
             if ".." in target_rel.split("/") or not (wiki_dir / target_rel).is_file():
                 errors.append(f"skills/wiki/{rel}: broken skill-relative path '{target_rel}'")
 
+        # Reject retired `[source: ... | as-of: ...]` and any bare `[source:` anywhere in unfenced Wiki files (including SKILL.md)
+        for line_no, line in no_fence_lines:
+            if LEGACY_PROVENANCE_RE.search(line):
+                errors.append(
+                    f"skills/wiki/{rel}:{line_no}: legacy verbose '[source: ... | as-of: ...]' provenance is retired; use compact '[<ID>, ...]'"
+                )
+            elif LEGACY_SOURCE_PREFIX_RE.search(line):
+                errors.append(
+                    f"skills/wiki/{rel}:{line_no}: legacy '[source: ...]' provenance is retired; use compact '[<ID>, ...]'"
+                )
+
         # Bare [[wikilinks]] graph check outside fences and code spans
         for line_no, line in no_fence_lines:
             unquoted = CODE_SPAN_RE.sub("", line)
@@ -1127,7 +1148,8 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
         if not (len(fm_desc) >= 12 and fm_desc.startswith('"') and fm_desc.endswith('"')):
             errors.append(f"skills/wiki/{rel}: frontmatter description must be a non-empty double-quoted string")
         fm_upd = fm.get("updated", "").strip("\"'")
-        if not re.match(r"^\d{4}-\d{2}-\d{2}$", fm_upd):
+        fm_upd_valid = bool(re.match(r"^\d{4}-\d{2}-\d{2}$", fm_upd) and _valid_iso_date_or_ts(fm_upd))
+        if not fm_upd_valid:
             errors.append(f"skills/wiki/{rel}: updated '{fm_upd}' must be YYYY-MM-DD")
 
         aliases, all_quoted = parse_inline_list(fm.get("aliases", ""))
@@ -1146,11 +1168,23 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
             errors.append(f"skills/wiki/{rel}: frontmatter sources list must be non-empty")
         fm_source_norms: set[str] = set()
         for st in src_items:
-            st_norm = re.sub(r"\s*§\s*", "#", st.strip())
-            fm_source_norms.add(st_norm)
-            err = verify_source_token(st.replace("#", " §"), raw_registry, repo_root, attrib_text, sprint_sources)
+            st_clean = st.strip()
+            fm_source_norms.add(st_clean)
+            err = verify_source_token(
+                st_clean, raw_registry, repo_root, attrib_text, sprint_sources, require_hash=True
+            )
             if err:
                 errors.append(f"skills/wiki/{rel}: frontmatter source '{st}': {err}")
+            rm_cap = re.match(r"^(RAW-\d{2})\b", st_clean)
+            if (
+                rm_cap
+                and rm_cap.group(1) in raw_captured_dates
+                and fm_upd_valid
+                and fm_upd < raw_captured_dates[rm_cap.group(1)]
+            ):
+                errors.append(
+                    f"skills/wiki/{rel}: frontmatter updated '{fm_upd}' predates {rm_cap.group(1)} captured_at '{raw_captured_dates[rm_cap.group(1)]}'"
+                )
 
         # Attribution header consistency (mandatory on departures.md which quotes SGEP verbatim — `CM5`)
         has_src_hdr = bool(re.search(r"^> Source:\s+.+$", body, flags=re.M))
@@ -1167,36 +1201,50 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
                     f"skills/wiki/{rel}: departures.md quotes SGEP verbatim and must carry both '> Source:' and '> License:'"
                 )
 
-        # Line-level & inline `(was ... [source: ...])` provenance checks across body lines (`CM4` covers + and indented sub-bullets)
+        # Line-level & optional inline compact `[<ID>, ...]` provenance checks across body lines (`CM4` covers + and indented sub-bullets)
         cur_h2 = ""
         fact_count = 0
         body_source_norms: set[str] = set()
-        max_body_as_of = ""
         for body_line_no, line in strip_fences(body):
             file_line_no = fm_line_offset + body_line_no
             unquoted_line = CODE_SPAN_RE.sub("", line)
-            for pm_any in INLINE_PROVENANCE_RE.finditer(unquoted_line):
-                tag_as_of = pm_any.group(2)
-                if tag_as_of > max_body_as_of:
-                    max_body_as_of = tag_as_of
+            for u_dt in re.findall(r"\buntil\s+(\d{4}-\d{2}-\d{2})", unquoted_line):
+                if fm_upd_valid and fm_upd < u_dt:
+                    errors.append(
+                        f"skills/wiki/{rel}:{file_line_no}: frontmatter updated '{fm_upd}' predates body 'until {u_dt}'"
+                    )
+            for pm_any in COMPACT_INLINE_PROVENANCE_RE.finditer(unquoted_line):
+                if LEGACY_SOURCE_TAG_RE.fullmatch(pm_any.group(0)):
+                    continue
                 for raw_tok in pm_any.group(1).split(","):
-                    err = verify_source_token(raw_tok, raw_registry, repo_root, attrib_text, sprint_sources)
+                    tok = raw_tok.strip()
+                    if not tok:
+                        errors.append(
+                            f"skills/wiki/{rel}:{file_line_no}: empty compact provenance token in '{pm_any.group(0)}'"
+                        )
+                        continue
+                    err = verify_source_token(
+                        tok, raw_registry, repo_root, attrib_text, sprint_sources, require_hash=True
+                    )
                     if err:
                         errors.append(
-                            f"skills/wiki/{rel}:{file_line_no}: inline provenance '{raw_tok.strip()}': {err}"
+                            f"skills/wiki/{rel}:{file_line_no}: inline provenance '{tok}': {err}"
                         )
-                    rm_cap = re.match(r"^(RAW-\d{2})\b", raw_tok.strip())
-                    if rm_cap and rm_cap.group(1) in raw_captured_dates and tag_as_of < raw_captured_dates[rm_cap.group(1)]:
+                    rm_cap = re.match(r"^(RAW-\d{2})\b", tok)
+                    if (
+                        rm_cap
+                        and rm_cap.group(1) in raw_captured_dates
+                        and fm_upd_valid
+                        and fm_upd < raw_captured_dates[rm_cap.group(1)]
+                    ):
                         errors.append(
-                            f"skills/wiki/{rel}:{file_line_no}: as-of '{tag_as_of}' predates {rm_cap.group(1)} captured_at '{raw_captured_dates[rm_cap.group(1)]}'"
+                            f"skills/wiki/{rel}:{file_line_no}: frontmatter updated '{fm_upd}' predates {rm_cap.group(1)} captured_at '{raw_captured_dates[rm_cap.group(1)]}'"
                         )
-                    inline_norm = re.sub(r"\s*§\s*", "#", raw_tok.strip())
-                    if inline_norm:
-                        body_source_norms.add(inline_norm)
-                        if inline_norm not in fm_source_norms:
-                            errors.append(
-                                f"skills/wiki/{rel}:{file_line_no}: inline provenance '{raw_tok.strip()}' missing from frontmatter sources"
-                            )
+                    body_source_norms.add(tok)
+                    if tok not in fm_source_norms:
+                        errors.append(
+                            f"skills/wiki/{rel}:{file_line_no}: inline provenance '{tok}' missing from frontmatter sources"
+                        )
 
             h2_m = re.match(r"^##\s+(.+?)\s*$", line)
             if h2_m:
@@ -1205,25 +1253,19 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
             if not cur_h2 or cur_h2 in {"related nodes", "see also"}:
                 continue
             if BULLET_ITEM_RE.match(line):
-                if not PROVENANCE_TAIL_RE.search(line):
+                pm_tail = PROVENANCE_TAIL_RE.search(unquoted_line)
+                pm_raw_tail = PROVENANCE_TAIL_RE.search(line)
+                if (
+                    not pm_tail
+                    or not pm_raw_tail
+                    or pm_tail.group(0) != pm_raw_tail.group(0)
+                    or LEGACY_SOURCE_TAG_RE.fullmatch(pm_tail.group(0))
+                ):
                     errors.append(
-                        f"skills/wiki/{rel}:{file_line_no}: fact bullet under '## {cur_h2}' lacks trailing '[source: <ID> | as-of: YYYY-MM-DD]'"
+                        f"skills/wiki/{rel}:{file_line_no}: fact bullet under '## {cur_h2}' lacks trailing compact provenance '[<ID>, ...]'"
                     )
                 else:
                     fact_count += 1
-                    pm_tail = PROVENANCE_TAIL_RE.search(line)
-                    if pm_tail:
-                        tail_as_of = pm_tail.group(2)
-                        for u_dt in re.findall(r"\buntil\s+(\d{4}-\d{2}-\d{2})", unquoted_line):
-                            if tail_as_of < u_dt:
-                                errors.append(
-                                    f"skills/wiki/{rel}:{file_line_no}: trailing as-of '{tail_as_of}' predates 'until {u_dt}'"
-                                )
-        node_updated = fm.get("updated", "").strip("\"'")
-        if node_updated and max_body_as_of and node_updated < max_body_as_of:
-            errors.append(
-                f"skills/wiki/{rel}: frontmatter updated '{node_updated}' predates max body as-of '{max_body_as_of}'"
-            )
         for unused_src in sorted(fm_source_norms - body_source_norms):
             errors.append(f"skills/wiki/{rel}: frontmatter source '{unused_src}' is unreferenced in node body")
         if fact_count < 3 and stem != "departures":
@@ -1888,7 +1930,7 @@ def build_synthetic_fixture(base: Path) -> Path:
                 "",
                 "## Core Departure",
                 "",
-                "- Only the Product Owner must be human, pairing with [[" + peer_slug + "]]. [source: RAW-01 §1.1, SGEP-2026.1 | as-of: 2026-12-12]",
+                "- Only the Product Owner must be human, pairing with [[" + peer_slug + "]]. [RAW-01#1.1, SGEP-2026.1]",
                 "",
                 "## Related nodes",
                 "",
@@ -1897,7 +1939,7 @@ def build_synthetic_fixture(base: Path) -> Path:
             ])
         else:
             hist = (
-                " (was 4 gates with no gate before Test until 2026-12-12, [source: RAW-08 §1.1 | as-of: 2026-12-12])"
+                " (was 4 gates with no gate before Test until 2026-12-12)"
                 if slug == "stage-gates"
                 else ""
             )
@@ -1927,9 +1969,9 @@ def build_synthetic_fixture(base: Path) -> Path:
                 *mermaid_extra,
                 "## Rules",
                 "",
-                f"- Rule one for {slug}{hist}{leg_ignore} linking [[{peer_slug}]]. [source: RAW-01 §1.1, RAW-08 §1.1 | as-of: 2026-12-12]",
-                f"- Rule two for {slug} verified in archive. [source: S36 | as-of: 2026-12-12]",
-                f"- Rule three for {slug} aligned with Scrum Guide. [source: SG2020 | as-of: 2026-12-12]",
+                f"- Rule one for {slug}{hist}{leg_ignore} linking [[{peer_slug}]]. [RAW-01#1.1, RAW-08#1.1]",
+                f"- Rule two for {slug} verified in archive. [S36]",
+                f"- Rule three for {slug} aligned with Scrum Guide. [SG2020]",
                 "",
                 "## Related nodes",
                 "",
@@ -2160,16 +2202,16 @@ def run_selftest() -> int:
             "fake_raw99_provenance_and_line_offset",
             lambda d: write_lf(
                 w(d) / "roles" / "five-roles.md",
-                read_lf(w(d) / "roles" / "five-roles.md").replace("RAW-01 §1.1", "RAW-99 §1.1"),
+                read_lf(w(d) / "roles" / "five-roles.md").replace("[RAW-01#1.1", "[RAW-99#1.1"),
             ),
             ["unknown raw source 'RAW-99'", "skills/wiki/roles/five-roles.md:13:"],
         )
-        # 9. Non-existent section RAW-01 §9.9
+        # 9. Non-existent section RAW-01#9.9
         expect_fail(
             "missing_raw_section",
             lambda d: write_lf(
                 w(d) / "roles" / "five-roles.md",
-                read_lf(w(d) / "roles" / "five-roles.md").replace("RAW-01 §1.1", "RAW-01 §9.9"),
+                read_lf(w(d) / "roles" / "five-roles.md").replace("[RAW-01#1.1", "[RAW-01#9.9"),
             ),
             "unknown section '9.9' in RAW-01",
         )
@@ -2180,7 +2222,7 @@ def run_selftest() -> int:
                 w(d) / "roles" / "five-roles.md",
                 read_lf(w(d) / "roles" / "five-roles.md").replace("## Related nodes", "- Uncited claim.\n\n## Related nodes"),
             ),
-            ["lacks trailing '[source:", "skills/wiki/roles/five-roles.md:17:"],
+            ["lacks trailing compact provenance", "skills/wiki/roles/five-roles.md:17:"],
         )
         expect_fail(
             "cm4_plus_bullet_untagged",
@@ -2188,7 +2230,7 @@ def run_selftest() -> int:
                 w(d) / "roles" / "five-roles.md",
                 read_lf(w(d) / "roles" / "five-roles.md").replace("## Related nodes", "+ Plus bullet uncited.\n\n## Related nodes"),
             ),
-            "lacks trailing '[source:",
+            "lacks trailing compact provenance",
         )
         expect_fail(
             "cm4_indented_subbullet_untagged",
@@ -2196,7 +2238,7 @@ def run_selftest() -> int:
                 w(d) / "roles" / "five-roles.md",
                 read_lf(w(d) / "roles" / "five-roles.md").replace("## Related nodes", "  - Indented subbullet uncited.\n\n## Related nodes"),
             ),
-            "lacks trailing '[source:",
+            "lacks trailing compact provenance",
         )
         # 10b. CM5: departures.md deleting BOTH `> Source:` and `> License:` must fail
         expect_fail(
@@ -2216,7 +2258,7 @@ def run_selftest() -> int:
                 w(d) / "workflows" / "stage-gates.md",
                 read_lf(w(d) / "workflows" / "stage-gates.md").replace(
                     "## Related nodes",
-                    "- Sprint logs carry 4 gates with no gate before Test. [source: RAW-01 §1.1 | as-of: 2026-12-12]\n\n## Related nodes",
+                    "- Sprint logs carry 4 gates with no gate before Test. [RAW-01#1.1]\n\n## Related nodes",
                 ),
             ),
             "superseded 4-Gate",
@@ -2247,7 +2289,7 @@ def run_selftest() -> int:
                 w(d) / "roles" / "context-protection.md",
                 read_lf(w(d) / "roles" / "context-protection.md").replace(
                     "## Related nodes",
-                    "- Always forbid unrequested multi-agent Workflow runs on briefs. [source: RAW-01 §1.1 | as-of: 2026-12-12]\n\n## Related nodes",
+                    "- Always forbid unrequested multi-agent Workflow runs on briefs. [RAW-01#1.1]\n\n## Related nodes",
                 ),
             ),
             "superseded blanket Workflow ban",
@@ -2649,14 +2691,14 @@ def run_selftest() -> int:
             ),
             "missing from frontmatter sources",
         )
-        # 24. Inline `(was ... [source: ...])` invalid provenance token caught by verify_source_token
+        # 24. Optional inline `(was ... [RAW-99#1.1])` invalid compact provenance token caught by verify_source_token
         expect_fail(
             "inline_was_bad_provenance",
             lambda d: write_lf(
                 w(d) / "workflows" / "stage-gates.md",
                 read_lf(w(d) / "workflows" / "stage-gates.md").replace(
-                    "[source: RAW-08 §1.1 | as-of: 2026-12-12])",
-                    "[source: RAW-99 §1.1 | as-of: 2026-12-12])",
+                    "until 2026-12-12)",
+                    "until 2026-12-12, [RAW-99#1.1])",
                 ),
             ),
             "unknown raw source 'RAW-99'",
@@ -2708,7 +2750,7 @@ def run_selftest() -> int:
         )
         write_lf(
             w(s39_repo) / "roles" / "five-roles.md",
-            read_lf(w(s39_repo) / "roles" / "five-roles.md").replace('"S36"', '"S39"').replace("S36 |", "S39 |"),
+            read_lf(w(s39_repo) / "roles" / "five-roles.md").replace('"S36"', '"S39"').replace("[S36]", "[S39]"),
         )
         r_s39 = check_wiki_repo(s39_repo, extra_private_tokens=[fake_priv])
         if not r_s39["ok"]:
@@ -2717,7 +2759,7 @@ def run_selftest() -> int:
             "missing_future_s40_archive",
             lambda d: write_lf(
                 w(d) / "roles" / "five-roles.md",
-                read_lf(w(d) / "roles" / "five-roles.md").replace('"S36"', '"S40"').replace("S36 |", "S40 |"),
+                read_lf(w(d) / "roles" / "five-roles.md").replace('"S36"', '"S40"').replace("[S36]", "[S40]"),
             ),
             "sprint tag or record for 'S40' not found",
         )
@@ -2746,7 +2788,7 @@ def run_selftest() -> int:
                 w(d) / "workflows" / "sprint-execution.md",
                 read_lf(w(d) / "workflows" / "sprint-execution.md").replace(
                     "## Related nodes",
-                    "- Keep How strictly table-free. [source: RAW-01 §1.1 | as-of: 2026-12-13]\n\n## Related nodes",
+                    "- Keep How strictly table-free. [RAW-01#1.1]\n\n## Related nodes",
                 ),
             ),
             "superseded table-free How claim",
@@ -2896,7 +2938,7 @@ def run_selftest() -> int:
                 w(d) / "artifacts" / "product-log.md",
                 read_lf(w(d) / "artifacts" / "product-log.md").replace(
                     "## Related nodes",
-                    "- Move closed PBIs to `ProductBacklog.md §3.2` on main. [source: RAW-01 §1.1 | as-of: 2026-12-13]\n\n## Related nodes",
+                    "- Move closed PBIs to `ProductBacklog.md §3.2` on main. [RAW-01#1.1]\n\n## Related nodes",
                 ),
             ),
             "superseded ProductBacklog §3.2 archive claim",
@@ -2908,7 +2950,7 @@ def run_selftest() -> int:
                 w(d) / "workflows" / "sprint-execution.md",
                 read_lf(w(d) / "workflows" / "sprint-execution.md").replace(
                     "## Related nodes",
-                    "- Keep How with no numbering/ticks/status anywhere. [source: RAW-09 §1.1 | as-of: 2026-12-13]\n\n## Related nodes",
+                    "- Keep How with no numbering/ticks/status anywhere. [RAW-09#1.1]\n\n## Related nodes",
                 ),
             ),
             "superseded empty-blocks / no-ticks 2-col How claim",
@@ -2920,7 +2962,7 @@ def run_selftest() -> int:
                 w(d) / "artifacts" / "stateless-board.md",
                 read_lf(w(d) / "artifacts" / "stateless-board.md").replace(
                     "## Related nodes",
-                    "- Keep " + "ideo" + "NoGate caption on cards. [source: RAW-01 §1.1 | as-of: 2026-12-13]\n\n## Related nodes",
+                    "- Keep " + "ideo" + "NoGate caption on cards. [RAW-01#1.1]\n\n## Related nodes",
                 ),
             ),
             "superseded IDEO no-gate marker",
@@ -2959,7 +3001,7 @@ def run_selftest() -> int:
                 w(d) / "artifacts" / "scrum-workspace.md",
                 read_lf(w(d) / "artifacts" / "scrum-workspace.md").replace(
                     "## Related nodes",
-                    "- Keep closed Sprints in `" + TOK_SPRINT_ARCHIVE + "` and update `" + TOK_SPRINT_README + "`. [source: RAW-11 §1.1 | as-of: 2026-12-14]\n\n## Related nodes",
+                    "- Keep closed Sprints in `" + TOK_SPRINT_ARCHIVE + "` and update `" + TOK_SPRINT_README + "`. [RAW-11#1.1]\n\n## Related nodes",
                 ),
             ),
             "superseded Sprint archive path or archive README claim",
@@ -2979,14 +3021,14 @@ def run_selftest() -> int:
                 w(d) / "artifacts" / "stateless-board.md",
                 read_lf(w(d) / "artifacts" / "stateless-board.md").replace(
                     "## Related nodes",
-                    "- Show `Archived · 5 groups` on the Product card. [source: RAW-11 §1.1 | as-of: 2026-12-14]\n\n## Related nodes",
+                    "- Show `Archived · 5 groups` on the Product card. [RAW-11#1.1]\n\n## Related nodes",
                 ),
             )
             write_lf(
                 w(d) / "artifacts" / "product-log.md",
                 read_lf(w(d) / "artifacts" / "product-log.md").replace(
                     "## Related nodes",
-                    "- Show `已归档 3 组` in the header. [source: RAW-11 §1.1 | as-of: 2026-12-14]\n\n## Related nodes",
+                    "- Show `已归档 3 组` in the header. [RAW-11#1.1]\n\n## Related nodes",
                 ),
             )
 
@@ -3069,12 +3111,12 @@ def run_selftest() -> int:
             ),
             "invalid updated_at '2026-13-45'",
         )
-        # 58. PBI-137 bullet as-of predating RAW captured_at rejected
+        # 58. PBI-137 / PBI-139 frontmatter updated predating cited RAW captured_at rejected
         expect_fail(
-            "pbi137_as_of_predates_captured_at",
+            "pbi137_updated_predates_captured_at",
             lambda d: write_lf(
                 w(d) / "roles" / "five-roles.md",
-                read_lf(w(d) / "roles" / "five-roles.md").replace("as-of: 2026-12-12", "as-of: 2026-12-01"),
+                read_lf(w(d) / "roles" / "five-roles.md").replace('updated: "2026-12-12"', 'updated: "2026-12-01"'),
             ),
             "predates RAW-01 captured_at '2026-12-11'",
         )
@@ -3115,7 +3157,7 @@ def run_selftest() -> int:
                 w(d) / "roles" / "five-roles.md",
                 read_lf(w(d) / "roles" / "five-roles.md").replace(
                     "## Related nodes",
-                    "- Append new items to `ProductBacklog.md §3.1`. [source: RAW-01 §1.1 | as-of: 2026-12-22]\n\n## Related nodes",
+                    "- Append new items to `ProductBacklog.md §3.1`. [RAW-01#1.1]\n\n## Related nodes",
                 ),
             ),
             "superseded ProductBacklog §3.1 / #### <ID> claim",
@@ -3127,7 +3169,7 @@ def run_selftest() -> int:
                 w(d) / "roles" / "five-roles.md",
                 read_lf(w(d) / "roles" / "five-roles.md").replace(
                     "## Related nodes",
-                    "- Write cards as `#### <ID>: <Title>`. [source: RAW-01 §1.1 | as-of: 2026-12-22]\n\n## Related nodes",
+                    "- Write cards as `#### <ID>: <Title>`. [RAW-01#1.1]\n\n## Related nodes",
                 ),
             ),
             "superseded ProductBacklog §3.1 / #### <ID> claim",
@@ -3166,7 +3208,7 @@ def run_selftest() -> int:
                 'updated: "2026-12-22"',
                 read_lf(w(d_was31) / "roles" / "five-roles.md").replace(
                     "## Related nodes",
-                    "- Write cards under `## 3` (was 7-col table until 2026-12-13; was ### 3.1 / #### <ID>: <Title> until 2026-12-22). [source: RAW-01 §1.1 | as-of: 2026-12-22]\n\n## Related nodes",
+                    "- Write cards under `## 3` (was 7-col table until 2026-12-13; was ### 3.1 / #### <ID>: <Title> until 2026-12-22). [RAW-01#1.1]\n\n## Related nodes",
                 ),
                 count=1,
                 flags=re.M,
@@ -3176,35 +3218,29 @@ def run_selftest() -> int:
         rep_was31 = check_wiki_repo(d_was31)
         if not rep_was31["ok"]:
             failures.append(f"pbi136_was_clause_ok: expected ok, got {rep_was31['errors']}")
-        # 67. R2 trailing as-of predating same-line until YYYY-MM-DD rejected
+        # 67. R2 / PBI-139 frontmatter updated predating body `until YYYY-MM-DD` rejected
         expect_fail(
-            "r2_as_of_predates_until",
+            "r2_updated_predates_body_until",
             lambda d: write_lf(
                 w(d) / "roles" / "five-roles.md",
                 read_lf(w(d) / "roles" / "five-roles.md").replace(
                     "## Related nodes",
-                    "- Flat cards under `## 3` (was old layout until 2026-12-22). [source: RAW-01 §1.1 | as-of: 2026-12-13]\n\n## Related nodes",
+                    "- Flat cards under `## 3` (was old layout until 2026-12-22). [RAW-01#1.1]\n\n## Related nodes",
                 ),
             ),
-            "trailing as-of '2026-12-13' predates 'until 2026-12-22'",
+            "frontmatter updated '2026-12-12' predates body 'until 2026-12-22'",
         )
-        # 68. R2 frontmatter updated predating max body as-of rejected
+        # 68. PBI-139 legacy verbose `[source: ... | as-of: ...]` rejected in topic nodes
         expect_fail(
-            "r2_updated_predates_max_as_of",
+            "pbi139_legacy_verbose_provenance_topic",
             lambda d: write_lf(
                 w(d) / "roles" / "five-roles.md",
-                re.sub(
-                    r'^updated:\s*"\d{4}-\d{2}-\d{2}"$',
-                    'updated: "2026-12-12"',
-                    read_lf(w(d) / "roles" / "five-roles.md").replace(
-                        "## Related nodes",
-                        "- Flat cards under `## 3`. [source: RAW-01 §1.1 | as-of: 2026-12-22]\n\n## Related nodes",
-                    ),
-                    count=1,
-                    flags=re.M,
+                read_lf(w(d) / "roles" / "five-roles.md").replace(
+                    "[RAW-01#1.1, RAW-08#1.1]",
+                    "[source: RAW-01 §1.1, RAW-08 §1.1 | as-of: 2026-12-12]",
                 ),
             ),
-            "frontmatter updated '2026-12-12' predates max body as-of '2026-12-22'",
+            "legacy verbose '[source: ... | as-of: ...]' provenance is retired",
         )
         # 69. R4 Mermaid containing '### 3.1' rejected
         expect_fail(
@@ -3237,7 +3273,7 @@ def run_selftest() -> int:
                 w(d) / "roles" / "five-roles.md",
                 read_lf(w(d) / "roles" / "five-roles.md").replace(
                     "## Related nodes",
-                    "- See 3.1 Current items for active cards. [source: RAW-01 §1.1 | as-of: 2026-12-22]\n\n## Related nodes",
+                    "- See 3.1 Current items for active cards. [RAW-01#1.1]\n\n## Related nodes",
                 ),
             ),
             "superseded ProductBacklog §3.1 / #### <ID> claim",
@@ -3249,7 +3285,7 @@ def run_selftest() -> int:
                 w(d) / "roles" / "five-roles.md",
                 read_lf(w(d) / "roles" / "five-roles.md").replace(
                     "## Related nodes",
-                    "- See 3.1 当前的 PBI for active cards. [source: RAW-01 §1.1 | as-of: 2026-12-22]\n\n## Related nodes",
+                    "- See 3.1 当前的 PBI for active cards. [RAW-01#1.1]\n\n## Related nodes",
                 ),
             ),
             "superseded ProductBacklog §3.1 / #### <ID> claim",
@@ -3261,10 +3297,102 @@ def run_selftest() -> int:
                 w(d) / "roles" / "five-roles.md",
                 read_lf(w(d) / "roles" / "five-roles.md").replace(
                     "## Related nodes",
-                    "- Format cards as #### PBI-9: Demo. [source: RAW-01 §1.1 | as-of: 2026-12-22]\n\n## Related nodes",
+                    "- Format cards as #### PBI-9: Demo. [RAW-01#1.1]\n\n## Related nodes",
                 ),
             ),
             "superseded ProductBacklog §3.1 / #### <ID> claim",
+        )
+        # 74. PBI-139 legacy verbose `[source: <ID> | as-of: YYYY-MM-DD]` inside SKILL.md rejected
+        expect_fail(
+            "pbi139_skill_md_legacy_provenance",
+            lambda d: write_lf(
+                w(d) / "SKILL.md",
+                read_lf(w(d) / "SKILL.md") + "\n- Bullets cite `[source: <ID> | as-of: YYYY-MM-DD]`.\n",
+            ),
+            "legacy verbose '[source: ... | as-of: ...]' provenance is retired",
+        )
+        # 75. PBI-139 unrecognized compact provenance token rejected
+        expect_fail(
+            "pbi139_invalid_compact_token",
+            lambda d: write_lf(
+                w(d) / "roles" / "five-roles.md",
+                read_lf(w(d) / "roles" / "five-roles.md").replace("[SG2020]", "[NOPE-1]"),
+            ),
+            "unrecognized provenance source ID 'NOPE-1'",
+        )
+        # 76. PBI-139 legacy `§` section delimiter rejected inside compact tag
+        expect_fail(
+            "pbi139_legacy_section_symbol_rejected",
+            lambda d: write_lf(
+                w(d) / "roles" / "five-roles.md",
+                read_lf(w(d) / "roles" / "five-roles.md").replace("[RAW-01#1.1, RAW-08#1.1]", "[RAW-01 §1.1, RAW-08#1.1]"),
+            ),
+            "use compact '#' delimiter instead of '§'",
+        )
+        # 77. PBI-139 legacy `[source: RAW-01#1.1]` prefix without as-of rejected
+        expect_fail(
+            "pbi139_legacy_source_prefix_no_asof",
+            lambda d: write_lf(
+                w(d) / "roles" / "five-roles.md",
+                read_lf(w(d) / "roles" / "five-roles.md").replace("[SG2020]", "[source: SG2020]"),
+            ),
+            "legacy '[source: ...]' provenance is retired",
+        )
+        # 78. PBI-139 backtick-wrapped trailing fake provenance rejected
+        expect_fail(
+            "pbi139_backtick_fake_tail_rejected",
+            lambda d: write_lf(
+                w(d) / "roles" / "five-roles.md",
+                read_lf(w(d) / "roles" / "five-roles.md").replace(
+                    "## Related nodes",
+                    "- Backtick tail is not real provenance `[RAW-01#1.1]`\n\n## Related nodes",
+                ),
+            ),
+            "lacks trailing compact provenance",
+        )
+        # 79. PBI-139 positive: optional compact inline `(was 4 gates until 2026-12-12, [RAW-08#1.1])` accepted & stripped cleanly
+        d_opt_was = Path(tmp) / "pbi139_optional_compact_was_ok"
+        build_synthetic_fixture(d_opt_was)
+        write_lf(
+            w(d_opt_was) / "workflows" / "stage-gates.md",
+            read_lf(w(d_opt_was) / "workflows" / "stage-gates.md").replace(
+                "until 2026-12-12)",
+                "until 2026-12-12, [RAW-08#1.1])",
+            ),
+        )
+        cases_run += 1
+        rep_opt_was = check_wiki_repo(d_opt_was)
+        if not rep_opt_was["ok"]:
+            failures.append(f"pbi139_optional_compact_was_ok: expected ok, got {rep_opt_was['errors']}")
+        # 80. PBI-139 remediation: trailing backtick span after compact provenance rejected
+        expect_fail(
+            "pbi139_trailing_code_span_after_provenance_rejected",
+            lambda d: write_lf(
+                w(d) / "roles" / "five-roles.md",
+                read_lf(w(d) / "roles" / "five-roles.md").replace(
+                    "## Related nodes",
+                    "- Trailing code span bypasses raw tail. [RAW-01#1.1] `trailing`\n\n## Related nodes",
+                ),
+            ),
+            "lacks trailing compact provenance",
+        )
+        # 81. PBI-139 remediation: legacy `[source: SG2020]` without as-of inside SKILL.md rejected
+        expect_fail(
+            "pbi139_skill_md_legacy_source_no_asof",
+            lambda d: write_lf(
+                w(d) / "SKILL.md",
+                read_lf(w(d) / "SKILL.md") + "\n- Bullets cite `[source: SG2020]`.\n",
+            ),
+            "legacy '[source: ...]' provenance is retired",
+        )
+        # 82. PBI-139 remediation: bare unclosed `[source:` inside SKILL.md rejected
+        expect_fail(
+            "pbi139_skill_md_bare_source_prefix",
+            lambda d: write_lf(
+                w(d) / "SKILL.md",
+                read_lf(w(d) / "SKILL.md") + "\n- Never use `[source:` tags.\n",
+            ),
+            "legacy '[source: ...]' provenance is retired",
         )
 
     if cases_run != EXPECTED_SELFTEST_CASES:

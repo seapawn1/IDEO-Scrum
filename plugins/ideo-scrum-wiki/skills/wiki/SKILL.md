@@ -9,8 +9,8 @@ Shared working conventions for IDEO-Scrum roles (`master`, `developer`, `support
 
 ## How to Use This Knowledge Wiki
 
-- **Open `_index.md` first, then `Read` before acting**: `_index.md` (`<= 6,144` B) is the single complete catalog of all 22 topical nodes across `roles/`, `artifacts/`, `workflows/`, and `architecture/` (each `<= 6,144` B, ending in `## Related nodes`); resolve relative paths against this skill's `Base directory`.
-- **Provenance & conflicts**: `L0` `ideo-scrum` > `L1` `RAW-01`..`RAW-11` `§X.Y` > `L2` `S28+`. Bullets cite `[source: <ID> | as-of: YYYY-MM-DD]`; `(was X until YYYY-MM-DD)` marks retired rules; `CONFLICT:` awaits PO ruling.
+- **Open `_index.md` first, then `Read` before acting**: `_index.md` (`<= 6,144` B) is the single complete catalog of all topical nodes across `roles/`, `artifacts/`, `workflows/`, and `architecture/` (each `<= 6,144` B, ending in `## Related nodes`); resolve relative paths against this skill's `Base directory`.
+- **Provenance & conflicts**: `L0` `ideo-scrum` > `L1` `RAW-01`..`RAW-11#X.Y` > `L2` `S28+`. Bullets end with compact `[<ID>, ...]` (e.g., `[RAW-04#1.2, SG2020]`; freshness in frontmatter `updated`); `(was X until YYYY-MM-DD)` marks high-risk retired rules; `CONFLICT:` awaits PO ruling.
 - **Intentional departures**: When a rule does not fit, depart intentionally and log what and why in `SprintBacklog.md ## 4. Increment` or the active `IdeoBacklog.md` mode.
 - **Host toggles**: Toggle via Claude `/plugin` (`ideo-scrum-wiki`) or DSH `config: { "rules": "off" }`; `IDEO_SCRUM_RULES=off` is headless control-arm only.
 
@@ -40,9 +40,9 @@ flowchart TD
 
 ## Catalog Entry (`_index.md`)
 
-Read `_index.md` for the full 22-node index and `## Where to start` routing map across the four semantic domains:
+Read `_index.md` for the complete topical-node index and `## Where to start` routing map across the four semantic domains:
 
 - **Roles & Authority (`roles/`)**: five-role loading, SM context guard & tiered Workflows, 100% PO delegation ceiling, PO's secretary Supporter relay, read-only Stakeholder review.
-- **Artifacts & Workspace (`artifacts/`)**: clean `scrum/` layout (zero Sprint archive files), hook commitment/DoD/risk tables, chunked `ProductBacklog.md`, offline `ScrumBoard.html` & extraction rules, pure-skeleton templates.
-- **Workflows & Gates (`workflows/`)**: 5 Sprint Gates & 5 IDEO mode Gates, timed waiting, setup/splitting, pre-`What` refinement, minimal 2-col `How` & build hard stop, log handoff, independent `Test`, Review/Retro closeout, IDEO discovery.
-- **Architecture & Departures (`architecture/`)**: dual-plugin zero-coupling toggles and our single SGEP departure.
+- **Artifacts & Workspace (`artifacts/`)**: clean `scrum/` layout (zero Sprint archive files), hook commitment/DoD/risk tables, flat `## 3` `ProductBacklog.md`, offline `ScrumBoard.html` & extraction rules, pure-skeleton templates.
+- **Workflows & Gates (`workflows/`)**: 5 Sprint Gates & 5 IDEO mode Gates, timed waiting, setup/splitting, pre-`What` refinement, minimal 2-col `How`, Ch 4 build/handback & hard stop, log handoff, independent `Test`, Review/Retro closeout, IDEO discovery.
+- **Architecture & Departures (`architecture/`)**: dual-plugin zero-coupling toggles, DSH runtime/chunking, and our single SGEP departure.
