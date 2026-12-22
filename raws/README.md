@@ -9,23 +9,23 @@
 | 主插件 `plugins/ideo-scrum/` | 公共标准框架 + 纯格式骨架 | 三大原典内核（`ideo-kernel`、`scrum-kernel`、`sprint-kernel`）、零备注纯格式模板（`template/*.md`）、原典角色入口（`commands/{master,developer,supporter}.md` + 只读 `agents/stakeholder.md`）、事实承诺提取钩子 | **是**（主发布物；对 `wiki` 与个人私货 **0 引用**） |
 | 仓根 `raws/`（本目录） | 个人意志与实战规约活跃原料层（按主题就地修订，Git 留史） | PO 逐条审定拍板的方法论意志、权力与限时等待机制、全新精简 `scrum/` 目录架构、SuperAgent 编排纪律、解耦后的 5 张校准流程图及唯一官方指南偏离 | **否**（仅入本仓 Git 版本控制；严格排除在 `docs/` 外部文档、CC 双插件目录与 DSH `package.json` `files` 之外） |
 | 伴生插件 `plugins/ideo-scrum-wiki/` | 编译产物层（工作约定，可真关） | 承载由 `raws/` 编译维护的互链方法论 Wiki（现行 `Memory` 的「顶层高密度 `SKILL.md` 导航 + 下层专题页」正是其同构雏形；Sprint 36 先按新定案重写同步过渡规约，Sprint 38 跑通自动化 Wiki 编译切流） | **是**（独立可选伴生插件；在 CC 禁用或 DSH `Config.rules="off"` 时物理卸载零残留） |
-| 项目工作区 `scrum/` 与 `docs/` | 项目开发账本与持久文档 | `scrum/` 仅放 `ProductBacklog.md`、派生 `ScrumBoard.html` 及活跃分支工作夹 `sprint-NN-*/`、`ideo-*/`（**已废止历史冲刺归档夹与归档总索引**；历史追溯靠 git 提交与永久保留的 `sprint-*` annotated tag）；持久架构与规格归仓根 `docs/`，跨冲刺教训与被否决/做废 PBI 负结果归项目记忆 | `scrum/` **否**；公开手册按需入 `docs/` |
+| 项目工作区 `scrum/` 与 `docs/` | 项目开发账本与持久文档 | `scrum/` 仅放 `ProductBacklog.md`、派生 `ScrumBoard.html` 及活跃工作夹 `sprint-NN-*/`、`ideo-*/`（**已废止历史冲刺归档夹、归档总索引与日常收官自动打 tag**；历史追溯靠 git 提交历史与永久保留的既有／PO 指定 `sprint-*` tag）；持久架构与规格归仓根 `docs/`，跨期教训与被否决/做废项负结果归项目记忆 | `scrum/` **否**；公开手册按需入 `docs/` |
 
 ## 2. 活跃主题篇目索引（`01–11`，含校准流程图）
 
 | 编号与文件 | 核心内容 | 内嵌校准流程图 |
 | --- | --- | --- |
-| [01-philosophy-and-commitments.md](01-philosophy-and-commitments.md) | 双插件「纯骨架 vs 工作约定 Wiki」总哲学、`Memory ≈ Wiki` 结构同构认知、Master 与 PO **100% 权力上限对等**、可选 **「PO 限时等待授权模式（`CronCreate` 5 分钟单发软门禁 + 不可逆硬熔断）」**、固定承诺与起草前原典必读 | 图 1：全流程总图 |
-| [02-roles-and-superagent-orchestration.md](02-roles-and-superagent-orchestration.md) | **Master 头号铁律（保护自身上下文）**、编排与分层审阅调度（亲审 vs `review` 子代理 vs 只读 `stakeholder`）、**进 `What` 前先拉齐团队与各工作树**、Supporter **0 决策纯传话定位**、Developer 技术主权与超范围 `handback`、跨插件直呼组件／模板名 | — |
+| [01-philosophy-and-commitments.md](01-philosophy-and-commitments.md) | 双插件「纯骨架 vs 工作约定 Wiki」总哲学、`Memory ≈ Wiki` 结构同构认知、Master 与 PO **100% 可获授权力上限对等 + L1/L2/L3 三层升报边界（沉默永不授权 L3）**、可选 **「PO 限时等待授权模式（`CronCreate` 5 分钟单发软门禁 + 不可逆与 L3 硬熔断）」**、固定承诺与起草前原典必读 | 图 1：全流程总图 |
+| [02-roles-and-superagent-orchestration.md](02-roles-and-superagent-orchestration.md) | **Master 头号铁律（保护自身上下文）**、编排与分层审阅调度（亲审 vs `review` 子代理 vs 只读 `stakeholder`）、**插件自足独立去偏第二意见（复用 `ideo-scrum:stakeholder` 指派 SGEP 身份、强推理模型档位、Dev 形成性边界）**、**进 `What` 前先拉齐团队与各工作树**、Supporter **0 决策纯传话定位**、Developer 技术主权与超范围 `handback`、跨插件直呼组件／模板名 | — |
 | [03-product-log-and-scrum-architecture.md](03-product-log-and-scrum-architecture.md) | **极简 `scrum/` 架构与奥卡姆剃刀砍除模板复读废话后的 `ProductBacklog.md` 核心规约**（归档夹条款已由 `RAW-11` 废止） | 图 2：产品日志流转图 |
 | [04-sprint-flow-gates-and-lightweight-how.md](04-sprint-flow-gates-and-lightweight-how.md) | `solo + AI` 按验证与结构边界切分冲刺、Sprint 与 Git 分支 1:1 联动、显式 `Gate`（已由 `RAW-08` 升级为 5 道 `Gate`）、去冲刺 HMW、`§2.2` 自由精化、轻量 `How`（已由 `RAW-09` 定型极简两列切片表）、落盘文件直审迭代、检查点与按会话推进注意事项 | 图 3：单期 Sprint 流转图 |
-| [05-ideo-toolbox-and-disposable-prototypes.md](05-ideo-toolbox-and-disposable-prototypes.md) | IDEO 与 Sprint 顶层并列地位、`Define` 双轨 `POV + HMW`、非线性模式 `Gate`（已由 `RAW-08` 升级为 5 道模式 `Gate`）、子代理隔离发散与品味碰撞（**不诱导投票**）、**未落地带原型 `ideo-*/` 长期驻外、收口走「Review 动作无归档文档 + 必做 Retro 进记忆 + 不打 tag + 整夹删净」** | 图 4：IDEO 五模式与收口流转图 |
-| [06-closing-review-retro-and-release.md](06-closing-review-retro-and-release.md) | 正式 `## 5. Test` 独立审阅与三账分记、Review 与产品日志保鲜（归档文件条款已由 `RAW-11` 改为收官即删活跃夹并保留 `sprint-*` tag）、Retro 独立单条可检索记忆、单提交收官与 worktree 安全退出顺序 | — |
-| [07-board-departures-and-dual-host-boundary.md](07-board-departures-and-dual-host-boundary.md) | 无状态看板与自由 `## 2. What` 提取契约、CC `PostToolUse(Skill)` + DSH `Config` 双端真开关、**唯一 1 条官方指南有意偏离（`only-po-human`）** 与常规 AI 协作注意事项区分 | 图 5：无状态看板派生图 |
+| [05-ideo-toolbox-and-disposable-prototypes.md](05-ideo-toolbox-and-disposable-prototypes.md) | IDEO 与 Sprint 顶层并列地位、**独立 `IdeoBacklog.md` 仅留精简摘要与收敛原型方向（发散原料外置同夹 `sketches/`、`prototype/` 子目录，L0 零改动）**、`Define` 双轨 `POV + HMW`、非线性模式 `Gate`（已由 `RAW-08` 升级为 5 道模式 `Gate`）、子代理隔离发散与品味碰撞（**不诱导投票**）、未落地 `ideo-*/` 长驻与 **Sprint/IDEO 统一轻快 Review/Retro 收官（整夹删净、默认不打 tag）** | 图 4：IDEO 五模式与收口流转图 |
+| [06-closing-review-retro-and-release.md](06-closing-review-retro-and-release.md) | 正式 `## 5. Test` 独立审阅与三账分记、Review 与产品日志保鲜（归档文件与自动打 tag 条款已由 `RAW-11` 覆盖为统一收官即删、默认不自动打 tag、永久保留既有 `sprint-*` tag）、Retro 独立单条可检索记忆、单提交收官与 worktree 安全退出顺序 | — |
+| [07-board-departures-and-dual-host-boundary.md](07-board-departures-and-dual-host-boundary.md) | 无状态看板与自由 `## 2. What` 提取契约、CC `PostToolUse(Skill)` + `SessionStart(compact)` `transcript_path` 条件核对 + DSH `Config` 双端真开关、**唯一 1 条官方指南有意偏离（`only-po-human`）** 与常规 AI 协作注意事项区分 | 图 5：无状态看板派生图 |
 | [08-five-gates-workflow-and-field-lessons.md](08-five-gates-workflow-and-field-lessons.md) | **双模板补齐第 5 道 `Test` 前 `Gate`（冲刺 5-Gate 与 IDEO 5-Gate，覆盖 `RAW-04/05` 无门条款）**、**废止禁开 `Workflow` 错误旧规**、`sprint-kernel/methods/` 3 篇冲刺 MIT 方法归位、Dev 硬停手与 Master 多手段 `Test` 调度、**11 条全脱敏跨项目通用实战原则** | 5-Gate Sprint & IDEO 校准流转图 |
 | [09-template-role-wiki-entry-polish.md](09-template-role-wiki-entry-polish.md) | **冲刺模板 `## 3. How` 极简两列切片表（`\| Slice \| Actionable Plan \|`）**、**`supporter.md`「PO 秘书」小注与 `master.md` 原典授权限定**、**LLM-Wiki 原生双入口瘦身（`SKILL.md <= 6,144 B` 单分片 + `_index.md` 唯一目录）** 与双端校验契约同步 | 轻量两列 `How` 与双入口检索校准图 |
 | [10-product-log-chunking-and-board-sync.md](10-product-log-chunking-and-board-sync.md) | **`ProductBacklog.md ## 3` 扁平卡片分块（`### <ID>: <Title>` + 5 项粗体属性；废除孤立子标题与内联归档节）**、**2 列 `How` 第 1 列 `✓ ` 标记与 Sprint 5-Gate / IDEO 5-Gate / Waiting / 短产品名看板对齐**、**伴生 Wiki 拆出 `artifacts/board-extraction.md`（21 → 22 节点）**（归档总索引与归档组数条款已由 `RAW-11` 废止） | 分块产品日志与看板提取校准图 |
-| [11-retire-sprint-archives-keep-tags.md](11-retire-sprint-archives-keep-tags.md) | **取消历史冲刺归档文件与归档总索引（收官直接删活跃 `sprint-NN-*/`，永久保留全部 `sprint-*` annotated tag 绝不删 tag）**、**三路持久化信息分流（`docs/` 持久规格、项目记忆教训与被否决/做废 PBI 负结果、git 历史 + `sprint-*` tag 回溯）** 与看板／校验脚本全仓同步 | 收官即删活跃夹与三路分流校准图 |
+| [11-retire-sprint-archives-keep-tags.md](11-retire-sprint-archives-keep-tags.md) | **统一 Sprint / IDEO 轻快收官（删活跃夹、零归档文件、默认不自动打 `sprint-*` tag、仅 PO 显式指定才打 tag、永久保留既有历史 tag 绝不删 tag）**、**三路持久化信息分流（`docs/` 持久规格、项目记忆教训与负结果、git 提交历史 + 既有 tag 回溯）** 与看板／校验脚本全仓同步 | 统一收官即删与三路分流校准图 |
 
 ## 3. 就地修订与演进规矩
 

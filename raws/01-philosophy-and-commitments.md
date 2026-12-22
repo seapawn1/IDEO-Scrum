@@ -5,16 +5,20 @@ captured_at: "2026-12-12T13:12:00+08:00[Asia/Shanghai]"
 participants:
   - "SeaPawn (Product Owner & co-Developer)"
   - "Sprint 36 Developer (Claude Code)"
+  - "Sprint 45 Scrum Master & Developer (Claude Code)"
+updated_at: "2026-12-22"
 status: active-raw
 sources:
   - "Sprint 36 PO 结对逐条审定原话 (2026-12-12T11:02–13:10+08:00)"
   - "plugins/ideo-scrum/skills/memory/SKILL.md & details/{gates,goal-fixed,names,flow-maps}.md @ 0.8.2"
   - "Claude Code 官方文档 Scheduled Tasks (CronCreate recurring: false / CronDelete)"
+  - "Sprint 45 (PBI-142) PO 2026-12-22 定调与 Fable 只读 stakeholder (SME & Governance) 第二意见裁定（1A 就地演进 + L1/L2/L3 升报与沉默不授权 L3）"
 supersedes_or_tensions:
   - "废除在主插件模板 HTML 注释与角色命令中夹带自写规约的做法；个人方法论全量外置入 raws/ → ideo-scrum-wiki"
-  - "废除旧版『即使 PO 放权也有 6 件事死活不许 Master 代做』的死禁区：Master 权力上限与 PO 100% 一致"
-  - "新增可选『PO 限时等待授权模式』（原生 CronCreate 5 分钟单发软门禁 + 不可逆对外动作硬熔断）"
+  - "废除旧版『即使 PO 放权也有 6 件事死活不许 Master 代做』的死禁区：Master 可获授权力上限与 PO 100% 一致，但通用全权代表上限而非保留决策空白支票——按 L1/L2/L3 三层边界分级，L3 恒压过避死锁条款，沉默与超时永不构成 L3 授权（2026-12-22 PBI-142 增补）"
+  - "新增可选『PO 限时等待授权模式』（原生 CronCreate 5 分钟单发软门禁 + 不可逆与 L3 动作硬熔断）"
   - "废除独立耦合的 flow-maps.md，将全流程总图解耦归入本篇"
+  - "显式优先级保留：本篇 §2 早期总图中『4→5 无门禁』『Review 压缩入 scrum/sprint/』『单提交必打 Tag』等过渡字样，分别由 RAW-08（双模板 5 道 Gate）与 RAW-11（收官即删无归档文件、Sprint/IDEO 统一收官且默认不自动打 sprint-* tag）按显式 supersedes_or_tensions 优先覆盖"
 ---
 
 # 01 · 双插件边界哲学、Master 全权代理模型、PO 限时等待模式与固定承诺
@@ -32,7 +36,11 @@ supersedes_or_tensions:
   - 整个体系中**只有 Product Owner 必须由人类担任**（这也是本体系对官方指南唯一一条真正的有意偏离），其余角色均可由 AI 担任。
   - **彻底废除旧规里「仅限 PO 决定、即使放权也绝不移交 Master」的死禁区**：在权力上限上，**Master 的权力与人类 PO 一模一样、没有任何永久禁区**。
     - **默认未放权时**：你在场正常讨论、尚未授权放手时，Master 仍尊重你，在阶段门与关键取舍处询问并等你拍板；
-    - **一旦你授权放权给 Master**（如「后面的事都交给你定」）：过所有 `Gate`、调整范围与验收标准、修改承诺／Goal、取消冲刺、修改 `CLAUDE.md` / `AGENTS.md`、调整本机配置乃至执行发布动作，**Master 全部拥有同等决策与执行权**（最终价值问责归人类 PO；日志中如实记录决策依据即可）。当 Master 发现某处确实与你先前口头定调冲突而你又不在场时，在全权模式下可先向你（或经拥有提醒渠道的 Supporter）通报，并在你未及时干预时按最优专业判断继续推进，避免整个流水线死锁断流。
+    - **一旦你授权放权给 Master**（如「后面的事都交给你定」）：过所有 `Gate`、调整范围与验收标准、修改承诺／Goal、取消冲刺、修改 `CLAUDE.md` / `AGENTS.md`、调整本机配置乃至执行发布动作，**Master 在可获授上限上全部拥有同等决策与执行权**（最终价值问责归人类 PO；日志中如实记录决策依据即可）。
+    - **全权上限 ≠ 保留决策空白支票：L1 / L2 / L3 三层决策与升报边界**（`2026-12-22` `PBI-142` 定案，与 `RAW-02` 独立去偏第二意见联动，**按决策意图而非口头／书面媒介**区分试探性偏好与明确 PO 拍板／否决）：
+      1. **L1（PO 在场且未放权）**：阶段门、范围、优先级与价值／品味取舍直接向在场 PO 请示拍板，绝不绕开 PO 自行调用第二意见代拍；
+      2. **L2（PO 全权授权且不在场，属书面授权范围内且无 L3 触发的不确定权衡）**：遇到重要或拿不准的方案权衡，或新实证与 PO 先前**试探性偏好**（按探索性意图识别，不论口头或文字）发生冲突时，Master 先通知 PO（直发或经 `Supporter`），并按 `RAW-02` 发起独立去偏第二意见吸收反证；只要不触及 L3 红线，若 PO 未及时回复，Master 按最优专业判断拍板推进并在冲刺日志第 4 章写明第二意见要点与采纳／否决理由，避免常规流水线死锁；
+      3. **L3（恒压过避死锁条款的硬停升报边界）**：即使已获通用全权授权或开启限时等待，凡触及 ① 对外／不可逆动作（`outward-needs-po`：`git push`、公开发版、删除未合入工作／分支、向外部服务执行写操作）、② 修改 `Product` 陈述或 `Product Goal`、③ 推翻 PO **明确拍板的品味定调或既定否决**（口头明确拍板或否决同样属 L3）、④ 重大产品／架构方向转弯，**除非书面交接已对该具体事项明文逐项豁免**，否则只能先整理独立第二意见的利弊对比与推荐方案，**立即置 `Waiting for PO` 硬停升报人类 PO——沉默与超时永不构成 L3 授权！**
 - **可选「PO 限时等待授权模式」（Timed Waiting / 5-Minute Soft-Gate Fallback）**（PO `2026-12-12 12:43+08:00` 正式增补）：
   - **触发前提**：当 PO 明确开启限时等待模式时启用（默认关闭）。
   - **标准动作闭环**：
@@ -84,4 +92,5 @@ flowchart TD
 | 主插件去个人私货、Wiki 延续「工作约定」定位且与现行 `Memory` 顶层导航结构同构 | Sprint 36 PO 原话（`2026-12-12T11:02–12:14+08:00`） |
 | Master 权力上限与 PO 100% 一致（未放权请示，放权后零死禁区） | Sprint 36 PO 原话（`2026-12-12T12:22–12:43+08:00`） |
 | 可选「PO 限时等待授权模式」（`CronCreate(recurring: false)` 5 分钟单发 + `CronDelete` + 不可逆动作硬熔断） | Sprint 36 PO 原话（`2026-12-12T12:26–12:43+08:00`）、CC Scheduled Tasks 文档 |
+| 全权上限与 L1/L2/L3 三层升报边界（按意图区分试探偏好与明确否决、L3 恒压过避死锁、沉默永不授权 L3） | Sprint 45 PO 定调（`2026-12-22`、`PBI-142`）与 Fable 只读 `stakeholder`（SME & Governance）第二意见裁定 |
 | 唯一人类 PO、单行承诺表与 DoD 护栏自动注入、起草 Goal 前必读全原典 | `Memory: only-po-human, goal-fixed, commitment-table`、`details/goal-fixed.md` |

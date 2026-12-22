@@ -5,18 +5,23 @@ captured_at: "2026-12-12T13:12:00+08:00[Asia/Shanghai]"
 participants:
   - "SeaPawn (Product Owner & co-Developer)"
   - "Sprint 36 Developer (Claude Code)"
+  - "Sprint 45 Scrum Master & Developer (Claude Code)"
+updated_at: "2026-12-22"
 status: active-raw
 sources:
   - "Sprint 36 PO 结对逐条审定原话 (2026-12-12T11:27–13:00+08:00)"
   - "plugins/ideo-scrum/commands/{master,developer,supporter}.md & agents/stakeholder.md"
   - "旧 commands/*.md 与 details/roles.md @ 0.8.2 剥离并经 PO 校准的编排条款"
   - "references/dsh-superagent-prototype-zh/prompts/{orchestrator,worker}.md"
-  - "scrum/ProductBacklog.md PBI-116 & PBI-125"
+  - "scrum/ProductBacklog.md PBI-116, PBI-125 & PBI-142"
+  - "Sprint 45 (PBI-142) PO 2026-12-22 定调与 Fable 只读 stakeholder (SME & Governance) 第二意见裁定"
 supersedes_or_tensions:
   - "确立『Master 保护自身上下文窗口』为编排头号铁律，who-gets-which-work 升级为『Master 负责编排与审阅（审阅按需分流给子代理与 stakeholder）』"
   - "明确进 ## 2. What 之前由 Master 先把整个团队会话及对应工作树全部拉齐开好"
   - "彻底删除 relay-limits 与任何『Supporter 代做决定』或『仅限 PO 决定』的旧表述：Supporter 仅为 0 决策纯传话通道与杂务助理"
   - "跨插件调用不再写 ../../ 相对路径，直接点名配合插件的组件／模板文件名"
+  - "新增插件自足的『独立去偏第二意见（roles/second-opinion.md）』规约：零外部插件依赖、去偏打包、复用双端只读 ideo-scrum:stakeholder 显式指派 SGEP 身份防停手反问、强推理模型档位与 Master/Dev 形成性参考边界（2026-12-22 PBI-142）"
+  - "显式优先级保留：本篇 §1.2 中『明确任务范围时禁开多视角 Workflow』早期条文仍由 RAW-08 §1.2（按任务复杂度分层使用 Workflow，废止一刀切封杀）显式优先覆盖"
 ---
 
 # 02 · 五方角色分工、Master 护上下文与审阅调度、进 `What` 前拉齐团队与纯传话 Supporter
@@ -40,6 +45,12 @@ supersedes_or_tensions:
     3. 大体量代码 diff、专项缺陷排查、以及 Master 自己动过手的小改动 → 派干净上下文的 **`review` / 对抗审查子智能体**从零偏见逐项挑刺；
     4. UI、浏览器交互、CLI 或宿主配置挂载等静态阅读证不透的行为 → 调度**浏览器工具、隔离沙箱／临时 profile 等真实运行态／端到端探针**实跑取证；
     5. 产品可用性、文档顺手度与用户满意度落差 → 派全新只读 **`stakeholder` Agent**（或项目 `.claude/agents/` 专属角色卡）代入具体用户身份审视。
+- **插件自足的独立去偏第二意见（`neutral second-opinion brief`，`2026-12-22` `PBI-142` 定案）**：
+  1. **市场独立自足**：在伴生 Wiki 单设 `roles/second-opinion.md` 规范关键权衡的独立反证机制，**严禁点名或依赖任何外部插件／外部技能名**；
+  2. **去偏打包法**：发起调用前必须剥离既有聊天讨论、己方方案草稿、倾向性铺垫与预设结论，只传入**中立表述的待决问题、硬约束条件与干净的一手原始材料（文件路径／原文摘录）**；
+  3. **复用双端硬件只读 `ideo-scrum:stakeholder` 与两条护栏**：(a) 调用提示词**必须显式赋予具体 SGEP 利益相关者身份**——用户／产品体验题传 `ProductBacklog.md §2.1` 单行角色卡，技术架构／可行性题传 `Subject matter expert (SME)`，规约一致性／权限边界治理题传 `Governance`——严防无身份触发 `agents/stakeholder.md` 停手反问；(b) 因 `stakeholder` 进场会先按序加载 `ideo-kernel` 与 `scrum-kernel`，**仅用于重要、高返工成本或确实拿不准的决策**，日常明确实现绝不滥用；
+  4. **强推理高能力模型档位**：显式选用宿主支持的**强推理高能力模型档位**（不硬编码特定厂商型号版本号以保跨宿主通用；**严禁降级使用轻量快模型做第二意见评判**；宿主子代理参数受短别名限制时，按 `model-alias readback` 如实披露并读回核验实际运行模型）；
+  5. **遵循 `RAW-01 §1.2` L1/L2/L3 决策边界**：L1 PO 在场直接问 PO；L2 全权且 PO 不在场的授权内不确定权衡由 Master 征求第二意见后拍板并在日志记明采纳／否决理由；L3 红线事项先汇总第二意见利弊与推荐方案后硬停升报 PO。
 - **跨项目汇总边界（`one-scrum-master`）**：每个项目由一个本项目专属的 Master 会话统筹各角色；跨项目之上的会话只做状态汇总，事实只存各项目自己的 `scrum/` 日志。
 
 ### 1.3 进入 `## 2. What` 之前：由 Master 先把整个团队与工作树开齐
@@ -64,7 +75,8 @@ supersedes_or_tensions:
   - **严守授权范围、超范围显式退单（`handback`）与第 5 章前硬停手留白**（PO `2026-12-12 14:18+08:00` 专门强调：「`Test` 和 `Increment` 分开做是对的，很多时候 `Dev` 自己全给做完了，这是不对的」）：在当期约定范围与 `Gate (How → Increment)` 授予的 git 边界内施工；发现计划外工作或阻塞立即上报 Master / PO（新工作先登记 `ProductBacklog.md` PBI 再议去留），绝不做 A 顺手私做 B；写完第 4 章（含开发者自检）并按授权提交后**必须保持 `## 5. Test` 留空并立即停手交回 Master**，严禁跨章填写第 5 章或私派子代理代跑正式 `Test`。
 - **只读 `stakeholder` Agent**：
   - 硬件级只读隔离（禁写、禁 `Bash`、禁再派子代理）；项目有 `.claude/agents/` 专属角色卡时优先调专属卡，否则调通用 `stakeholder` Agent 并传入 `ProductBacklog.md §2.1` 中的**单行角色卡**（没给身份先停下追问）；
-  - 施工途中任何角色均可唤起拿早期反馈，**正式 Sprint Review 仅限 PO 或 Master 唤起，施工者严禁自唤**。
+  - 施工途中任何角色均可唤起拿早期反馈，**正式 Sprint Review 仅限 PO 或 Master 唤起，施工者严禁自唤**；
+  - **Master 与 Developer 共用第二意见边界（`PBI-142`）**：Developer 在 `## 3. How` 技术选型或 `## 4. Increment` 施工期遇到重要技术不确定性时，同样可按去偏打包法唤起只读 `stakeholder`（如 `Subject matter expert (SME)`）作**设计／施工期形成性参考**，但**严禁以此替代 `## 5. Test` 正式独立审阅（`reviewer-required`）**，且凡触及范围、AC、用户可见品味或跨角色流程规约的取舍仍须交回 Master / PO 裁决，严禁借第二意见越权改范围或 AC。
 
 ## 3. 主张 → 出处对照表（Provenance）
 
@@ -75,3 +87,4 @@ supersedes_or_tensions:
 | Supporter 定位为 0 决策纯传话系统与杂务助理；删除旧 `relay-limits` 与「仅限 PO 决定」 | Sprint 36 PO 原话（`2026-12-12T12:22–12:43+08:00`） |
 | `po-as-developer`、1–2 文件小活 Master 直做、短简报新 Dev vs 重上下文共享 Dev 禁自审 | Sprint 36 PO 逐条确认（`2026-12-12T12:22–12:43+08:00`）、`details/roles.md` |
 | 跨插件直呼主插件组件与模板文件名、子代理不强制预加载三大方法论内核 | Sprint 36 PO 原话（`2026-12-12T11:27 & 12:43+08:00`） |
+| 插件自足独立去偏第二意见（零外部插件名、复用 `ideo-scrum:stakeholder` 指派 SGEP 身份、强推理模型档位、Dev 仅限形成性参考） | Sprint 45 PO 定调（`2026-12-22`、`PBI-142`）与 Fable 只读 `stakeholder`（SME & Governance）第二意见裁定 |
