@@ -39,7 +39,7 @@
 - 插件无 build/test。收官改完版本号跑 `claude plugin validate --strict`（主插件 `plugins/ideo-scrum`、伴生插件 `plugins/ideo-scrum-wiki` 与市场根 `.`）；只改文字、它没报问题就够了。
 - 它报问题，或改了结构、清单、frontmatter，才派 `plugin-dev:plugin-validator`，显式写 `model`（Haiku）；skill 质量用 `plugin-dev:skill-reviewer`。
 - hook 用 shell 形式 `sh "${CLAUDE_PLUGIN_ROOT}/hooks/<脚本>"; exit 0`，不靠可执行位；`.gitattributes` 让 `*.sh` 保 LF；脚本别用 `find`（Windows 有同名程序）。改了 `hooks/` 是结构变化，跑完 `--strict` 再派 validator。
-- 默认轻测只跑 `claude plugin validate --strict`（双插件与 `.`）与 `node --test scripts/check_dsh.mjs`；无头回归／触发／体验测试默认不跑，仅在 PO 点名时启用。真跑无头 CLI 时用 `claude-magpie`（非 Haiku），子进程用最小白名单环境变量、禁 PowerShell 与写工具，超时用 `taskkill /T /F` 杀整棵进程树（更细参数见 git 历史）。
+- 默认轻测跑 `claude plugin validate --strict`（双插件与 `.`）与 `node --test scripts/check_dsh.mjs`；改动钩子、压缩、挂载或 UI 行为时，Master 在 `## 5. Test` 应自动跑隔离定向无头／实机探针（如 `claude-magpie` 实测 `/compact` 或 DSH 运行态日志）；仅重型整套无头回归／全量触发／陌生人体验套件默认不跑、由 PO 按需点名。跑无头 CLI 时用 `claude-magpie`（非 Haiku），子进程用最小白名单环境变量、禁 PowerShell 与写工具，超时用 `taskkill /T /F` 杀整棵进程树（更细参数见 git 历史）。
 - DSH 打包核验可用 `npm pack --dry-run --json --ignore-scripts`；若实测 DSH 角色或承诺注入，以会话日志（`skill-invocation` / `runtime-context`）为准，不以模型复述为准。
 - 脱敏底线：测试原始输出放仓库外，仓库只留结论汇总；提交前扫一遍提供方地址、凭据与令牌。
 
@@ -63,7 +63,7 @@
 - 收官：删活跃冲刺夹、合入 `main`、打 `sprint-NN-<suffix>` annotated tag（绝不删 tag）、关分支与 worktree；Review 与 Retro 仓内改动只出一个提交。
 - worktree 用原生方式建（`--worktree` 或 Claude 建，落在 `.claude/worktrees/`），不裸跑 `git worktree add`；`.worktreeinclude` 决定带过去的文件。
 - 两条线并行：按「改已有内核」和「加新东西」分线；共用接口由改约定那条先交，Master 审过转给另一条；后收官的先合 main。
-- 大改约定：Developer 起草 → Master 审 → 对抗审查（全新子代理）→ PO 强审 → 收官（流程／无头测试仅在 PO 点名时加跑）。
+- 大改约定：Developer 起草 → Master 审 → 对抗审查（全新子代理）→ PO 强审 → 收官（重型整套流程／陌生人无头套件仅在 PO 点名时加跑）。
 - 约定攒着集中改，冲刺进行中不改；PBI 与约定都不带版本标记。
 - PBI 状态只写产品日志；冲刺日志引用编号，不复写状态。
 - PO 放权与限时等待（`master-full-delegate` / `timed-waiting`）：Master 获 PO 书面授权后享全权决策上限（原话与依据记入日志第 4 章，无永久死禁区）；若 PO 显式开启限时等待模式，等待前须写明默认推荐方案与 5 分钟单发提醒（`CronCreate(recurring: false)`），但 `git push`、公开发版、删未合入成果与外部写操作等不可逆动作永不超时自动执行。
