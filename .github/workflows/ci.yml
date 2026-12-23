@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  deterministic-checks:
+    name: Deterministic Checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout full history & tags
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Print runtime & git diagnostics
+        run: |
+          echo "node: $(node -v)"
+          echo "npm: $(npm -v)"
+          echo "python: $(python --version 2>&1)"
+          echo "git: $(git --version)"
+          echo "sh: $(readlink -f "$(command -v sh)")"
+          echo "awk: $(readlink -f "$(command -v awk)")"
+          awk -W version 2>&1 || awk --version 2>&1 || true
+          echo "sprint-* tags total: $(git tag -l 'sprint-*' | wc -l)"
+          echo "sprint-* tags >= S28: $(git tag -l 'sprint-*' | awk -F- '$2 + 0 >= 28 { c++ } END { print c + 0 }')"
+          echo "Note: zero-install CI runs check_dsh.mjs with dsh/index.js fallback schema (not a live DSH host install); Claude CLI plugin validate --strict remains a mandatory local DoD check."
+
+      - name: 1/7 DSH & hook contract tests (check_dsh.mjs)
+        run: node --test scripts/check_dsh.mjs
+
+      - name: 2/7 Wiki lint check
+        run: python -X utf8 -I scripts/wiki_lint.py check
+
+      - name: 3/7 Wiki lint selftest
+        run: python -X utf8 -I scripts/wiki_lint.py --selftest
+
+      - name: 4/7 Bilingual docs check
+        run: python -X utf8 -I scripts/check_docs.py
+
+      - name: 5/7 Bilingual docs selftest
+        run: python -X utf8 -I scripts/check_docs.py --selftest
+
+      - name: 6/7 ScrumBoard checker selftest
+        run: python -X utf8 -I scripts/board_check/check.py selftest
+
+      - name: 7/7 npm pack manifest check & selftest
+        run: |
+          node scripts/check_pack.mjs
+          node scripts/check_pack.mjs --selftest
