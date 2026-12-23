@@ -1,0 +1,75 @@
+# Sprint Backlog — Sprint 47 (Monorepo 多独立产品单会话选轨与不串轨)
+
+> Started: 2026-12-24 | Branch: claude/sprint-47-monorepo-track-lock-4d8881 | PO: SeaPawn | SM: Master (full delegation, 2026-12-24T00:06:35+08:00) | Dev: sprint-47-dev-pbi-135
+> Now: Why 与 What 已定稿并由全权 Master 复读 Sprint Goal 签发 Gate (What → How)，交 Developer 起草极简 2 列 ## 3. How（规划期保持源码与 ProductBacklog.md 0 B 改动）
+> Waiting for PO: None（PO 2026-12-24T00:06:35+08:00 全权授权协同推进至 PR CI 与独立 5. Test，合入前交 PO 终审）
+
+## 1. Why
+
+### 1.1 Sprint Goal
+
+| 承诺 | 多产品同仓单轨稳锁、跨包不串轨：从真 Monorepo 仓根或 Worktree 启动 Claude Code 会话时开场只见中立产品名片，凭命令带路径或纯自然语言一步锁准目标产品；此后承诺刷新、跨 Worktree 切换、压缩续接与子代理派发全程只认该轨且零父级污染，普通单根仓保持零感知原样，照着就能在单仓多产品下各自独立跑冲刺。 |
+| --- | --- |
+
+> 背景（表外，不进承诺）：`docs/monorepo-scrum-design.md` 已完成 `PBI-135` 路线定版与可抛弃原型实证（留档于本地分支 `ideo-monorepo-scrum` `a4a7755`）；本期修复 Pre-What 审查补抓的 6 项跨端/编码边界（`B-1`–`B-6`），正式落地主插件钩子、伴生 Wiki 轨道化路径规约、双语文档与常驻 Ubuntu CI 回归，并核验桌面端接缝。
+
+### 1.2 Risk & Fear Questions
+
+| 风险 | 验证问题 |
+| --- | --- |
+| 桌面端两处未验接缝体验卡手 | 在 Claude Code 桌面端或等价真实输入载荷核验中，多轨未锁态敲漏参 `/ideo-scrum:master` 被 `UserPromptSubmit` `block` 时报错指引是否清晰无死锁，且原生 `start_session(initiation: "offer")` 仅传 `title` 时不会被 `PreToolUse` 误拦？ |
+| 双端 POSIX sh 与契约失配 | 正式落地 `plugins/ideo-scrum/hooks/` 并接入 `.github/workflows/ci.yml` 后，≥36 项多轨回归（含中文轨道路径、软链内层 `.git`、最小白名单环境 `pwd -W`）与 `check_dsh.mjs` 在 Windows Git Bash 与云端 Ubuntu CI（`dash` + `mawk`）下是否全绿，且单根普通仓输出逐字节零差异？ |
+| 旧字面路径指引致子轨串号误删 | 联动修订主插件内核、新增 `RAW-12`、伴生 Wiki 关联节点与双语文档后，查号、建日志与收官删夹指引是否均锚定当前活跃轨道 `<track>/scrum/`（单根/根轨为 `scrum/`），且全部 Wiki 节点满足 `<= 6,144 B`、`prepare-corpus` 无时间倒挂与 `wiki_lint.py` 零报错？ |
+| 原型资产残留或破双插件零耦合 | 正式增量是否彻底剥离 `PROTO_*` 一次性调试落盘与原型头、主插件与伴生 Wiki 保持零反向耦合，且 `check_pack.mjs` 确认测试套件与 `raws/` 未混入双端分发包？ |
+
+Gate (Why → What): 2026-12-24T00:03:12+08:00 — PO 签发进入 What 并指定走 GitHub PR + CI；2026-12-24T00:06:35+08:00 PO 全权授权 Master 协同 Developer 推进后续阶段（原话：「然后你们共同推进sprint的其他阶段，我全权授权给你，途中你可以调用第二意见帮助你决策，并且你可以使用codex进行review。」）
+
+## 2. What
+
+### 2.1 Map
+
+```mermaid
+flowchart TD
+    PO(["PO / AI 会话从 Monorepo 仓根或 Worktree 启动"]) --> S1["1. SessionStart 发现合格轨道：单根走零感知快车道，多轨仅出 路径｜Product 中立名片 (PBI-135)"]
+    S1 --> S2["2. 斜杠命令带路径或纯自然语言调角色 Skill(args) 一步原子落盘仓外 .track 锁 (PBI-135)"]
+    S2 --> S3["3. 首次成套注入锁定产品承诺与风险（零父级抬头，带轨道化 §1.3 与派工口令提示） (PBI-135)"]
+    S3 --> S4["4. 跨包读写、进出 Worktree、日志变更与 /compact 全程按 (common_git_dir, product_root) 稳锁本轨 (PBI-135)"]
+    S4 --> S5["5. SubagentStart 精准向执行子代理与 stakeholder 灌入父轨并跳过独立顾问/Explore；start_session 校验轨道口令 (PBI-135)"]
+    S5 --> S6["6. 按轨道化 Wiki 与内核指引在本轨 <track>/scrum/ 内安全查号、开冲刺与收官删夹 (PBI-135)"]
+    S6 --> E(["单仓多独立产品各自专注推进冲刺，跨包参考零串轨、零误删"])
+```
+
+### 2.2 Refinement
+
+| PBI | 规模 | 本期纳入范围 |
+| --- | --- | --- |
+| PBI-135 | L | Claude Code 单仓多独立产品 `scrum/` 的单会话选轨、仓外跨 Worktree 锁轨、子代理与跨会话派工护栏、下游轨道化路径规约及常驻跨平台 CI 回归 |
+
+- **价值结果标准（Outcome Criteria）**：熟手在母子双层或平级多包 Git Monorepo 的仓根或 `.claude/worktrees/*` 启动 Claude Code 时，无需 `cd` 即可一步锁死唯一目标产品轨道，跨包只读/编辑与 `/compact` 后零父级承诺污染、查号与收官删夹零跨轨误伤，同时普通单产品仓库保持零额外心智负担。
+- **验收标准（Acceptance Criteria，基于 `docs/monorepo-scrum-design.md` 与 Pre-What 实查校准）**：
+  1. **AC-1 单根零回归与跨平台 POSIX 兼容**：仅含单个根 `.` 轨道（且扫描完整、无畸形 `.ideo-scrum-tracks`）或无 `.git` 回退时，`plugins/ideo-scrum/hooks/commitments.sh` 输出与 `dsh/commitments.js` 保持逐字节一致；任何形态内层 `.git`（含符号链接/不可读 `.git`）向上寻根立即硬停；`LC_ALL=C awk` 正则字符类零 UTF-8 字面多字节、`utf8_trunc` 免有符号 `char` 比较隐患、`canon_dir_key` 在 Windows 最小白名单环境（`env -i`）仍优先 `pwd -W` 归一并在 Linux `dash` 无感回退 `pwd -P`；剥离全部 `PROTO_*` 调试开关与原型头，守住 `check_dsh.mjs` 既有 5 项强契约。
+  2. **AC-2 多轨中立名片、两类硬切与三条硬不变量**：多轨或「仅 1 个非根子产品」仓在未锁态 `SessionStart` 仅出窄解析 `路径｜Product` 名片（零 Goal/DoD，空模板退为仅路径，支持可选权威清单 `.ideo-scrum-tracks` 并对畸形项显式告警绝不退回单根）；第一类 `/ideo-scrum:<role> <path>` 在 `UserPromptSubmit` 第 0 秒校验（未锁漏参/无效直接 JSON `block`，已锁同轨换角色免参、异轨拒切）；第二类纯自然语言经 `PreToolUse`/`PostToolUse(Skill)` 锁轨并用 `.fp` 防次轮双注，`scrum-kernel`/`sprint-kernel` 作防绕过关卡；仓外 `$CLAUDE_PLUGIN_DATA/ideo-scrum-commitments/` 分离 `.track`（`set -C` 先写胜出）与 `.fp`，跨越 `EnterWorktree`/`ExitWorktree`、`/compact`、`--resume`、`/clear`（清锁）与冲刺承诺动态增改删，严守三条硬不变量（单根隐式 `single` 亦禁中途切子轨；写锁失败不宣告成功；断轨显式报错绝不回退仓根；空模板锁轨提供中英双语确认回执；`IDEO_SCRUM_COMMITMENTS=off` 裁剪空白后静默多轨名片与新护栏，仅留压缩角色提醒）。
+  3. **AC-3 子代理分流与跨会话派工口令**：`SubagentStart` 向执行子代理与 `ideo-scrum:stakeholder` 注入父轨客观承诺，跳过 `second-opinion:*`、`Explore`、`claude-code-guide`、`statusline-setup`，且子代理内调 `Skill` 绝不改写父 `.track`/`.fp`；`PreToolUse(mcp__ccd_session__start_session)` 准确提取含空格、中文字符与中英文标点尾随的 `Active Scrum track: <track|none>`，放行无 `prompt`/`background` 的 `offer` 提议卡，并在中英文锁轨抬头或派工指引中明示 `Active Scrum track: <track>` 口令以防首次派工误拒。
+  4. **AC-4 内核、原料库、伴生 Wiki、双语文档与常驻 CI 同步**：L0 仅微调 `scrum-kernel/SKILL.md` 与 `ideo-kernel/SKILL.md` 正文中两处硬编码根路径措辞（不动 frontmatter `description`，严格保持对 Wiki 零耦合）；新增 `raws/12-monorepo-track-isolation.md`（`RAW-12`，不扰动 `RAW-01..11` `updated_at`）并同步 `raws/{README,_log}.md` 及伴生 Wiki 关联文件（重点将查 PBI/Sprint 号与收官删夹锚定 `<track>/scrum/`，多轨子会话禁覆写根 `ScrumBoard.html`）；同步双语 `docs/maintaining*.md`、`README*.md` 与 `docs/glossary.md`；将 ≥36 项多轨确定性与对抗回归并入常驻测试使本地与 GitHub Actions `ubuntu-latest` CI 自动同跑。
+- **明确不纳入范围（Out of Scope）**：DSH 侧多轨选轨同步（`dsh/` 运行时保持 `0 B` 功能改动）、多轨 `ScrumBoard.html` 聚合（归 `PBI-124`）、共用 `commands/*.md` / `template/*.md` / `board/scrum-board-template.html`（保持 `0 B`）、插件版本号变更（保持 `0.9.4`），且工作树内保持 `scrum/ProductBacklog.md` 与 `scrum/ScrumBoard.html` `0 B` 改动。
+- **冻结 `## 5. Test` 验收门槛（Frozen Test Bars）**：
+  1. **确定性与云端 Ubuntu CI 全绿**：`claude plugin validate --strict`（双插件与 `.`）+ `plugin-dev:plugin-validator`（`model: haiku`）、`node --test scripts/check_dsh.mjs`（含 ≥36 项多轨回归及受控红灯→修绿自证）、`wiki_lint.py check` & `--selftest`（含外部临时目录 `prepare-corpus` 无时间倒挂核查）、`check_docs.py` & `--selftest`、`board_check/check.py selftest`、`check_pack.mjs` & `--selftest` 全绿，且 GitHub PR `ubuntu-latest`（`dash` + `mawk`）云端 CI 绿灯。
+  2. **隔离运行态探针与桌面接缝核验**：`claude-magpie.cmd -p` 隔离无头实测正式插件（多轨名片→锁轨→承诺动态变更→`--resume`→`/compact` 零父级泄漏、`off` 总开关、双插件同载零冲突）全过，并核验记录接缝 A（斜杠命令漏参 `block`）与接缝 C（`start_session` `offer` 卡放行）表现。
+  3. **独立代码审阅与 Stakeholder 检视**：冻结 SHA 上经 SM diff 复核、单遍只读 `codex exec -s read-only` 异构审阅（审后确认零驻留进程锁工作树）及全新只读 `veteran-user` Stakeholder 审阅，阻塞项清零且新 SHA 云端 CI 复绿。
+
+Gate (What → How): 2026-12-24T00:24:00+08:00 — Master 经 PO 2026-12-24T00:06:35+08:00 全权授权，复读 §1.1 Sprint Goal 后签发进入 How（规划期严守源码与 ProductBacklog.md 0 B 改动）
+
+## 3. How
+
+| Slice | Actionable Plan |
+| --- | --- |
+
+Gate (How → Increment): <Pending, or timestamp — decision and git scope>
+
+## 4. Increment
+
+Gate (Increment → Test): <Pending, or timestamp — decision>
+
+## 5. Test
+
+Gate (Test → Close): <Pending, or timestamp — decision>
