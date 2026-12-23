@@ -1,7 +1,7 @@
 # Sprint Backlog — Sprint 47 (Monorepo 多独立产品单会话选轨与不串轨)
 
 > Started: 2026-12-24 | Branch: claude/sprint-47-monorepo-track-lock-4d8881 | PO: SeaPawn | SM: Master (full delegation, 2026-12-24T00:06:35+08:00) | Dev: sprint-47-dev-pbi-135
-> Now: Why 与 What 已定稿并由全权 Master 复读 Sprint Goal 签发 Gate (What → How)，交 Developer 起草极简 2 列 ## 3. How（规划期保持源码与 ProductBacklog.md 0 B 改动）
+> Now: Developer 已起草极简 2 列 ## 3. How 切片表、可写/只读边界与微决策默认值（全仓源码与 ProductBacklog.md 保 0 B 改动），待全权 Master 审定签发 Gate (How → Increment)
 > Waiting for PO: None（PO 2026-12-24T00:06:35+08:00 全权授权协同推进至 PR CI 与独立 5. Test，合入前交 PO 终审）
 
 ## 1. Why
@@ -63,6 +63,28 @@ Gate (What → How): 2026-12-24T00:24:00+08:00 — Master 经 PO 2026-12-24T00:0
 
 | Slice | Actionable Plan |
 | --- | --- |
+| 1. 主插件 5 事件锁轨钩子与两处内核措辞微调 | 基于 `ideo-monorepo-scrum` 原型重写 `plugins/ideo-scrum/hooks/{hooks.json,commitments.sh}`，彻底剥离 `PROTO_*` 调试落盘与原型头，一次修净 `B-1`（括号外八进制切中文标点）、`B-2`（任意形态内层 `.git` 硬停）、`B-3`（`canon_dir_key` 直探 `pwd -W` 兼容 `env -i` 且不动 `norm_dir`）、`B-4`（`UTF8_CONT` 续字节表）与 `B-5`（空模板双语锁轨回执及抬头明示 `Active Scrum track:` 派工口令）。同步微调 `scrum-kernel/SKILL.md` 与 `ideo-kernel/SKILL.md` 正文中两处根路径措辞（不动 frontmatter `description`，保对 Wiki 零耦合与 DSH 分片契约）。 |
+| 2. RAW-12 原料立项与伴生 Wiki 轨道化同步 | 新建 `raws/12-monorepo-track-isolation.md`（`id: RAW-12`，不刷 `RAW-01..11` `updated_at` 防 `prepare-corpus` 时间倒挂）并按 `ingest -> compile -> lint` 更新 `raws/{README,_log}.md`。联动修订伴生 Wiki `SKILL.md` 与 14 个专题节点（共 15 个 Wiki 文件，按需含 `_index.md`），将查 PBI 号、查冲刺号与收官删夹锚定 `<track>/scrum/`、补齐两类硬切入口与 `start_session` 口令并禁止子轨覆写根 `ScrumBoard.html`，全节点控在 `<= 6,144 B`。 |
+| 3. 中英双语维护与公开文档同构更新 | 成对更新 `docs/maintaining*.md`（修正 `commitments.sh` 5 事件触发与仓外 `.track`/`.fp` 状态说明）、`README*.md`（在 `Claude Code:` 钩子段补入多轨中立名片与单会话锁轨用法）及 `docs/glossary.md`（`commitments hook` 词条）。严格保持中英每节标题层级、列表项数、表格行数、代码块与链接 1:1 全等以通过 `check_docs.py`。 |
+| 4. 常驻跨平台多轨回归并入 check_dsh.mjs 与门禁自检 | 将 ≥36 项多轨确定性与对抗回归（含单根逐字节同构、`.ideo-scrum-tracks` 覆盖与畸形告警、跨 Worktree、`env -i` `pwd -W`、软链内层 `.git` 硬停、中文轨道名 `start_session` 口令、`SubagentStart` 分流、并发先写胜出、驱逐免疫、`off` 裁剪与大仓 `O(depth)` 性能）并入 `scripts/check_dsh.mjs` 以复用 Ubuntu `dash`+`mawk` CI。跑通受控红灯→修绿自证与本地全套确定性校验后记入 `## 4. Increment`，在 `Gate (Increment → Test)` 前硬停手（`## 5. Test` 留空）。 |
+
+- **锁定可写文件白名单（Writable Whitelist，产品改动与 `scrum/` 日志分拆提交）**：
+  - 冲刺日志（1）：`scrum/sprint-47-monorepo-track-lock/SprintBacklog.md`
+  - L0 主插件（4）：`plugins/ideo-scrum/hooks/hooks.json`、`plugins/ideo-scrum/hooks/commitments.sh`、`plugins/ideo-scrum/skills/scrum-kernel/SKILL.md`、`plugins/ideo-scrum/skills/ideo-kernel/SKILL.md`
+  - L1 原料库（3）：`raws/12-monorepo-track-isolation.md`（新建）、`raws/README.md`、`raws/_log.md`
+  - 伴生 Wiki（15，按需 +1 `_index.md`）：`plugins/ideo-scrum-wiki/skills/wiki/SKILL.md`、`plugins/ideo-scrum-wiki/skills/wiki/artifacts/{product-log,scrum-workspace,stateless-board,terms-and-templates,commitments-and-dod}.md`、`plugins/ideo-scrum-wiki/skills/wiki/roles/{five-roles,supporter-relay,stakeholder-review,context-protection}.md`、`plugins/ideo-scrum-wiki/skills/wiki/workflows/{sprint-close-and-retro,sprint-setup-and-splitting,ideo-discovery-and-prototypes,stage-gates}.md`、`plugins/ideo-scrum-wiki/skills/wiki/architecture/dual-host-architecture.md`（若节点摘要微调需同步目录，含 `plugins/ideo-scrum-wiki/skills/wiki/_index.md`）
+  - 公开与维护文档（5）：`docs/maintaining.md`、`docs/maintaining.zh-CN.md`、`README.md`、`README.zh-CN.md`、`docs/glossary.md`
+  - 常驻测试（1）：`scripts/check_dsh.mjs`
+- **必保 `0 B` 只读边界（Read-Only Exclusions）**：
+  - `scrum/ProductBacklog.md`、`scrum/ScrumBoard.html`
+  - `dsh/**`、`package.json`、`cordis.patch.yml`、`.claude-plugin/marketplace.json`、`plugins/*/.claude-plugin/plugin.json`、`CHANGELOG.md`（保持 `0.9.4` 不改号）
+  - `plugins/ideo-scrum/{commands,agents,template,board}/**` 及三内核下全部 `modes/`、`methods/`、`references/`、`assets/`、`events/` 子文档；`plugins/ideo-scrum-wiki/hooks/**`
+  - `raws/01-*.md`..`raws/11-*.md`、`raws/_schema.md`、`docs/quick-start*.md`、`docs/monorepo-scrum-design.md`、`.github/workflows/ci.yml`（直接复用既有 Step `1/7 node --test scripts/check_dsh.mjs`，免改 workflow）
+- **关键微决策默认值（Micro-Decision Defaults）**：
+  1. **剥离全部原型环境变量**：正式版 `commitments.sh` 移除 `PROTO_HOOK_LOG` 与 `PROTO_ALLOW_THIRD_LANE`，默认固化两类硬切，零未文档化调试后门（若 `## 5. Test` 桌面端接缝 A 实测需调整，再由 Master 签返工白名单）。
+  2. **双语锁轨抬头与空模板回执**：中文锁轨首行显式附带跨会话派工键名提示（`当前 Scrum 轨道：<track>（所有 scrum/ 操作均按 <prefix>/ 解析；勿读写其他产品 scrum/ 及仓根 ScrumBoard.html；跨会话 start_session 须带 Active Scrum track: <track>）`），避免首次派工误触 `PreToolUse` `deny`；多轨空模板锁轨按 `ProductBacklog.md` 标题语言（含中文标题输出中文、否则英文）返回双语确认回执。
+  3. **最小环境路径归一与内层 `.git` 硬停**：`canon_dir_key` 直接先试 `(cd "$__path" 2>/dev/null && pwd -W 2>/dev/null)`（非空即转小写盘符路径，失败回退 `pwd -P` 保 Linux 大小写敏感），不动 `norm_dir`/`norm_file`；`resolve_git_context` 对软链或不可读内层 `.git` 一律 `return 1` 硬停绝不向上越界。
+  4. **Wiki 控字记法**：统一用 `<track>/scrum/`（首处注记单根或锁根 `.` 时即 `scrum/`）替代重复长从句，确保最紧 3 个节点（`ideo-discovery-and-prototypes`、`sprint-close-and-retro`、`scrum-workspace`）修改后均留出充足字节余量。
 
 Gate (How → Increment): <Pending, or timestamp — decision and git scope>
 
