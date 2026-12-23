@@ -143,7 +143,7 @@ flowchart TD
 - **规模**：待估
 - **位置**：插件：`plugins/ideo-scrum/board/`、`plugins/ideo-scrum/icon.png`、看板约定与 `scripts/board_check/`
 - **用户故事**：作为 PO，我想重新设计整个看板系统（包含维护方式与整体 HTML 模板）及插件图标，以便看板与插件在视觉与日常维护体验上统一、简洁顺手
-- **精化**：来源：2026-12-10 PO 提出（2026-12-12 PO 由「以后」调为「待选」）。整体重做看板维护机制与 HTML 模板，届时拟借助 Claude Design 设计；**2026-12-12 PO 补充**：更新看板系统时一并重新设计插件图标 `plugins/ideo-scrum/icon.png`（届时同步检视 DSH 图标导出与伴生插件图标视觉一致性）；**2026-12-22 PO 分诊并入 `fb-006`**：同步评估看板服务端实时扫描自动更新（与简化后的 `scrum/` 结构对接，以及看板整体定位再思考；另留 `fb-030` 开放讨论 CC 静态看板 vs DSH 看板及通用/自用边界）。
+- **精化**：来源：2026-12-10 PO 提出（2026-12-12 PO 由「以后」调为「待选」）。整体重做看板维护机制与 HTML 模板，届时拟借助 Claude Design 设计；**2026-12-12 PO 补充**：更新看板系统时一并重新设计插件图标 `plugins/ideo-scrum/icon.png`（届时同步检视 DSH 图标导出与伴生插件图标视觉一致性）；**2026-12-22 PO 分诊并入 `fb-006`**：同步评估看板服务端实时扫描自动更新（与简化后的 `scrum/` 结构对接，以及看板整体定位再思考）。**2026-12-23 PO 并入 `fb-030`**：设计时须一并权衡三条边界——(a) CC 端静态 HTML 看板去留（是否直接删掉、专做 DSH 原生交互看板）；(b) 通用插件看板 vs SeaPawn 自用专属看板的拆分（共享底层解析还是彻底分开）；(c) 个人自用工作台（看板、番茄、反馈、日记等）留 `SeaPawn` 私有工作区，不掺入对外通用插件。
 
 ### PBI-100：DSH 深度原生插件重构
 
@@ -175,6 +175,6 @@ flowchart TD
 - **规模**：待估
 - **位置**：仓库工程基建（`.github/workflows/`、PR 模板／分支保护约定、`AGENTS.md` 与校验脚本）
 - **用户故事**：作为维护 IDEO-Scrum 仓库的 PO，我想把本仓库改造成基于 GitHub PR 与自动化 CI 的维护方式，以便每次改动在合并进 `main` 前由 CI 自动跑全套确定性校验、提升质量防线并减轻本地手动门禁负担
-- **精化**：**2026-12-22 PO 提出并确认入库**：目标是为本仓建立标准的 GitHub PR + CI 维护流程——在 `.github/workflows/` 落地快速确定性 CI（覆盖 `wiki_lint`、`board_check selftest`、`check_docs`、`driver selftest`、`check_dsh.mjs`、`npm pack --dry-run` 及清单校验等），并同步更新本仓 `AGENTS.md` 与合入维护约定。待开冲刺精化锁定：CI 运行矩阵（系统/运行时版本与是否含浏览器渲染）、PR 模板与合并策略，以及是否顺带纳入开放反馈 `fb-029`（面向 `ideo-scrum-wiki` 的通用 PR+CI、常驻测试资产与合并冲突角色分工规约）。
+- **精化**：**2026-12-22 PO 提出并确认入库**：目标是为本仓建立标准的 GitHub PR + CI 维护流程——在 `.github/workflows/` 落地快速确定性 CI（覆盖 `wiki_lint`、`board_check selftest`、`check_docs`、`driver selftest`、`check_dsh.mjs`、`npm pack --dry-run` 及清单校验等），并同步更新本仓 `AGENTS.md` 与合入维护约定。待开冲刺精化锁定：CI 运行矩阵（系统/运行时版本与是否含浏览器渲染）、PR 模板与合并策略。**2026-12-23 PO 并入 `fb-029`**（2026-12-22 PO 修正范围：面向整个 IDEO-Scrum 插件/市场仓补齐 GitHub PR、CI、常驻自动化测试资产与合并冲突角色分工；含 PR 与 Scrum 各阶段的映射、防测试软腐烂与三类合并冲突分工，要点见 `fb-029` 原文）。
 
 
