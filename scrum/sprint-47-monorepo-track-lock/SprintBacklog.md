@@ -1,7 +1,7 @@
 # Sprint Backlog — Sprint 47 (Monorepo 多独立产品单会话选轨与不串轨)
 
 > Started: 2026-12-24 | Branch: claude/sprint-47-monorepo-track-lock-4d8881 | PO: SeaPawn | SM: Master (full delegation, 2026-12-24T00:06:35+08:00) | Dev: sprint-47-dev-pbi-135
-> Now: 全权 Master 已复读 Sprint Goal 审定 ## 3. How 并签发 Gate (How → Increment)，交 Developer 在工作树分支推进 Slices 1–4 施工与门禁自检（硬止于 Gate Increment → Test 前，## 5. Test 留空）
+> Now: Developer 已完成 Slices 1–4 产品增量（1bc0c3c）并通过全量本地确定性门禁与受控红绿灯自证，在 Gate (Increment → Test) 前硬停手交 Scrum Master 审阅推进（## 5. Test 留空）
 > Waiting for PO: None（PO 2026-12-24T00:06:35+08:00 全权授权协同推进至 PR CI 与独立 5. Test，合入前交 PO 终审）
 
 ## 1. Why
@@ -63,10 +63,10 @@ Gate (What → How): 2026-12-24T00:24:00+08:00 — Master 经 PO 2026-12-24T00:0
 
 | Slice | Actionable Plan |
 | --- | --- |
-| 1. 主插件 5 事件锁轨钩子与两处内核措辞微调 | 基于 `ideo-monorepo-scrum` 原型重写 `plugins/ideo-scrum/hooks/{hooks.json,commitments.sh}`，彻底剥离 `PROTO_*` 调试落盘与原型头，一次修净 `B-1`（括号外八进制切中文标点）、`B-2`（任意形态内层 `.git` 硬停）、`B-3`（`canon_dir_key` 直探 `pwd -W` 兼容 `env -i` 且不动 `norm_dir`）、`B-4`（`UTF8_CONT` 续字节表）与 `B-5`（空模板双语锁轨回执及抬头明示 `Active Scrum track:` 派工口令）。同步微调 `scrum-kernel/SKILL.md` 与 `ideo-kernel/SKILL.md` 正文中两处根路径措辞（不动 frontmatter `description`，保对 Wiki 零耦合与 DSH 分片契约）。 |
-| 2. RAW-12 原料立项与伴生 Wiki 轨道化同步 | 新建 `raws/12-monorepo-track-isolation.md`（`id: RAW-12`，不刷 `RAW-01..11` `updated_at` 防 `prepare-corpus` 时间倒挂）并按 `ingest -> compile -> lint` 更新 `raws/{README,_log}.md`。联动修订伴生 Wiki `SKILL.md` 与 14 个专题节点（共 15 个 Wiki 文件，按需含 `_index.md`），将查 PBI 号、查冲刺号与收官删夹锚定 `<track>/scrum/`、补齐两类硬切入口与 `start_session` 口令并禁止子轨覆写根 `ScrumBoard.html`，全节点控在 `<= 6,144 B`。 |
-| 3. 中英双语维护与公开文档同构更新 | 成对更新 `docs/maintaining*.md`（修正 `commitments.sh` 5 事件触发与仓外 `.track`/`.fp` 状态说明）、`README*.md`（在 `Claude Code:` 钩子段补入多轨中立名片与单会话锁轨用法）及 `docs/glossary.md`（`commitments hook` 词条）。严格保持中英每节标题层级、列表项数、表格行数、代码块与链接 1:1 全等以通过 `check_docs.py`。 |
-| 4. 常驻跨平台多轨回归并入 check_dsh.mjs 与门禁自检 | 将 ≥36 项多轨确定性与对抗回归（含单根逐字节同构、`.ideo-scrum-tracks` 覆盖与畸形告警、跨 Worktree、`env -i` `pwd -W`、软链内层 `.git` 硬停、中文轨道名 `start_session` 口令、`SubagentStart` 分流、并发先写胜出、驱逐免疫、`off` 裁剪与大仓 `O(depth)` 性能）并入 `scripts/check_dsh.mjs` 以复用 Ubuntu `dash`+`mawk` CI。跑通受控红灯→修绿自证与本地全套确定性校验后记入 `## 4. Increment`，在 `Gate (Increment → Test)` 前硬停手（`## 5. Test` 留空）。 |
+| ✓ 1. 主插件 5 事件锁轨钩子与两处内核措辞微调 | 基于 `ideo-monorepo-scrum` 原型重写 `plugins/ideo-scrum/hooks/{hooks.json,commitments.sh}`，彻底剥离 `PROTO_*` 调试落盘与原型头，一次修净 `B-1`（括号外八进制切中文标点）、`B-2`（任意形态内层 `.git` 硬停）、`B-3`（`canon_dir_key` 直探 `pwd -W` 兼容 `env -i` 且不动 `norm_dir`）、`B-4`（`UTF8_CONT` 续字节表）与 `B-5`（空模板双语锁轨回执及抬头明示 `Active Scrum track:` 派工口令）。同步微调 `scrum-kernel/SKILL.md` 与 `ideo-kernel/SKILL.md` 正文中两处根路径措辞（不动 frontmatter `description`，保对 Wiki 零耦合与 DSH 分片契约）。 |
+| ✓ 2. RAW-12 原料立项与伴生 Wiki 轨道化同步 | 新建 `raws/12-monorepo-track-isolation.md`（`id: RAW-12`，不刷 `RAW-01..11` `updated_at` 防 `prepare-corpus` 时间倒挂）并按 `ingest -> compile -> lint` 更新 `raws/{README,_log}.md`。联动修订伴生 Wiki `SKILL.md` 与 14 个专题节点（共 15 个 Wiki 文件，按需含 `_index.md`），将查 PBI 号、查冲刺号与收官删夹锚定 `<track>/scrum/`、补齐两类硬切入口与 `start_session` 口令并禁止子轨覆写根 `ScrumBoard.html`，全节点控在 `<= 6,144 B`。 |
+| ✓ 3. 中英双语维护与公开文档同构更新 | 成对更新 `docs/maintaining*.md`（修正 `commitments.sh` 5 事件触发与仓外 `.track`/`.fp` 状态说明）、`README*.md`（在 `Claude Code:` 钩子段补入多轨中立名片与单会话锁轨用法）及 `docs/glossary.md`（`commitments hook` 词条）。严格保持中英每节标题层级、列表项数、表格行数、代码块与链接 1:1 全等以通过 `check_docs.py`。 |
+| ✓ 4. 常驻跨平台多轨回归并入 check_dsh.mjs 与门禁自检 | 将 ≥36 项多轨确定性与对抗回归（含单根逐字节同构、`.ideo-scrum-tracks` 覆盖与畸形告警、跨 Worktree、`env -i` `pwd -W`、软链内层 `.git` 硬停、中文轨道名 `start_session` 口令、`SubagentStart` 分流、并发先写胜出、驱逐免疫、`off` 裁剪与大仓 `O(depth)` 性能）并入 `scripts/check_dsh.mjs` 以复用 Ubuntu `dash`+`mawk` CI。跑通受控红灯→修绿自证与本地全套确定性校验后记入 `## 4. Increment`，在 `Gate (Increment → Test)` 前硬停手（`## 5. Test` 留空）。 |
 
 - **锁定可写文件白名单（Writable Whitelist，产品改动与 `scrum/` 日志分拆提交）**：
   - 冲刺日志（1）：`scrum/sprint-47-monorepo-track-lock/SprintBacklog.md`
@@ -94,6 +94,16 @@ Gate (How → Increment): 2026-12-24T00:29:00+08:00 — Master 经 PO 2026-12-24
   - `2026-12-24T00:03:12+08:00` PO：「签发并走 PR」
   - `2026-12-24T00:03:47+08:00` PO：「现在你来开dev对话，并且新建工作树。」
   - `2026-12-24T00:06:35+08:00` PO：「然后你们共同推进sprint的其他阶段，我全权授权给你，途中你可以调用第二意见帮助你决策，并且你可以使用codex进行review。」（授权范围：Master 全权协同推进 `What → How → Increment → Test` 并推送特性分支开启 GitHub PR 跑云端 CI，合入 `main` / 发版前交 PO 审阅拍板）
+- **产品增量落盘汇总（提交 `1bc0c3c`，共 32 个白名单产品文件，零 `scrum/` 混入、只读排除清单 `0 B` 改动）**：
+  - **Slice 1（L0 主插件 4 文件）**：升级 `plugins/ideo-scrum/hooks/hooks.json`（注册 `SessionStart`、`UserPromptSubmit`、`PreToolUse` `Skill|mcp__ccd_session__start_session`、`PostToolUse` `Skill`、`SubagentStart` 5 事件）与 `plugins/ideo-scrum/hooks/commitments.sh`（纯 LF、剥离全部原型调试开关、零 `wiki`/`rules-layer` 反向耦合、保留末两行契约与 Sprint 44 `detect_transcript_role` 原装实现）；一次修净 `B-1`（`LC_ALL=C awk` 字符类零 UTF-8 多字节，括号外八进制切中文标点并支持中文/含空格轨道名 `Active Scrum track:`）、`B-2`（`resolve_git_context` 与 `find_root_set` 对符号链接/畸形内层 `.git` 一律硬停）、`B-3`（`canon_dir_key` 直探 `pwd -W` 兼容最小白名单环境并无感回退 `pwd -P`，不动 `norm_dir`）、`B-4`（64 字节 `UTF8_CONT` 表截断多字节名片零半字符）与 `B-5`（空模板按标题语言中英双语锁轨回执、锁轨抬头明示 `Active Scrum track: <track>`）。微调 `scrum-kernel/SKILL.md` 与 `ideo-kernel/SKILL.md` 正文两处根路径措辞（`0 B` frontmatter 改动）。
+  - **Slice 2（L1 原料库 3 文件 + 伴生 Wiki 17 文件）**：新建 `raws/12-monorepo-track-isolation.md`（`id: RAW-12`，`RAW-01..11` 保持 `0 B` 防 `prepare-corpus` 时间倒挂），按 `ingest -> compile -> lint` 更新 `raws/{README,_log}.md`，同步伴生 Wiki `SKILL.md`、`_index.md` 与 15 个专题节点（全 27 个 Wiki `.md` 纯 LF 且 `<= 6,144 B`，最高 `artifacts/commitments-and-dod.md` `5,866 B`；`SKILL.md` `4,421 B` 单分片）。
+  - **Slice 3（双语文档 7 文件）**：成对同构更新 `docs/maintaining{,.zh-CN}.md`、`README{,.zh-CN}.md`（首行版本 `0.9.4` `0 B` 改动）、`docs/quick-start{,.zh-CN}.md` 与 `docs/glossary.md`（`commitments hook` 词条）。
+  - **Slice 4（常驻回归 1 文件）**：在 `scripts/check_dsh.mjs` 新增 `Sprint 47 (PBI-135)` 套件共 **39 项**跨平台子测试（`S47-01`–`S47-39`，全部临时仓/工作树建于系统临时目录并在 `t.after` 清理，同时兼容 Windows `core.autocrlf` 检出与 Ubuntu `dash`+`mawk`）。
+- **开发者施工自检（Developer Selftest on `1bc0c3c`，非正式 `## 5. Test` 验收）**：
+  - 受控红灯→修绿自证：向 `commitments.sh` 临时植入 3 类缺陷（残留调试环境变量、移除内层 `.git` 硬停、绕过 `start_session` 轨道口令校验），实测 `S47-01`、`S47-27`、`S47-36`、`S47-37` 立即亮红灯（`RED_EXIT_CODE=1`），逐字节恢复后重跑全套 `node --test scripts/check_dsh.mjs` **54/54 全绿**。
+  - `python -X utf8 -I scripts/wiki_lint.py check`（`ok: true`, `topic_nodes: 25`, 10 项图指标全 `0`, `errors: []`）、`--selftest`（`105` cases `PASSED`）及仓外临时目录 `prepare-corpus`（`12/12` 篇 L1 原料导出零时间倒挂，临时目录已删净）。
+  - `python -X utf8 -I scripts/check_docs.py`（`235` 处链接、`0` 报错）与 `--selftest`（`19` cases `ok`）；`python -X utf8 -I scripts/board_check/check.py selftest`（`176` cases `ok`）；`node scripts/check_pack.mjs`（`ok: true`, `111` entries, 零 `raws/`/`scrum/`/`hooks/` 泄漏）与 `--selftest`（`27` cases `ok`）。
+  - `claude plugin validate --strict`：`plugins/ideo-scrum`、`plugins/ideo-scrum-wiki` 与 `.` **3/3 Validation passed**；全量 diff 白名单核对 `33/33` 精确命中（32 产品文件 + 1 冲刺日志）、只读排除清单 `0 B` 改动、脱敏与本机路径扫描 `0` 命中。
 
 Gate (Increment → Test): <Pending, or timestamp — decision>
 
