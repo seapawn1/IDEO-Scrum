@@ -1,8 +1,8 @@
 # Sprint Backlog — Sprint 47 (Monorepo 多独立产品单会话选轨与不串轨)
 
 > Started: 2026-12-24 | Branch: claude/sprint-47-monorepo-track-lock-4d8881 | PO: SeaPawn | SM: Master (full delegation, 2026-12-24T00:06:35+08:00) | Dev: sprint-47-dev-pbi-135
-> Now: Developer 已完成 R-15 微型收口（产品提交 8f7c2df，新增 S47-51 全套 check_dsh 69/69 全绿），保持 ## 5. Test 留空交回 Master 终核与跑云端 PR CI
-> Waiting for PO: None（PO 2026-12-24T00:06:35+08:00 全权授权协同推进至 PR CI 与独立 5. Test，合入前交 PO 终审）
+> Now: 独立 ## 5. Test 三份证据台账已在产品终态提交 8f7c2df 上全部核验通过（含 plugin-validator、Codex 两轮只读异构审阅、veteran-user Stakeholder 审阅、69/69 确定性回归与 3/3 真机无头探针），已推送分支开启 GitHub PR 跑云端 Ubuntu CI，停在 Gate (Test → Close) 待 PO 终审
+> Waiting for PO: 审阅 GitHub PR 与云端 Ubuntu CI，签发 Gate (Test → Close) 授权合入 main 并执行 Review/Retro 收官
 
 ## 1. Why
 
@@ -117,4 +117,36 @@ Gate (Increment → Test): 2026-12-24T01:09:30+08:00 — Master 经 PO 2026-12-2
 
 ## 5. Test
 
-Gate (Test → Close): <Pending, or timestamp — decision>
+> 非构建者独立验收主持：Scrum Master（主检出 `main`，工作树 Developer 全程 `idle` 冻结）。初审冻结产品 SHA 为 `1bc0c3c`（日志 `ee709dc`），经两轮有界定修 `R-01`–`R-14`（`817a038`）与 `R-15`（`8f7c2df`）后，终态产品证据绑定于 **`8f7c2df`**（其中 `hooks.json`、两份 L0 `SKILL.md` frontmatter、`RAW-12` 主体与 `package.json` 自 `1bc0c3c`/`817a038` 至 `8f7c2df` 零改动沿用；所有原始测试流与审阅报告均留存仓外 `%TEMP%\s47-test-20261224\`）。
+
+### 5.1 台账一：`Output Done` 与 `AC-1`–`AC-4` 核验台账（绑定产品终态 SHA `8f7c2df`）
+
+| 检验维度 | 执行者 / 运行时模型读回 | 结果与关键证据（SHA `8f7c2df`） |
+| --- | --- | --- |
+| **常驻确定性与对抗回归** | Master 独立执行 `node --test scripts/check_dsh.mjs` | **PASS（69/69，0 失败、0 跳过，178.6s）**：既有 14 项双端同构契约 + 新增 `S47-01`–`S47-51` 全绿（覆盖单根含末尾 LF 原始字节零差异、原子 `ln`/`mkdir+mv` `.track` 发布与损毁锁 fail-closed、`$hook_cwd` 优先、6 层深度 `scan_complete=0`、畸形/软链 `.ideo-scrum-tracks` 拒入、内层与 `scrum/.git` 硬停、单段中文轨 `.pending` 防锁根、单根自然语言 `args` 放行、已锁免参含 `/` 放行与含空格兄弟轨拦截、`start_session` Markdown 加粗/句末 `.`/括号/连写中文冲突/首行裸命令防自锁、无区间 `mawk` 1..3 空格缩进标题防名片泄密、多行 `" \noff \t"` 总开关及 1000+ 目录 $O(\text{depth})$ `< 1.2s`）。 |
+| **插件清单与钩子结构校验** | `plugin-dev:plugin-validator`（`ee709dc`，读回 `mythos-magpie-1379853576[1m]` / Gemini Helium High）+ Master 在 `8f7c2df` 复跑 | **PASS（3/3 exit 0，0 告警）**：`claude plugin validate --strict` 在 `plugins/ideo-scrum`（5 hooks / 3 skills / 3 commands / 1 agent）、`plugins/ideo-scrum-wiki`（2 hooks / 1 skill）与市场根 `.` 全部 `Validation passed`；`commitments.sh` 纯 LF、`sh -n` 0 报错、0 `find`、0 `LC_ALL=C` 括号内非 ASCII 字节，两份 L0 `SKILL.md` description 长度（`935` / `894` `<= 1024`）`0 B` 改动。 |
+| **Wiki 图谱、双语文档、看板与打包脱敏** | Master 独立执行 | **PASS**：`wiki_lint.py check`（`ok: true`，25 专题节点 + `SKILL.md` + `_index.md` 共 27 文件纯 LF 且 `<= 5,920 B <= 6,144 B`，10 项图指标全 `0`）、`--selftest`（`105` cases PASS）、仓外 `prepare-corpus`（`12/12` RAW `as-of` 零时间倒挂）；`check_docs.py`（`235` links, `0` errors）& `--selftest`（`19` cases）；`board_check/check.py selftest`（`176` cases）；`check_pack.mjs`（`111` entries，零 `raws/`/`scrum/`/`hooks/` 泄漏）& `--selftest`（`27` cases）；`origin/main..HEAD` 白名单 `34/34` 精确命中，只读排除清单 `0 B` 改动，凭据与本机路径扫描 `0` 命中。 |
+| **异构只读代码审阅（Codex）** | `codex exec -s read-only --ephemeral`（读回 `gpt-6.3-astra`, `effort: max`）+ Master 逐行亲审 `817a038..8f7c2df` | **PASS（全部阻塞项清零，0 驻留锁目录进程）**：首轮于 `1bc0c3c` 检出 `B01`–`B14` 与 `N01`–`N06`；二轮于 `817a038` 确认 11/14 闭环并指出 3 处微型残余边界（无硬链接回退写窗口与 `touch -c`、非 Git `find_root_set` `scrum/.git` 边界、单段中文目录消失防锁根）；经 `R-15`（`8f7c2df`）逐项修净并由 Master 逐行核对 diff 与 `S47-51` 通过。 |
+| **Stakeholder 顺手度盲审** | 全新只读 `veteran-user`（`ee709dc`，`opus` / 读回 `mythos-magpie-3115306916[1m]` / Gemini Carbon High, `effort: xhigh`） | **PASS（5 项必修 `M-1`–`M-5` + 5 项体验优化 `#1`–`#5` 全部采纳落地）**：单根 `Skill(args)` 自然语言放行、已锁 `/ideo-scrum:developer 看下Why/What` 放行、`start_session` Markdown 加粗/句末 `.`/括号/首行裸命令防自锁、含空格示例加引号与未初始化子目录提示、多轨冲刺号本轨独立递增与 `<suffix>` 子产品短名防撞、名片防猜轨尾注、`$hook_cwd` 优先、`SubagentStart` 跳过 `first-time-*`/`*stranger*`/`*reader*`、伴生 Wiki 泛化外部独立顾问自足表述均已在 `8f7c2df` 落盘。 |
+| **隔离真机无头运行态探针** | `claude-magpie.cmd -p --include-hook-events` 串行并发=1（读回 `opencode-go/deepseek-v4.1-flash[1m]`，禁全部文件/壳工具） | **PASS（3/3 全绿）**：① **`LP-01`**：正式双插件同载下开场仅出 3 产品中立名片（含带引号 `"packages/Product A"` 示例，0 Goal/DoD、0 `.track`）→ `/ideo-scrum:master plugins/sensor` 锁子轨 → 同步改写传感器 Sprint Goal 为 `V2_LIVE` 与根日志为 `ROOT_MUTATED_BLEED` 后敲 `/ideo-scrum:developer 看下Why/What...` 免参换角色平滑刷新 `V2_LIVE` → 真实 `/compact` 原地重灌 `V2_LIVE` + `active role` 提醒，全 5 轮根哨兵 `0` 泄漏；② **`LP-02`**：未锁 `/ideo-scrum:master 开始规划` 在 `UserPromptSubmit` 以 `num_turns=0` 干净拦回并列候选（0 `.track`），普通单根仓 `Skill(skill="ideo-scrum:master", args="继续推进单根项目")` 零误拦且建 `mode=single` 锁；③ **`LP-03`**：含换行 `" \noff \t"` 静默全部名片/护栏/锁文件，且桌面真实 `start_session` `offer` 卡与 Markdown 加粗+句号口令 `0 B` 放行、子 `prompt` 首行裸 `/ideo-scrum:developer` 精准拒入防自锁。 |
+| **`AC-1`–`AC-4` 逐条判定** | Scrum Master 综合裁定 | **`AC-1` PASS · `AC-2` PASS · `AC-3` PASS · `AC-4` PASS**（云端 Ubuntu `dash`+`mawk` CI 由本分支 GitHub PR 实机联动验绿）。 |
+
+### 5.2 台账二：`Outcome Done` 价值信号台账（独立于 `Output Done`）
+
+| `§1.3` Outcome Done 护栏 | 当前观测状态 | 证据与边界说明 |
+| --- | --- | --- |
+| 角色守规约、少靠口述 | `not yet observed`（长周期日常；形成性信号已正验） | `LP-01`/`LP-02` 与 `veteran-user` 审阅已验证开场防猜轨、单根零打扰、多轨锁后跨包不串轨；跨真实多项目多周自然使用信号留待合入后观测，不阻塞本门禁。 |
+| 压缩重开与换端可续接 | **已观测（CC 侧实证通过）** | `LP-01` 真机 `--resume` 与 `/compact` 实测在禁用一切文件读取工具下仅凭钩子即完整接稳子轨最新冲刺目标与活跃角色，零父级污染（DSH 多轨按范围暂缓）。 |
+| IDEO 先发散、助拍板 | 前置探索已观测 | 前置 `ideo-monorepo-scrum` 已完成发散、双路第二意见与原型实证并沉淀 `docs/monorepo-scrum-design.md`；本期按定版规格交付。 |
+| 凭公开文档可走通首冲刺 | `not yet observed`（外部新用户；文档自洽已验） | 中英 `README*`、`quick-start*`、`maintaining*`、`glossary.md` 已补齐单根/多轨/单非根子包、`.ideo-scrum-tracks` 与单轨看板边界（`235` 链全绿）。 |
+
+### 5.3 台账三：`§1.2 Risk & Fear Questions` 逐问回填
+
+| `§1.2` 风险 | 结论 | 验证证据 |
+| --- | --- | --- |
+| 桌面端两处未验接缝体验卡手 | **Yes** | 接缝 A 已由 `LP-02a` 真机 `claude-magpie.cmd -p` 验证 `UserPromptSubmit` `block` 在 `num_turns=0` 干净返回带引号示例与可选轨道且零脏锁（纯桌面 `/` 菜单弹窗视觉可由 PO 审 PR 后顺手目测）；接缝 C 已由 `LP-03b` 按本机桌面 `mcp__ccd_session__start_session` 真实 schema 验证仅传 `{initiation: "offer", title}` 时 `0 B` 无感放行，同时放行 Markdown 加粗/句末句号口令并拦截子会话第 0 轮裸角色命令自锁。 |
+| 双端 POSIX sh 与契约失配 | **Yes**（本机已验 + PR 云端 Ubuntu CI 终验） | 已消除 ERE `{1,6}` 区间正则、有符号字节比较与 `LC_ALL=C` 括号内多字节字符，`canon_dir_key` 在最小白名单环境直探 `pwd -W` 并在 Linux `dash` 无感回退 `pwd -P`；本机 Windows Git Bash `check_dsh.mjs` `69/69`（含 `S47-02` 单根原始字节零差异）全绿，并随本分支 PR 触发 GitHub Actions `ubuntu-latest`（`dash` + `mawk`）云端 CI 校验。 |
+| 旧字面路径指引致子轨串号误删 | **Yes** | L0 两处正文、新增 `RAW-12` 及伴生 Wiki 18 个文件（含双引号 `"<track>/scrum/..."`、冲刺号 `NN` 按本轨独立递增与子轨 `<suffix>` 短名防撞、收官仅删本轨活跃夹、禁子轨覆写根看板）全部同步；27 个 Wiki 文件均 `<= 5,920 B <= 6,144 B`，`prepare-corpus` `12/12` 零时间倒挂，`wiki_lint.py` 0 报错。 |
+| 原型资产残留或破双插件零耦合 | **Yes** | `PROTO_*` 调试开关与原型头清零，`scrum/ideo-monorepo-scrum/` 留于独立分支未入本分支，主插件 `0` `rulesLeakRe` 反向引用，`check_pack.mjs` 确认 111 项发布清单零 `raws/`/`scrum/`/`hooks/` 测试混入。 |
+
+Gate (Test → Close): Pending（待 PO 审阅 GitHub PR 与云端 Ubuntu CI 绿灯后签发，再执行合入 main 与 Review/Retro 收官）
