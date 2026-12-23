@@ -149,7 +149,7 @@ IDEO-Scrum 有意在一处根本设定上和官方 Scrum／SGEP 指南不一样�
 
 **承诺。** 产品、Product Goal 和 Sprint Goal 逐字来自日志的单行承诺表；Outcome Done 与 Output Done 的短护栏来自 `scrum/ProductBacklog.md` 1.3 节的 `护栏`（`Guardrail`）列（附一句回查 1.3 节信号与标准细则的短提示）；单个冲刺开着时，还会把该冲刺 1.2 节的 `风险`（`Risk`）列作为非承诺风险提醒一并附上。提醒按 `scrum/` 下的活动路径（`scrum/sprint-*/`）发现冲刺日志，已经结束、尚待收官清理的日志也可能仍在那里；发现日志或报出数量，都不代表阶段门已放行：要查 `Now` 和日志中的 `Gate` 行。
 
-- **Claude Code：** `ideo-scrum` 里一个小 hook 在会话开始、恢复、压缩或承诺变化时，把承诺逐字放进上下文。在含多个独立产品 `scrum/` 的 Git Monorepo（或配置了可选仓根 `.ideo-scrum-tracks` 清单）中，未选轨时它只列出中立的 `路径｜Product` 名片；通过 `/ideo-scrum:master <path>` 或自然语言唤起角色一步锁定单个产品轨道后，锁状态保存在仓外 `$CLAUDE_PLUGIN_DATA` 中，跨 worktree、压缩与子代理全程不串轨，普通单根仓库则保持零感知原样。它要 POSIX 的 `sh`：Windows 上要装 Git for Windows。没在 macOS 上试过。
+- **Claude Code：** `ideo-scrum` 里一个小 hook 在会话开始、恢复、压缩或承诺变化时，把承诺逐字放进上下文。在含多个独立产品 `scrum/`（或仅含 1 个非根子产品，或配置了可选仓根 `.ideo-scrum-tracks` 清单）的 Git Monorepo 中，未选轨时它只列出中立的 `路径｜Product` 名片；通过 `/ideo-scrum:master <path>` 或自然语言唤起角色一步锁定单个产品轨道后，锁状态保存在仓外 `$CLAUDE_PLUGIN_DATA` 中，跨 worktree、压缩与子代理全程不串轨（`scrum/ScrumBoard.html` 当前面向单根仓库或锁定仓根 `.` 的主工作台），普通单根仓库则保持零感知原样。它要 POSIX 的 `sh`：Windows 上要装 Git for Windows。没在 macOS 上试过。
 - **DSH：** 每次模型执行前，插件读取当前检出的日志。在首次使用、文字变化或压缩移除了上次快照时，把承诺快照补进上下文。压缩后的补入已在 DSH `0.2.2-rc.5` 配插件 `0.6.3` 上实机验证。活动路径下发现的冲刺日志不止一份时，只报该数量，不替你选目标。自动读不到承诺时，让角色重读原日志。不用 shell hook。
 - 要关闭承诺提醒，Claude Code 可把 `IDEO_SCRUM_COMMITMENTS=off` 设在设置文件的 `env` 或 shell 里，DSH 在启动前设置该环境变量。要彻底关闭工作约定层（`ideo-scrum-wiki`）：Claude Code 直接在 `/plugin` 里禁用或卸载 `ideo-scrum-wiki@ideo-scrum`——技能与钩子会从 `/` 菜单和模型技能表连根卸载、零残留（无头对照测试亦支持 `IDEO_SCRUM_RULES=off`）；DSH 在 `ideo-scrum` 插件配置中设 `config: { "rules": "off" }`（或启动前设优先覆盖它的 `IDEO_SCRUM_RULES=off`），触发插件重挂载并彻底卸载 `wiki`（`config.rules` 默认 `"wiki"`，向后兼容 `"memory"` 别名）。
 

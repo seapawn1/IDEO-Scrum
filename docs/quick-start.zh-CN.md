@@ -15,7 +15,7 @@
 /ideo-scrum:master
 ```
 
-这个 Claude Code 命令先依次调用 IDEO、Scrum 和 Sprint 内核（启用伴生插件时再加载 `ideo-scrum-wiki:wiki`），然后开始工作；不用你逐个调用。如果是在含多个独立产品 `scrum/` 的 Git Monorepo 中，首次调用时在命令后带上目标产品的相对路径（如 `/ideo-scrum:master packages/foo`，根产品传 `.`）或直接用自然语言点名目标产品，即可将该会话锁定在该产品轨道上。其他角色的顺序见[角色规矩](../plugins/ideo-scrum-wiki/skills/wiki/roles/five-roles.md)。
+这个 Claude Code 命令先依次调用 IDEO、Scrum 和 Sprint 内核（启用伴生插件时再加载 `ideo-scrum-wiki:wiki`），然后开始工作；不用你逐个调用。如果是在含多个独立产品 `scrum/`（或仅含 1 个非根子产品）的 Git Monorepo 中，首次调用时在命令后带上目标产品的相对路径（如 `/ideo-scrum:master packages/foo`，根产品传 `.`）或直接用自然语言点名目标产品，即可将该会话锁定在该产品轨道上。其他角色的顺序见[角色规矩](../plugins/ideo-scrum-wiki/skills/wiki/roles/five-roles.md)。
 
 在项目目录里新开的 DSH **Standard** 会话中：
 
@@ -84,6 +84,6 @@ Scrum Master 和你一起写 `scrum/ProductBacklog.md`：产品、Product Goal�
 ## 迷路了怎么办
 
 - 问「现在到哪了？」：Scrum Master 读 `Now` 和 `Waiting for PO` 两行，告诉你。
-- 要看板：一页看清项目走到哪，由日志无状态派生出 `scrum/ScrumBoard.html`。交给 supporter（秘书）：Claude Code 用 `/ideo-scrum:supporter`，DSH 用 `/supporter`。
+- 要看板：一页看清项目走到哪，由日志无状态派生出 `scrum/ScrumBoard.html`（当前面向单根仓库或锁定仓根 `.` 的主工作台；多轨看板聚合暂缓，非根子产品会话不覆写仓根 `scrum/ScrumBoard.html`）。交给 supporter（秘书）：Claude Code 用 `/ideo-scrum:supporter`，DSH 用 `/supporter`。
 - 想弄清人要什么或发散方案，用 IDEO 五模式找 Scrum Master 或 Developer——或直接点名 `ideo-kernel`。
 - 想请一个外部利益相关者视角，传入 `scrum/ProductBacklog.md` 2.1 节的一行角色卡，召唤全新只读 [`stakeholder`](../plugins/ideo-scrum/agents/stakeholder.md) 子代理（或 DSH `stakeholder` 工具）。

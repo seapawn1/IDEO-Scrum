@@ -29,8 +29,8 @@ flowchart TD
 
 ## Active Sprint vs Co-Equal IDEO Folders
 
-- Bind each active `scrum/sprint-NN-<suffix>/SprintBacklog.md` (`sprint-folder`) 1-to-1 to branch `sprint-NN-<suffix>`, keeping at most one active Sprint per branch and deleting the folder at Review before merging to `main` (default no automatic tag; [[sprint-setup-and-splitting]], [[sprint-close-and-retro]]). [RAW-03#1.1, RAW-04#1.1, RAW-06#1.2, RAW-11#1.1]
-- Place multi-step discovery at `scrum/ideo-<suffix>/` as Sprint peers — keeping concise summaries and 5 mode Gates in `IdeoBacklog.md` while offloading raw pools, reference cards, full proposals, and prototypes to sibling `sketches/` and `prototype/` — and close via unified Review + Retro + whole-folder deletion ([[ideo-discovery-and-prototypes]], [[sprint-close-and-retro]]). [RAW-03#1.1, RAW-05#1.1, RAW-05#1.3, RAW-11#1.1]
+- Bind each active `<track>/scrum/sprint-NN-<suffix>/SprintBacklog.md` (`scrum/...` on single-root/`.` track; `sprint-folder`) 1-to-1 to branch `sprint-NN-<suffix>`, keeping at most one active Sprint per branch and deleting the folder at Review before merging to `main` (default no automatic tag; [[sprint-setup-and-splitting]], [[sprint-close-and-retro]]). [RAW-03#1.1, RAW-04#1.1, RAW-06#1.2, RAW-11#1.1, RAW-12#1.3]
+- Place multi-step discovery at `<track>/scrum/ideo-<suffix>/` as Sprint peers — keeping concise summaries and 5 mode Gates in `IdeoBacklog.md` while offloading raw pools, reference cards, full proposals, and prototypes to sibling `sketches/` and `prototype/` — and close via unified Review + Retro + whole-folder deletion ([[ideo-discovery-and-prototypes]], [[sprint-close-and-retro]]). [RAW-03#1.1, RAW-05#1.1, RAW-05#1.3, RAW-11#1.1, RAW-12#1.3]
 
 ## Persistent Routing and Workspace Boundaries
 

@@ -15,7 +15,7 @@ In a Claude Code session:
 /ideo-scrum:master
 ```
 
-This Claude Code command calls the IDEO, Scrum, and Sprint kernels in order (and loads `ideo-scrum-wiki:wiki` when the companion plugin is enabled) before starting work; you don't need to call them yourself. In a Git Monorepo with multiple product `scrum/` folders, pass the target product's relative path on your first call (for example `/ideo-scrum:master packages/foo`, or `.` for the root product) or name the product in natural language to lock that session's track. See the [role rules](../plugins/ideo-scrum-wiki/skills/wiki/roles/five-roles.md) for the other roles.
+This Claude Code command calls the IDEO, Scrum, and Sprint kernels in order (and loads `ideo-scrum-wiki:wiki` when the companion plugin is enabled) before starting work; you don't need to call them yourself. In a Git Monorepo with multiple product `scrum/` folders (or a single non-root sub-product), pass the target product's relative path on your first call (for example `/ideo-scrum:master packages/foo`, or `.` for the root product) or name the product in natural language to lock that session's track. See the [role rules](../plugins/ideo-scrum-wiki/skills/wiki/roles/five-roles.md) for the other roles.
 
 In a new DSH **Standard** session opened in your project directory:
 
@@ -84,6 +84,6 @@ Delegation, 2026-12-12: the Product Owner delegates stage Gates and scope/plan d
 ## When you are lost
 
 - Ask "Where are we?": the Scrum Master reads `Now` and `Waiting for PO` and tells you.
-- Ask for the board: a stateless one-page view written from the logs into `scrum/ScrumBoard.html`. Hand it to the supporter (the Product Owner's secretary): `/ideo-scrum:supporter` in Claude Code, `/supporter` in DSH.
+- Ask for the board: a stateless one-page view written from the logs into `scrum/ScrumBoard.html` (currently serving single-root repositories or the locked `.` root track; multi-track board aggregation is deferred, so non-root sub-track sessions do not overwrite root `scrum/ScrumBoard.html`). Hand it to the supporter (the Product Owner's secretary): `/ideo-scrum:supporter` in Claude Code, `/supporter` in DSH.
 - To find out what people want or explore solution options, use the IDEO five modes with the Scrum Master or Developer — or ask directly for `ideo-kernel`.
 - To bring in an outside stakeholder view, summon a fresh read-only [`stakeholder`](../plugins/ideo-scrum/agents/stakeholder.md) subagent (or DSH `stakeholder` tool) with one role card from `scrum/ProductBacklog.md` section 2.1.

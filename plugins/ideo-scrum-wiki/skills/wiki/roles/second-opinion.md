@@ -2,8 +2,8 @@
 name: second-opinion
 description: "Self-contained bias-free second-opinion protocol reusing read-only stakeholder with SGEP personas, strong reasoning tiers, formative bounds, and L1/L2/L3 escalation."
 aliases: ["neutral second-opinion brief", "independent second opinion", "bias-free second opinion", "L1 L2 L3 escalation", "no silence L3 approval"]
-sources: [RAW-01#1.2, RAW-02#1.1, RAW-02#1.2, RAW-02#2, RAW-06#1.1, RAW-06#2.2, SG2020, SGEP-2026.1, S33, S36]
-updated: "2026-12-22"
+sources: [RAW-01#1.2, RAW-02#1.1, RAW-02#1.2, RAW-02#2, RAW-06#1.1, RAW-06#2.2, RAW-12#1.3, SG2020, SGEP-2026.1, S33, S36]
+updated: "2026-12-24"
 ---
 
 # Independent Bias-Free Second Opinions and L1/L2/L3 Escalation
@@ -24,7 +24,7 @@ flowchart TD
 
 - Keep second opinions 100% self-contained inside IDEO-Scrum — never naming, binding, or requiring any external marketplace plugin or external skill. [RAW-02#1.2]
 - Strip prior chat debate, own drafts, leading framing, and preferred answers before dispatch (`neutral second-opinion brief`): pass only the neutral pending question, hard constraints, and clean primary materials (paths or verbatim excerpts). [RAW-02#1.2, S36]
-- Reuse cross-host hardware read-only `ideo-scrum:stakeholder` (`agents/stakeholder.md` on CC, read-only `stakeholder` on DSH, [[stakeholder-review]]) and explicitly assign one SGEP identity in the prompt — a `scrum/ProductBacklog.md §2.1` role card (user/product), `Subject matter expert (SME)` (technical feasibility), or `Governance` (convention/authority compliance) — so `stakeholder` never halts asking who to embody. [RAW-02#1.1, RAW-02#1.2, RAW-02#2, SGEP-2026.1]
+- Reuse cross-host hardware read-only `ideo-scrum:stakeholder` (`agents/stakeholder.md` on CC, read-only `stakeholder` on DSH, [[stakeholder-review]]) and explicitly assign one SGEP identity in the prompt — a `<track>/scrum/ProductBacklog.md §2.1` role card (`scrum/...` on single-root/`.` track; user/product), `Subject matter expert (SME)` (technical feasibility), or `Governance` (convention/authority compliance) — so `stakeholder` never halts asking who to embody. [RAW-02#1.1, RAW-02#1.2, RAW-02#2, RAW-12#1.3, SGEP-2026.1]
 - Because `stakeholder` loads `ideo-kernel` and `scrum-kernel` upfront ([[five-roles]]), reserve second opinions for consequential, high-rework, or genuinely uncertain tradeoffs rather than routine code. [RAW-02#1.1, RAW-02#1.2]
 - Require a high-capability reasoning model tier (never hardcoding vendor model versions and never downgrading to lightweight fast tiers to judge tradeoffs); disclose host schema alias caps upfront and verify the runtime model via `model-alias readback` ([[context-protection]]). [RAW-02#1.2, S33, S36]
 

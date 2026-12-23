@@ -93,7 +93,7 @@ find_root_set() {
       /) __base= ;;
       [A-Za-z]:/) __base=${__base%/} ;;
     esac
-    if [ -d "$__base/scrum" ] && [ ! -L "$__base/scrum" ] && [ -f "$__base/scrum/ProductBacklog.md" ] && [ ! -L "$__base/scrum/ProductBacklog.md" ]; then
+    if [ -d "$__base/scrum" ] && [ ! -L "$__base/scrum" ] && [ ! -e "$__base/scrum/.git" ] && [ ! -L "$__base/scrum/.git" ] && [ -f "$__base/scrum/ProductBacklog.md" ] && [ ! -L "$__base/scrum/ProductBacklog.md" ]; then
       __root=$__base
       return 0
     fi
@@ -184,7 +184,7 @@ resolve_git_context() {
       return 1
     fi
     case $d in
-      / | [A-Za-z]: | [A-Za-z]:/) return 1 ;;
+      / | [A-Za-z]: | [A-Za-z]:/) return 3 ;;
       */*)
         p=${d%/*}
         case $p in
@@ -194,11 +194,11 @@ resolve_git_context() {
         ;;
       *) p=. ;;
     esac
-    [ "$p" = "$d" ] && return 1
+    [ "$p" = "$d" ] && return 3
     d=$p
     i=$((i + 1))
   done
-  return 1
+  return 3
 }
 
 # ---------- JSON helpers (LC_ALL=C awk) ----------
@@ -903,6 +903,8 @@ write_state_file() {
 }
 
 # First-writer-wins atomic create for .track lock file (Hard Invariant #2: never mask failure).
+# Writes complete 3-line record to .tmp.track.$$ first, then publishes atomically via `ln`
+# (falling back to `set -C` only on filesystems without hard links), and verifies 3 non-empty fields via read_track_lock.
 # Returns 0 if WE created it; returns 2 if it ALREADY existed (concurrent winner); returns 1 on I/O failure.
 create_track_lock_once() {
   __tf=$1 __tcontent=$2
@@ -914,12 +916,34 @@ create_track_lock_once() {
   if [ -e "$__tf" ]; then
     return 1
   fi
-  if (umask 077; set -C; printf '%s\n' "$__tcontent" > "$__tf") 2>/dev/null; then
-    # Verify readback so we never declare locked unless persisted on disk.
-    [ -f "$__tf" ] && [ ! -L "$__tf" ] && [ -r "$__tf" ] || return 1
+  __tmpf=$state_dir/.tmp.track.$$.${__tf##*/}
+  [ ! -e "$__tmpf" ] && [ ! -L "$__tmpf" ] || return 1
+  if ! (umask 077; set -C; printf '%s\n' "$__tcontent" > "$__tmpf") 2>/dev/null; then
+    [ -f "$__tmpf" ] && [ ! -L "$__tmpf" ] && rm -f "$__tmpf" 2>/dev/null
+    return 1
+  fi
+  if ln "$__tmpf" "$__tf" 2>/dev/null; then
+    [ -f "$__tmpf" ] && [ ! -L "$__tmpf" ] && rm -f "$__tmpf" 2>/dev/null
+    read_track_lock || return 1
+    prune_ext "$state_dir" track 1000
     return 0
   fi
-  # If noclobber failed because a concurrent writer just won, distinguish cleanly:
+  [ -f "$__tmpf" ] && [ ! -L "$__tmpf" ] && rm -f "$__tmpf" 2>/dev/null
+  if [ -L "$__tf" ]; then
+    return 1
+  fi
+  if [ -f "$__tf" ]; then
+    return 2
+  fi
+  if [ -e "$__tf" ]; then
+    return 1
+  fi
+  # Fallback for filesystems where hard links are unsupported: noclobber write + mandatory 3-field readback check.
+  if (umask 077; set -C; printf '%s\n' "$__tcontent" > "$__tf") 2>/dev/null; then
+    read_track_lock || return 1
+    prune_ext "$state_dir" track 1000
+    return 0
+  fi
   if [ -f "$__tf" ] && [ ! -L "$__tf" ] && [ -r "$__tf" ]; then
     return 2
   fi
@@ -927,7 +951,7 @@ create_track_lock_once() {
 }
 
 # Read session's .track file into locked_git, locked_track, locked_mode.
-# Returns 0 if valid lock present, 1 otherwise. Refreshes mtime on read to prevent eviction.
+# Returns 0 if valid 3-field lock present, 1 otherwise. Refreshes mtime on read to prevent eviction.
 read_track_lock() {
   locked_git= locked_track= locked_mode=
   [ -n "$session" ] || return 1
@@ -942,8 +966,14 @@ read_track_lock() {
   done <<EOF
 $__state_val
 EOF
-  [ -n "$locked_track" ] || return 1
-  [ -n "$locked_mode" ] || locked_mode=multi
+  case $locked_mode in
+    single | multi) ;;
+    *) locked_git= locked_track= locked_mode=; return 1 ;;
+  esac
+  if [ -z "$locked_git" ] || [ -z "$locked_track" ]; then
+    locked_git= locked_track= locked_mode=
+    return 1
+  fi
   # Refresh mtime so active long-lived sessions are never evicted.
   touch "$__tf" 2>/dev/null || :
   return 0
@@ -1054,55 +1084,100 @@ normalize_track_arg() {
   return 0
 }
 
-# Unified eligibility check for $rel under $checkout_root.
-# $3 = 1 allows default-excluded segment names (only for explicit manifest entries).
-validate_track_rel() {
+# Check whether directory $1 owns a valid non-symlink, non-.git scrum/ProductBacklog.md.
+has_valid_track_scrum() {
+  __hdir=$1
+  [ -d "$__hdir/scrum" ] && [ ! -L "$__hdir/scrum" ] && \
+  [ ! -e "$__hdir/scrum/.git" ] && [ ! -L "$__hdir/scrum/.git" ] && \
+  [ -f "$__hdir/scrum/ProductBacklog.md" ] && [ ! -L "$__hdir/scrum/ProductBacklog.md" ] && \
+  [ -r "$__hdir/scrum/ProductBacklog.md" ]
+}
+
+# Walk and validate directory segments of $2 under $1 ($3=1 allows default-excluded segment names).
+# Sets __vdir on success without checking scrum/ProductBacklog.md yet.
+validate_track_dir_only() {
   __vroot=$1 __vrel=$2 __vallow_excl=${3:-0}
+  __vdir=
   [ -n "$__vroot" ] && [ -d "$__vroot" ] && [ -n "$__vrel" ] || return 1
   if [ "$__vrel" = "." ]; then
     __vdir=$__vroot
-  else
-    __vcur=$__vroot
-    __vrem=$__vrel
-    while [ -n "$__vrem" ]; do
-      case $__vrem in
-        */*) __vseg=${__vrem%%/*}; __vrem=${__vrem#*/} ;;
-        *) __vseg=$__vrem; __vrem= ;;
-      esac
-      case $__vseg in
-        '' | '.' | '..') return 1 ;;
-      esac
-      if [ "$__vallow_excl" != 1 ] && is_excluded_segment "$__vseg"; then
-        return 1
-      fi
-      __vcur=$__vcur/$__vseg
-      [ -d "$__vcur" ] && [ ! -L "$__vcur" ] || return 1
-      # Never cross nested .git (excludes .claude/worktrees/* and submodules)
-      if [ -e "$__vcur/.git" ] || [ -L "$__vcur/.git" ]; then
-        return 1
-      fi
-    done
-    __vdir=$__vcur
+    return 0
   fi
-  [ -d "$__vdir/scrum" ] && [ ! -L "$__vdir/scrum" ] && \
-  [ -f "$__vdir/scrum/ProductBacklog.md" ] && [ ! -L "$__vdir/scrum/ProductBacklog.md" ] && \
-  [ -r "$__vdir/scrum/ProductBacklog.md" ]
+  __vcur=$__vroot
+  __vrem=$__vrel
+  while [ -n "$__vrem" ]; do
+    case $__vrem in
+      */*) __vseg=${__vrem%%/*}; __vrem=${__vrem#*/} ;;
+      *) __vseg=$__vrem; __vrem= ;;
+    esac
+    case $__vseg in
+      '' | '.' | '..') return 1 ;;
+    esac
+    if [ "$__vallow_excl" != 1 ] && is_excluded_segment "$__vseg"; then
+      return 1
+    fi
+    __vcur=$__vcur/$__vseg
+    [ -d "$__vcur" ] && [ ! -L "$__vcur" ] || return 1
+    # Never cross nested .git (excludes .claude/worktrees/* and submodules)
+    if [ -e "$__vcur/.git" ] || [ -L "$__vcur/.git" ]; then
+      return 1
+    fi
+  done
+  __vdir=$__vcur
+  return 0
+}
+
+# Unified eligibility check for $rel under $checkout_root.
+# $3 = 1 allows default-excluded segment names (only for explicit manifest entries).
+validate_track_rel() {
+  validate_track_dir_only "$1" "$2" "${3:-0}" && has_valid_track_scrum "$__vdir"
+}
+
+# Check whether raw candidate $2 refers to an existing safe non-excluded directory in $1 that simply lacks
+# <path>/scrum/ProductBacklog.md (sets __missing_pb on return 0).
+is_uninitialized_safe_dir() {
+  __uroot=$1 __uraw=$2
+  __missing_pb=
+  [ "$manifest_state" = "absent" ] || return 1
+  normalize_track_arg "$__uraw" || return 1
+  validate_track_dir_only "$__uroot" "$__norm_track" 0 || return 1
+  [ ! -L "$__vdir/scrum" ] || return 1
+  [ ! -e "$__vdir/scrum/.git" ] && [ ! -L "$__vdir/scrum/.git" ] || return 1
+  [ ! -L "$__vdir/scrum/ProductBacklog.md" ] || return 1
+  if [ ! -f "$__vdir/scrum/ProductBacklog.md" ]; then
+    if [ "$__norm_track" = "." ]; then
+      __missing_pb="scrum/ProductBacklog.md"
+    else
+      __missing_pb="$__norm_track/scrum/ProductBacklog.md"
+    fi
+    return 0
+  fi
+  return 1
 }
 
 # Discover eligible tracks under $checkout_root without using `find`.
-# Sets: discovered_tracks (newline-delimited), n_tracks, first_track, scan_complete, manifest_used, manifest_invalid.
+# Sets: discovered_tracks (newline-delimited), n_tracks, first_track, scan_complete,
+#       manifest_state (absent|valid|invalid), manifest_used, manifest_invalid, manifest_reason.
 discover_tracks() {
   __droot=$1
   discovered_tracks=
   n_tracks=0
   first_track=
   scan_complete=1
+  manifest_state=absent
   manifest_used=0
   manifest_invalid=0
+  manifest_reason=
 
   __manifest=$__droot/.ideo-scrum-tracks
-  if [ -f "$__manifest" ] && [ ! -L "$__manifest" ] && [ -r "$__manifest" ]; then
+  if [ -e "$__manifest" ] || [ -L "$__manifest" ]; then
     manifest_used=1
+    if [ -L "$__manifest" ] || [ ! -f "$__manifest" ] || [ ! -r "$__manifest" ]; then
+      manifest_state=invalid
+      manifest_invalid=1
+      manifest_reason="仓根 .ideo-scrum-tracks 非可读普通文件（禁止符号链接、目录或无读权限文件）"
+      return 0
+    fi
     while IFS= read -r __mline || [ -n "$__mline" ]; do
       __mline=$(printf '%s' "$__mline" | LC_ALL=C awk '{ gsub(/\r/, ""); sub(/#.*$/, ""); sub(/^[ \t]+/, ""); sub(/[ \t]+$/, ""); print }')
       [ -n "$__mline" ] || continue
@@ -1121,6 +1196,16 @@ discover_tracks() {
         manifest_invalid=$((manifest_invalid + 1))
       fi
     done < "$__manifest"
+    if [ "$n_tracks" -eq 0 ]; then
+      manifest_state=invalid
+      if [ "$manifest_invalid" -gt 0 ]; then
+        manifest_reason="仓根 .ideo-scrum-tracks 清单含 $manifest_invalid 项无效路径且无可用产品轨道"
+      else
+        manifest_reason="仓根 .ideo-scrum-tracks 清单为空（未列出任何有效产品轨道）"
+      fi
+    else
+      manifest_state=valid
+    fi
     return 0
   fi
 
@@ -1131,11 +1216,15 @@ discover_tracks() {
     n_tracks=1
   fi
 
-  __queue=""
-  __qdepth=0
+  if [ ! -r "$__droot" ] || [ ! -x "$__droot" ]; then
+    scan_complete=0
+    return 0
+  fi
+
   __visited=0
   __max_depth=5
   __max_dirs=3000
+  __cap_hit=0
 
   # Seed level 1 from checkout_root
   __cur_level=""
@@ -1145,12 +1234,17 @@ discover_tracks() {
     __seg=${__ent##*/}
     is_excluded_segment "$__seg" && continue
     [ -e "$__ent/.git" ] || [ -L "$__ent/.git" ] && continue
+    if [ ! -r "$__ent" ] || [ ! -x "$__ent" ]; then
+      scan_complete=0
+      continue
+    fi
     __visited=$((__visited + 1))
     if [ "$__visited" -gt "$__max_dirs" ]; then
       scan_complete=0
+      __cap_hit=1
       break
     fi
-    if [ -d "$__ent/scrum" ] && [ ! -L "$__ent/scrum" ] && [ -f "$__ent/scrum/ProductBacklog.md" ] && [ ! -L "$__ent/scrum/ProductBacklog.md" ] && [ -r "$__ent/scrum/ProductBacklog.md" ]; then
+    if has_valid_track_scrum "$__ent"; then
       if [ "$n_tracks" -eq 0 ]; then
         discovered_tracks=$__seg
         first_track=$__seg
@@ -1164,23 +1258,32 @@ discover_tracks() {
   done
 
   __depth=1
-  while [ -n "$__cur_level" ] && [ "$__depth" -lt "$__max_depth" ] && [ "$scan_complete" -eq 1 ]; do
+  while [ -n "$__cur_level" ] && [ "$__depth" -lt "$__max_depth" ] && [ "$__cap_hit" -eq 0 ]; do
     __next_level=""
     while IFS= read -r __rel; do
       [ -n "$__rel" ] || continue
+      if [ ! -r "$__droot/$__rel" ] || [ ! -x "$__droot/$__rel" ]; then
+        scan_complete=0
+        continue
+      fi
       for __ent in "$__droot/$__rel"/*; do
         [ -e "$__ent" ] || continue
         [ -d "$__ent" ] && [ ! -L "$__ent" ] || continue
         __seg=${__ent##*/}
         is_excluded_segment "$__seg" && continue
         [ -e "$__ent/.git" ] || [ -L "$__ent/.git" ] && continue
+        if [ ! -r "$__ent" ] || [ ! -x "$__ent" ]; then
+          scan_complete=0
+          continue
+        fi
         __visited=$((__visited + 1))
         if [ "$__visited" -gt "$__max_dirs" ]; then
           scan_complete=0
+          __cap_hit=1
           break
         fi
         __crel=$__rel/$__seg
-        if [ -d "$__ent/scrum" ] && [ ! -L "$__ent/scrum" ] && [ -f "$__ent/scrum/ProductBacklog.md" ] && [ ! -L "$__ent/scrum/ProductBacklog.md" ] && [ -r "$__ent/scrum/ProductBacklog.md" ]; then
+        if has_valid_track_scrum "$__ent"; then
           if [ "$n_tracks" -eq 0 ]; then
             discovered_tracks=$__crel
             first_track=$__crel
@@ -1192,18 +1295,42 @@ discover_tracks() {
         if [ -z "$__next_level" ]; then __next_level=$__crel
         else __next_level=$__next_level$nl$__crel; fi
       done
-      [ "$scan_complete" -eq 1 ] || break
+      [ "$__cap_hit" -eq 0 ] || break
     done <<EOF
 $__cur_level
 EOF
     __cur_level=$__next_level
     __depth=$((__depth + 1))
   done
+
+  # R-04: If depth == 5 eligible directories still have uninspected non-excluded child directories, mark scan_complete=0.
+  if [ "$scan_complete" -eq 1 ] && [ -n "$__cur_level" ] && [ "$__depth" -ge "$__max_depth" ]; then
+    while IFS= read -r __rel5; do
+      [ -n "$__rel5" ] || continue
+      if [ ! -r "$__droot/$__rel5" ] || [ ! -x "$__droot/$__rel5" ]; then
+        scan_complete=0
+        break
+      fi
+      for __ent6 in "$__droot/$__rel5"/*; do
+        [ -e "$__ent6" ] || continue
+        [ -d "$__ent6" ] && [ ! -L "$__ent6" ] || continue
+        __seg6=${__ent6##*/}
+        is_excluded_segment "$__seg6" && continue
+        [ -e "$__ent6/.git" ] || [ -L "$__ent6/.git" ] && continue
+        scan_complete=0
+        break
+      done
+      [ "$scan_complete" -eq 1 ] || break
+    done <<EOF
+$__cur_level
+EOF
+  fi
   return 0
 }
 
 is_track_eligible_now() {
   __troot=$1 __trel=$2
+  [ "$manifest_state" != "invalid" ] || return 1
   if [ "$manifest_used" -eq 1 ]; then
     case "$nl$discovered_tracks$nl" in
       *"$nl$__trel$nl"*) validate_track_rel "$__troot" "$__trel" 1 ;;
@@ -1214,11 +1341,13 @@ is_track_eligible_now() {
   fi
 }
 
-# Fast O(depth) validation for an already-locked track without triggering a full directory walk.
+# Fast O(depth) validation for an already-locked (or candidate) track without triggering a full directory walk.
 is_locked_track_valid() {
   __lroot=$1 __lrel=$2
+  [ -n "$__lroot" ] && [ -n "$__lrel" ] || return 1
   __lman=$__lroot/.ideo-scrum-tracks
-  if [ -f "$__lman" ] && [ ! -L "$__lman" ] && [ -r "$__lman" ]; then
+  if [ -e "$__lman" ] || [ -L "$__lman" ]; then
+    [ -f "$__lman" ] && [ ! -L "$__lman" ] && [ -r "$__lman" ] || return 1
     __lfound=0
     while IFS= read -r __lml || [ -n "$__lml" ]; do
       __lml=$(printf '%s' "$__lml" | LC_ALL=C awk '{ gsub(/\r/, ""); sub(/#.*$/, ""); sub(/^[ \t]+/, ""); sub(/[ \t]+$/, ""); print }')
@@ -1292,7 +1421,7 @@ read_product_card() {
     BEGIN {
       UTF8_CONT = ""
       for (__bi = 128; __bi < 192; __bi++) UTF8_CONT = UTF8_CONT sprintf("%c", __bi)
-      fence_ch = ""; fence_len = 0; past_ch1 = 0; ch1_lvl = 0; in_prod = 0; found = ""
+      fence_ch = ""; fence_len = 0; past_ch1 = 0; ch1_lvl = 0; in_prod = 0; seen_prod_tbl = 0; done_prod = 0; found = ""
     }
     {
       gsub(/\r/, "")
@@ -1311,16 +1440,28 @@ read_product_card() {
         __sp = lead_spaces($0)
         if (RLENGTH - __sp >= 3) { fence_ch = "~"; fence_len = RLENGTH - __sp; next }
       }
-      if (past_ch1 || found != "") next
-      if (match($0, /^#{1,6}[ \t]+/)) {
-        __hashes = substr($0, 1, RLENGTH); sub(/[ \t]+$/, "", __hashes)
+      if (past_ch1 || found != "" || done_prod) next
+      if (seen_prod_tbl && $0 !~ /^[ \t]*\|/) {
+        in_prod = 0; done_prod = 1; next
+      }
+      if (match($0, /^ ? ? ?##?#?#?#?#?[ \t]+/)) {
+        __hashes = substr($0, 1, RLENGTH)
+        sub(/^ +/, "", __hashes)
+        sub(/[ \t]+$/, "", __hashes)
         __lvl = length(__hashes)
         __htext = trim(substr($0, RLENGTH + 1)); sub(/[ \t]+#+[ \t]*$/, "", __htext)
+        if (in_prod) { in_prod = 0; done_prod = 1; next }
         if (is_past_ch1(__htext, __lvl, ch1_lvl)) { past_ch1 = 1; in_prod = 0; next }
         if (ch1_lvl == 0 && is_ch1_heading(__htext, __lvl)) ch1_lvl = __lvl
         if ((__lvl == 2 || __lvl == 3) && is_strict_product_heading(__htext)) in_prod = 1
         else in_prod = 0
         next
+      }
+      if (in_prod && $0 ~ /^[ \t]*#/) {
+        in_prod = 0; done_prod = 1; next
+      }
+      if (in_prod && $0 ~ /^[ \t]*\|/) {
+        seen_prod_tbl = 1
       }
       if (in_prod && $0 ~ /^\|[ \t]*(承诺|Commitment)[ \t]*\|.*\|[ \t]*$/) {
         text = $0
@@ -1330,6 +1471,7 @@ read_product_card() {
         gsub(/[\t\r\n]+/, " ", text)
         if (text != "" && text !~ /^<.*>$/) {
           found = utf8_trunc(text, 180)
+          done_prod = 1
         }
       }
     }
@@ -1339,11 +1481,19 @@ read_product_card() {
   ' "$__pfile"
 }
 
+format_track_example() {
+  case $1 in
+    *' '* | *'	'*) printf '"%s"' "$1" ;;
+    *) printf '%s' "$1" ;;
+  esac
+}
+
 build_track_cards_text() {
   __croot=$1
   __cards=
   __list_inline=
   __example_track=
+  __example_track_fmt=
   while IFS= read -r __tr; do
     [ -n "$__tr" ] || continue
     [ -z "$__example_track" ] && __example_track=$__tr
@@ -1357,31 +1507,41 @@ build_track_cards_text() {
     else __line="- $__tr"; fi
     if [ -z "$__cards" ]; then __cards=$__line
     else __cards=$__cards$nl$__line; fi
-    if [ -z "$__list_inline" ]; then __list_inline=$__tr
-    else __list_inline="$__list_inline、$__tr"; fi
+    __tr_fmt=$(format_track_example "$__tr")
+    if [ -z "$__list_inline" ]; then __list_inline=$__tr_fmt
+    else __list_inline="$__list_inline、$__tr_fmt"; fi
   done <<EOF
 $discovered_tracks
 EOF
   [ -z "$__example_track" ] && __example_track=.
+  __example_track_fmt=$(format_track_example "$__example_track")
+}
+
+manifest_invalid_msg() {
+  printf '%s' "警告：${manifest_reason:-仓根 .ideo-scrum-tracks 清单无效且无可用产品轨道}（未自动回退仓根）；请修正仓根 .ideo-scrum-tracks（每行写一个含 scrum/ProductBacklog.md 的相对轨道路径，根产品写 .）后重试。"
+}
+
+incomplete_zero_tracks_msg() {
+  printf '%s' "本仓目录层级较深（超过默认 5 层）或含不可读子目录，默认扫描未完整覆盖且暂未发现产品日志（scan_complete=0）。请在仓根创建 .ideo-scrum-tracks 显式列出产品轨道路径，或在传入前确认目标目录已建好 <path>/scrum/ProductBacklog.md。"
 }
 
 build_multitrack_session_card() {
   __croot=$1
+  if [ "$manifest_state" = "invalid" ]; then
+    card_out=$(manifest_invalid_msg)
+    return 0
+  fi
   build_track_cards_text "$__croot"
   if [ "$manifest_used" -eq 1 ] && [ "$manifest_invalid" -gt 0 ]; then
-    if [ "$n_tracks" -eq 0 ]; then
-      card_out="警告：仓根 .ideo-scrum-tracks 清单含 $manifest_invalid 项无效路径且无可用产品轨道（未自动回退仓根）；请修正 .ideo-scrum-tracks 后重试。"
-      return 0
-    fi
     __hdr="警告：仓根 .ideo-scrum-tracks 清单含 $manifest_invalid 项无效路径（已忽略，不回退单根快车道）；当前可用产品（$n_tracks 个，未锁轨）："
   elif [ "$scan_complete" -eq 0 ]; then
-    __hdr="本仓目录扫描达到上限（已发现 $n_tracks 个独立产品，当前未锁轨，目标与 DoD 均按产品独立；如需精确列表可在仓根提供 .ideo-scrum-tracks）："
+    __hdr="本仓目录扫描未完整覆盖全部深层或受限子目录（已发现 $n_tracks 个独立产品，当前未锁轨，目标与 DoD 均按产品独立；如需精确列表可在仓根提供 .ideo-scrum-tracks）："
   elif [ "$n_tracks" -eq 1 ]; then
     __hdr="本仓检测到 1 个非根独立产品（当前未锁轨，目标与 DoD 按产品独立）："
   else
     __hdr="本仓检测到 $n_tracks 个独立产品（当前未锁轨，目标与 DoD 均按产品独立）："
   fi
-  __footer="（进入 Scrum 工作时：敲角色命令须显式带路径，如 /ideo-scrum:master $__example_track；全自然语言召角色时由 AI 在调用角色 Skill 的 args 中传入目标路径）"
+  __footer="（进入 Scrum 工作时：敲角色命令须显式带路径，如 /ideo-scrum:master $__example_track_fmt；全自然语言进入 Scrum 时由 AI 在角色或 scrum/sprint 内核 Skill 的 args 中传入目标路径；用户未指明具体产品前先询问确认，切勿猜测锁轨）"
   card_out=$__hdr$nl$__cards$nl$__footer
 }
 
@@ -1391,6 +1551,7 @@ build_multitrack_session_card() {
 render_commitments_for_track() {
   __rroot=$1 __rtrack=$2 __rmulti=$3
   rendered_out=
+  [ -n "$__rroot" ] && [ -n "$__rtrack" ] || return 1
 
   if [ "$__rtrack" = "." ]; then
     __tdir=$__rroot
@@ -1400,14 +1561,14 @@ render_commitments_for_track() {
     __scrum_prefix=$__rtrack/scrum
   fi
 
+  has_valid_track_scrum "$__tdir" || return 1
   prod_file=$__tdir/scrum/ProductBacklog.md
-  [ -r "$prod_file" ] || return 1
 
   n_sprints=0
   sprint_file=
   for f in "$__tdir"/scrum/sprint-*/SprintBacklog.md; do
     __sdir=${f%/*}
-    [ -d "$__sdir" ] && [ ! -L "$__sdir" ] && [ -f "$f" ] && [ ! -L "$f" ] || continue
+    [ -d "$__sdir" ] && [ ! -L "$__sdir" ] && [ ! -e "$__sdir/.git" ] && [ ! -L "$__sdir/.git" ] && [ -f "$f" ] && [ ! -L "$f" ] || continue
     n_sprints=$((n_sprints + 1))
     sprint_file=$f
   done
@@ -1512,9 +1673,11 @@ render_commitments_for_track() {
       }
       if (past_ch1) next
       if (!doc_zh && $0 ~ /(产品|完成的定义|完成定义|结果完成|产出完成|冲刺目标|风险|恐惧|承诺|护栏)/) doc_zh = 1
-      if (match($0, /^#{1,6}[ \t]+/)) {
+      if (match($0, /^ ? ? ?##?#?#?#?#?[ \t]+/)) {
         leave_table()
-        __hashes = substr($0, 1, RLENGTH); sub(/[ \t]+$/, "", __hashes)
+        __hashes = substr($0, 1, RLENGTH)
+        sub(/^ +/, "", __hashes)
+        sub(/[ \t]+$/, "", __hashes)
         __lvl = length(__hashes)
         __htext = trim(substr($0, RLENGTH + 1)); sub(/[ \t]+#+[ \t]*$/, "", __htext)
         if (dod_lvl > 0 && __lvl <= dod_lvl) dod_lvl = 0
@@ -1763,6 +1926,11 @@ emit_json_additional_context() {
   hook_out_buf="{\"hookSpecificOutput\":{\"hookEventName\":\"$__ev_name\",\"additionalContext\":\"$__esc_ctx\"}}"
 }
 
+emit_json_posttool_reject() {
+  __esc_reason=$(json_escape "$1")
+  hook_out_buf="{\"decision\":\"block\",\"reason\":\"$__esc_reason\",\"hookSpecificOutput\":{\"hookEventName\":\"PostToolUse\",\"additionalContext\":\"$__esc_reason\"}}"
+}
+
 flush_output() {
   if [ -n "$hook_out_buf" ]; then
     printf '%s\n' "$hook_out_buf"
@@ -1771,25 +1939,27 @@ flush_output() {
 
 # ---------- slash command & skill helpers ----------
 
-# Parse leading slash role command from prompt_text:
+# Parse leading slash role command from arbitrary prompt text $1:
 # Supports quoted paths with spaces ("packages/Product A") and CJK punctuation without space (plugins/sensor，开始).
-# Sets slash_role (master|developer|supporter or "") and slash_first_arg.
-parse_slash_role_prompt() {
-  slash_role= slash_first_arg=
-  __sr_res=$(printf '%s' "$prompt_text" | LC_ALL=C awk '
+# Sets slash_role (master|developer|supporter or ""), slash_first_arg, and slash_rest.
+parse_slash_role_prompt_text() {
+  slash_role= slash_first_arg= slash_rest=
+  __sr_res=$(printf '%s' "$1" | LC_ALL=C awk '
     {
-      if (NR == 1) first = $0
-      else if (first == "") first = $0
+      line = $0
+      sub(/^[ \t\r]+/, "", line)
+      sub(/[ \t\r]+$/, "", line)
+      if (first == "" && line != "") first = line
     }
     END {
       s = first
-      sub(/^[ \t\r\n]+/, "", s)
       if (match(s, /^\/ideo-scrum:(master|developer|supporter)([ \t]|$)/)) {
         cmd = substr(s, 1, RLENGTH)
         sub(/[ \t]+$/, "", cmd)
         role = substr(cmd, 13)
         rest = substr(s, RLENGTH + 1)
         sub(/^[ \t]+/, "", rest)
+        raw_rest = rest
         arg1 = ""
         if (rest != "") {
           q = substr(rest, 1, 1)
@@ -1804,15 +1974,20 @@ parse_slash_role_prompt() {
             arg1 = rest
           }
         }
-        print role "\t" arg1
+        gsub(/\t/, " ", raw_rest)
+        print role "\t" arg1 "\t" raw_rest
       }
     }
   ')
   if [ -n "$__sr_res" ]; then
-    IFS='	' read -r slash_role slash_first_arg <<EOF
+    IFS='	' read -r slash_role slash_first_arg slash_rest <<EOF
 $__sr_res
 EOF
   fi
+}
+
+parse_slash_role_prompt() {
+  parse_slash_role_prompt_text "$prompt_text"
 }
 
 is_gated_scrum_skill() {
@@ -1838,32 +2013,300 @@ extract_first_token() {
       }
       if (match(buf, /^[^ \t\r\n]+/)) {
         tok = substr(buf, 1, RLENGTH)
-        sub(/(\357\274\214|\343\200\202|\357\274\233|\357\274\232|\343\200\201|\357\274\237|\357\274\201).*$/, "", tok)
+        sub(/(\357\274\214|\343\200\202|\357\274\233|\357\274\232|\343\200\201|\357\274\237|\357\274\201|\357\274\210|\357\274\211|\343\200\220|\343\200\221).*$/, "", tok)
         print tok
       }
     }
   '
 }
 
+# Emit deduplicated candidate word prefixes of $1 in strictly descending length order (full clause, then 4..1 words).
+list_arg_prefixes_desc() {
+  printf '%s' "$1" | LC_ALL=C awk '
+    function cut_cjk(s) {
+      sub(/(\357\274\214|\343\200\202|\357\274\233|\357\274\232|\343\200\201|\357\274\237|\357\274\201|\357\274\210|\357\274\211|\343\200\220|\343\200\221).*$/, "", s)
+      sub(/^[ \t]+/, "", s)
+      sub(/[ \t]+$/, "", s)
+      return s
+    }
+    { buf = (NR == 1 ? $0 : buf " " $0) }
+    END {
+      sub(/^[ \t\r\n]+/, "", buf)
+      sub(/[ \t\r\n]+$/, "", buf)
+      if (buf == "") exit 0
+      q = substr(buf, 1, 1)
+      if (q == "\"" || q == "'\''") {
+        pos = index(substr(buf, 2), q)
+        if (pos > 0) qval = substr(buf, 2, pos - 1)
+        else qval = substr(buf, 2)
+        sub(/^[ \t]+/, "", qval); sub(/[ \t]+$/, "", qval)
+        if (qval != "") print qval
+        exit 0
+      }
+      cfull = cut_cjk(buf)
+      if (cfull != "") {
+        seen[cfull] = 1
+        out[++m] = cfull
+      }
+      nw = split(cfull != "" ? cfull : buf, w, /[ \t]+/)
+      maxk = (nw < 4 ? nw : 4)
+      for (k = maxk; k >= 1; k--) {
+        p = w[1]
+        for (j = 2; j <= k; j++) p = p " " w[j]
+        p = cut_cjk(p)
+        if (p != "" && !(p in seen)) {
+          seen[p] = 1
+          out[++m] = p
+        }
+      }
+      for (i = 1; i <= m; i++) print out[i]
+    }
+  '
+}
+
+# Tight path-switch suspicion predicate for mode=multi locked sessions (R-09):
+# Returns 0 ONLY when $2 looks like a deliberate path switch / traversal rather than natural-language prose
+# (never false-fires on "看下Why/What", "CI/CD挂了", "/compact刚跑完", "Q: 待办").
+is_suspicious_path_token() {
+  __sroot=$1 __stok=$2
+  [ -n "$__stok" ] || return 1
+  case $__stok in
+    .. | ../* | ..\\* | */.. | *\\.. | */../* | *\\..\\* | */..\\* | *\\../*)
+      return 0 ;;
+    . | ./ | .\\ | ./* | .\\* | [A-Za-z]:/* | [A-Za-z]:\\* | //* | \\\\*)
+      return 0 ;;
+  esac
+  # Pure-ASCII multi-segment POSIX absolute path (e.g. /etc/passwd), distinct from "/compact刚跑完"
+  case $__stok in
+    /*/*)
+      if printf '%s' "$__stok" | LC_ALL=C awk '{ exit ($0 ~ /^\/[A-Za-z0-9._\/-]+$/ ? 0 : 1) }'; then
+        return 0
+      fi
+      return 1
+      ;;
+    /*)
+      return 1 ;;
+  esac
+  # Reject non-drive colons (e.g. "Q:") and non-path wildcards/operators
+  case $__stok in
+    *:* | *\?* | *\** | *\<* | *\>* | *\|*)
+      return 1 ;;
+  esac
+  __sclean=$(printf '%s' "$__stok" | LC_ALL=C awk '{
+    gsub(/\\/, "/")
+    while (substr($0, 1, 2) == "./") $0 = substr($0, 3)
+    while (length($0) > 1 && substr($0, length($0), 1) == "/") $0 = substr($0, 1, length($0) - 1)
+    print $0
+  }')
+  [ -n "$__sclean" ] || return 1
+  __sseg1=${__sclean%%/*}
+  [ -n "$__sseg1" ] || return 1
+  if [ -d "$__sroot/$__sseg1" ] || [ -L "$__sroot/$__sseg1" ]; then
+    return 0
+  fi
+  return 1
+}
+
+# Check whether raw argument string $1 attempts to switch tracks when already locked (O(depth), zero BFS).
+# Uses $checkout_root, $locked_track, $locked_mode. Returns 0 to allow, 1 to block/deny (setting __switch_target).
+check_locked_arg_switch() {
+  __cla_raw=$1
+  __switch_target=
+  [ -n "$__cla_raw" ] || return 0
+  __cla_trim=$(printf '%s' "$__cla_raw" | LC_ALL=C awk '{ s = (NR == 1 ? $0 : s " " $0) } END { sub(/^[ \t\r\n]+/, "", s); sub(/[ \t\r\n]+$/, "", s); print s }')
+  [ -n "$__cla_trim" ] || return 0
+
+  # Leading quoted span is atomic (never split internal spaces).
+  case $__cla_trim in
+    \"* | \'*)
+      __qspan=$(extract_first_token "$__cla_trim")
+      [ -n "$__qspan" ] || return 0
+      if normalize_track_arg "$__qspan"; then
+        if [ "$__norm_track" = "$locked_track" ]; then
+          return 0
+        fi
+        if is_locked_track_valid "$checkout_root" "$__norm_track"; then
+          __switch_target=$__qspan
+          return 1
+        fi
+        if [ "$locked_mode" = "multi" ] && [ "$__norm_track" != "." ] && { [ -d "$checkout_root/$__norm_track" ] || [ -L "$checkout_root/$__norm_track" ]; }; then
+          __switch_target=$__qspan
+          return 1
+        fi
+      fi
+      if [ "$locked_mode" = "multi" ] && is_suspicious_path_token "$checkout_root" "$__qspan"; then
+        __switch_target=$__qspan
+        return 1
+      fi
+      return 0
+      ;;
+  esac
+
+  __prefixes=$(list_arg_prefixes_desc "$__cla_trim")
+  while IFS= read -r __cand; do
+    [ -n "$__cand" ] || continue
+    if normalize_track_arg "$__cand"; then
+      if [ "$__norm_track" = "$locked_track" ]; then
+        return 0
+      fi
+      if is_locked_track_valid "$checkout_root" "$__norm_track"; then
+        __switch_target=$__cand
+        return 1
+      fi
+      if [ "$locked_mode" = "multi" ] && [ "$__norm_track" != "." ] && { [ -d "$checkout_root/$__norm_track" ] || [ -L "$checkout_root/$__norm_track" ]; }; then
+        __switch_target=$__cand
+        return 1
+      fi
+    fi
+  done <<EOF
+$__prefixes
+EOF
+
+  # mode=single allows arbitrary natural-language args unless an actual eligible non-root track was named above.
+  if [ "$locked_mode" = "single" ]; then
+    return 0
+  fi
+
+  __tok1=$(extract_first_token "$__cla_trim")
+  if [ -n "$__tok1" ] && is_suspicious_path_token "$checkout_root" "$__tok1"; then
+    __switch_target=$__tok1
+    return 1
+  fi
+  return 0
+}
+
+# Match unlocked slash command remainder ($slash_rest / $slash_first_arg) against $discovered_tracks
+# using longest-prefix matching so unquoted spaced tracks ("/ideo-scrum:master packages/Product A start") resolve cleanly.
+resolve_unlocked_slash_arg() {
+  __matched_slash_arg=$slash_first_arg
+  [ -n "$slash_rest" ] || return 0
+  case $slash_rest in
+    \"* | \'*)
+      __matched_slash_arg=$slash_first_arg
+      return 0
+      ;;
+  esac
+  if [ -n "$discovered_tracks" ]; then
+    __best_dt=$(printf '%s\n' "$discovered_tracks" | TRACK_REST="$slash_rest" LC_ALL=C awk '
+      BEGIN {
+        rest = ENVIRON["TRACK_REST"]
+        gsub(/\\/, "/", rest)
+        while (substr(rest, 1, 2) == "./") rest = substr(rest, 3)
+        best = ""
+        best_len = 0
+      }
+      {
+        dt = $0
+        if (dt == "") next
+        dlen = length(dt)
+        if (substr(rest, 1, dlen) == dt) {
+          tail = substr(rest, dlen + 1)
+          ok = 0
+          if (tail == "" || tail ~ /^[ \t\r\n]/ || tail ~ /^\/([ \t\r\n]|$)/ || tail ~ /^\/scrum(\/|[ \t\r\n]|$)/) ok = 1
+          else if (tail ~ /^(\357\274\214|\343\200\202|\357\274\233|\357\274\232|\343\200\201|\357\274\237|\357\274\201|\357\274\210|\357\274\211|\343\200\220|\343\200\221)/) ok = 1
+          if (ok && dlen > best_len) {
+            best = dt
+            best_len = dlen
+          }
+        }
+      }
+      END {
+        if (best != "") print best
+      }
+    ')
+    if [ -n "$__best_dt" ]; then
+      __matched_slash_arg=$__best_dt
+      return 0
+    fi
+  fi
+  __spref=$(list_arg_prefixes_desc "$slash_rest")
+  while IFS= read -r __scand; do
+    [ -n "$__scand" ] || continue
+    if normalize_track_arg "$__scand" && is_track_eligible_now "$checkout_root" "$__norm_track"; then
+      __matched_slash_arg=$__scand
+      return 0
+    fi
+    if is_uninitialized_safe_dir "$checkout_root" "$__scand"; then
+      __matched_slash_arg=$__scand
+      return 0
+    fi
+  done <<EOF
+$__spref
+EOF
+}
+
 # Resolve a Skill args string into __skill_arg: supports unquoted paths with spaces ("packages/Product A")
-# as well as quoted spans or leading token + prose.
+# via longest-prefix matching as well as quoted spans or leading token + prose.
 resolve_skill_arg() {
   __rsa_raw=$1
   __skill_arg=
   [ -n "$__rsa_raw" ] || return 0
   __rsa_trim=$(printf '%s' "$__rsa_raw" | LC_ALL=C awk '{ s = (NR == 1 ? $0 : s " " $0) } END { sub(/^[ \t\r\n]+/, "", s); sub(/[ \t\r\n]+$/, "", s); print s }')
   [ -n "$__rsa_trim" ] || return 0
-  # Try full trimmed string first (covers unquoted paths with spaces like "packages/Product A")
-  if normalize_track_arg "$__rsa_trim" && is_track_eligible_now "$checkout_root" "$__norm_track"; then
-    __skill_arg=$__rsa_trim
-    return 0
-  fi
+  case $__rsa_trim in
+    \"* | \'*)
+      __skill_arg=$(extract_first_token "$__rsa_trim")
+      return 0
+      ;;
+  esac
+  __rpref=$(list_arg_prefixes_desc "$__rsa_trim")
+  while IFS= read -r __rcand; do
+    [ -n "$__rcand" ] || continue
+    if normalize_track_arg "$__rcand" && is_track_eligible_now "$checkout_root" "$__norm_track"; then
+      __skill_arg=$__rcand
+      return 0
+    fi
+  done <<EOF
+$__rpref
+EOF
+  while IFS= read -r __rcand; do
+    [ -n "$__rcand" ] || continue
+    if is_uninitialized_safe_dir "$checkout_root" "$__rcand"; then
+      __skill_arg=$__rcand
+      return 0
+    fi
+  done <<EOF
+$__rpref
+EOF
   __skill_arg=$(extract_first_token "$__rsa_trim")
 }
 
+# Check whether raw Skill args $1 explicitly looks like a non-root track path candidate (R-07).
+has_explicit_nonroot_skill_arg() {
+  __hea_raw=$1
+  [ -n "$__hea_raw" ] || return 1
+  __hea_trim=$(printf '%s' "$__hea_raw" | LC_ALL=C awk '{ s = (NR == 1 ? $0 : s " " $0) } END { sub(/^[ \t\r\n]+/, "", s); sub(/[ \t\r\n]+$/, "", s); print s }')
+  [ -n "$__hea_trim" ] || return 1
+  if normalize_track_arg "$__hea_trim" && [ "$__norm_track" = "." ]; then
+    return 1
+  fi
+  __hea_tok1=$(extract_first_token "$__hea_trim")
+  [ -n "$__hea_tok1" ] || return 1
+  if normalize_track_arg "$__hea_tok1" && [ "$__norm_track" = "." ]; then
+    return 1
+  fi
+  case $__hea_trim in
+    \"* | \'*)
+      return 0 ;;
+  esac
+  if is_suspicious_path_token "$checkout_root" "$__hea_tok1"; then
+    return 0
+  fi
+  case $__hea_tok1 in
+    */* | *\\*)
+      return 0 ;;
+  esac
+  # Pure ASCII path/directory candidate (including spaced directory names like "Product A" after vanish)
+  if printf '%s' "$__hea_trim" | LC_ALL=C awk '{ exit ($0 ~ /^[A-Za-z0-9._ \/-]+$/ ? 0 : 1) }'; then
+    return 0
+  fi
+  return 1
+}
+
 # Extract all "Active Scrum track:" directives in text $1 as tab-separated "clause<TAB>first_token" lines.
-# Uses ASCII-only [...] character classes plus UTF-8 octal alternations outside [...] (safe under LC_ALL=C mawk/gawk)
-# and supports quoted paths with spaces ("packages/Product A"), unquoted spaced paths, and CJK track names.
+# Supports Markdown bold/italic/code around key or value (**Active Scrum track**: **plugins/sensor**),
+# trailing English sentence period on non-dot values (plugins/sensor., none., preserving . and rejecting ..),
+# unquoted parenthetical suffixes (packages/Product A (Developer)), quoted paths, and CJK delimiters with exact cursor advance.
 extract_active_track_directives() {
   printf '%s' "$1" | LC_ALL=C awk '
     function trim_ws(s) {
@@ -1871,52 +2314,133 @@ extract_active_track_directives() {
       sub(/[ \t]+$/, "", s)
       return s
     }
-    function cut_cjk_delim(s) {
-      sub(/(\357\274\211|\343\200\221|\357\274\233|\357\274\214|\343\200\202|\343\200\201|\357\274\210|\343\200\220|\357\274\232|\357\274\237|\357\274\201).*$/, "", s)
+    function strip_md_wrap(s) {
+      s = trim_ws(s)
+      sub(/^\*+/, "", s)
+      sub(/\*+$/, "", s)
+      s = trim_ws(s)
+      while (length(s) > 2 && substr(s, 1, 1) == "_" && substr(s, length(s), 1) == "_") {
+        s = trim_ws(substr(s, 2, length(s) - 2))
+      }
+      return s
+    }
+    function clean_val(s,    prev) {
+      s = strip_md_wrap(s)
+      # Strip trailing English sentence period only when length > 1 and char before "." is not ".", "/", or "\\"
+      while (length(s) > 1 && substr(s, length(s), 1) == ".") {
+        prev = substr(s, length(s) - 1, 1)
+        if (prev == "." || prev == "/" || prev == "\\") break
+        s = strip_md_wrap(substr(s, 1, length(s) - 1))
+      }
       return s
     }
     {
       line = $0
       gsub(/\r/, "", line)
-      while (match(line, /Active Scrum track:[ \t]*/)) {
+      while (match(line, /[*_`]*Active Scrum track[*_`]*[ \t]*:[ \t]*/)) {
         rest = substr(line, RSTART + RLENGTH)
+        sub(/^\*+[ \t]*/, "", rest)
         if (rest == "") { line = ""; break }
         q = substr(rest, 1, 1)
         if (q == "\"" || q == "'\''" || q == "`") {
           tail = substr(rest, 2)
           pos = index(tail, q)
           if (pos > 0) {
-            qval = trim_ws(substr(tail, 1, pos - 1))
+            qval = clean_val(substr(tail, 1, pos - 1))
             line = substr(tail, pos + 1)
           } else {
-            qval = trim_ws(tail)
+            qval = clean_val(tail)
             line = ""
           }
           if (qval != "") print qval "\t" qval
           continue
         }
-        clause = rest
-        sub(/[,;\])"`'\''].*$/, "", clause)
-        clause = trim_ws(cut_cjk_delim(clause))
-        tok1 = clause
-        sub(/[ \t].*$/, "", tok1)
-        if (match(rest, /^[^ \t\r\n,;\])"`'\'']+/)) {
-          line = substr(rest, RLENGTH + 1)
+        cut_pos = 0
+        cut_len = 0
+        if (match(rest, /[,;\])([*"`'\'']/)) {
+          cut_pos = RSTART
+          cut_len = RLENGTH
+        }
+        if (match(rest, /(\357\274\211|\343\200\221|\357\274\233|\357\274\214|\343\200\202|\343\200\201|\357\274\210|\343\200\220|\357\274\232|\357\274\237|\357\274\201)/)) {
+          if (cut_pos == 0 || RSTART < cut_pos) {
+            cut_pos = RSTART
+            cut_len = RLENGTH
+          }
+        }
+        if (cut_pos > 0) {
+          clause = substr(rest, 1, cut_pos - 1)
+          line = substr(rest, cut_pos + cut_len)
         } else {
+          clause = rest
           line = ""
         }
+        if (length(clause) > 1 && match(substr(clause, 2), /[*_`]*Active Scrum track[*_`]*[ \t]*:/)) {
+          spos = RSTART
+          line = substr(clause, spos + 1) line
+          clause = substr(clause, 1, spos)
+        }
+        clause = clean_val(clause)
+        tok1 = clause
+        sub(/[ \t].*$/, "", tok1)
+        tok1 = clean_val(tok1)
         if (clause != "" || tok1 != "") print clause "\t" tok1
       }
     }
   '
 }
 
-# ---------- live checkout & missing-track warning ----------
+# R-10: Verify that if ti_prompt starts with /ideo-scrum:(master|developer|supporter), it explicitly passes $locked_track
+# so the newly spawned child session does not self-block on turn 0. Sets __child_slash_role on violation (return 1).
+check_child_prompt_leading_slash() {
+  __child_slash_role=
+  [ -n "$ti_prompt" ] || return 0
+  parse_slash_role_prompt_text "$ti_prompt"
+  [ -n "$slash_role" ] || return 0
+  __child_slash_role=$slash_role
+  if [ -z "$slash_rest" ]; then
+    return 1
+  fi
+  case $slash_rest in
+    \"* | \'*)
+      if normalize_track_arg "$slash_first_arg" && [ "$__norm_track" = "$locked_track" ]; then
+        return 0
+      fi
+      return 1
+      ;;
+  esac
+  __cpref=$(list_arg_prefixes_desc "$slash_rest")
+  while IFS= read -r __ccand; do
+    [ -n "$__ccand" ] || continue
+    if normalize_track_arg "$__ccand"; then
+      if [ "$__norm_track" = "$locked_track" ]; then
+        return 0
+      fi
+      if is_locked_track_valid "$checkout_root" "$__norm_track" || { [ "$__norm_track" != "." ] && [ -d "$checkout_root/$__norm_track" ]; }; then
+        return 1
+      fi
+    fi
+  done <<EOF
+$__cpref
+EOF
+  return 1
+}
 
+# ---------- live checkout, implicit single-root lock, & missing-track warning ----------
+
+# R-02: Prefer non-empty existing $hook_cwd over $PWD and $CLAUDE_PROJECT_DIR; hard-stop on broken/symlinked .git.
 resolve_live_repo() {
-  __start_dir=${PWD:-}
+  in_git=0
+  checkout_root=
+  common_git_dir=
+  __start_dir=
+  if [ -n "$hook_cwd" ]; then
+    norm_dir "$hook_cwd"
+    if [ -n "$__path" ] && [ -d "$__path" ]; then
+      __start_dir=$__path
+    fi
+  fi
   if [ -z "$__start_dir" ] || [ ! -d "$__start_dir" ]; then
-    __start_dir=$hook_cwd
+    __start_dir=${PWD:-}
   fi
   if [ -z "$__start_dir" ] || [ ! -d "$__start_dir" ]; then
     __start_dir=${CLAUDE_PROJECT_DIR:-}
@@ -1926,7 +2450,14 @@ resolve_live_repo() {
   if [ "$__git_rc" -eq 0 ]; then
     return 0
   fi
-  # Non-git fallback: legacy find_root_set
+  # __git_rc == 1 means an invalid/corrupted/symlinked .git boundary was hit: never fall back to non-git find_root_set!
+  if [ "$__git_rc" -eq 1 ]; then
+    in_git=0
+    checkout_root=
+    common_git_dir=
+    return 1
+  fi
+  # Non-git fallback (only when no .git boundary exists anywhere above start_dir):
   in_git=0
   checkout_root=
   common_git_dir=
@@ -1943,7 +2474,75 @@ resolve_live_repo() {
 }
 
 locked_track_unavailable_msg() {
-  printf '%s' "当前会话已锁定 Scrum 轨道：$1，但该轨道在当前检出中不可用（缺失 $1/scrum/ProductBacklog.md 或路径不合规）。已按硬不变量拒绝静默回退到仓根或其他产品；请切回包含该轨道的分支或使用 /clear 重置会话。"
+  printf '%s' "当前会话已锁定 Scrum 轨道：$1，但该轨道在当前检出中不可用（缺失 $1/scrum/ProductBacklog.md、.git 边界异常或路径不合规）。已按硬不变量拒绝静默回退到仓根或其他产品；请切回包含该轨道的有效检出或使用 /clear 重置会话。"
+}
+
+# R-03: Unified implicit mode=single lock persistence across SessionStart, UserPromptSubmit, PreToolUse, and PostToolUse.
+# Returns 0 when safe to proceed on single-root ".", 1 when an error/conflict response has been emitted.
+persist_single_root_lock() {
+  __ps_ev=$1
+  if [ -z "$session" ]; then
+    case $__ps_ev in
+      PreToolUse)
+        emit_json_pretool_deny "未能取得有效 session_id，无法持久化写入单根轨道锁，已按硬不变量中止执行。"
+        return 1 ;;
+      PostToolUse)
+        emit_json_posttool_reject "警告：未能取得有效 session_id，无法持久化写入单根轨道锁，当前会话未锁轨。"
+        return 1 ;;
+      UserPromptSubmit)
+        parse_slash_role_prompt
+        if [ -n "$slash_role" ]; then
+          emit_json_user_block "未能取得有效 session_id，无法持久化写入单根轨道锁，已按硬不变量中止执行。"
+          return 1
+        fi
+        return 0 ;;
+      *)
+        return 0 ;;
+    esac
+  fi
+
+  __trec="common_git_dir=$common_git_dir${nl}product_root=.${nl}mode=single"
+  create_track_lock_once "$state_dir/$session.track" "$__trec"
+  __ps_rc=$?
+  if [ "$__ps_rc" -eq 0 ]; then
+    return 0
+  fi
+  if [ "$__ps_rc" -eq 2 ]; then
+    if read_track_lock; then
+      if [ "$locked_git" != "$common_git_dir" ]; then
+        __ps_msg=$(locked_track_unavailable_msg "$locked_track")
+      elif [ "$locked_track" = "." ]; then
+        return 0
+      else
+        __ps_msg="并发锁轨冲突：本会话已被先写者锁定至 $locked_track，拒绝按单根 . 处理。"
+      fi
+    else
+      __ps_msg="轨道锁文件损坏或并发写入未完成（$session.track），已按硬不变量拒绝静默回退单根。"
+    fi
+  else
+    __ps_msg="无法持久化写入仓外轨道锁文件，已按硬不变量拒绝宣告锁轨（请检查状态目录权限）。"
+  fi
+
+  case $__ps_ev in
+    SessionStart)
+      append_out "警告：$__ps_msg"
+      ;;
+    UserPromptSubmit)
+      parse_slash_role_prompt
+      if [ -n "$slash_role" ]; then
+        emit_json_user_block "$__ps_msg"
+      else
+        append_out "警告：$__ps_msg"
+      fi
+      ;;
+    PreToolUse)
+      emit_json_pretool_deny "$__ps_msg"
+      ;;
+    PostToolUse)
+      emit_json_posttool_reject "警告：$__ps_msg"
+      ;;
+  esac
+  return 1
 }
 
 # ---------- event handlers ----------
@@ -1954,22 +2553,12 @@ handle_session_start() {
     check_state_dir && rm -f "$state_dir/$session.track" "$state_dir/$session.fp" 2>/dev/null
   fi
 
-  resolve_live_repo || return 0
+  resolve_live_repo
+  __repo_rc=$?
 
-  # Non-git legacy single-track path
-  if [ "$in_git" -eq 0 ]; then
-    render_commitments_for_track "$checkout_root" "." 0 || return 0
-    if [ -n "$rendered_out" ]; then
-      [ -n "$session" ] && write_state_file "$state_dir/$session.fp" "$rendered_out" || :
-      [ -n "$session" ] && [ "$source" = "startup" ] && prune_ext "$state_dir" fp 200
-      append_out "$rendered_out"
-    fi
-    return 0
-  fi
-
-  # Hard Invariant #1: established track identity ALWAYS takes precedence over re-discovery.
+  # Hard Invariant #1 & R-02: check established .track lock BEFORE any non-git fallback!
   if read_track_lock; then
-    if [ -n "$locked_git" ] && [ "$locked_git" != "$common_git_dir" ]; then
+    if [ "$__repo_rc" -ne 0 ] || [ "$in_git" -eq 0 ] || [ "$locked_git" != "$common_git_dir" ]; then
       __umsg=$(locked_track_unavailable_msg "$locked_track")
       write_state_file "$state_dir/$session.fp" "$__umsg" || :
       append_out "$__umsg"
@@ -1993,23 +2582,33 @@ handle_session_start() {
     return 0
   fi
 
-  # No established lock yet: discover tracks.
-  discover_tracks "$checkout_root"
-  if [ "$n_tracks" -eq 0 ]; then
-    if [ "$manifest_used" -eq 1 ] && [ "$manifest_invalid" -gt 0 ]; then
-      build_multitrack_session_card "$checkout_root"
-      append_out "$card_out"
+  [ "$__repo_rc" -eq 0 ] || return 0
+
+  # Non-git legacy single-track path (only reached when session holds no Git .track lock)
+  if [ "$in_git" -eq 0 ]; then
+    render_commitments_for_track "$checkout_root" "." 0 || return 0
+    if [ -n "$rendered_out" ]; then
+      [ -n "$session" ] && write_state_file "$state_dir/$session.fp" "$rendered_out" || :
+      [ -n "$session" ] && [ "$source" = "startup" ] && prune_ext "$state_dir" fp 200
+      append_out "$rendered_out"
     fi
     return 0
   fi
 
-  # Single-root fast path: ONLY when scan_complete==1 && manifest_invalid==0 && n_tracks==1 && first_track=="."
+  # No established lock yet: discover tracks.
+  discover_tracks "$checkout_root"
+  if [ "$manifest_state" = "invalid" ]; then
+    build_multitrack_session_card "$checkout_root"
+    append_out "$card_out"
+    return 0
+  fi
+  if [ "$n_tracks" -eq 0 ]; then
+    return 0
+  fi
+
+  # Single-root fast path: ONLY when scan_complete==1 && manifest_state!=invalid && manifest_invalid==0 && n_tracks==1 && first_track=="."
   if [ "$scan_complete" -eq 1 ] && [ "$manifest_invalid" -eq 0 ] && [ "$n_tracks" -eq 1 ] && [ "$first_track" = "." ]; then
-    if [ -n "$session" ]; then
-      __trec="common_git_dir=$common_git_dir${nl}product_root=.${nl}mode=single"
-      create_track_lock_once "$state_dir/$session.track" "$__trec" || :
-      [ "$source" = "startup" ] && prune_ext "$state_dir" track 1000
-    fi
+    persist_single_root_lock SessionStart || return 0
     render_commitments_for_track "$checkout_root" "." 0 || return 0
     if [ -n "$rendered_out" ]; then
       [ -n "$session" ] && write_state_file "$state_dir/$session.fp" "$rendered_out" || :
@@ -2028,9 +2627,68 @@ handle_session_start() {
 }
 
 handle_user_prompt_submit() {
-  resolve_live_repo || return 0
+  resolve_live_repo
+  __repo_rc=$?
 
-  # Non-git legacy single-track path
+  # Case 1 (Hard Invariant #1 & R-02): check established .track lock BEFORE non-git fallback!
+  if read_track_lock; then
+    if [ "$__repo_rc" -ne 0 ] || [ "$in_git" -eq 0 ] || [ "$locked_git" != "$common_git_dir" ]; then
+      __umsg=$(locked_track_unavailable_msg "$locked_track")
+      __fp=$state_dir/$session.fp
+      if ! read_state_file "$__fp" || [ "$__umsg" != "$__state_val" ]; then
+        write_state_file "$__fp" "$__umsg" || :
+        append_out "$__umsg"
+      fi
+      return 0
+    fi
+    __lm=0
+    [ "$locked_mode" = "multi" ] && __lm=1
+
+    # Validate locked track is still available in live checkout in O(depth) without full BFS (Hard Invariant #1 & #3).
+    if ! is_locked_track_valid "$checkout_root" "$locked_track"; then
+      __umsg=$(locked_track_unavailable_msg "$locked_track")
+      parse_slash_role_prompt
+      if [ -n "$slash_role" ] && [ -n "$slash_rest" ] && ! check_locked_arg_switch "$slash_rest"; then
+        emit_json_user_block "当前会话已锁定 Scrum 轨道 $locked_track（当前不可用），单会话禁止切换至其他轨道（$__switch_target）。请先恢复 $locked_track 或使用 /clear 重置会话。"
+        return 0
+      fi
+      __fp=$state_dir/$session.fp
+      if ! read_state_file "$__fp" || [ "$__umsg" != "$__state_val" ]; then
+        write_state_file "$__fp" "$__umsg" || :
+        append_out "$__umsg"
+      fi
+      return 0
+    fi
+
+    # Guard slash role command attempts to switch to another track in O(depth) (zero BFS, prose-safe).
+    parse_slash_role_prompt
+    if [ -n "$slash_role" ] && [ -n "$slash_rest" ]; then
+      if ! check_locked_arg_switch "$slash_rest"; then
+        emit_json_user_block "当前会话已锁定 Scrum 轨道 $locked_track，单会话禁止切换至其他轨道或路径（$__switch_target）。如需换角色继续当前轨道，请直接敲 /ideo-scrum:$slash_role（免重传路径）；如需处理其他产品，请新建会话或使用 /clear。"
+        return 0
+      fi
+    fi
+
+    render_commitments_for_track "$checkout_root" "$locked_track" "$__lm" || return 0
+    __fp=$state_dir/$session.fp
+    if [ -z "$rendered_out" ]; then
+      [ -f "$__fp" ] && check_state_dir && rm -f "$__fp" 2>/dev/null
+      return 0
+    fi
+    if read_state_file "$__fp"; then
+      if [ "$rendered_out" != "$__state_val" ]; then
+        write_state_file "$__fp" "$rendered_out" || :
+        append_out "$rendered_out"
+      fi
+    elif write_state_file "$__fp" "$rendered_out"; then
+      append_out "$rendered_out"
+    fi
+    return 0
+  fi
+
+  [ "$__repo_rc" -eq 0 ] || return 0
+
+  # Non-git legacy single-track path (only when unlocked)
   if [ "$in_git" -eq 0 ]; then
     render_commitments_for_track "$checkout_root" "." 0 || return 0
     if [ -n "$session" ]; then
@@ -2051,89 +2709,35 @@ handle_user_prompt_submit() {
     return 0
   fi
 
-  # Case 1: Session already has an established .track lock.
-  if read_track_lock; then
-    if [ -n "$locked_git" ] && [ "$locked_git" != "$common_git_dir" ]; then
-      __umsg=$(locked_track_unavailable_msg "$locked_track")
-      __fp=$state_dir/$session.fp
-      if ! read_state_file "$__fp" || [ "$__umsg" != "$__state_val" ]; then
-        write_state_file "$__fp" "$__umsg" || :
-        append_out "$__umsg"
-      fi
-      return 0
-    fi
-    __lm=0
-    [ "$locked_mode" = "multi" ] && __lm=1
+  # Case 2: No .track lock yet. Discover tracks.
+  discover_tracks "$checkout_root"
 
-    # Guard slash role command attempts to switch to another track (both multi and implicit single-root enforce Hard Invariant #1).
+  # R-05: Invalid/symlink/empty .ideo-scrum-tracks blocks Scrum slash commands while leaving ordinary chat free to fix it.
+  if [ "$manifest_state" = "invalid" ]; then
     parse_slash_role_prompt
-    if [ -n "$slash_role" ] && [ -n "$slash_first_arg" ]; then
-      discover_tracks "$checkout_root"
-      if normalize_track_arg "$slash_first_arg"; then
-        if [ "$__norm_track" != "$locked_track" ]; then
-          __looks_like_path=0
-          case "$nl$discovered_tracks$nl" in
-            *"$nl$__norm_track$nl"*) __looks_like_path=1 ;;
-          esac
-          if [ "$__lm" -eq 1 ]; then
-            case $slash_first_arg in
-              . | ./* | .\\* | */* | *\\*) __looks_like_path=1 ;;
-            esac
-          fi
-          if [ "$__looks_like_path" -eq 1 ]; then
-            emit_json_user_block "当前会话已锁定 Scrum 轨道 $locked_track，单会话禁止切换至其他轨道（$slash_first_arg）。如需换角色继续当前轨道，请直接敲 /ideo-scrum:$slash_role（免重传路径）；如需处理其他产品，请新建会话或使用 /clear。"
-            return 0
-          fi
-        fi
-      elif [ "$__lm" -eq 1 ]; then
-        case $slash_first_arg in
-          *..* | /* | \\* | [A-Za-z]:*)
-            emit_json_user_block "当前会话已锁定 Scrum 轨道 $locked_track，拒绝非法路径参数（$slash_first_arg）。"
-            return 0
-            ;;
-        esac
-      fi
-    fi
-
-    # Validate locked track is still available in live checkout in O(depth) without full BFS (Hard Invariant #1 & #3).
-    if ! is_locked_track_valid "$checkout_root" "$locked_track"; then
-      __umsg=$(locked_track_unavailable_msg "$locked_track")
-      __fp=$state_dir/$session.fp
-      if ! read_state_file "$__fp" || [ "$__umsg" != "$__state_val" ]; then
-        write_state_file "$__fp" "$__umsg" || :
-        append_out "$__umsg"
-      fi
-      return 0
-    fi
-
-    render_commitments_for_track "$checkout_root" "$locked_track" "$__lm" || return 0
-    __fp=$state_dir/$session.fp
-    if [ -z "$rendered_out" ]; then
-      # Last commitment cleared in single-root mode: clear stale .fp.
-      [ -f "$__fp" ] && check_state_dir && rm -f "$__fp" 2>/dev/null
-      return 0
-    fi
-    if read_state_file "$__fp"; then
-      if [ "$rendered_out" != "$__state_val" ]; then
-        write_state_file "$__fp" "$rendered_out" || :
-        append_out "$rendered_out"
-      fi
-    elif write_state_file "$__fp" "$rendered_out"; then
-      append_out "$rendered_out"
-    fi
+    [ -n "$slash_role" ] || return 0
+    emit_json_user_block "$(manifest_invalid_msg)"
     return 0
   fi
 
-  # Case 2: No .track lock yet. Discover tracks.
-  discover_tracks "$checkout_root"
-  [ "$n_tracks" -gt 0 ] || return 0
+  if [ "$n_tracks" -eq 0 ]; then
+    # R-04: Incomplete scan with 0 discovered tracks still guides Scrum entrypoints (or locks an explicitly passed valid deep path).
+    if [ "$scan_complete" -eq 0 ]; then
+      parse_slash_role_prompt
+      [ -n "$slash_role" ] || return 0
+      resolve_unlocked_slash_arg
+      if [ -z "$__matched_slash_arg" ]; then
+        emit_json_user_block "$(incomplete_zero_tracks_msg)"
+        return 0
+      fi
+    else
+      return 0
+    fi
+  fi
 
   # Single-root fast path
   if [ "$scan_complete" -eq 1 ] && [ "$manifest_invalid" -eq 0 ] && [ "$n_tracks" -eq 1 ] && [ "$first_track" = "." ]; then
-    if [ -n "$session" ]; then
-      __trec="common_git_dir=$common_git_dir${nl}product_root=.${nl}mode=single"
-      create_track_lock_once "$state_dir/$session.track" "$__trec" || :
-    fi
+    persist_single_root_lock UserPromptSubmit || return 0
     render_commitments_for_track "$checkout_root" "." 0 || return 0
     if [ -n "$session" ]; then
       __fp=$state_dir/$session.fp
@@ -2153,14 +2757,15 @@ handle_user_prompt_submit() {
     return 0
   fi
 
-  # Multi-track unlocked: NEVER scan ordinary chat for "Active Scrum track:".
+  # Multi-track (or incomplete scan) unlocked: NEVER scan ordinary chat for "Active Scrum track:".
   # ONLY act on leading slash role commands /ideo-scrum:(master|developer|supporter).
   parse_slash_role_prompt
   [ -n "$slash_role" ] || return 0
 
   build_track_cards_text "$checkout_root"
+  resolve_unlocked_slash_arg
 
-  if [ -n "$slash_first_arg" ] && normalize_track_arg "$slash_first_arg" && is_track_eligible_now "$checkout_root" "$__norm_track"; then
+  if [ -n "$__matched_slash_arg" ] && normalize_track_arg "$__matched_slash_arg" && is_track_eligible_now "$checkout_root" "$__norm_track"; then
     __target=$__norm_track
     if [ -z "$session" ]; then
       emit_json_user_block "未能取得有效 session_id，无法持久化写入轨道锁，已按硬不变量中止锁轨。"
@@ -2173,8 +2778,12 @@ handle_user_prompt_submit() {
       emit_json_user_block "无法持久化写入仓外轨道锁文件，已按硬不变量拒绝宣告锁轨（请检查状态目录权限）。"
       return 0
     elif [ "$__lrc" -eq 2 ]; then
-      # Concurrent first-writer won
-      if read_track_lock && [ "$locked_track" != "$__target" ]; then
+      # R-01: Concurrent writer or pre-existing .track — fail closed if unreadable/incomplete/mismatched!
+      if ! read_track_lock || [ -z "$locked_track" ] || [ "$locked_git" != "$common_git_dir" ]; then
+        emit_json_user_block "并发锁轨校验失败：仓外轨道锁文件未就绪或归属其他仓库，已按硬不变量中止锁轨。"
+        return 0
+      fi
+      if [ "$locked_track" != "$__target" ]; then
         emit_json_user_block "并发锁轨冲突：本会话已被先写者锁定至 $locked_track，拒绝切换至 $__target。"
         return 0
       fi
@@ -2188,59 +2797,82 @@ handle_user_prompt_submit() {
     return 0
   fi
 
+  # R-12: Explicit guidance when user passed an existing safe directory that has no scrum/ProductBacklog.md yet.
+  if [ -n "$__matched_slash_arg" ] && is_uninitialized_safe_dir "$checkout_root" "$__matched_slash_arg"; then
+    if [ "$n_tracks" -gt 0 ]; then
+      emit_json_user_block "该目录尚无 $__missing_pb，请先按模板创建产品日志后再锁轨（或改选已有产品轨道：$__list_inline）。"
+    else
+      emit_json_user_block "该目录尚无 $__missing_pb，请先按模板创建产品日志后再锁轨。"
+    fi
+    return 0
+  fi
+
+  if [ "$n_tracks" -eq 0 ] && [ "$scan_complete" -eq 0 ]; then
+    emit_json_user_block "$(incomplete_zero_tracks_msg)"
+    return 0
+  fi
+
   # Two-Lane Hard Cut: block missing or invalid track path immediately before expanding role prompt.
-  emit_json_user_block "本仓有 $n_tracks 个独立产品，敲角色命令须显式传入轨道路径（如 /ideo-scrum:$slash_role $__example_track）。可选轨道：$__list_inline。"
+  emit_json_user_block "本仓有 $n_tracks 个独立产品，敲角色命令须显式传入轨道路径（如 /ideo-scrum:$slash_role $__example_track_fmt）。可选轨道：$__list_inline。"
   return 0
 }
 
 handle_pre_tool_use() {
-  resolve_live_repo || return 0
-  [ "$in_git" -eq 1 ] || return 0
+  resolve_live_repo
+  __repo_rc=$?
 
   case $tool_name in
     Skill)
       is_gated_scrum_skill "$ti_skill" || return 0
 
-      # Subagent branch: never lock parent; if parent is locked to T, allow "" or T, deny other args.
-      if [ -n "$agent_id" ]; then
-        if read_track_lock && [ "$locked_mode" = "multi" ]; then
-          __arg1=$(extract_first_token "$ti_args")
-          [ -n "$__arg1" ] || return 0
-          if normalize_track_arg "$ti_args" && [ "$__norm_track" = "$locked_track" ]; then
-            return 0
-          fi
-          if normalize_track_arg "$__arg1" && [ "$__norm_track" = "$locked_track" ]; then
-            return 0
-          fi
-          emit_json_pretool_deny "父会话已锁定 Scrum 轨道 $locked_track，子代理调用 $ti_skill 禁止传入其他轨道参数（$__arg1）；请省略 args 或传入 $locked_track。"
-        fi
-        return 0
-      fi
-
-      # Main session already locked (both multi and implicit single-root enforce Hard Invariant #1):
+      # Locked session (both main session AND subagents, across both mode=multi and mode=single — R-08 & R-09):
       if read_track_lock; then
-        __arg1=$(extract_first_token "$ti_args")
-        [ -n "$__arg1" ] || return 0
-        if normalize_track_arg "$ti_args" && [ "$__norm_track" = "$locked_track" ]; then
+        if [ "$__repo_rc" -ne 0 ] || [ "$in_git" -eq 0 ] || [ "$locked_git" != "$common_git_dir" ] || ! is_locked_track_valid "$checkout_root" "$locked_track"; then
+          emit_json_pretool_deny "$(locked_track_unavailable_msg "$locked_track")"
           return 0
         fi
-        if normalize_track_arg "$__arg1" && [ "$__norm_track" = "$locked_track" ]; then
-          return 0
+        if ! check_locked_arg_switch "$ti_args"; then
+          if [ -n "$agent_id" ]; then
+            emit_json_pretool_deny "父会话已锁定 Scrum 轨道 $locked_track，子代理调用 $ti_skill 禁止传入其他轨道参数（$__switch_target）；请省略 args 或传入 $locked_track。"
+          else
+            emit_json_pretool_deny "当前会话已锁定 Scrum 轨道 $locked_track，单会话禁止切换至 $__switch_target。继续当前轨道（含换角色或加载核心核）请省略 args 或传入 $locked_track；如需切换产品，请新建会话或使用 /clear。"
+          fi
         fi
-        emit_json_pretool_deny "当前会话已锁定 Scrum 轨道 $locked_track，单会话禁止切换至 $__arg1。继续当前轨道（含换角色或加载核心核）请省略 args 或传入 $locked_track；如需切换产品，请新建会话或使用 /clear。"
         return 0
       fi
 
-      # Main session not locked yet: discover tracks.
-      discover_tracks "$checkout_root"
-      [ "$n_tracks" -gt 0 ] || return 0
+      # Unlocked subagent: never locks parent; allow through if repo is valid (or let invalid manifest block).
+      [ "$__repo_rc" -eq 0 ] && [ "$in_git" -eq 1 ] || return 0
 
-      # Single-root fast path: establish implicit single-root identity and allow silently.
-      if [ "$scan_complete" -eq 1 ] && [ "$manifest_invalid" -eq 0 ] && [ "$n_tracks" -eq 1 ] && [ "$first_track" = "." ]; then
-        if [ -n "$session" ]; then
-          __trec="common_git_dir=$common_git_dir${nl}product_root=.${nl}mode=single"
-          create_track_lock_once "$state_dir/$session.track" "$__trec" || :
+      discover_tracks "$checkout_root"
+      if [ "$manifest_state" = "invalid" ]; then
+        emit_json_pretool_deny "$(manifest_invalid_msg)"
+        return 0
+      fi
+
+      if [ -n "$agent_id" ]; then
+        return 0
+      fi
+
+      if [ "$n_tracks" -eq 0 ]; then
+        if [ "$scan_complete" -eq 0 ]; then
+          resolve_skill_arg "$ti_args"
+          __arg1=$__skill_arg
+          if [ -n "$__arg1" ] && normalize_track_arg "$__arg1" && is_track_eligible_now "$checkout_root" "$__norm_track"; then
+            return 0
+          fi
+          if [ -n "$__arg1" ] && is_uninitialized_safe_dir "$checkout_root" "$__arg1"; then
+            emit_json_pretool_deny "该目录尚无 $__missing_pb，请先按模板创建产品日志后再锁轨。"
+            return 0
+          fi
+          emit_json_pretool_deny "$(incomplete_zero_tracks_msg)"
         fi
+        return 0
+      fi
+
+      # Single-root fast path: establish implicit single-root identity (validated via R-03) and allow silently.
+      if [ "$scan_complete" -eq 1 ] && [ "$manifest_invalid" -eq 0 ] && [ "$n_tracks" -eq 1 ] && [ "$first_track" = "." ]; then
+        persist_single_root_lock PreToolUse || return 0
         return 0
       fi
 
@@ -2249,10 +2881,14 @@ handle_pre_tool_use() {
       resolve_skill_arg "$ti_args"
       __arg1=$__skill_arg
       if [ -z "$__arg1" ]; then
-        emit_json_pretool_deny "本仓包含多个独立产品（当前未锁轨），调用 $ti_skill 须在 args 中传入目标轨道路径（例如 args=\"$__example_track\"）。可选产品：$nl$__cards"
+        emit_json_pretool_deny "本仓包含多个独立产品（当前未锁轨），调用 $ti_skill 须在 args 中传入目标轨道路径（例如 args=\"$__example_track\"；用户未指明具体产品前请先询问确认，切勿猜测锁轨）。可选产品：$nl$__cards"
         return 0
       fi
       if ! normalize_track_arg "$__arg1" || ! is_track_eligible_now "$checkout_root" "$__norm_track"; then
+        if is_uninitialized_safe_dir "$checkout_root" "$__arg1"; then
+          emit_json_pretool_deny "该目录尚无 $__missing_pb，请先按模板创建产品日志后再锁轨（或改传以下已有可选轨道之一）：$nl$__cards"
+          return 0
+        fi
         emit_json_pretool_deny "轨道路径 \"$__arg1\" 无效或不符合资格（禁越界、符号链接、嵌套 .git 及测试夹具）。请改传以下可选轨道之一：$nl$__cards"
         return 0
       fi
@@ -2272,6 +2908,46 @@ handle_pre_tool_use() {
 
       __combined_text=$ti_prompt$nl$ti_background
       __dirs=$(extract_active_track_directives "$__combined_text")
+
+      # Pre-scan directives so unambiguous `Active Scrum track: none` (non-Scrum helper without leading Scrum slash cmd)
+      # remains allowed even when the parent's locked Scrum track is unavailable in the current checkout (R-08).
+      __only_none=0
+      if [ -n "$__dirs" ]; then
+        __tmp_none=0 __tmp_other=0
+        while IFS='	' read -r __dc0 __dt0; do
+          [ -n "$__dc0$__dt0" ] || continue
+          if [ "$__dc0" = "none" ] || { [ -z "$__dc0" ] && [ "$__dt0" = "none" ]; }; then
+            __tmp_none=1
+          else
+            __tmp_other=1
+          fi
+        done <<EOF
+$__dirs
+EOF
+        if [ "$__tmp_none" -eq 1 ] && [ "$__tmp_other" -eq 0 ]; then
+          parse_slash_role_prompt_text "$ti_prompt"
+          if [ -z "$slash_role" ]; then
+            __only_none=1
+          fi
+        fi
+      fi
+      if [ "$__only_none" -eq 1 ]; then
+        return 0
+      fi
+
+      # R-08: Verify parent locked track is live & valid in the current checkout before spawning Scrum child sessions.
+      if [ "$__repo_rc" -ne 0 ] || [ "$in_git" -eq 0 ] || [ "$locked_git" != "$common_git_dir" ] || ! is_locked_track_valid "$checkout_root" "$locked_track"; then
+        emit_json_pretool_deny "$(locked_track_unavailable_msg "$locked_track")"
+        return 0
+      fi
+
+      # R-10: Prevent child session turn-0 self-lock when prompt begins with a bare/mismatched /ideo-scrum:<role>.
+      if ! check_child_prompt_leading_slash; then
+        __fmt_lt=$(format_track_example "$locked_track")
+        emit_json_pretool_deny "start_session 子会话首轮防自锁：prompt 首行使用了 /ideo-scrum:$__child_slash_role，但未紧跟当前锁定轨道路径（子会话为全新 session_id，裸敲角色命令会在第 0 轮被拦回）。请改为 \"/ideo-scrum:$__child_slash_role $__fmt_lt ...\" 或改用纯自然语言派工并附上 \"Active Scrum track: $locked_track\"。"
+        return 0
+      fi
+
       if [ -z "$__dirs" ]; then
         emit_json_pretool_deny "当前父会话已锁定 Scrum 轨道 $locked_track。调用 start_session 派发独立会话时，请在 prompt 或 background 中明确写入 \"Active Scrum track: $locked_track\"（若为非 Scrum 辅助会话，请写入 \"Active Scrum track: none\"）。"
         return 0
@@ -2284,7 +2960,7 @@ handle_pre_tool_use() {
           __saw_none=1
         elif [ -n "$__dclause" ] && normalize_track_arg "$__dclause" && [ "$__norm_track" = "$locked_track" ]; then
           __saw_match=1
-        elif [ -n "$__dclause" ] && normalize_track_arg "$__dclause" && validate_track_rel "$checkout_root" "$__norm_track" 1; then
+        elif [ -n "$__dclause" ] && normalize_track_arg "$__dclause" && { validate_track_rel "$checkout_root" "$__norm_track" 1 || [ -d "$checkout_root/$__norm_track" ]; }; then
           __saw_bad=$__dclause
         elif [ "$__dtok" = "none" ]; then
           __saw_none=1
@@ -2321,22 +2997,21 @@ handle_post_tool_use() {
   # Hard rule: subagent Skill invocation NEVER modifies parent .track or .fp!
   [ -z "$agent_id" ] || return 0
 
-  resolve_live_repo || return 0
-  [ "$in_git" -eq 1 ] || return 0
+  resolve_live_repo
+  __repo_rc=$?
 
-  # If already locked:
+  # If already locked (R-08: unified liveness check + .fp deduplication across both git mismatch and missing track):
   if read_track_lock; then
-    [ "$locked_mode" = "multi" ] || return 0
-    if [ -n "$locked_git" ] && [ "$locked_git" != "$common_git_dir" ]; then
-      emit_json_additional_context "PostToolUse" "$(locked_track_unavailable_msg "$locked_track")"
-      return 0
-    fi
-    if ! is_locked_track_valid "$checkout_root" "$locked_track"; then
+    if [ "$__repo_rc" -ne 0 ] || [ "$in_git" -eq 0 ] || [ "$locked_git" != "$common_git_dir" ] || ! is_locked_track_valid "$checkout_root" "$locked_track"; then
       __umsg=$(locked_track_unavailable_msg "$locked_track")
-      write_state_file "$state_dir/$session.fp" "$__umsg" || :
-      emit_json_additional_context "PostToolUse" "$__umsg"
+      __fp=$state_dir/$session.fp
+      if ! read_state_file "$__fp" || [ "$__umsg" != "$__state_val" ]; then
+        write_state_file "$__fp" "$__umsg" || :
+        emit_json_additional_context "PostToolUse" "$__umsg"
+      fi
       return 0
     fi
+    [ "$locked_mode" = "multi" ] || return 0
     render_commitments_for_track "$checkout_root" "$locked_track" 1 || return 0
     [ -n "$rendered_out" ] || return 0
     __fp=$state_dir/$session.fp
@@ -2348,29 +3023,45 @@ handle_post_tool_use() {
     return 0
   fi
 
+  [ "$__repo_rc" -eq 0 ] && [ "$in_git" -eq 1 ] || return 0
+
   # Not locked yet: discover tracks.
   discover_tracks "$checkout_root"
-  [ "$n_tracks" -gt 0 ] || return 0
-
-  # Single-root fast path
-  if [ "$scan_complete" -eq 1 ] && [ "$manifest_invalid" -eq 0 ] && [ "$n_tracks" -eq 1 ] && [ "$first_track" = "." ]; then
-    if [ -n "$session" ]; then
-      __trec="common_git_dir=$common_git_dir${nl}product_root=.${nl}mode=single"
-      create_track_lock_once "$state_dir/$session.track" "$__trec" || :
-    fi
+  if [ "$manifest_state" = "invalid" ]; then
+    emit_json_posttool_reject "$(manifest_invalid_msg)"
     return 0
   fi
 
-  # Multi-track: validate args and atomically persist .track (first-writer-wins, Hard Invariant #2).
+  # R-07: Only allow implicit mode=single fast path when ti_args did NOT explicitly request a non-root track path!
+  if [ "$scan_complete" -eq 1 ] && [ "$manifest_invalid" -eq 0 ] && [ "$n_tracks" -eq 1 ] && [ "$first_track" = "." ]; then
+    if ! has_explicit_nonroot_skill_arg "$ti_args"; then
+      persist_single_root_lock PostToolUse || return 0
+      return 0
+    fi
+  fi
+
+  # Multi-track (or vanished non-root target on PostToolUse): validate args and atomically persist .track.
   resolve_skill_arg "$ti_args"
   __arg1=$__skill_arg
-  [ -n "$__arg1" ] || return 0
-  normalize_track_arg "$__arg1" || return 0
-  is_track_eligible_now "$checkout_root" "$__norm_track" || return 0
+  if [ -z "$__arg1" ] || ! normalize_track_arg "$__arg1" || ! is_track_eligible_now "$checkout_root" "$__norm_track"; then
+    if [ "$n_tracks" -eq 0 ] && [ "$scan_complete" -eq 1 ] && ! has_explicit_nonroot_skill_arg "$ti_args"; then
+      return 0
+    fi
+    __vmsg="警告：目标 Scrum 轨道 ${__arg1:-<未指定>} 在锁轨前已失效或不可用，当前会话保持未锁轨状态（绝不静默回退仓根）；请确认轨道目录与 scrum/ProductBacklog.md 实存后重新锁轨。"
+    if [ -n "$session" ]; then
+      __fp=$state_dir/$session.fp
+      if read_state_file "$__fp" && [ "$__vmsg" = "$__state_val" ]; then
+        return 0
+      fi
+      write_state_file "$__fp" "$__vmsg" || :
+    fi
+    emit_json_posttool_reject "$__vmsg"
+    return 0
+  fi
   __target=$__norm_track
 
   if [ -z "$session" ]; then
-    emit_json_additional_context "PostToolUse" "警告：未能取得有效 session_id，无法持久化写入轨道锁，当前会话尚未锁轨（已按硬不变量拒绝宣告锁轨）。"
+    emit_json_posttool_reject "警告：未能取得有效 session_id，无法持久化写入轨道锁，当前会话尚未锁轨（已按硬不变量拒绝宣告锁轨）。"
     return 0
   fi
 
@@ -2378,11 +3069,18 @@ handle_post_tool_use() {
   create_track_lock_once "$state_dir/$session.track" "$__trec"
   __lrc=$?
   if [ "$__lrc" -eq 1 ]; then
-    emit_json_additional_context "PostToolUse" "警告：仓外轨道锁持久化写入失败，当前会话未锁轨（已按硬不变量拒绝宣告锁轨，请检查状态目录权限）。"
+    emit_json_posttool_reject "警告：仓外轨道锁持久化写入失败，当前会话未锁轨（已按硬不变量拒绝宣告锁轨，请检查状态目录权限）。"
     return 0
   elif [ "$__lrc" -eq 2 ]; then
-    # Concurrent first-writer won: honor winner's product_root!
-    read_track_lock || return 0
+    # R-01: Concurrent writer or pre-existing .track — fail closed if unreadable, empty, or mismatched!
+    if ! read_track_lock || [ -z "$locked_track" ] || [ "$locked_git" != "$common_git_dir" ]; then
+      emit_json_posttool_reject "并发锁轨校验失败：仓外轨道锁文件未就绪或归属其他仓库，当前会话未锁轨（绝不回退仓根）。"
+      return 0
+    fi
+    if [ "$locked_track" != "$__target" ]; then
+      emit_json_posttool_reject "并发锁轨冲突：本会话已被先写者锁定至 $locked_track，拒绝切换至 $__target。"
+      return 0
+    fi
     __target=$locked_track
   fi
 
@@ -2395,25 +3093,21 @@ handle_post_tool_use() {
 }
 
 handle_subagent_start() {
-  # Seam B filter: skip advisor, pure search, built-in docs, statusline, and empty internal agent_type.
+  # Seam B & R-12 filter: skip advisor, pure search, built-in docs, statusline, blind-test stranger/reader personas, and empty internal agent_type.
   case $agent_type in
-    '' | Explore | claude-code-guide | statusline-setup | second-opinion:advisor | second-opinion:*)
+    '' | Explore | claude-code-guide | statusline-setup | second-opinion:* | \
+    first-time-* | *stranger* | *reader*)
       return 0
       ;;
   esac
 
-  resolve_live_repo || return 0
-  [ "$in_git" -eq 1 ] || return 0
+  resolve_live_repo
+  __repo_rc=$?
 
   read_track_lock || return 0
   [ "$locked_mode" = "multi" ] || return 0
 
-  if [ -n "$locked_git" ] && [ "$locked_git" != "$common_git_dir" ]; then
-    emit_json_additional_context "SubagentStart" "$(locked_track_unavailable_msg "$locked_track")"
-    return 0
-  fi
-
-  if ! is_locked_track_valid "$checkout_root" "$locked_track"; then
+  if [ "$__repo_rc" -ne 0 ] || [ "$in_git" -eq 0 ] || [ "$locked_git" != "$common_git_dir" ] || ! is_locked_track_valid "$checkout_root" "$locked_track"; then
     emit_json_additional_context "SubagentStart" "$(locked_track_unavailable_msg "$locked_track")"
     return 0
   fi
@@ -2439,7 +3133,14 @@ main() {
   state_base=${CLAUDE_PLUGIN_DATA:-${TMPDIR:-${TEMP:-/tmp}}}
   state_dir=$state_base/ideo-scrum-commitments
 
-  __comm_flag=$(printf '%s' "${IDEO_SCRUM_COMMITMENTS:-}" | LC_ALL=C awk '{ sub(/^[ \t\r\n]+/, ""); sub(/[ \t\r\n]+$/, ""); print }')
+  __comm_flag=$(printf '%s' "${IDEO_SCRUM_COMMITMENTS:-}" | LC_ALL=C awk '
+    { buf = (NR == 1 ? $0 : buf "\n" $0) }
+    END {
+      sub(/^[ \t\r\n]+/, "", buf)
+      sub(/[ \t\r\n]+$/, "", buf)
+      printf "%s", buf
+    }
+  ')
   if [ "$__comm_flag" != "off" ]; then
     case $event in
       SessionStart) handle_session_start ;;
