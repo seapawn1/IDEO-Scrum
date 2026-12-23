@@ -1,7 +1,7 @@
 # Sprint Backlog — Sprint 47 (Monorepo 多独立产品单会话选轨与不串轨)
 
 > Started: 2026-12-24 | Branch: claude/sprint-47-monorepo-track-lock-4d8881 | PO: SeaPawn | SM: Master (full delegation, 2026-12-24T00:06:35+08:00) | Dev: sprint-47-dev-pbi-135
-> Now: Developer 已完成 Slices 1–4 产品增量（1bc0c3c）并通过全量本地确定性门禁与受控红绿灯自证，在 Gate (Increment → Test) 前硬停手交 Scrum Master 审阅推进（## 5. Test 留空）
+> Now: 全权 Master 已复读 Sprint Goal 签发 Gate (Increment → Test)，冻结产品提交 1bc0c3c 串行执行独立 ## 5. Test（plugin-validator、Codex 只读审阅、veteran-user Stakeholder 与隔离运行态探针）
 > Waiting for PO: None（PO 2026-12-24T00:06:35+08:00 全权授权协同推进至 PR CI 与独立 5. Test，合入前交 PO 终审）
 
 ## 1. Why
@@ -105,7 +105,7 @@ Gate (How → Increment): 2026-12-24T00:29:00+08:00 — Master 经 PO 2026-12-24
   - `python -X utf8 -I scripts/check_docs.py`（`235` 处链接、`0` 报错）与 `--selftest`（`19` cases `ok`）；`python -X utf8 -I scripts/board_check/check.py selftest`（`176` cases `ok`）；`node scripts/check_pack.mjs`（`ok: true`, `111` entries, 零 `raws/`/`scrum/`/`hooks/` 泄漏）与 `--selftest`（`27` cases `ok`）。
   - `claude plugin validate --strict`：`plugins/ideo-scrum`、`plugins/ideo-scrum-wiki` 与 `.` **3/3 Validation passed**；全量 diff 白名单核对 `33/33` 精确命中（32 产品文件 + 1 冲刺日志）、只读排除清单 `0 B` 改动、脱敏与本机路径扫描 `0` 命中。
 
-Gate (Increment → Test): <Pending, or timestamp — decision>
+Gate (Increment → Test): 2026-12-24T01:09:30+08:00 — Master 经 PO 2026-12-24T00:06:35+08:00 全权授权，核实 ## 5. Test 留空与只读排除清单 0 B 改动并复读 §1.1 Sprint Goal 后签发进入独立 ## 5. Test（冻结被审产品提交 1bc0c3c）
 
 ## 5. Test
 
