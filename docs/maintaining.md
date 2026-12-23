@@ -20,6 +20,7 @@ This guide is for maintainers of the IDEO-Scrum repository across Claude Code an
   ```text
   .
   packages/sensor
+  packages/Product A
   ```
 
   Compaction replay on DSH relies on named `runtime-context` handling; on DSH `0.2.2-rc.5` with `0.6.3` it was verified live (2026-11-21): after `compact`, the `runtime-context` snapshot carried the same three commitments verbatim.

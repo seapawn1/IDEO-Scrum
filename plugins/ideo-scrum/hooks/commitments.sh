@@ -97,7 +97,7 @@ find_root_set() {
       __root=$__base
       return 0
     fi
-    if [ -e "$__base/.git" ] || [ -L "$__base/.git" ]; then
+    if [ -e "$__base/.git" ] || [ -L "$__base/.git" ] || [ -e "$__base/scrum/.git" ] || [ -L "$__base/scrum/.git" ]; then
       return 1
     fi
     case $d in
@@ -902,9 +902,18 @@ write_state_file() {
   return 1
 }
 
+write_fp_file() {
+  if write_state_file "$1" "$2"; then
+    prune_ext "$state_dir" fp 200
+    return 0
+  fi
+  return 1
+}
+
 # First-writer-wins atomic create for .track lock file (Hard Invariant #2: never mask failure).
 # Writes complete 3-line record to .tmp.track.$$ first, then publishes atomically via `ln`
-# (falling back to `set -C` only on filesystems without hard links), and verifies 3 non-empty fields via read_track_lock.
+# (falling back to mkdir-mutex + atomic `mv -f` on filesystems without hard links — zero 0-byte/partial window),
+# and verifies 3 non-empty fields via read_track_lock.
 # Returns 0 if WE created it; returns 2 if it ALREADY existed (concurrent winner); returns 1 on I/O failure.
 create_track_lock_once() {
   __tf=$1 __tcontent=$2
@@ -928,35 +937,56 @@ create_track_lock_once() {
     prune_ext "$state_dir" track 1000
     return 0
   fi
-  [ -f "$__tmpf" ] && [ ! -L "$__tmpf" ] && rm -f "$__tmpf" 2>/dev/null
   if [ -L "$__tf" ]; then
+    [ -f "$__tmpf" ] && [ ! -L "$__tmpf" ] && rm -f "$__tmpf" 2>/dev/null
     return 1
   fi
   if [ -f "$__tf" ]; then
+    [ -f "$__tmpf" ] && [ ! -L "$__tmpf" ] && rm -f "$__tmpf" 2>/dev/null
     return 2
   fi
   if [ -e "$__tf" ]; then
+    [ -f "$__tmpf" ] && [ ! -L "$__tmpf" ] && rm -f "$__tmpf" 2>/dev/null
     return 1
   fi
-  # Fallback for filesystems where hard links are unsupported: noclobber write + mandatory 3-field readback check.
-  if (umask 077; set -C; printf '%s\n' "$__tcontent" > "$__tf") 2>/dev/null; then
+  # Fallback for filesystems where hard links are unsupported: atomic mv of complete temp file under mkdir mutex.
+  __tlck=$__tf.lck
+  __fb_rc=1
+  if [ ! -L "$__tlck" ] && mkdir "$__tlck" 2>/dev/null; then
+    if [ -L "$__tf" ]; then
+      __fb_rc=1
+    elif [ -f "$__tf" ]; then
+      __fb_rc=2
+    elif [ ! -e "$__tf" ] && mv -f "$__tmpf" "$__tf" 2>/dev/null; then
+      __fb_rc=0
+    fi
+    rmdir "$__tlck" 2>/dev/null || :
+  elif [ -f "$__tf" ] && [ ! -L "$__tf" ]; then
+    __fb_rc=2
+  fi
+  [ -f "$__tmpf" ] && [ ! -L "$__tmpf" ] && rm -f "$__tmpf" 2>/dev/null
+  if [ "$__fb_rc" -eq 0 ]; then
     read_track_lock || return 1
     prune_ext "$state_dir" track 1000
     return 0
   fi
-  if [ -f "$__tf" ] && [ ! -L "$__tf" ] && [ -r "$__tf" ]; then
-    return 2
-  fi
-  return 1
+  return "$__fb_rc"
 }
 
-# Read session's .track file into locked_git, locked_track, locked_mode.
-# Returns 0 if valid 3-field lock present, 1 otherwise. Refreshes mtime on read to prevent eviction.
+# Read session's .track file into locked_git, locked_track, locked_mode (and track_lock_corrupt=0|1).
+# Returns 0 if valid 3-field lock present, 1 otherwise (setting track_lock_corrupt=1 whenever .track exists on disk but fails validation).
 read_track_lock() {
-  locked_git= locked_track= locked_mode=
+  locked_git= locked_track= locked_mode= track_lock_corrupt=0
   [ -n "$session" ] || return 1
+  check_state_dir || return 1
   __tf=$state_dir/$session.track
-  read_state_file "$__tf" || return 1
+  if [ ! -e "$__tf" ] && [ ! -L "$__tf" ]; then
+    return 1
+  fi
+  if ! read_state_file "$__tf"; then
+    track_lock_corrupt=1
+    return 1
+  fi
   while IFS= read -r __tl; do
     case $__tl in
       common_git_dir=*) locked_git=${__tl#common_git_dir=} ;;
@@ -968,14 +998,15 @@ $__state_val
 EOF
   case $locked_mode in
     single | multi) ;;
-    *) locked_git= locked_track= locked_mode=; return 1 ;;
+    *) locked_git= locked_track= locked_mode=; track_lock_corrupt=1; return 1 ;;
   esac
   if [ -z "$locked_git" ] || [ -z "$locked_track" ]; then
     locked_git= locked_track= locked_mode=
+    track_lock_corrupt=1
     return 1
   fi
-  # Refresh mtime so active long-lived sessions are never evicted.
-  touch "$__tf" 2>/dev/null || :
+  # Refresh mtime without creating an empty file if concurrently removed.
+  touch -c "$__tf" 2>/dev/null || :
   return 0
 }
 
@@ -1529,6 +1560,10 @@ build_multitrack_session_card() {
   __croot=$1
   if [ "$manifest_state" = "invalid" ]; then
     card_out=$(manifest_invalid_msg)
+    return 0
+  fi
+  if [ "$n_tracks" -eq 0 ] && [ "$scan_complete" -eq 0 ]; then
+    card_out=$(incomplete_zero_tracks_msg)
     return 0
   fi
   build_track_cards_text "$__croot"
@@ -2300,6 +2335,15 @@ has_explicit_nonroot_skill_arg() {
   if printf '%s' "$__hea_trim" | LC_ALL=C awk '{ exit ($0 ~ /^[A-Za-z0-9._ \/-]+$/ ? 0 : 1) }'; then
     return 0
   fi
+  # Single-segment whitespace-free Unicode directory candidate (e.g. "产品甲" after vanish — R-15c)
+  case $__hea_trim in
+    *' '* | *'	'* | *:* | *\?* | *\** | *\<* | *\>* | *\|*) ;;
+    *)
+      if [ "$__hea_trim" = "$__hea_tok1" ]; then
+        return 0
+      fi
+      ;;
+  esac
   return 1
 }
 
@@ -2340,7 +2384,7 @@ extract_active_track_directives() {
       while (match(line, /[*_`]*Active Scrum track[*_`]*[ \t]*:[ \t]*/)) {
         rest = substr(line, RSTART + RLENGTH)
         sub(/^\*+[ \t]*/, "", rest)
-        if (rest == "") { line = ""; break }
+        if (rest == "") { print "<EMPTY>\t<EMPTY>"; line = ""; break }
         q = substr(rest, 1, 1)
         if (q == "\"" || q == "'\''" || q == "`") {
           tail = substr(rest, 2)
@@ -2353,6 +2397,7 @@ extract_active_track_directives() {
             line = ""
           }
           if (qval != "") print qval "\t" qval
+          else print "<EMPTY>\t<EMPTY>"
           continue
         }
         cut_pos = 0
@@ -2384,6 +2429,7 @@ extract_active_track_directives() {
         sub(/[ \t].*$/, "", tok1)
         tok1 = clean_val(tok1)
         if (clause != "" || tok1 != "") print clause "\t" tok1
+        else print "<EMPTY>\t<EMPTY>"
       }
     }
   '
@@ -2477,7 +2523,11 @@ locked_track_unavailable_msg() {
   printf '%s' "当前会话已锁定 Scrum 轨道：$1，但该轨道在当前检出中不可用（缺失 $1/scrum/ProductBacklog.md、.git 边界异常或路径不合规）。已按硬不变量拒绝静默回退到仓根或其他产品；请切回包含该轨道的有效检出或使用 /clear 重置会话。"
 }
 
-# R-03: Unified implicit mode=single lock persistence across SessionStart, UserPromptSubmit, PreToolUse, and PostToolUse.
+corrupt_track_lock_msg() {
+  printf '%s' "警告：仓外轨道锁文件损坏、非法或并发写入未完成（${session:-unknown}.track），已按硬不变量拒绝静默回退仓根或继续执行；请修复状态目录或使用 /clear 重置会话。"
+}
+
+# R-03 & R-15d: Unified implicit mode=single lock persistence across SessionStart, UserPromptSubmit, PreToolUse, and PostToolUse.
 # Returns 0 when safe to proceed on single-root ".", 1 when an error/conflict response has been emitted.
 persist_single_root_lock() {
   __ps_ev=$1
@@ -2511,10 +2561,10 @@ persist_single_root_lock() {
     if read_track_lock; then
       if [ "$locked_git" != "$common_git_dir" ]; then
         __ps_msg=$(locked_track_unavailable_msg "$locked_track")
-      elif [ "$locked_track" = "." ]; then
+      elif [ "$locked_track" = "." ] && [ "$locked_mode" = "single" ]; then
         return 0
       else
-        __ps_msg="并发锁轨冲突：本会话已被先写者锁定至 $locked_track，拒绝按单根 . 处理。"
+        __ps_msg="并发锁轨冲突：本会话已被先写者锁定至 $locked_track（mode=$locked_mode），拒绝按单根 . 处理。"
       fi
     else
       __ps_msg="轨道锁文件损坏或并发写入未完成（$session.track），已按硬不变量拒绝静默回退单根。"
@@ -2548,19 +2598,19 @@ persist_single_root_lock() {
 # ---------- event handlers ----------
 
 handle_session_start() {
-  # /clear reusing session_id clears both .track and .fp before re-evaluating.
+  # /clear reusing session_id clears .track, .fp, and .pending before re-evaluating.
   if [ "$source" = "clear" ] && [ -n "$session" ]; then
-    check_state_dir && rm -f "$state_dir/$session.track" "$state_dir/$session.fp" 2>/dev/null
+    check_state_dir && rm -f "$state_dir/$session.track" "$state_dir/$session.fp" "$state_dir/$session.pending" 2>/dev/null
   fi
 
   resolve_live_repo
   __repo_rc=$?
 
-  # Hard Invariant #1 & R-02: check established .track lock BEFORE any non-git fallback!
+  # Hard Invariant #1, R-02 & R-15a: check established or corrupted .track lock BEFORE any non-git fallback!
   if read_track_lock; then
     if [ "$__repo_rc" -ne 0 ] || [ "$in_git" -eq 0 ] || [ "$locked_git" != "$common_git_dir" ]; then
       __umsg=$(locked_track_unavailable_msg "$locked_track")
-      write_state_file "$state_dir/$session.fp" "$__umsg" || :
+      write_fp_file "$state_dir/$session.fp" "$__umsg" || :
       append_out "$__umsg"
       return 0
     fi
@@ -2568,28 +2618,32 @@ handle_session_start() {
     [ "$locked_mode" = "multi" ] && __lm=1
     if ! is_locked_track_valid "$checkout_root" "$locked_track"; then
       __umsg=$(locked_track_unavailable_msg "$locked_track")
-      write_state_file "$state_dir/$session.fp" "$__umsg" || :
+      write_fp_file "$state_dir/$session.fp" "$__umsg" || :
       append_out "$__umsg"
       return 0
     fi
     render_commitments_for_track "$checkout_root" "$locked_track" "$__lm" || return 0
     if [ -n "$rendered_out" ]; then
-      write_state_file "$state_dir/$session.fp" "$rendered_out" || :
+      write_fp_file "$state_dir/$session.fp" "$rendered_out" || :
       append_out "$rendered_out"
     else
       check_state_dir && rm -f "$state_dir/$session.fp" 2>/dev/null
     fi
     return 0
+  elif [ "$track_lock_corrupt" -eq 1 ]; then
+    __cmsg=$(corrupt_track_lock_msg)
+    write_fp_file "$state_dir/$session.fp" "$__cmsg" || :
+    append_out "$__cmsg"
+    return 0
   fi
 
   [ "$__repo_rc" -eq 0 ] || return 0
 
-  # Non-git legacy single-track path (only reached when session holds no Git .track lock)
+  # Non-git legacy single-track path (only reached when session holds no .track lock)
   if [ "$in_git" -eq 0 ]; then
     render_commitments_for_track "$checkout_root" "." 0 || return 0
     if [ -n "$rendered_out" ]; then
-      [ -n "$session" ] && write_state_file "$state_dir/$session.fp" "$rendered_out" || :
-      [ -n "$session" ] && [ "$source" = "startup" ] && prune_ext "$state_dir" fp 200
+      [ -n "$session" ] && write_fp_file "$state_dir/$session.fp" "$rendered_out" || :
       append_out "$rendered_out"
     fi
     return 0
@@ -2603,6 +2657,10 @@ handle_session_start() {
     return 0
   fi
   if [ "$n_tracks" -eq 0 ]; then
+    if [ "$scan_complete" -eq 0 ]; then
+      build_multitrack_session_card "$checkout_root"
+      append_out "$card_out"
+    fi
     return 0
   fi
 
@@ -2611,8 +2669,7 @@ handle_session_start() {
     persist_single_root_lock SessionStart || return 0
     render_commitments_for_track "$checkout_root" "." 0 || return 0
     if [ -n "$rendered_out" ]; then
-      [ -n "$session" ] && write_state_file "$state_dir/$session.fp" "$rendered_out" || :
-      [ -n "$session" ] && [ "$source" = "startup" ] && prune_ext "$state_dir" fp 200
+      [ -n "$session" ] && write_fp_file "$state_dir/$session.fp" "$rendered_out" || :
       append_out "$rendered_out"
     fi
     return 0
@@ -2630,13 +2687,13 @@ handle_user_prompt_submit() {
   resolve_live_repo
   __repo_rc=$?
 
-  # Case 1 (Hard Invariant #1 & R-02): check established .track lock BEFORE non-git fallback!
+  # Case 1 (Hard Invariant #1, R-02 & R-15a): check established or corrupted .track lock BEFORE non-git fallback!
   if read_track_lock; then
     if [ "$__repo_rc" -ne 0 ] || [ "$in_git" -eq 0 ] || [ "$locked_git" != "$common_git_dir" ]; then
       __umsg=$(locked_track_unavailable_msg "$locked_track")
       __fp=$state_dir/$session.fp
       if ! read_state_file "$__fp" || [ "$__umsg" != "$__state_val" ]; then
-        write_state_file "$__fp" "$__umsg" || :
+        write_fp_file "$__fp" "$__umsg" || :
         append_out "$__umsg"
       fi
       return 0
@@ -2654,7 +2711,7 @@ handle_user_prompt_submit() {
       fi
       __fp=$state_dir/$session.fp
       if ! read_state_file "$__fp" || [ "$__umsg" != "$__state_val" ]; then
-        write_state_file "$__fp" "$__umsg" || :
+        write_fp_file "$__fp" "$__umsg" || :
         append_out "$__umsg"
       fi
       return 0
@@ -2677,18 +2734,31 @@ handle_user_prompt_submit() {
     fi
     if read_state_file "$__fp"; then
       if [ "$rendered_out" != "$__state_val" ]; then
-        write_state_file "$__fp" "$rendered_out" || :
+        write_fp_file "$__fp" "$rendered_out" || :
         append_out "$rendered_out"
       fi
-    elif write_state_file "$__fp" "$rendered_out"; then
+    elif write_fp_file "$__fp" "$rendered_out"; then
       append_out "$rendered_out"
+    fi
+    return 0
+  elif [ "$track_lock_corrupt" -eq 1 ]; then
+    __cmsg=$(corrupt_track_lock_msg)
+    parse_slash_role_prompt
+    if [ -n "$slash_role" ]; then
+      emit_json_user_block "$__cmsg"
+      return 0
+    fi
+    __fp=$state_dir/$session.fp
+    if ! read_state_file "$__fp" || [ "$__cmsg" != "$__state_val" ]; then
+      write_fp_file "$__fp" "$__cmsg" || :
+      append_out "$__cmsg"
     fi
     return 0
   fi
 
   [ "$__repo_rc" -eq 0 ] || return 0
 
-  # Non-git legacy single-track path (only when unlocked)
+  # Non-git legacy single-track path (only when unlocked and no corrupt .track exists)
   if [ "$in_git" -eq 0 ]; then
     render_commitments_for_track "$checkout_root" "." 0 || return 0
     if [ -n "$session" ]; then
@@ -2699,10 +2769,10 @@ handle_user_prompt_submit() {
       fi
       if read_state_file "$__fp"; then
         if [ "$rendered_out" != "$__state_val" ]; then
-          write_state_file "$__fp" "$rendered_out" || :
+          write_fp_file "$__fp" "$rendered_out" || :
           append_out "$rendered_out"
         fi
-      elif write_state_file "$__fp" "$rendered_out"; then
+      elif write_fp_file "$__fp" "$rendered_out"; then
         append_out "$rendered_out"
       fi
     fi
@@ -2747,10 +2817,10 @@ handle_user_prompt_submit() {
       fi
       if read_state_file "$__fp"; then
         if [ "$rendered_out" != "$__state_val" ]; then
-          write_state_file "$__fp" "$rendered_out" || :
+          write_fp_file "$__fp" "$rendered_out" || :
           append_out "$rendered_out"
         fi
-      elif write_state_file "$__fp" "$rendered_out"; then
+      elif write_fp_file "$__fp" "$rendered_out"; then
         append_out "$rendered_out"
       fi
     fi
@@ -2791,7 +2861,7 @@ handle_user_prompt_submit() {
     fi
     render_commitments_for_track "$checkout_root" "$__target" 1 || return 0
     if [ -n "$rendered_out" ]; then
-      write_state_file "$state_dir/$session.fp" "$rendered_out" || :
+      write_fp_file "$state_dir/$session.fp" "$rendered_out" || :
       append_out "$rendered_out"
     fi
     return 0
@@ -2824,8 +2894,11 @@ handle_pre_tool_use() {
   case $tool_name in
     Skill)
       is_gated_scrum_skill "$ti_skill" || return 0
+      if [ -z "$agent_id" ] && [ -n "$session" ] && check_state_dir; then
+        rm -f "$state_dir/$session.pending" 2>/dev/null
+      fi
 
-      # Locked session (both main session AND subagents, across both mode=multi and mode=single — R-08 & R-09):
+      # Locked session (both main session AND subagents, across both mode=multi and mode=single — R-08, R-09 & R-15a):
       if read_track_lock; then
         if [ "$__repo_rc" -ne 0 ] || [ "$in_git" -eq 0 ] || [ "$locked_git" != "$common_git_dir" ] || ! is_locked_track_valid "$checkout_root" "$locked_track"; then
           emit_json_pretool_deny "$(locked_track_unavailable_msg "$locked_track")"
@@ -2838,6 +2911,9 @@ handle_pre_tool_use() {
             emit_json_pretool_deny "当前会话已锁定 Scrum 轨道 $locked_track，单会话禁止切换至 $__switch_target。继续当前轨道（含换角色或加载核心核）请省略 args 或传入 $locked_track；如需切换产品，请新建会话或使用 /clear。"
           fi
         fi
+        return 0
+      elif [ "$track_lock_corrupt" -eq 1 ]; then
+        emit_json_pretool_deny "$(corrupt_track_lock_msg)"
         return 0
       fi
 
@@ -2859,6 +2935,7 @@ handle_pre_tool_use() {
           resolve_skill_arg "$ti_args"
           __arg1=$__skill_arg
           if [ -n "$__arg1" ] && normalize_track_arg "$__arg1" && is_track_eligible_now "$checkout_root" "$__norm_track"; then
+            [ -n "$session" ] && write_state_file "$state_dir/$session.pending" "$__norm_track" && prune_ext "$state_dir" pending 200 || :
             return 0
           fi
           if [ -n "$__arg1" ] && is_uninitialized_safe_dir "$checkout_root" "$__arg1"; then
@@ -2892,13 +2969,20 @@ handle_pre_tool_use() {
         emit_json_pretool_deny "轨道路径 \"$__arg1\" 无效或不符合资格（禁越界、符号链接、嵌套 .git 及测试夹具）。请改传以下可选轨道之一：$nl$__cards"
         return 0
       fi
+      # R-15c: Record pending validated target so PostToolUse never mis-locks root "." if a non-root Unicode track vanishes mid-Skill.
+      [ -n "$session" ] && write_state_file "$state_dir/$session.pending" "$__norm_track" && prune_ext "$state_dir" pending 200 || :
       # Valid track path: allow Skill tool to run (PostToolUse will lock & inject).
       return 0
       ;;
 
     mcp__ccd_session__start_session)
-      # Only guard when parent session is locked in multi-track mode.
-      read_track_lock || return 0
+      # Only guard when parent session is locked in multi-track mode (or fail closed if .track is corrupt — R-15a).
+      if ! read_track_lock; then
+        if [ "$track_lock_corrupt" -eq 1 ]; then
+          emit_json_pretool_deny "$(corrupt_track_lock_msg)"
+        fi
+        return 0
+      fi
       [ "$locked_mode" = "multi" ] || return 0
 
       # Allow offer proposal cards that carry neither prompt nor background (Seam C).
@@ -2956,6 +3040,10 @@ EOF
       __saw_match=0 __saw_none=0 __saw_bad=
       while IFS='	' read -r __dclause __dtok; do
         [ -n "$__dclause$__dtok" ] || continue
+        if [ "$__dclause" = "<EMPTY>" ] || [ "$__dtok" = "<EMPTY>" ]; then
+          __saw_bad="<空值>"
+          continue
+        fi
         if [ "$__dclause" = "none" ]; then
           __saw_none=1
         elif [ -n "$__dclause" ] && normalize_track_arg "$__dclause" && [ "$__norm_track" = "$locked_track" ]; then
@@ -2997,16 +3085,24 @@ handle_post_tool_use() {
   # Hard rule: subagent Skill invocation NEVER modifies parent .track or .fp!
   [ -z "$agent_id" ] || return 0
 
+  __pending_track=
+  if [ -n "$session" ] && check_state_dir; then
+    if read_state_file "$state_dir/$session.pending"; then
+      __pending_track=$__state_val
+    fi
+    rm -f "$state_dir/$session.pending" 2>/dev/null
+  fi
+
   resolve_live_repo
   __repo_rc=$?
 
-  # If already locked (R-08: unified liveness check + .fp deduplication across both git mismatch and missing track):
+  # If already locked (R-08 & R-15a: unified liveness + corrupt check + .fp deduplication):
   if read_track_lock; then
     if [ "$__repo_rc" -ne 0 ] || [ "$in_git" -eq 0 ] || [ "$locked_git" != "$common_git_dir" ] || ! is_locked_track_valid "$checkout_root" "$locked_track"; then
       __umsg=$(locked_track_unavailable_msg "$locked_track")
       __fp=$state_dir/$session.fp
       if ! read_state_file "$__fp" || [ "$__umsg" != "$__state_val" ]; then
-        write_state_file "$__fp" "$__umsg" || :
+        write_fp_file "$__fp" "$__umsg" || :
         emit_json_additional_context "PostToolUse" "$__umsg"
       fi
       return 0
@@ -3018,8 +3114,11 @@ handle_post_tool_use() {
     if read_state_file "$__fp" && [ "$rendered_out" = "$__state_val" ]; then
       return 0
     fi
-    write_state_file "$__fp" "$rendered_out" || :
+    write_fp_file "$__fp" "$rendered_out" || :
     emit_json_additional_context "PostToolUse" "$rendered_out"
+    return 0
+  elif [ "$track_lock_corrupt" -eq 1 ]; then
+    emit_json_posttool_reject "$(corrupt_track_lock_msg)"
     return 0
   fi
 
@@ -3032,9 +3131,16 @@ handle_post_tool_use() {
     return 0
   fi
 
-  # R-07: Only allow implicit mode=single fast path when ti_args did NOT explicitly request a non-root track path!
+  # R-07 & R-15c: Never allow implicit mode=single fast path when PreToolUse approved a non-root .pending track or ti_args requested a non-root path!
+  __want_nonroot=0
+  if [ -n "$__pending_track" ] && [ "$__pending_track" != "." ]; then
+    __want_nonroot=1
+  elif has_explicit_nonroot_skill_arg "$ti_args"; then
+    __want_nonroot=1
+  fi
+
   if [ "$scan_complete" -eq 1 ] && [ "$manifest_invalid" -eq 0 ] && [ "$n_tracks" -eq 1 ] && [ "$first_track" = "." ]; then
-    if ! has_explicit_nonroot_skill_arg "$ti_args"; then
+    if [ "$__want_nonroot" -eq 0 ]; then
       persist_single_root_lock PostToolUse || return 0
       return 0
     fi
@@ -3044,16 +3150,23 @@ handle_post_tool_use() {
   resolve_skill_arg "$ti_args"
   __arg1=$__skill_arg
   if [ -z "$__arg1" ] || ! normalize_track_arg "$__arg1" || ! is_track_eligible_now "$checkout_root" "$__norm_track"; then
-    if [ "$n_tracks" -eq 0 ] && [ "$scan_complete" -eq 1 ] && ! has_explicit_nonroot_skill_arg "$ti_args"; then
+    if [ "$n_tracks" -eq 0 ] && [ "$scan_complete" -eq 1 ] && [ "$__want_nonroot" -eq 0 ]; then
       return 0
     fi
-    __vmsg="警告：目标 Scrum 轨道 ${__arg1:-<未指定>} 在锁轨前已失效或不可用，当前会话保持未锁轨状态（绝不静默回退仓根）；请确认轨道目录与 scrum/ProductBacklog.md 实存后重新锁轨。"
+    __vdisp=$__pending_track
+    if [ -z "$__vdisp" ] && [ -n "$ti_args" ]; then
+      if normalize_track_arg "$ti_args"; then
+        __vdisp=$__norm_track
+      fi
+    fi
+    [ -z "$__vdisp" ] && __vdisp=${__arg1:-<未指定>}
+    __vmsg="警告：目标 Scrum 轨道 $__vdisp 在锁轨前已失效或不可用，当前会话保持未锁轨状态（绝不静默回退仓根）；请确认轨道目录与 scrum/ProductBacklog.md 实存后重新锁轨。"
     if [ -n "$session" ]; then
       __fp=$state_dir/$session.fp
       if read_state_file "$__fp" && [ "$__vmsg" = "$__state_val" ]; then
         return 0
       fi
-      write_state_file "$__fp" "$__vmsg" || :
+      write_fp_file "$__fp" "$__vmsg" || :
     fi
     emit_json_posttool_reject "$__vmsg"
     return 0
@@ -3087,7 +3200,7 @@ handle_post_tool_use() {
   render_commitments_for_track "$checkout_root" "$__target" 1 || return 0
   [ -n "$rendered_out" ] || return 0
   # Synchronously write .fp so the next UserPromptSubmit does NOT double-inject.
-  write_state_file "$state_dir/$session.fp" "$rendered_out" || :
+  write_fp_file "$state_dir/$session.fp" "$rendered_out" || :
   emit_json_additional_context "PostToolUse" "$rendered_out"
   return 0
 }
@@ -3104,7 +3217,12 @@ handle_subagent_start() {
   resolve_live_repo
   __repo_rc=$?
 
-  read_track_lock || return 0
+  if ! read_track_lock; then
+    if [ "$track_lock_corrupt" -eq 1 ]; then
+      emit_json_additional_context "SubagentStart" "$(corrupt_track_lock_msg)"
+    fi
+    return 0
+  fi
   [ "$locked_mode" = "multi" ] || return 0
 
   if [ "$__repo_rc" -ne 0 ] || [ "$in_git" -eq 0 ] || [ "$locked_git" != "$common_git_dir" ] || ! is_locked_track_valid "$checkout_root" "$locked_track"; then

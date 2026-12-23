@@ -3637,4 +3637,115 @@ test('Sprint 47 (PBI-135): Monorepo single-session track locking, 5-event hook g
     }, pd)
     assert.match(unquotedLock, /SPACED_FIRST_G50/)
   })
+
+  await t.test('S47-51 (R-15a..d): corrupt .track fail-closed (incl. non-Git), find_root_set scrum/.git stop, vanished CJK single-seg .pending guard & trailing empty directive', () => {
+    const pd = nextDir('pd51')
+    const sd = join(pd, 'ideo-scrum-commitments')
+    mkdirSync(sd, { recursive: true })
+
+    // 1. R-15a: 0-byte .track fails closed across non-Git SessionStart/UserPromptSubmit AND PreToolUse/PostToolUse/SubagentStart
+    const nonGit = nextDir('r51_nongit')
+    wf(nonGit, 'scrum/ProductBacklog.md', makePb('NG51', 'NONGIT_CORRUPT_LEAK_51', 'NO', 'NP'))
+    writeFileSync(join(sd, 's51-corrupt.track'), '', 'utf8')
+    const { out: ngSs } = callHook(nonGit, { hook_event_name: 'SessionStart', session_id: 's51-corrupt', source: 'startup' }, pd)
+    assert.match(ngSs, /损坏|未完成/)
+    assert.doesNotMatch(ngSs, /NONGIT_CORRUPT_LEAK_51/)
+    assert.equal(callHook(nonGit, { hook_event_name: 'UserPromptSubmit', session_id: 's51-corrupt', prompt: 'hello' }, pd).out, '', '.fp deduplicates corrupt warning')
+    assert.equal(JSON.parse(callHook(nonGit, {
+      hook_event_name: 'UserPromptSubmit',
+      session_id: 's51-corrupt',
+      prompt: '/ideo-scrum:master',
+    }, pd).out).decision, 'block')
+    assert.equal(JSON.parse(callHook(pcRepo, {
+      hook_event_name: 'PreToolUse',
+      session_id: 's51-corrupt',
+      tool_name: 'Skill',
+      tool_input: { skill: 'ideo-scrum:master', args: 'plugins/sensor' },
+    }, pd).out).hookSpecificOutput.permissionDecision, 'deny')
+    assert.equal(JSON.parse(callHook(pcRepo, {
+      hook_event_name: 'PreToolUse',
+      session_id: 's51-corrupt',
+      tool_name: 'mcp__ccd_session__start_session',
+      tool_input: { initiation: 'user_asked', title: 'Child', prompt: 'Active Scrum track: plugins/sensor' },
+    }, pd).out).hookSpecificOutput.permissionDecision, 'deny')
+    assert.equal(JSON.parse(callHook(pcRepo, {
+      hook_event_name: 'PostToolUse',
+      session_id: 's51-corrupt',
+      tool_name: 'Skill',
+      tool_input: { skill: 'ideo-scrum:master', args: 'plugins/sensor' },
+    }, pd).out).decision, 'block')
+    const { out: subCorrupt } = callHook(pcRepo, {
+      hook_event_name: 'SubagentStart',
+      session_id: 's51-corrupt',
+      agent_id: 'ag51',
+      agent_type: 'claude',
+    }, pd)
+    assert.match(JSON.parse(subCorrupt).hookSpecificOutput.additionalContext, /损坏|未完成/)
+
+    // 2. R-15b: Non-Git find_root_set hard-stops at inner scrum/.git and never climbs to outer non-Git scrum/ProductBacklog.md
+    const outerNg = nextDir('r51_outer_ng')
+    wf(outerNg, 'scrum/ProductBacklog.md', makePb('OuterNG', 'OUTER_NONGIT_LEAK_51', 'OO', 'OP'))
+    wf(outerNg, 'sub/scrum/ProductBacklog.md', makePb('InnerNG', 'INNER_NONGIT_51', 'IO', 'IP'))
+    writeFileSync(join(outerNg, 'sub', 'scrum', '.git'), 'gitdir: fake\n', 'utf8')
+    const innerDeep = join(outerNg, 'sub', 'deep')
+    mkdirSync(innerDeep, { recursive: true })
+    assert.equal(callHook(innerDeep, { hook_event_name: 'SessionStart', session_id: 's51-ngstop', source: 'startup' }, pd).out, '')
+    assert.equal(callHook(innerDeep, { hook_event_name: 'UserPromptSubmit', session_id: 's51-ngstop', prompt: 'hi' }, pd).out, '')
+
+    // 3. R-15c: Single-segment CJK track "产品甲" approved in PreToolUse then deleted before PostToolUse never steals root "." lock
+    const cjkVanishRepo = nextDir('r51_cjk_vanish')
+    wf(cjkVanishRepo, 'scrum/ProductBacklog.md', makePb('Root51', 'ROOT_51_NEVER_STEAL', 'RO', 'RP'))
+    wf(cjkVanishRepo, '产品甲/scrum/ProductBacklog.md', makeZhPb('产品甲', '甲目标51', '护栏甲', '标准甲'))
+    gitInit(cjkVanishRepo)
+    assert.equal(callHook(cjkVanishRepo, {
+      hook_event_name: 'PreToolUse',
+      session_id: 's51-cjk',
+      tool_name: 'Skill',
+      tool_input: { skill: 'ideo-scrum:developer', args: '产品甲' },
+    }, pd).out, '')
+    assert.equal(existsSync(join(sd, 's51-cjk.pending')), true)
+    rmRetry(join(cjkVanishRepo, '产品甲'))
+    const { out: postCjkVanish } = callHook(cjkVanishRepo, {
+      hook_event_name: 'PostToolUse',
+      session_id: 's51-cjk',
+      tool_name: 'Skill',
+      tool_input: { skill: 'ideo-scrum:developer', args: '产品甲' },
+    }, pd)
+    const parsedCjkVanish = JSON.parse(postCjkVanish)
+    assert.equal(parsedCjkVanish.decision, 'block')
+    assert.match(parsedCjkVanish.reason, /产品甲/)
+    assert.doesNotMatch(postCjkVanish, /ROOT_51_NEVER_STEAL/)
+    assert.equal(existsSync(join(sd, 's51-cjk.pending')), false, '.pending marker must be cleaned on PostToolUse')
+    assert.equal(existsSync(join(sd, 's51-cjk.track')), false, 'must NOT create root .track lock')
+
+    // 4. R-15d: trailing empty "Active Scrum track:" rejected, 0-track incomplete SessionStart card, mode=multi vs persist_single_root_lock & UPS .fp prune
+    callHook(pcRepo, { hook_event_name: 'UserPromptSubmit', session_id: 's51-dir', prompt: '/ideo-scrum:master plugins/sensor' }, pd)
+    for (const trailingEmpty of [
+      'Active Scrum track: plugins/sensor\nActive Scrum track:',
+      'Active Scrum track: plugins/sensor\nActive Scrum track: ""',
+      'Active Scrum track: plugins/sensor，Active Scrum track: 。',
+    ]) {
+      const { out: denyEmpty } = callHook(pcRepo, {
+        hook_event_name: 'PreToolUse',
+        session_id: 's51-dir',
+        tool_name: 'mcp__ccd_session__start_session',
+        tool_input: { initiation: 'user_asked', title: 'EmptyTail', prompt: trailingEmpty },
+      }, pd)
+      assert.equal(JSON.parse(denyEmpty).hookSpecificOutput.permissionDecision, 'deny', `must deny trailing empty directive: ${trailingEmpty}`)
+    }
+
+    // 0-track depth-6 incomplete scan emits .ideo-scrum-tracks guidance on SessionStart too
+    const deepZeroRepo = nextDir('r51_deep_zero')
+    wf(deepZeroRepo, 'd1/d2/d3/d4/d5/d6/scrum/ProductBacklog.md', makePb('Deep51', 'DEEP_51_G', 'DO', 'DP'))
+    gitInit(deepZeroRepo)
+    const { out: ssDeepZero } = callHook(deepZeroRepo, { hook_event_name: 'SessionStart', session_id: 's51-deep0', source: 'startup' }, pd)
+    assert.match(ssDeepZero, /\.ideo-scrum-tracks/)
+
+    // Non-startup .fp write (via UserPromptSubmit) prunes .fp <= 200
+    for (let i = 0; i < 210; i++) {
+      writeFileSync(join(sd, `fp51-${i}.fp`), 'x', 'utf8')
+    }
+    callHook(pcRepo, { hook_event_name: 'UserPromptSubmit', session_id: 's51-fpprune', prompt: '/ideo-scrum:master plugins/viewer' }, pd)
+    assert.ok(readdirSync(sd).filter(f => f.endsWith('.fp')).length <= 200)
+  })
 })

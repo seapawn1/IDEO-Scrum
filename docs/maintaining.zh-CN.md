@@ -20,6 +20,7 @@
   ```text
   .
   packages/sensor
+  packages/Product A
   ```
 
   DSH 上的压缩补入依赖命名 `runtime-context` 处理，在 DSH `0.2.2-rc.5` 配 `0.6.3` 上已实机验证（2026-11-21）：压缩后 `runtime-context` 快照逐字携带同样 3 条承诺。
