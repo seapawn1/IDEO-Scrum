@@ -2,8 +2,8 @@
 name: stateless-board
 description: "Offline mechanical derivation of scrum/ScrumBoard.html strictly from active workspace and branch logs."
 aliases: ["ScrumBoard.html", "stateless scrum board", "board-owns-nothing", "ideos board capsules"]
-sources: [RAW-02#1.4, RAW-05#1.1, RAW-07#1.3, RAW-07#2, RAW-10#1.2, RAW-10#1.3, RAW-10#1.4, RAW-11#1.3, S28, S29, S30, S33, S34]
-updated: "2026-12-22"
+sources: [RAW-02#1.4, RAW-05#1.1, RAW-07#1.3, RAW-07#2, RAW-10#1.2, RAW-10#1.3, RAW-10#1.4, RAW-11#1.3, RAW-12#1.3, S28, S29, S30, S33, S34]
+updated: "2026-12-24"
 ---
 
 # Stateless Scrum Board (`scrum/ScrumBoard.html`)
@@ -20,7 +20,7 @@ flowchart TD
 ## Template Copy and Offline JSON Injection
 
 - Copy `ideo-scrum`'s `scrum-board-template.html` to `scrum/ScrumBoard.html` verbatim (zero HTML/CSS/JS edits; `textContent` only, zero `innerHTML`), replacing only `<script type="application/json" id="board-data">`; unfilled templates open blank, and synthetic previews render in an external temp directory. [RAW-07#1.3, RAW-07#2, RAW-10#1.3, S30]
-- Escape `<` in JSON as backslash + `u003c` against `</script>` breaks, keeping the page 100% offline (`board-owns-nothing`); `scrum/ScrumBoard.html` stays gitignored and out of `.worktreeinclude` (never force-staged) — regenerate on log changes via [[supporter-relay]], checking worktrees in `## 5. Test` and refreshing `main` post-merge ([[sprint-close-and-retro]]). [RAW-02#1.4, RAW-07#1.3, RAW-10#1.3, S29, S30, S34]
+- Escape `<` in JSON as backslash + `u003c` against `</script>` breaks, keeping the page 100% offline (`board-owns-nothing`); `scrum/ScrumBoard.html` currently renders single-root or locked `.` root `scrum/` logs only (never overwrite root `scrum/ScrumBoard.html` from a session locked to a non-root `<track>/scrum/` sub-product), stays gitignored or omitted from `.worktreeinclude` (never force-staged) — regenerate on root-track log changes via [[supporter-relay]], checking worktrees in `## 5. Test` and refreshing `main` post-merge ([[sprint-close-and-retro]]). [RAW-02#1.4, RAW-07#1.3, RAW-10#1.3, RAW-12#1.3, S29, S30, S34]
 - Open `scrum/ScrumBoard.html` over `file://`; IDE HTTP previews such as `.claude/launch.json` must serve relative `'.'` with `Cache-Control: no-store` rather than a hardcoded path so worktree previews never show `main` or stale caches. [RAW-07#1.3, S29]
 
 ## Active-Path Discovery and Zero Archive Reading

@@ -10,7 +10,7 @@ Shared working conventions for IDEO-Scrum roles (`master`, `developer`, `support
 ## How to Use This Knowledge Wiki
 
 - **Open `_index.md` first, then `Read` before acting**: `_index.md` (`<= 6,144` B) is the single complete catalog of all topical nodes across `roles/`, `artifacts/`, `workflows/`, and `architecture/` (each `<= 6,144` B, ending in `## Related nodes`); resolve relative paths against this skill's `Base directory`.
-- **Provenance & conflicts**: `L0` `ideo-scrum` > `L1` `RAW-01`..`RAW-11#X.Y` > `L2` `S28+`. Bullets end with compact `[<ID>, ...]` (e.g., `[RAW-04#1.2, SG2020]`; freshness in frontmatter `updated`); `(was X until YYYY-MM-DD)` marks high-risk retired rules; `CONFLICT:` awaits PO ruling.
+- **Provenance & conflicts**: `L0` `ideo-scrum` > `L1` `RAW-01`..`RAW-12#X.Y` > `L2` `S28+`. Bullets end with compact `[<ID>, ...]` (e.g., `[RAW-04#1.2, SG2020]`; freshness in frontmatter `updated`); `(was X until YYYY-MM-DD)` marks high-risk retired rules; `CONFLICT:` awaits PO ruling.
 - **Intentional departures**: When a rule does not fit, depart intentionally and log what and why in `SprintBacklog.md ## 4. Increment` or the active `IdeoBacklog.md` mode.
 - **Host toggles**: Toggle via Claude `/plugin` (`ideo-scrum-wiki`) or DSH `config: { "rules": "off" }`; `IDEO_SCRUM_RULES=off` is headless control-arm only.
 
@@ -21,11 +21,11 @@ flowchart TD
     DEV["Developer (worktree sizing, 2-col Slice How, prototypes, Increment)"]
     SH["Stakeholder (fresh read-only subagent with one 2.1 role card)"]
     SU["Supporter (PO's secretary, 0-decision verbatim relay & board/log chores)"]
-    IDEO["Shared toolbox: IDEO 5 modes & 5 mode Gates (1-2 inline, multi-step in scrum/ideo-*/)"]
+    IDEO["Shared toolbox: IDEO 5 modes & 5 mode Gates (1-2 inline, multi-step in <track>/scrum/ideo-*/)"]
 
     PO <--> SM
     PO -. "verbatim" .-> SU -. "PO (via Supporter)" .-> SM
-    SM --> PB["scrum/ProductBacklog.md (Product, Goal, 1.3 DoD, 2.1 cards, 2.2 map, ## 3 PBIs)"]
+    SM --> PB["<track>/scrum/ProductBacklog.md (scrum/ on single-root/.; Product, Goal, 1.3 DoD, 2.1 cards, 2.2 map, ## 3 PBIs)"]
     PB -- "1:1 branch & sprint-NN-*/" --> S1["1. Why: Sprint Goal & 2-5 Risk | Question"]
     S1 -- "Gate (Why -> What) + team/worktrees" --> S2["2. What: optional 2.1 Map + free-form 2.2 Refinement"]
     S2 -- "Gate (What -> How)" --> S3["3. How: minimal 2-col | Slice | Actionable Plan |"]
@@ -42,7 +42,7 @@ flowchart TD
 
 Read `_index.md` for the complete topical-node index and `## Where to start` routing map across the four semantic domains:
 
-- **Roles & Authority (`roles/`)**: five-role loading, SM context guard & tiered Workflows, 100% PO delegation ceiling, bias-free `stakeholder` second opinions & L1/L2/L3 escalation bounds, PO's secretary Supporter relay, read-only Stakeholder review.
-- **Artifacts & Workspace (`artifacts/`)**: clean `scrum/` layout (zero Sprint archive files), hook commitment/DoD/risk tables, flat `## 3` `ProductBacklog.md`, offline `ScrumBoard.html` & extraction rules, pure-skeleton templates.
+- **Roles & Authority (`roles/`)**: five-role loading & two-lane Monorepo track entry, SM context guard & tiered Workflows, 100% PO delegation ceiling, bias-free `stakeholder` second opinions & L1/L2/L3 escalation bounds, PO's secretary Supporter relay, read-only Stakeholder review.
+- **Artifacts & Workspace (`artifacts/`)**: clean `<track>/scrum/` layout (zero Sprint archive files, `.ideo-scrum-tracks`), hook commitment/DoD/risk tables & out-of-repo `.track`/`.fp` lock, flat `## 3` `ProductBacklog.md`, offline single-track `ScrumBoard.html` & extraction rules, pure-skeleton templates.
 - **Workflows & Gates (`workflows/`)**: 5 Sprint Gates & 5 IDEO mode Gates, timed waiting, setup/splitting, pre-`What` refinement, minimal 2-col `How`, Ch 4 build/handback & hard stop, log handoff, independent `Test`, Review/Retro closeout, IDEO discovery.
 - **Architecture & Departures (`architecture/`)**: dual-plugin zero-coupling toggles, DSH runtime/chunking, and our single SGEP departure.

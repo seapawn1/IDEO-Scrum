@@ -1,5 +1,5 @@
 {
-  "description": "Puts the commitments written in the project's logs (Product, Product Goal, section 1.3 DoD guardrails, the open Sprint Goal, and section 1.2 Sprint Risks) into Claude's context, and after compaction reminds active roles to verify and reload only missing or truncated core skills. Switch off commitments with IDEO_SCRUM_COMMITMENTS=off.",
+  "description": "Puts the commitments written in the project's logs (Product, Product Goal, section 1.3 DoD guardrails, the open Sprint Goal, and section 1.2 Sprint Risks) into Claude's context, enforces single-session Scrum track locking across multi-product Git monorepos and worktrees, and after compaction reminds active roles to verify and reload only missing or truncated core skills. Switch off commitments and track guards with IDEO_SCRUM_COMMITMENTS=off.",
   "hooks": {
     "SessionStart": [
       {
@@ -13,6 +13,41 @@
       }
     ],
     "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/commitments.sh\"; exit 0",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Skill|mcp__ccd_session__start_session",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/commitments.sh\"; exit 0",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Skill",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/commitments.sh\"; exit 0",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
       {
         "hooks": [
           {

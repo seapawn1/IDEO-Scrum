@@ -11,7 +11,7 @@ Complete catalog of `ideo-scrum-wiki` conventions. Read the matching `<domain>/<
 
 ## Roles & Authority
 
-- [[five-roles]] (`roles/five-roles.md`) — Five roles, ordered kernel loading, single-Master scope, and Developer bounds.
+- [[five-roles]] (`roles/five-roles.md`) — Five roles, ordered kernel loading, Monorepo two-lane track entry, single-Master scope, and Developer bounds.
 - [[context-protection]] (`roles/context-protection.md`) — SM context guard, `<= 30`-word briefs, tiered `Workflow`, candor, and review routing.
 - [[delegation-and-authority]] (`roles/delegation-and-authority.md`) — 100% SM delegable parity ceiling with PO, written handovers, and outward guards.
 - [[second-opinion]] (`roles/second-opinion.md`) — Self-contained bias-free `stakeholder` second opinions, SGEP personas, strong reasoning tiers, and L1/L2/L3 escalation bounds.
@@ -20,8 +20,8 @@ Complete catalog of `ideo-scrum-wiki` conventions. Read the matching `<domain>/<
 
 ## Artifacts & Workspace
 
-- [[scrum-workspace]] (`artifacts/scrum-workspace.md`) — Clean `scrum/` (zero archive files), `docs/` & memory routing, and Git history / retained tags.
-- [[commitments-and-dod]] (`artifacts/commitments-and-dod.md`) — Fixed `Commitment`, dual `Guardrail` DoD, `Risk` hook tables, and canonical reading.
+- [[scrum-workspace]] (`artifacts/scrum-workspace.md`) — Clean `<track>/scrum/` (zero archive files), `.ideo-scrum-tracks`, `docs/` & memory routing, and Git history / retained tags.
+- [[commitments-and-dod]] (`artifacts/commitments-and-dod.md`) — Fixed `Commitment`, dual `Guardrail` DoD, `Risk` hook tables, Monorepo `.track`/`.fp` lock, and canonical reading.
 - [[product-log]] (`artifacts/product-log.md`) — `ProductBacklog.md`: listen-first, `no-tbd`, `§2.2` map, flat `## 3` cards, and status/ID truth.
 - [[stateless-board]] (`artifacts/stateless-board.md`) — Offline `ScrumBoard.html` template copy, JSON injection, active discovery, and DOM safety.
 - [[board-extraction]] (`artifacts/board-extraction.md`) — `board-data` schema: short name, flat `## 3`, 2-col `How` ticks, 5 Gates, and legacy-halt errors.

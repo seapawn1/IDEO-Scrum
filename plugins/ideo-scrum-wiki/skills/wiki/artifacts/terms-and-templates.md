@@ -2,8 +2,8 @@
 name: terms-and-templates
 description: "Pure-skeleton L0 templates, plain log terminology, working-convention deviation logging, file-first review iteration, and frozen text preservation."
 aliases: ["pure-skeleton templates", "working-convention deviations", "file-first review", "canonical log names", "three-line live-state header", "Occam's razor conventions", "clean-room method authoring"]
-sources: [RAW-01#1.1, RAW-02#1.1, RAW-02#1.2, RAW-03#1.2, RAW-04#1.1, RAW-04#1.3, RAW-05#1.2, RAW-05#1.3, RAW-06#1.1, RAW-06#1.2, RAW-07#1.2, RAW-08#1.1, RAW-08#1.3, RAW-09#1.1, RAW-09#1.3, RAW-10#1.1, RAW-10#1.4, RAW-11#1.1, SG2020, MiniGuide-2010, Bootleg-2018, S29, S30, S31, S32, S33, S34, S35, S37]
-updated: "2026-12-22"
+sources: [RAW-01#1.1, RAW-02#1.1, RAW-02#1.2, RAW-03#1.2, RAW-04#1.1, RAW-04#1.3, RAW-05#1.2, RAW-05#1.3, RAW-06#1.1, RAW-06#1.2, RAW-07#1.2, RAW-08#1.1, RAW-08#1.3, RAW-09#1.1, RAW-09#1.3, RAW-10#1.1, RAW-10#1.4, RAW-11#1.1, RAW-12#1.3, SG2020, MiniGuide-2010, Bootleg-2018, S29, S30, S31, S32, S33, S34, S35, S37]
+updated: "2026-12-24"
 ---
 
 # Canonical Log Terms, Pure Templates, and Review Iteration
@@ -13,8 +13,8 @@ Core `ideo-scrum` templates are zero-comment skeletons; this Wiki holds conventi
 ## Pure-Skeleton Templates and Plain Names (`canonical log names`)
 
 - Core templates (`product-backlog-template.md` with no top `>` line and chunked `## 3` cards, `sprint-backlog-template.md` with 2-line `| Slice | Actionable Plan |` `## 3. How`, `ideo-backlog-template.md`) have zero `<!-- ... -->` comments (`pure-skeleton templates`; `scrum-board-template.html` stays `wiki`-free) so `ideo-scrum-wiki` off leaks zero rules; cite bare filenames ([[dual-host-architecture]]). [RAW-01#1.1, RAW-02#1.1, RAW-03#1.2, RAW-09#1.1, RAW-10#1.1]
-- Bar plugin paths, heading hashes (`#13-definition-of-done`, breaking non-English logs), and slugs in templates/logs; write `scrum/ProductBacklog.md (§1.3)`. [RAW-01#1.1, RAW-03#1.2, RAW-07#1.2, S35]
-- Use plain names: `scrum/ProductBacklog.md` (*product log*, no header/gates), `scrum/sprint-NN-<suffix>/SprintBacklog.md` (*sprint log*, `Why`..`Test`), `scrum/ideo-<suffix>/IdeoBacklog.md` (*IDEO log*, `2.1 POV` + `2.2 HMW` in `2. Define`). [RAW-03#1.2, RAW-04#1.1, RAW-05#1.2, SG2020]
+- Bar plugin paths, heading hashes (`#13-definition-of-done`, breaking non-English logs), and slugs in templates/logs; write `<track>/scrum/ProductBacklog.md (§1.3)` (`scrum/ProductBacklog.md (§1.3)` on single-root/`.` track). [RAW-01#1.1, RAW-03#1.2, RAW-07#1.2, RAW-12#1.3, S35]
+- Use plain names resolved under the active product's `<track>/scrum/`: `ProductBacklog.md` (*product log*, no header/gates), `sprint-NN-<suffix>/SprintBacklog.md` (*sprint log*, `Why`..`Test`), `ideo-<suffix>/IdeoBacklog.md` (*IDEO log*, `2.1 POV` + `2.2 HMW` in `2. Define`). [RAW-03#1.2, RAW-04#1.1, RAW-05#1.2, RAW-12#1.3, SG2020]
 - Both `sprint-backlog-template.md` and `ideo-backlog-template.md` carry five Gates ([[stage-gates]]): `Gate (Increment -> Test)` and `Gate (Prototype -> <Next mode or Close>)` included (was 4 gates until 2026-12-12). [RAW-08#1.1]
 - Cap `SprintBacklog.md`/`IdeoBacklog.md` top `>` headers at three live lines (`Started:`/`Opened:`, `Now:`, `Waiting for PO:`), zero rules ([[session-handoff]]). [RAW-01#1.1, RAW-04#1.3, S34]
 - Split `Test`: `IdeoBacklog.md ## 5. Test` probes prototypes formatively to revise POV (never acceptance proof, [[ideo-discovery-and-prototypes]]); `SprintBacklog.md ## 5. Test` checks `Output`/`Outcome Done` and `§1.2` risks ([[independent-test]]). [RAW-05#1.3, RAW-06#1.1, SG2020, Bootleg-2018]

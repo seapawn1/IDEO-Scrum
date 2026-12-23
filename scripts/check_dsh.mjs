@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { spawnSync } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import fs, { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { syncBuiltinESMExports } from 'node:module'
 import { tmpdir } from 'node:os'
@@ -1900,4 +1900,1063 @@ test('PBI-112: chunker handles >=17.5KB 45+ method tables, SGEP attribution co-l
     source: 'runtime',
     content: '## Body',
   }, {}), RangeError)
+})
+
+test('Sprint 47 (PBI-135): Monorepo single-session track locking, 5-event hook guards, cross-worktree & POSIX edge cases', async t => {
+  const hookScript = join(plugin, 'hooks', 'commitments.sh')
+  const hooksJsonPath = join(plugin, 'hooks', 'hooks.json')
+  const suiteRoot = mkdtempSync(join(tmpdir(), 'ideo-scrum-s47-'))
+  const worktreesToClean = []
+  t.after(() => {
+    for (const { repo, wt } of worktreesToClean.reverse()) {
+      try {
+        spawnSync('git', ['worktree', 'remove', '--force', wt], { cwd: repo, stdio: 'ignore' })
+      } catch {}
+    }
+    rmSync(suiteRoot, { recursive: true, force: true })
+  })
+
+  let seq = 0
+  const nextDir = prefix => {
+    const d = join(suiteRoot, `${prefix}-${++seq}`)
+    mkdirSync(d, { recursive: true })
+    return d
+  }
+  const wf = (base, rel, text) => {
+    const dest = join(base, rel)
+    mkdirSync(dirname(dest), { recursive: true })
+    writeFileSync(dest, text, 'utf8')
+  }
+  const makePb = (prod, goal, outc, outp, extraHeading = '') => [
+    '# Product Backlog',
+    '',
+    '## 1. Commitments',
+    '',
+    '### 1.1 Product',
+    `| Commitment | ${prod} |`,
+    '| --- | --- |',
+    extraHeading,
+    '### 1.2 Product Goal',
+    `| Commitment | ${goal} |`,
+    '| --- | --- |',
+    '',
+    '### 1.3 Definition of Done',
+    '**Outcome Done**',
+    '| Guardrail | Signal |',
+    '| --- | --- |',
+    `| ${outc} | signal |`,
+    '',
+    '**Output Done**',
+    '| Guardrail | Standard |',
+    '| --- | --- |',
+    `| ${outp} | standard |`,
+    '',
+    '## 2. Context',
+    '',
+  ].join('\n')
+
+  const makeZhPb = (prod, goal, outc, outp) => [
+    '# 产品日志',
+    '',
+    '## 1. 承诺',
+    '',
+    '### 1.1 产品',
+    `| 承诺 | ${prod} |`,
+    '| --- | --- |',
+    '',
+    '### 1.2 产品目标',
+    `| 承诺 | ${goal} |`,
+    '| --- | --- |',
+    '',
+    '### 1.3 完成的定义',
+    '**结果完成**',
+    '| 护栏 | 信号 |',
+    '| --- | --- |',
+    `| ${outc} | 信号 |`,
+    '',
+    '**产出完成**',
+    '| 护栏 | 标准 |',
+    '| --- | --- |',
+    `| ${outp} | 标准 |`,
+    '',
+  ].join('\n')
+
+  const makeSb = (goal, risks) => [
+    '# Sprint Backlog',
+    '',
+    '## 1. Why',
+    '',
+    '### 1.1 Sprint Goal',
+    `| Commitment | ${goal} |`,
+    '| --- | --- |',
+    '',
+    '### 1.2 Risks',
+    '| Risk | Question |',
+    '| --- | --- |',
+    ...risks.map(r => `| ${r} | q |`),
+    '',
+    '## 2. What',
+    '',
+  ].join('\n')
+
+  const gitInit = repo => {
+    const run = args => {
+      const r = spawnSync('git', args, { cwd: repo, encoding: 'utf8' })
+      assert.equal(r.status, 0, `git ${args.join(' ')} failed: ${r.stderr}`)
+    }
+    run(['init', '-q'])
+    run(['config', 'user.email', 'test@example.com'])
+    run(['config', 'user.name', 'Test'])
+    run(['config', 'commit.gpgsign', 'false'])
+    run(['config', 'core.autocrlf', 'false'])
+    run(['add', '-A'])
+    run(['commit', '-q', '-m', 'init'])
+  }
+
+  const addWorktree = (repo, branch, wtPath) => {
+    mkdirSync(dirname(wtPath), { recursive: true })
+    const r = spawnSync('git', ['worktree', 'add', '-q', '-b', branch, wtPath], { cwd: repo, encoding: 'utf8' })
+    assert.equal(r.status, 0, `git worktree add failed: ${r.stderr}`)
+    worktreesToClean.push({ repo, wt: wtPath })
+  }
+
+  const callHook = (cwd, payload, pdataDir, extraEnv = {}, fullReplaceEnv = null) => {
+    const env = fullReplaceEnv ?? {
+      ...process.env,
+      CLAUDE_PLUGIN_DATA: pdataDir,
+      CLAUDE_PROJECT_DIR: cwd,
+      IDEO_SCRUM_COMMITMENTS: '',
+      ...extraEnv,
+    }
+    const t0 = performance.now()
+    const res = spawnSync('sh', [hookScript], {
+      cwd,
+      input: typeof payload === 'string' ? payload : JSON.stringify(payload),
+      encoding: 'utf8',
+      env,
+    })
+    const dtMs = performance.now() - t0
+    assert.equal(res.status, 0, `commitments.sh must always exit 0 (stderr: ${res.stderr})`)
+    return {
+      out: res.stdout.replace(/\r\n/g, '\n').replace(/\n$/, ''),
+      dtMs,
+    }
+  }
+
+  const protoLogTok = 'PROTO_' + 'HOOK_LOG'
+  const protoLaneTok = 'PROTO_' + 'ALLOW_THIRD_LANE'
+
+  await t.test('S47-01: 5-event hooks.json manifest, commitments.sh LF-only, zero prototype debug hooks & exact 2-line tail', () => {
+    const rawJsonText = readFileSync(hooksJsonPath, 'utf8')
+    assert.equal(rawJsonText.charCodeAt(0) === 0xfeff, false, 'hooks.json must not carry UTF-8 BOM')
+    const parsed = JSON.parse(rawJsonText)
+    assert.deepEqual(
+      Object.keys(parsed.hooks).sort(),
+      ['PostToolUse', 'PreToolUse', 'SessionStart', 'SubagentStart', 'UserPromptSubmit'],
+    )
+    assert.equal(parsed.hooks.PreToolUse[0].matcher, 'Skill|mcp__ccd_session__start_session')
+    assert.equal(parsed.hooks.PostToolUse[0].matcher, 'Skill')
+    for (const ev of Object.keys(parsed.hooks)) {
+      assert.equal(
+        parsed.hooks[ev][0].hooks[0].command,
+        'sh "${CLAUDE_PLUGIN_ROOT}/hooks/commitments.sh"; exit 0',
+      )
+    }
+    const shBytes = readFileSync(hookScript)
+    assert.equal(shBytes.includes(13), false, 'commitments.sh must be LF-only')
+    const shText = shBytes.toString('utf8')
+    assert.equal(shText.includes(protoLogTok), false, 'debug hook log env must be stripped')
+    assert.equal(shText.includes(protoLaneTok), false, 'third-lane prototype flag must be stripped')
+    assert.doesNotMatch(shText, /\b(?:wiki|rules-layer)\b/i)
+    assert.equal(shText.includes(legacyMemToken), false)
+    assert.deepEqual(shText.trimEnd().split('\n').slice(-2), ['main 2>/dev/null', 'exit 0'])
+    const shSyntax = spawnSync('sh', ['-n', hookScript], { encoding: 'utf8' })
+    assert.equal(shSyntax.status, 0, shSyntax.stderr)
+  })
+
+  await t.test('S47-02 (T-06a): real repository single-root byte-for-byte parity with dsh/commitments.js & silent UPS', () => {
+    const pd = nextDir('pd02')
+    const dshOut = readCommitments(root)
+    const { out: ssOut } = callHook(root, { hook_event_name: 'SessionStart', session_id: 's02', source: 'startup' }, pd)
+    assert.equal(ssOut, dshOut)
+    assert.ok(ssOut.length > 80)
+    const trackContent = readFileSync(join(pd, 'ideo-scrum-commitments', 's02.track'), 'utf8')
+    assert.match(trackContent, /\nproduct_root=\.\nmode=single\n?$/)
+    const { out: upsOut } = callHook(root, { hook_event_name: 'UserPromptSubmit', session_id: 's02', prompt: 'status?' }, pd)
+    assert.equal(upsOut, '')
+  })
+
+  await t.test('S47-03 (T-06b): single-root repo with active worktree & fixture/test scrum dirs takes fast path', () => {
+    const repo = nextDir('r03')
+    const pd = nextDir('pd03')
+    wf(repo, 'scrum/ProductBacklog.md', makePb('SingleProd', 'SingleGoal', 'SingleOutc', 'SingleOutp'))
+    wf(repo, 'scripts/board_check/fixtures/acme/scrum/ProductBacklog.md', makePb('FixP', 'FixG', 'FO', 'FP'))
+    wf(repo, 'tests/smoke/repo/scrum/ProductBacklog.md', makePb('SmkP', 'SmkG', 'SO', 'SP'))
+    gitInit(repo)
+    const wt = join(repo, '.claude', 'worktrees', 'sprint-47-demo')
+    addWorktree(repo, 'sprint-47-demo', wt)
+    const { out: ssOut } = callHook(repo, { hook_event_name: 'SessionStart', session_id: 's03', source: 'startup' }, pd)
+    assert.equal(ssOut, readCommitments(repo))
+    const { out: preOut } = callHook(repo, {
+      hook_event_name: 'PreToolUse',
+      session_id: 's03',
+      tool_name: 'Skill',
+      tool_input: { skill: 'ideo-scrum:developer', args: '' },
+    }, pd)
+    assert.equal(preOut, '')
+  })
+
+  await t.test('S47-04 (T-07): non-.git workspace subdirectory fallback parity', () => {
+    const ws = nextDir('r04')
+    const pd = nextDir('pd04')
+    wf(ws, 'scrum/ProductBacklog.md', makePb('NonGitP', 'NonGitG', 'NGO', 'NGP'))
+    const sub = join(ws, 'src', 'nested')
+    mkdirSync(sub, { recursive: true })
+    const { out } = callHook(sub, { hook_event_name: 'SessionStart', session_id: 's04', source: 'startup' }, pd)
+    assert.equal(out, readCommitments(sub))
+    assert.match(out, /NonGitG/)
+    assert.doesNotMatch(out, /Active Scrum track:/)
+  })
+
+  await t.test('S47-05 (T-08a): flat 2-track Monorepo emits neutral cards with no fake root & zero Goal/DoD leak', () => {
+    const repo = nextDir('r05')
+    const pd = nextDir('pd05')
+    wf(repo, 'apps/web/scrum/ProductBacklog.md', makePb('WebApp', 'WEB_SECRET_GOAL', 'WEB_OUTCOME', 'WEB_OUTPUT'))
+    wf(repo, 'apps/api/scrum/ProductBacklog.md', makePb('ApiSvc', 'API_SECRET_GOAL', 'API_OUTCOME', 'API_OUTPUT'))
+    gitInit(repo)
+    const { out } = callHook(repo, { hook_event_name: 'SessionStart', session_id: 's05', source: 'startup' }, pd)
+    assert.match(out, /- apps\/api｜ApiSvc/)
+    assert.match(out, /- apps\/web｜WebApp/)
+    assert.doesNotMatch(out, /- \.｜|- \.\n|WEB_SECRET_GOAL|API_SECRET_GOAL|WEB_OUTCOME|API_OUTPUT/)
+  })
+
+  await t.test('S47-06 (T-08b): single non-root sub-product emits neutral card & keeps non-Scrum chat silent', () => {
+    const repo = nextDir('r06')
+    const pd = nextDir('pd06')
+    wf(repo, 'apps/web/scrum/ProductBacklog.md', makePb('OnlyChild', 'CHILD_GOAL_1', 'CO', 'CP'))
+    gitInit(repo)
+    const { out: ssOut } = callHook(repo, { hook_event_name: 'SessionStart', session_id: 's06', source: 'startup' }, pd)
+    assert.match(ssOut, /- apps\/web｜OnlyChild/)
+    assert.doesNotMatch(ssOut, /CHILD_GOAL_1/)
+    const { out: upsOut } = callHook(repo, { hook_event_name: 'UserPromptSubmit', session_id: 's06', prompt: 'explain package.json' }, pd)
+    assert.equal(upsOut, '')
+  })
+
+  // Shared parent-child fixture for S47-07..S47-15, S47-22..S47-25, S47-34..S47-38
+  const pcRepo = nextDir('r_pc')
+  const deceptiveHeading = '\n### 1.2 Product Strategy\n| Field | Value |\n| --- | --- |\n| Commitment | DECEPTIVE_STRATEGY_LEAK |\n'
+  wf(pcRepo, 'scrum/ProductBacklog.md', makePb('RootWorkbench', 'ROOT_GOAL_9', 'ROOT_OUTC_9', 'ROOT_OUTP_9'))
+  wf(pcRepo, 'scrum/sprint-12-root/SprintBacklog.md', makeSb('ROOT_SPRINT_GOAL', ['ROOT_RISK_1']))
+  wf(pcRepo, 'plugins/sensor/scrum/ProductBacklog.md', makePb('SensorPlugin', 'SENSOR_GOAL_9', 'SENSOR_OUTC_9', 'SENSOR_OUTP_9'))
+  wf(pcRepo, 'plugins/viewer/scrum/ProductBacklog.md', makePb('<placeholder>', 'VIEWER_GOAL_9', 'VIEWER_OUTC_9', 'VIEWER_OUTP_9', deceptiveHeading))
+  wf(pcRepo, 'plugins/blank-zh/scrum/ProductBacklog.md', makeZhPb('<待填>', '<待填>', '<待填>', '<待填>'))
+  wf(pcRepo, 'plugins/blank-en/scrum/ProductBacklog.md', makePb('<tbd>', '<tbd>', '<tbd>', '<tbd>'))
+  gitInit(pcRepo)
+
+  await t.test('S47-07 (T-09a): narrow card parser rejects deceptive Product Strategy heading & renders placeholder as bare path', () => {
+    const pd = nextDir('pd07')
+    const { out } = callHook(pcRepo, { hook_event_name: 'SessionStart', session_id: 's07', source: 'startup' }, pd)
+    assert.match(out, /- \.｜RootWorkbench/)
+    assert.match(out, /- plugins\/sensor｜SensorPlugin/)
+    assert.match(out, /- plugins\/viewer\n/)
+    assert.doesNotMatch(out, /ROOT_GOAL_9|ROOT_OUTC_9|SENSOR_GOAL_9|VIEWER_GOAL_9|DECEPTIVE_STRATEGY_LEAK|ROOT_SPRINT_GOAL/)
+  })
+
+  await t.test('S47-08 (T-09b): Lane 1 slash role command locks child track with zero parent leak & qualified §1.3 pointer', () => {
+    const pd = nextDir('pd08')
+    const { out } = callHook(pcRepo, {
+      hook_event_name: 'UserPromptSubmit',
+      session_id: 's08',
+      prompt: '/ideo-scrum:master plugins/sensor start planning',
+    }, pd)
+    assert.match(out, /Active Scrum track: plugins\/sensor/)
+    assert.match(out, /SENSOR_GOAL_9/)
+    assert.match(out, /plugins\/sensor\/scrum\/ProductBacklog\.md §1\.3/)
+    assert.doesNotMatch(out, /RootWorkbench|ROOT_GOAL_9|ROOT_SPRINT_GOAL/)
+  })
+
+  await t.test('S47-09 (T-09c): mutating parent root ProductBacklog & SprintBacklog produces 0 B bleed on locked child session', () => {
+    const mRepo = nextDir('r09m')
+    const pd = nextDir('pd09')
+    wf(mRepo, 'scrum/ProductBacklog.md', makePb('RootWB', 'R9G', 'R9O', 'R9P'))
+    wf(mRepo, 'scrum/sprint-01-r/SprintBacklog.md', makeSb('R9SG', ['R9R']))
+    wf(mRepo, 'plugins/sensor/scrum/ProductBacklog.md', makePb('SensorP', 'S9G', 'S9O', 'S9P'))
+    gitInit(mRepo)
+    callHook(mRepo, { hook_event_name: 'UserPromptSubmit', session_id: 's09', prompt: '/ideo-scrum:master plugins/sensor' }, pd)
+    wf(mRepo, 'scrum/ProductBacklog.md', makePb('RootWBMutated', 'R9G_MUTATED', 'R9O_MUT', 'R9P_MUT'))
+    wf(mRepo, 'scrum/sprint-01-r/SprintBacklog.md', makeSb('R9SG_MUTATED', ['R9R_MUT']))
+    const { out } = callHook(mRepo, { hook_event_name: 'UserPromptSubmit', session_id: 's09', prompt: 'continue child work' }, pd)
+    assert.equal(out, '')
+  })
+
+  await t.test('S47-10: Lane 2 natural-language PreToolUse/PostToolUse(Skill) locks track & syncs .fp against double injection', () => {
+    const pd = nextDir('pd10')
+    const { out: denyMissing } = callHook(pcRepo, {
+      hook_event_name: 'PreToolUse',
+      session_id: 's10',
+      tool_name: 'Skill',
+      tool_input: { skill: 'ideo-scrum:developer', args: '' },
+    }, pd)
+    assert.equal(JSON.parse(denyMissing).hookSpecificOutput.permissionDecision, 'deny')
+
+    const { out: allowValid } = callHook(pcRepo, {
+      hook_event_name: 'PreToolUse',
+      session_id: 's10',
+      tool_name: 'Skill',
+      tool_input: { skill: 'ideo-scrum:developer', args: 'plugins/sensor' },
+    }, pd)
+    assert.equal(allowValid, '')
+
+    const { out: postOut } = callHook(pcRepo, {
+      hook_event_name: 'PostToolUse',
+      session_id: 's10',
+      tool_name: 'Skill',
+      tool_input: { skill: 'ideo-scrum:developer', args: 'plugins/sensor' },
+    }, pd)
+    const parsedPost = JSON.parse(postOut)
+    assert.equal(parsedPost.hookSpecificOutput.hookEventName, 'PostToolUse')
+    assert.match(parsedPost.hookSpecificOutput.additionalContext, /SENSOR_GOAL_9/)
+
+    const { out: nextUps } = callHook(pcRepo, {
+      hook_event_name: 'UserPromptSubmit',
+      session_id: 's10',
+      prompt: 'next turn after Skill lock',
+    }, pd)
+    assert.equal(nextUps, '', '.fp sync must prevent duplicate injection on next UserPromptSubmit')
+  })
+
+  await t.test('S47-11: anti-bypass kernel gate blocks bare scrum-kernel/sprint-kernel while leaving ideo-kernel unlocked-free', () => {
+    const pd = nextDir('pd11')
+    const { out: ideoPre } = callHook(pcRepo, {
+      hook_event_name: 'PreToolUse',
+      session_id: 's11',
+      tool_name: 'Skill',
+      tool_input: { skill: 'ideo-scrum:ideo-kernel', args: '' },
+    }, pd)
+    assert.equal(ideoPre, '', 'standalone ideo-kernel must never be blocked when unlocked')
+
+    for (const k of ['ideo-scrum:scrum-kernel', 'ideo-scrum:sprint-kernel']) {
+      const { out: kDeny } = callHook(pcRepo, {
+        hook_event_name: 'PreToolUse',
+        session_id: 's11',
+        tool_name: 'Skill',
+        tool_input: { skill: k, args: '' },
+      }, pd)
+      assert.equal(JSON.parse(kDeny).hookSpecificOutput.permissionDecision, 'deny')
+    }
+
+    const { out: kPost } = callHook(pcRepo, {
+      hook_event_name: 'PostToolUse',
+      session_id: 's11',
+      tool_name: 'Skill',
+      tool_input: { skill: 'ideo-scrum:scrum-kernel', args: 'plugins/sensor' },
+    }, pd)
+    assert.match(JSON.parse(kPost).hookSpecificOutput.additionalContext, /SENSOR_GOAL_9/)
+  })
+
+  await t.test('S47-12 (T-10a): locked role switch without path, denied cross-track switch, 2x compact & resume persistence', () => {
+    const pd = nextDir('pd12')
+    callHook(pcRepo, { hook_event_name: 'UserPromptSubmit', session_id: 's12', prompt: '/ideo-scrum:master plugins/sensor' }, pd)
+    assert.equal(callHook(pcRepo, {
+      hook_event_name: 'PreToolUse',
+      session_id: 's12',
+      tool_name: 'Skill',
+      tool_input: { skill: 'ideo-scrum:developer', args: '' },
+    }, pd).out, '')
+    assert.equal(callHook(pcRepo, {
+      hook_event_name: 'UserPromptSubmit',
+      session_id: 's12',
+      prompt: '/ideo-scrum:supporter',
+    }, pd).out, '')
+
+    const { out: denyCrossSkill } = callHook(pcRepo, {
+      hook_event_name: 'PreToolUse',
+      session_id: 's12',
+      tool_name: 'Skill',
+      tool_input: { skill: 'ideo-scrum:developer', args: 'plugins/viewer' },
+    }, pd)
+    assert.equal(JSON.parse(denyCrossSkill).hookSpecificOutput.permissionDecision, 'deny')
+
+    const { out: blockCrossSlash } = callHook(pcRepo, {
+      hook_event_name: 'UserPromptSubmit',
+      session_id: 's12',
+      prompt: '/ideo-scrum:master plugins/viewer',
+    }, pd)
+    assert.equal(JSON.parse(blockCrossSlash).decision, 'block')
+
+    for (const src of ['compact', 'compact', 'resume']) {
+      const { out } = callHook(pcRepo, { hook_event_name: 'SessionStart', session_id: 's12', source: src }, pd)
+      assert.match(out, /SENSOR_GOAL_9/)
+      assert.doesNotMatch(out, /VIEWER_GOAL_9|ROOT_GOAL_9/)
+    }
+  })
+
+  await t.test('S47-13 (T-10b): SessionStart(clear) deletes .track/.fp and returns neutral cards', () => {
+    const pd = nextDir('pd13')
+    callHook(pcRepo, { hook_event_name: 'UserPromptSubmit', session_id: 's13', prompt: '/ideo-scrum:master plugins/sensor' }, pd)
+    assert.equal(existsSync(join(pd, 'ideo-scrum-commitments', 's13.track')), true)
+    const { out: clearOut } = callHook(pcRepo, { hook_event_name: 'SessionStart', session_id: 's13', source: 'clear' }, pd)
+    assert.equal(existsSync(join(pd, 'ideo-scrum-commitments', 's13.track')), false)
+    assert.equal(existsSync(join(pd, 'ideo-scrum-commitments', 's13.fp')), false)
+    assert.match(clearOut, /- plugins\/sensor｜SensorPlugin/)
+    assert.doesNotMatch(clearOut, /SENSOR_GOAL_9/)
+  })
+
+  await t.test('S47-14 (T-10c + B-5): bilingual empty-skeleton lock confirmation & start_session hint (Chinese & English)', () => {
+    const pd = nextDir('pd14')
+    const { out: zhOut } = callHook(pcRepo, {
+      hook_event_name: 'UserPromptSubmit',
+      session_id: 's14-zh',
+      prompt: '/ideo-scrum:master plugins/blank-zh',
+    }, pd)
+    assert.match(zhOut, /当前 Scrum 轨道：plugins\/blank-zh/)
+    assert.match(zhOut, /Active Scrum track: plugins\/blank-zh/)
+    assert.match(zhOut, /尚未填写承诺条目/)
+
+    const { out: enOut } = callHook(pcRepo, {
+      hook_event_name: 'UserPromptSubmit',
+      session_id: 's14-en',
+      prompt: '/ideo-scrum:master plugins/blank-en',
+    }, pd)
+    assert.match(enOut, /Active Scrum track: plugins\/blank-en/)
+    assert.match(enOut, /no commitments filled in product log yet/)
+  })
+
+  await t.test('S47-15 (T-10d): Sprint Goal & Risks lifecycle 0 -> 1 -> edit -> unchanged -> 0 on locked child track', () => {
+    const repo = nextDir('r15')
+    const pd = nextDir('pd15')
+    wf(repo, 'scrum/ProductBacklog.md', makePb('R15', 'RG15', 'RO', 'RP'))
+    wf(repo, 'plugins/sensor/scrum/ProductBacklog.md', makePb('S15', 'SG_PROD_15', 'SO', 'SP'))
+    gitInit(repo)
+    callHook(repo, { hook_event_name: 'UserPromptSubmit', session_id: 's15', prompt: '/ideo-scrum:master plugins/sensor' }, pd)
+    const spDir = join(repo, 'plugins', 'sensor', 'scrum', 'sprint-06-demo')
+    wf(repo, 'plugins/sensor/scrum/sprint-06-demo/SprintBacklog.md', makeSb('SPRINT_G1', ['RISK_A']))
+    const { out: addOut } = callHook(repo, { hook_event_name: 'UserPromptSubmit', session_id: 's15', prompt: 'step 1' }, pd)
+    assert.match(addOut, /SPRINT_G1/)
+    assert.match(addOut, /RISK_A/)
+    wf(repo, 'plugins/sensor/scrum/sprint-06-demo/SprintBacklog.md', makeSb('SPRINT_G2', ['RISK_A', 'RISK_B']))
+    const { out: editOut } = callHook(repo, { hook_event_name: 'UserPromptSubmit', session_id: 's15', prompt: 'step 2' }, pd)
+    assert.match(editOut, /SPRINT_G2/)
+    assert.match(editOut, /RISK_B/)
+    assert.equal(callHook(repo, { hook_event_name: 'UserPromptSubmit', session_id: 's15', prompt: 'step 3' }, pd).out, '')
+    rmSync(spDir, { recursive: true, force: true })
+    const { out: delOut } = callHook(repo, { hook_event_name: 'UserPromptSubmit', session_id: 's15', prompt: 'step 4' }, pd)
+    assert.match(delOut, /SG_PROD_15/)
+    assert.doesNotMatch(delOut, /SPRINT_G2|RISK_B/)
+  })
+
+  await t.test('S47-16 (T-11): mid-session EnterWorktree -> edit in worktree -> remove worktree -> back to main checkout', () => {
+    const repo = nextDir('r16')
+    const pd = nextDir('pd16')
+    wf(repo, 'scrum/ProductBacklog.md', makePb('R16', 'RG16', 'RO', 'RP'))
+    wf(repo, 'plugins/sensor/scrum/ProductBacklog.md', makePb('S16', 'SG16', 'SO', 'SP'))
+    wf(repo, 'plugins/sensor/scrum/sprint-05-s/SprintBacklog.md', makeSb('MAIN_SPRINT_G', ['MR']))
+    gitInit(repo)
+    callHook(repo, { hook_event_name: 'UserPromptSubmit', session_id: 's16', prompt: '/ideo-scrum:developer plugins/sensor' }, pd)
+    const wt = join(repo, '.claude', 'worktrees', 'wt-s16')
+    addWorktree(repo, 'wt-s16', wt)
+    wf(wt, 'plugins/sensor/scrum/sprint-05-s/SprintBacklog.md', makeSb('WORKTREE_SPRINT_G', ['WR']))
+    const { out: wtOut } = callHook(wt, { hook_event_name: 'UserPromptSubmit', session_id: 's16', prompt: 'in worktree' }, pd)
+    assert.match(wtOut, /WORKTREE_SPRINT_G/)
+    spawnSync('git', ['worktree', 'remove', '--force', wt], { cwd: repo, stdio: 'ignore' })
+    const { out: backOut } = callHook(repo, { hook_event_name: 'UserPromptSubmit', session_id: 's16', prompt: 'back in main' }, pd)
+    assert.match(backOut, /MAIN_SPRINT_G/)
+    assert.doesNotMatch(backOut, /不可用/)
+  })
+
+  await t.test('S47-17 (B-3): minimal whitelist environment (stripping OS/MSYSTEM) preserves common_git_dir across worktrees', () => {
+    const repo = nextDir('r17')
+    const pd = nextDir('pd17')
+    wf(repo, 'scrum/ProductBacklog.md', makePb('R17', 'RG17', 'RO', 'RP'))
+    wf(repo, 'plugins/sensor/scrum/ProductBacklog.md', makePb('S17', 'SG17_MINENV', 'SO', 'SP'))
+    gitInit(repo)
+    const wt = join(repo, '.claude', 'worktrees', 'wt-s17')
+    addWorktree(repo, 'wt-s17', wt)
+
+    const minEnv = cwd => {
+      const e = {
+        PATH: process.env.PATH,
+        CLAUDE_PLUGIN_DATA: pd,
+        CLAUDE_PROJECT_DIR: cwd,
+      }
+      if (process.env.SYSTEMROOT) e.SYSTEMROOT = process.env.SYSTEMROOT
+      if (process.env.TMPDIR) e.TMPDIR = process.env.TMPDIR
+      if (process.env.TEMP) e.TEMP = process.env.TEMP
+      return e
+    }
+    // Lock in normal env, then resume inside worktree under stripped minimal env (without OS / MSYSTEM)
+    callHook(repo, { hook_event_name: 'UserPromptSubmit', session_id: 's17', prompt: '/ideo-scrum:developer plugins/sensor' }, pd)
+    const { out: minWtOut } = callHook(
+      wt,
+      { hook_event_name: 'SessionStart', session_id: 's17', source: 'compact' },
+      pd,
+      {},
+      minEnv(wt),
+    )
+    assert.match(minWtOut, /SG17_MINENV/)
+    assert.doesNotMatch(minWtOut, /不可用/)
+  })
+
+  await t.test('S47-18 (T-12a): Hard Invariant #3 — vanished locked track warns explicitly once with zero fallback to root', () => {
+    const repo = nextDir('r18')
+    const pd = nextDir('pd18')
+    wf(repo, 'scrum/ProductBacklog.md', makePb('R18', 'ROOT_NEVER_FALLBACK', 'RO', 'RP'))
+    wf(repo, 'plugins/sensor/scrum/ProductBacklog.md', makePb('S18', 'SG18', 'SO', 'SP'))
+    gitInit(repo)
+    callHook(repo, { hook_event_name: 'UserPromptSubmit', session_id: 's18', prompt: '/ideo-scrum:master plugins/sensor' }, pd)
+    rmSync(join(repo, 'plugins', 'sensor', 'scrum', 'ProductBacklog.md'))
+    const { out: postWarn } = callHook(repo, {
+      hook_event_name: 'PostToolUse',
+      session_id: 's18',
+      tool_name: 'Skill',
+      tool_input: { skill: 'ideo-scrum:developer', args: '' },
+    }, pd)
+    assert.match(JSON.parse(postWarn).hookSpecificOutput.additionalContext, /不可用/)
+    assert.doesNotMatch(postWarn, /ROOT_NEVER_FALLBACK/)
+    const { out: dedupUps } = callHook(repo, { hook_event_name: 'UserPromptSubmit', session_id: 's18', prompt: 'hi' }, pd)
+    assert.equal(dedupUps, '')
+  })
+
+  await t.test('S47-19: cross-repository session_id collision refuses silent fallback to foreign repo', () => {
+    const repoA = nextDir('r19a')
+    const repoB = nextDir('r19b')
+    const pd = nextDir('pd19')
+    wf(repoA, 'scrum/ProductBacklog.md', makePb('RA', 'RGA', 'RO', 'RP'))
+    wf(repoA, 'plugins/sensor/scrum/ProductBacklog.md', makePb('SA', 'SGA', 'SO', 'SP'))
+    gitInit(repoA)
+    wf(repoB, 'scrum/ProductBacklog.md', makePb('RB', 'FOREIGN_ROOT_GOAL', 'RO', 'RP'))
+    gitInit(repoB)
+    callHook(repoA, { hook_event_name: 'UserPromptSubmit', session_id: 's19', prompt: '/ideo-scrum:master plugins/sensor' }, pd)
+    const { out: foreignSs } = callHook(repoB, { hook_event_name: 'SessionStart', session_id: 's19', source: 'resume' }, pd)
+    assert.match(foreignSs, /不可用/)
+    assert.doesNotMatch(foreignSs, /FOREIGN_ROOT_GOAL/)
+  })
+
+  await t.test('S47-20 (T-12b): Hard Invariant #1 reverse transition — single-root session blocks switching to newly added sub-product', () => {
+    const repo = nextDir('r20')
+    const pd = nextDir('pd20')
+    wf(repo, 'scrum/ProductBacklog.md', makePb('R20', 'RG20', 'RO', 'RP'))
+    gitInit(repo)
+    callHook(repo, { hook_event_name: 'SessionStart', session_id: 's20', source: 'startup' }, pd)
+    wf(repo, 'plugins/added/scrum/ProductBacklog.md', makePb('AddedP', 'ADDED_G', 'AO', 'AP'))
+    const { out: preDeny } = callHook(repo, {
+      hook_event_name: 'PreToolUse',
+      session_id: 's20',
+      tool_name: 'Skill',
+      tool_input: { skill: 'ideo-scrum:developer', args: 'plugins/added' },
+    }, pd)
+    assert.equal(JSON.parse(preDeny).hookSpecificOutput.permissionDecision, 'deny')
+    const { out: slashBlock } = callHook(repo, {
+      hook_event_name: 'UserPromptSubmit',
+      session_id: 's20',
+      prompt: '/ideo-scrum:master plugins/added',
+    }, pd)
+    assert.equal(JSON.parse(slashBlock).decision, 'block')
+    assert.equal(callHook(repo, {
+      hook_event_name: 'PreToolUse',
+      session_id: 's20',
+      tool_name: 'Skill',
+      tool_input: { skill: 'ideo-scrum:developer', args: '' },
+    }, pd).out, '')
+  })
+
+  await t.test('S47-21 (T-12c): Hard Invariant #2 — unwritable state_dir never declares false lock success', () => {
+    const badPd = join(suiteRoot, 'pd21-regular-file')
+    writeFileSync(badPd, 'not-a-directory', 'utf8')
+    const { out: upsBlock } = callHook(pcRepo, {
+      hook_event_name: 'UserPromptSubmit',
+      session_id: 's21',
+      prompt: '/ideo-scrum:master plugins/sensor',
+    }, badPd)
+    assert.equal(JSON.parse(upsBlock).decision, 'block')
+    const { out: postWarn } = callHook(pcRepo, {
+      hook_event_name: 'PostToolUse',
+      session_id: 's21',
+      tool_name: 'Skill',
+      tool_input: { skill: 'ideo-scrum:developer', args: 'plugins/sensor' },
+    }, badPd)
+    assert.match(JSON.parse(postWarn).hookSpecificOutput.additionalContext, /未锁轨/)
+  })
+
+  await t.test('S47-22 (T-13a): 6-way concurrent lock race achieves atomic single winner with uncorrupted 3-line .track', async () => {
+    const pd = nextDir('pd22')
+    const spawnRace = idx => new Promise((resolve, reject) => {
+      const target = idx % 2 === 0 ? 'plugins/sensor' : 'plugins/viewer'
+      const child = spawn('sh', [hookScript], {
+        cwd: pcRepo,
+        env: {
+          ...process.env,
+          CLAUDE_PLUGIN_DATA: pd,
+          CLAUDE_PROJECT_DIR: pcRepo,
+          IDEO_SCRUM_COMMITMENTS: '',
+        },
+      })
+      let stdout = ''
+      child.stdout.on('data', chunk => { stdout += chunk.toString('utf8') })
+      child.on('error', reject)
+      child.on('close', code => resolve({ code, target, stdout: stdout.replace(/\r\n/g, '\n').trim() }))
+      child.stdin.end(JSON.stringify({
+        hook_event_name: 'UserPromptSubmit',
+        session_id: 's22-race',
+        prompt: `/ideo-scrum:master ${target}`,
+      }))
+    })
+    const results = await Promise.all([0, 1, 2, 3, 4, 5].map(spawnRace))
+    for (const r of results) assert.equal(r.code, 0)
+    const lines = readFileSync(join(pd, 'ideo-scrum-commitments', 's22-race.track'), 'utf8').trim().split('\n')
+    assert.equal(lines.length, 3)
+    assert.match(lines[1], /^product_root=plugins\/(?:sensor|viewer)$/)
+    const winner = lines[1].slice('product_root='.length)
+    for (const r of results) {
+      if (r.target !== winner && r.stdout.startsWith('{')) {
+        assert.equal(JSON.parse(r.stdout).decision, 'block')
+      }
+    }
+  })
+
+  await t.test('S47-23 (T-13b): >200 state prune bounds .fp <= 200 while preserving .track files up to 1000 cap', () => {
+    const pd = nextDir('pd23')
+    const sd = join(pd, 'ideo-scrum-commitments')
+    mkdirSync(sd, { recursive: true })
+    writeFileSync(join(sd, 'active-desk.track'), 'common_git_dir=x\nproduct_root=plugins/sensor\nmode=multi\n')
+    for (let i = 0; i < 245; i++) {
+      const id = String(i).padStart(3, '0')
+      writeFileSync(join(sd, `d${id}.track`), 'common_git_dir=x\nproduct_root=.\nmode=single\n')
+      writeFileSync(join(sd, `d${id}.fp`), 'fp')
+    }
+    callHook(pcRepo, { hook_event_name: 'SessionStart', session_id: 's23-new', source: 'startup' }, pd)
+    const entries = readdirSync(sd)
+    assert.ok(entries.includes('active-desk.track'))
+    assert.ok(entries.filter(f => f.endsWith('.fp')).length <= 200)
+    assert.ok(entries.filter(f => f.endsWith('.track')).length >= 246)
+  })
+
+  await t.test('S47-24 (T-13c): clearing all filled commitments back to placeholders transitions to empty-track confirmation', () => {
+    const repo = nextDir('r24')
+    const pd = nextDir('pd24')
+    wf(repo, 'scrum/ProductBacklog.md', makePb('R24', 'RG24', 'RO', 'RP'))
+    wf(repo, 'plugins/a/scrum/ProductBacklog.md', makeZhPb('产品A', '目标A_24', '护栏1', '护栏2'))
+    gitInit(repo)
+    callHook(repo, { hook_event_name: 'UserPromptSubmit', session_id: 's24', prompt: '/ideo-scrum:master plugins/a' }, pd)
+    wf(repo, 'plugins/a/scrum/ProductBacklog.md', makeZhPb('<待填>', '<待填>', '<待填>', '<待填>'))
+    const { out } = callHook(repo, { hook_event_name: 'UserPromptSubmit', session_id: 's24', prompt: 'check cleared' }, pd)
+    assert.match(out, /尚未填写承诺条目/)
+    assert.doesNotMatch(out, /目标A_24/)
+  })
+
+  await t.test('S47-25 (T-14a/b): paste-hijack prompt leaves session unlocked & subsequent bare slash lists candidate tracks', () => {
+    const pd = nextDir('pd25')
+    callHook(pcRepo, { hook_event_name: 'SessionStart', session_id: 's25', source: 'startup' }, pd)
+    const { out: pasteOut } = callHook(pcRepo, {
+      hook_event_name: 'UserPromptSubmit',
+      session_id: 's25',
+      prompt: 'Active Scrum track: plugins/viewer',
+    }, pd)
+    assert.equal(pasteOut, '')
+    assert.equal(existsSync(join(pd, 'ideo-scrum-commitments', 's25.track')), false)
+    const { out: bareSlash } = callHook(pcRepo, {
+      hook_event_name: 'UserPromptSubmit',
+      session_id: 's25',
+      prompt: '/ideo-scrum:master',
+    }, pd)
+    const parsed = JSON.parse(bareSlash)
+    assert.equal(parsed.decision, 'block')
+    assert.match(parsed.reason, /plugins\/sensor/)
+  })
+
+  await t.test('S47-26 (T-15a): rejects escape/drive/UNC/traversal/symlinked-track paths & blocks //UNC under 1.5s', () => {
+    const repo = nextDir('r26')
+    const pd = nextDir('pd26')
+    wf(repo, 'scrum/ProductBacklog.md', makePb('R26', 'RG26', 'RO', 'RP'))
+    wf(repo, 'plugins/sensor/scrum/ProductBacklog.md', makePb('S26', 'SG26', 'SO', 'SP'))
+    gitInit(repo)
+    let linkCreated = false
+    try {
+      symlinkSync(
+        join(repo, 'plugins', 'sensor'),
+        join(repo, 'plugins', 'junc_sensor'),
+        process.platform === 'win32' ? 'junction' : 'dir',
+      )
+      linkCreated = true
+    } catch {}
+    const bads = ['../outside', 'C:\\Windows', '//nonexistent-unc-host/share', 'plugins/sensor/../../etc']
+    if (linkCreated) bads.push('plugins/junc_sensor')
+    for (const [idx, badPath] of bads.entries()) {
+      const { out, dtMs } = callHook(repo, {
+        hook_event_name: 'PreToolUse',
+        session_id: `s26-${idx}`,
+        tool_name: 'Skill',
+        tool_input: { skill: 'ideo-scrum:developer', args: badPath },
+      }, pd)
+      assert.equal(JSON.parse(out).hookSpecificOutput.permissionDecision, 'deny', `must deny ${badPath}`)
+      if (badPath.startsWith('//')) {
+        assert.ok(dtMs < 1500, `UNC path check took ${dtMs}ms (expected < 1500ms without SMB timeout)`)
+      }
+    }
+  })
+
+  await t.test('S47-27 (B-2): inner .git boundary (valid gitfile, malformed gitfile, symlink/junction .git) hard-stops upward search', () => {
+    const outer = nextDir('r27_outer')
+    const pd = nextDir('pd27')
+    wf(outer, 'scrum/ProductBacklog.md', makePb('OuterP', 'OUTER_LEAK_GOAL', 'OO', 'OP'))
+    wf(outer, 'plugins/sensor/scrum/ProductBacklog.md', makePb('OuterS', 'OUTER_S_GOAL', 'SO', 'SP'))
+    gitInit(outer)
+
+    const innerBadFile = join(outer, 'vendor', 'bad-gitfile')
+    mkdirSync(innerBadFile, { recursive: true })
+    writeFileSync(join(innerBadFile, '.git'), 'corrupted-gitfile-without-gitdir\n', 'utf8')
+    assert.equal(callHook(innerBadFile, { hook_event_name: 'SessionStart', session_id: 's27a', source: 'startup' }, pd).out, '')
+
+    const externalTarget = nextDir('r27_ext_git_target')
+    const innerLinkedGit = join(outer, 'vendor', 'linked-git')
+    mkdirSync(innerLinkedGit, { recursive: true })
+    let gitLinkCreated = false
+    try {
+      symlinkSync(externalTarget, join(innerLinkedGit, '.git'), process.platform === 'win32' ? 'junction' : 'dir')
+      gitLinkCreated = true
+    } catch {}
+    if (gitLinkCreated) {
+      const { out } = callHook(innerLinkedGit, { hook_event_name: 'SessionStart', session_id: 's27b', source: 'startup' }, pd)
+      assert.equal(out, '', 'symlinked/junction inner .git must never leak outer Monorepo tracks')
+    }
+  })
+
+  await t.test('S47-28 (T-15b/c/e): normalizes .\\plugins\\sensor\\, trailing /scrum suffix & CJK punctuation without space', () => {
+    const pd = nextDir('pd28')
+    const { out: backslashesOut } = callHook(pcRepo, {
+      hook_event_name: 'UserPromptSubmit',
+      session_id: 's28a',
+      prompt: '/ideo-scrum:master .\\plugins\\sensor\\ start',
+    }, pd)
+    assert.match(backslashesOut, /SENSOR_GOAL_9/)
+
+    const { out: cjkPunctOut } = callHook(pcRepo, {
+      hook_event_name: 'UserPromptSubmit',
+      session_id: 's28b',
+      prompt: '/ideo-scrum:master plugins/sensor，开始规划',
+    }, pd)
+    assert.match(cjkPunctOut, /SENSOR_GOAL_9/)
+
+    assert.equal(callHook(pcRepo, {
+      hook_event_name: 'PreToolUse',
+      session_id: 's28c',
+      tool_name: 'Skill',
+      tool_input: { skill: 'ideo-scrum:developer', args: 'plugins/sensor/scrum' },
+    }, pd).out, '')
+    const { out: scrumSuffixPost } = callHook(pcRepo, {
+      hook_event_name: 'PostToolUse',
+      session_id: 's28c',
+      tool_name: 'Skill',
+      tool_input: { skill: 'ideo-scrum:developer', args: 'plugins/sensor/scrum' },
+    }, pd)
+    assert.match(JSON.parse(scrumSuffixPost).hookSpecificOutput.additionalContext, /Active Scrum track: plugins\/sensor/)
+  })
+
+  await t.test('S47-29 (T-15d): track paths containing spaces lock cleanly via Skill args and quoted slash command', () => {
+    const repo = nextDir('r29')
+    const pd = nextDir('pd29')
+    wf(repo, 'scrum/ProductBacklog.md', makePb('R29', 'RG29', 'RO', 'RP'))
+    wf(repo, 'packages/Product A/scrum/ProductBacklog.md', makePb('SpacedProd', 'SPACED_GOAL_29', 'SO', 'SP'))
+    gitInit(repo)
+
+    assert.equal(callHook(repo, {
+      hook_event_name: 'PreToolUse',
+      session_id: 's29a',
+      tool_name: 'Skill',
+      tool_input: { skill: 'ideo-scrum:developer', args: 'packages/Product A' },
+    }, pd).out, '')
+    const { out: postSpaced } = callHook(repo, {
+      hook_event_name: 'PostToolUse',
+      session_id: 's29a',
+      tool_name: 'Skill',
+      tool_input: { skill: 'ideo-scrum:developer', args: 'packages/Product A' },
+    }, pd)
+    assert.match(JSON.parse(postSpaced).hookSpecificOutput.additionalContext, /SPACED_GOAL_29/)
+
+    const { out: slashSpaced } = callHook(repo, {
+      hook_event_name: 'UserPromptSubmit',
+      session_id: 's29b',
+      prompt: '/ideo-scrum:master "packages/Product A" plan sprint',
+    }, pd)
+    assert.match(slashSpaced, /SPACED_GOAL_29/)
+  })
+
+  await t.test('S47-30 (B-4): UTF-8 multi-byte CJK Product card truncation preserves code-point boundaries without replacement chars', () => {
+    const repo = nextDir('r30')
+    const pd = nextDir('pd30')
+    const longCjk = '多产品单仓轨道隔离测试'.repeat(8) // 88 CJK chars = 264 UTF-8 bytes (> 90 B cap)
+    wf(repo, 'apps/a/scrum/ProductBacklog.md', makeZhPb(longCjk, '目标A', '护栏A', '标准A'))
+    wf(repo, 'apps/b/scrum/ProductBacklog.md', makeZhPb('产品B：' + '🚀🌟'.repeat(30), '目标B', '护栏B', '标准B'))
+    gitInit(repo)
+    const { out } = callHook(repo, { hook_event_name: 'SessionStart', session_id: 's30', source: 'startup' }, pd)
+    assert.equal(out.isWellFormed(), true)
+    assert.equal(out.includes('\uFFFD'), false, 'UTF-8 truncation must never split multi-byte sequences')
+    assert.match(out, /- apps\/a｜多产品单仓轨道隔离测试.*\.\.\./)
+    assert.match(out, /- apps\/b｜产品B：🚀🌟.*\.\.\./)
+  })
+
+  await t.test('S47-31 (T-16a): excludes 13 fixture/test/build/hidden directories while discovering untracked child products', () => {
+    const repo = nextDir('r31')
+    const pd = nextDir('pd31')
+    wf(repo, 'scrum/ProductBacklog.md', makePb('R31', 'RG31', 'RO', 'RP'))
+    wf(repo, 'plugins/real/scrum/ProductBacklog.md', makePb('RealP', 'REALG', 'RO2', 'RP2'))
+    const excluded = [
+      'fixtures/f1', 'testdata/t1', '__fixtures__/f2', 'tests/t2', 'test/t3',
+      'spec/s1', 'e2e/e1', 'examples/app1', 'samples/s2', 'node_modules/pkg',
+      'dist/d1', 'build/b1', '.hidden/h1',
+    ]
+    for (const ex of excluded) {
+      wf(repo, `${ex}/scrum/ProductBacklog.md`, makePb(`Ex_${ex}`, `ExG_${ex}`, 'EO', 'EP'))
+    }
+    gitInit(repo)
+    wf(repo, 'plugins/untracked_new/scrum/ProductBacklog.md', makePb('UntrackedP', 'UNT_G', 'UO', 'UP'))
+    const { out } = callHook(repo, { hook_event_name: 'SessionStart', session_id: 's31', source: 'startup' }, pd)
+    assert.match(out, /- plugins\/real｜RealP/)
+    assert.match(out, /- plugins\/untracked_new｜UntrackedP/)
+    for (const ex of excluded) {
+      assert.equal(out.includes(ex), false, `excluded dir ${ex} must not appear in discovered tracks`)
+    }
+  })
+
+  await t.test('S47-32 (T-16b): authoritative .ideo-scrum-tracks overrides default exclusions and blocks unlisted tracks', () => {
+    const repo = nextDir('r32')
+    const pd = nextDir('pd32')
+    wf(repo, 'examples/app1/scrum/ProductBacklog.md', makePb('ExampleApp', 'EX_G', 'EO', 'EP'))
+    wf(repo, 'plugins/real/scrum/ProductBacklog.md', makePb('RealP', 'REAL_G', 'RO', 'RP'))
+    wf(repo, 'plugins/unlisted/scrum/ProductBacklog.md', makePb('UnlistedP', 'UNL_G', 'UO', 'UP'))
+    wf(repo, '.ideo-scrum-tracks', '# explicit manifest\nexamples/app1\nplugins/real\n')
+    gitInit(repo)
+    const { out } = callHook(repo, { hook_event_name: 'SessionStart', session_id: 's32', source: 'startup' }, pd)
+    assert.match(out, /- examples\/app1｜ExampleApp/)
+    assert.match(out, /- plugins\/real｜RealP/)
+    assert.equal(out.includes('plugins/unlisted'), false)
+    const { out: denyUnlisted } = callHook(repo, {
+      hook_event_name: 'PreToolUse',
+      session_id: 's32',
+      tool_name: 'Skill',
+      tool_input: { skill: 'ideo-scrum:developer', args: 'plugins/unlisted' },
+    }, pd)
+    assert.equal(JSON.parse(denyUnlisted).hookSpecificOutput.permissionDecision, 'deny')
+  })
+
+  await t.test('S47-33 (T-16c): malformed .ideo-scrum-tracks warns explicitly and never falls back to single-root fast path', () => {
+    const repo = nextDir('r33')
+    const pd = nextDir('pd33')
+    wf(repo, 'scrum/ProductBacklog.md', makePb('Root33', 'SINGLE_FALLBACK_LEAK_33', 'RO', 'RP'))
+    wf(repo, '.ideo-scrum-tracks', '.\nplugins/nonexistent_typo\n')
+    gitInit(repo)
+    const { out: c1 } = callHook(repo, { hook_event_name: 'SessionStart', session_id: 's33a', source: 'startup' }, pd)
+    assert.match(c1, /无效路径/)
+    assert.doesNotMatch(c1, /SINGLE_FALLBACK_LEAK_33/)
+
+    wf(repo, '.ideo-scrum-tracks', 'plugins/only_typo\n')
+    const { out: c2 } = callHook(repo, { hook_event_name: 'SessionStart', session_id: 's33b', source: 'startup' }, pd)
+    assert.match(c2, /无效路径/)
+    assert.doesNotMatch(c2, /SINGLE_FALLBACK_LEAK_33/)
+  })
+
+  await t.test('S47-34: SubagentStart injects locked track commitments into execution/stakeholder agents & skips neutral/Explore/second-opinion', () => {
+    const pd = nextDir('pd34')
+    callHook(pcRepo, { hook_event_name: 'UserPromptSubmit', session_id: 's34', prompt: '/ideo-scrum:master plugins/sensor' }, pd)
+
+    for (const agentType of ['general-purpose', 'claude', 'ideo-scrum:stakeholder', 'veteran-user']) {
+      const { out } = callHook(pcRepo, {
+        hook_event_name: 'SubagentStart',
+        session_id: 's34',
+        agent_id: `ag-${agentType}`,
+        agent_type: agentType,
+      }, pd)
+      const parsed = JSON.parse(out)
+      assert.equal(parsed.hookSpecificOutput.hookEventName, 'SubagentStart')
+      assert.match(parsed.hookSpecificOutput.additionalContext, /SENSOR_GOAL_9/)
+      assert.doesNotMatch(parsed.hookSpecificOutput.additionalContext, /ROOT_GOAL_9/)
+    }
+
+    for (const skippedType of ['', 'Explore', 'claude-code-guide', 'statusline-setup', 'second-opinion:advisor']) {
+      const { out } = callHook(pcRepo, {
+        hook_event_name: 'SubagentStart',
+        session_id: 's34',
+        agent_id: 'ag-skip',
+        agent_type: skippedType,
+      }, pd)
+      assert.equal(out, '', `SubagentStart must skip agent_type=${JSON.stringify(skippedType)}`)
+    }
+  })
+
+  await t.test('S47-35: subagent Skill calls (non-empty agent_id) never create or overwrite parent .track/.fp & cannot cross tracks', () => {
+    const pd = nextDir('pd35')
+    // Unlocked parent: subagent PostToolUse(Skill) must not create parent .track
+    callHook(pcRepo, {
+      hook_event_name: 'PostToolUse',
+      session_id: 's35-unlocked',
+      agent_id: 'subagent-01',
+      tool_name: 'Skill',
+      tool_input: { skill: 'ideo-scrum:developer', args: 'plugins/sensor' },
+    }, pd)
+    assert.equal(existsSync(join(pd, 'ideo-scrum-commitments', 's35-unlocked.track')), false)
+
+    // Locked parent: subagent PreToolUse(Skill) denies cross-track args, PostToolUse leaves parent .track/.fp intact
+    callHook(pcRepo, { hook_event_name: 'UserPromptSubmit', session_id: 's35-locked', prompt: '/ideo-scrum:master plugins/sensor' }, pd)
+    const fpBefore = readFileSync(join(pd, 'ideo-scrum-commitments', 's35-locked.fp'), 'utf8')
+    const { out: subDeny } = callHook(pcRepo, {
+      hook_event_name: 'PreToolUse',
+      session_id: 's35-locked',
+      agent_id: 'subagent-02',
+      tool_name: 'Skill',
+      tool_input: { skill: 'ideo-scrum:developer', args: 'plugins/viewer' },
+    }, pd)
+    assert.equal(JSON.parse(subDeny).hookSpecificOutput.permissionDecision, 'deny')
+    callHook(pcRepo, {
+      hook_event_name: 'PostToolUse',
+      session_id: 's35-locked',
+      agent_id: 'subagent-02',
+      tool_name: 'Skill',
+      tool_input: { skill: 'ideo-scrum:developer', args: '' },
+    }, pd)
+    const fpAfter = readFileSync(join(pd, 'ideo-scrum-commitments', 's35-locked.fp'), 'utf8')
+    assert.equal(fpAfter, fpBefore)
+  })
+
+  await t.test('S47-36: PreToolUse(start_session) stays silent when unlocked & guards locked sessions while allowing offer & none', () => {
+    const pd = nextDir('pd36')
+    // Unlocked non-Scrum session: zero interference on start_session
+    assert.equal(callHook(pcRepo, {
+      hook_event_name: 'PreToolUse',
+      session_id: 's36-unlocked',
+      tool_name: 'mcp__ccd_session__start_session',
+      tool_input: { initiation: 'user_asked', title: 'Generic refactor', prompt: 'Refactor shared utils' },
+    }, pd).out, '')
+
+    // Locked multi-track session: offer without prompt/background & explicit none are allowed; missing directive is denied
+    callHook(pcRepo, { hook_event_name: 'UserPromptSubmit', session_id: 's36', prompt: '/ideo-scrum:master plugins/sensor' }, pd)
+    const { out: offerAllow } = callHook(pcRepo, {
+      hook_event_name: 'PreToolUse',
+      session_id: 's36',
+      tool_name: 'mcp__ccd_session__start_session',
+      tool_input: { initiation: 'offer', title: 'Split off CI check' },
+    }, pd)
+    assert.equal(offerAllow, '', 'offer card without prompt/background must never be blocked')
+
+    const { out: noneAllow } = callHook(pcRepo, {
+      hook_event_name: 'PreToolUse',
+      session_id: 's36',
+      tool_name: 'mcp__ccd_session__start_session',
+      tool_input: { initiation: 'own_initiative', title: 'Helper', prompt: 'Audit docs.\nActive Scrum track: none' },
+    }, pd)
+    assert.equal(noneAllow, '')
+
+    const { out: missingDeny } = callHook(pcRepo, {
+      hook_event_name: 'PreToolUse',
+      session_id: 's36',
+      tool_name: 'mcp__ccd_session__start_session',
+      tool_input: { initiation: 'user_asked', title: 'Dev', prompt: 'Run /ideo-scrum:developer on Sprint 47' },
+    }, pd)
+    assert.equal(JSON.parse(missingDeny).hookSpecificOutput.permissionDecision, 'deny')
+  })
+
+  await t.test('S47-37 (B-1): PreToolUse(start_session) when locked parses CJK & spaced tracks + trailing CJK punctuation & rejects mismatches', () => {
+    const repo = nextDir('r37')
+    const pd = nextDir('pd37')
+    wf(repo, 'scrum/ProductBacklog.md', makePb('R37', 'RG37', 'RO', 'RP'))
+    wf(repo, 'packages/工具包/scrum/ProductBacklog.md', makeZhPb('中文工具包', '中文目标37', '护栏1', '护栏2'))
+    wf(repo, 'packages/Product A/scrum/ProductBacklog.md', makePb('ProdA', 'GA37', 'OA', 'PA'))
+    gitInit(repo)
+
+    // Lock to CJK directory track packages/工具包
+    callHook(repo, { hook_event_name: 'UserPromptSubmit', session_id: 's37-cjk', prompt: '/ideo-scrum:master packages/工具包' }, pd)
+    assert.equal(callHook(repo, {
+      hook_event_name: 'PreToolUse',
+      session_id: 's37-cjk',
+      tool_name: 'mcp__ccd_session__start_session',
+      tool_input: {
+        initiation: 'user_asked',
+        title: 'Dev CJK',
+        prompt: '请推进冲刺（Active Scrum track: packages/工具包）。',
+      },
+    }, pd).out, '', 'CJK track followed by ） and 。 must be parsed cleanly via octal outside brackets')
+
+    // Mismatched track & conflicting dual directives must be denied
+    const { out: wrongDeny } = callHook(repo, {
+      hook_event_name: 'PreToolUse',
+      session_id: 's37-cjk',
+      tool_name: 'mcp__ccd_session__start_session',
+      tool_input: { initiation: 'user_asked', title: 'Wrong', prompt: 'Active Scrum track: .' },
+    }, pd)
+    assert.equal(JSON.parse(wrongDeny).hookSpecificOutput.permissionDecision, 'deny')
+
+    const { out: dualDeny } = callHook(repo, {
+      hook_event_name: 'PreToolUse',
+      session_id: 's37-cjk',
+      tool_name: 'mcp__ccd_session__start_session',
+      tool_input: {
+        initiation: 'user_asked',
+        title: 'Dual',
+        prompt: 'Active Scrum track: packages/工具包',
+        background: 'Active Scrum track: none',
+      },
+    }, pd)
+    assert.equal(JSON.parse(dualDeny).hookSpecificOutput.permissionDecision, 'deny')
+
+    // Lock to spaced track packages/Product A and verify unquoted & quoted directive matching
+    callHook(repo, { hook_event_name: 'UserPromptSubmit', session_id: 's37-sp', prompt: '/ideo-scrum:master "packages/Product A"' }, pd)
+    assert.equal(callHook(repo, {
+      hook_event_name: 'PreToolUse',
+      session_id: 's37-sp',
+      tool_name: 'mcp__ccd_session__start_session',
+      tool_input: { initiation: 'user_asked', title: 'Spaced1', prompt: 'Active Scrum track: "packages/Product A"' },
+    }, pd).out, '')
+    assert.equal(callHook(repo, {
+      hook_event_name: 'PreToolUse',
+      session_id: 's37-sp',
+      tool_name: 'mcp__ccd_session__start_session',
+      tool_input: { initiation: 'user_asked', title: 'Spaced2', prompt: 'Active Scrum track: packages/Product A\nBuild slice 1.' },
+    }, pd).out, '')
+  })
+
+  await t.test('S47-38 (T-17a): IDEO_SCRUM_COMMITMENTS=" off " trims whitespace, silences cards/guards & preserves compact role hint', () => {
+    const pd = nextDir('pd38')
+    const tp = join(pd, 'tp38.jsonl')
+    writeFileSync(tp, `${JSON.stringify({ type: 'user', message: { role: 'user', content: '<command-name>/ideo-scrum:master</command-name>' } })}\n`)
+    assert.equal(callHook(
+      pcRepo,
+      { hook_event_name: 'SessionStart', session_id: 's38', source: 'startup' },
+      pd,
+      { IDEO_SCRUM_COMMITMENTS: ' off \r' },
+    ).out, '')
+    assert.equal(callHook(
+      pcRepo,
+      { hook_event_name: 'UserPromptSubmit', session_id: 's38', prompt: '/ideo-scrum:master' },
+      pd,
+      { IDEO_SCRUM_COMMITMENTS: ' off ' },
+    ).out, '')
+    const { out: cmpOut } = callHook(
+      pcRepo,
+      { hook_event_name: 'SessionStart', session_id: 's38', source: 'compact', transcript_path: tp },
+      pd,
+      { IDEO_SCRUM_COMMITMENTS: ' off ' },
+    )
+    assert.match(cmpOut, /active role: master/)
+    assert.doesNotMatch(cmpOut, /plugins\/sensor/)
+  })
+
+  await t.test('S47-39 (T-17b): large Monorepo (1000+ directories) SessionStart < 10s & locked UserPromptSubmit O(depth) < 1.2s', () => {
+    const repo = nextDir('r39')
+    const pd = nextDir('pd39')
+    wf(repo, 'scrum/ProductBacklog.md', makePb('LargeRoot', 'LRG', 'LO', 'LP') + '\n- item\n'.repeat(120))
+    wf(repo, 'plugins/p1/scrum/ProductBacklog.md', makePb('LargeP1', 'LP1G', 'LO1', 'LP1P') + '\n- item\n'.repeat(120))
+    wf(repo, 'plugins/p2/scrum/ProductBacklog.md', makePb('LargeP2', 'LP2G', 'LO2', 'LP2P'))
+    for (let i = 0; i < 40; i++) {
+      for (let j = 0; j < 25; j++) {
+        mkdirSync(join(repo, 'src', `m${String(i).padStart(2, '0')}`, `s${String(j).padStart(2, '0')}`), { recursive: true })
+      }
+    }
+    gitInit(repo)
+    const { out: ssOut, dtMs: ssMs } = callHook(repo, { hook_event_name: 'SessionStart', session_id: 's39', source: 'startup' }, pd)
+    assert.match(ssOut, /- plugins\/p1｜LargeP1/)
+    assert.ok(ssMs < 10000, `SessionStart took ${ssMs}ms (expected < 10000ms)`)
+    callHook(repo, { hook_event_name: 'UserPromptSubmit', session_id: 's39', prompt: '/ideo-scrum:master plugins/p1' }, pd)
+    const { out: upsOut, dtMs: upsMs } = callHook(repo, { hook_event_name: 'UserPromptSubmit', session_id: 's39', prompt: 'fast path' }, pd)
+    assert.equal(upsOut, '')
+    assert.ok(upsMs < 1200, `locked UserPromptSubmit took ${upsMs}ms (expected O(depth) < 1200ms)`)
+  })
 })

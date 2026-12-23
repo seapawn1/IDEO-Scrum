@@ -15,7 +15,7 @@ In a Claude Code session:
 /ideo-scrum:master
 ```
 
-This Claude Code command calls the IDEO, Scrum, and Sprint kernels in order (and loads `ideo-scrum-wiki:wiki` when the companion plugin is enabled) before starting work; you don't need to call them yourself. See the [role rules](../plugins/ideo-scrum-wiki/skills/wiki/roles/five-roles.md) for the other roles.
+This Claude Code command calls the IDEO, Scrum, and Sprint kernels in order (and loads `ideo-scrum-wiki:wiki` when the companion plugin is enabled) before starting work; you don't need to call them yourself. In a Git Monorepo with multiple product `scrum/` folders, pass the target product's relative path on your first call (for example `/ideo-scrum:master packages/foo`, or `.` for the root product) or name the product in natural language to lock that session's track. See the [role rules](../plugins/ideo-scrum-wiki/skills/wiki/roles/five-roles.md) for the other roles.
 
 In a new DSH **Standard** session opened in your project directory:
 

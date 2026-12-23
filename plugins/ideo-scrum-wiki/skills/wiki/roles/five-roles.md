@@ -2,8 +2,8 @@
 name: five-roles
 description: "Five IDEO-Scrum roles, mandatory kernel-loading order on role entry, project Master scope, and Developer execution boundaries."
 aliases: ["role-entry", "po-as-developer", "one-master", "one-scrum-master", "role kernel loading", "opposite-side referee"]
-sources: [RAW-01#1.1, RAW-01#1.2, RAW-02#1.1, RAW-02#1.2, RAW-02#1.3, RAW-02#2, RAW-03#1.2, RAW-04#1.2, RAW-05#1.1, RAW-06#1.1, RAW-07#1.1, RAW-07#1.2, RAW-08#1.4, RAW-09#1.2, SG2020, SGEP-2026.1, S28, S30, S31, S32, S35]
-updated: "2026-12-22"
+sources: [RAW-01#1.1, RAW-01#1.2, RAW-02#1.1, RAW-02#1.2, RAW-02#1.3, RAW-02#2, RAW-03#1.2, RAW-04#1.2, RAW-05#1.1, RAW-06#1.1, RAW-07#1.1, RAW-07#1.2, RAW-08#1.4, RAW-09#1.2, RAW-12#1.1, RAW-12#1.2, SG2020, SGEP-2026.1, S28, S30, S31, S32, S35]
+updated: "2026-12-24"
 ---
 
 # Five Roles and Role Entry
@@ -27,7 +27,7 @@ flowchart TD
 ## Mandatory Skill Loading and Cross-Plugin Naming
 
 - On `role-entry`, thin prompts (`commands/{master,developer,supporter}.md`, `agents/stakeholder.md`) pair `# Identity` (`SG2020` SM and `SGEP-2026.1` text minus human-only clauses, `supporter.md`'s PO secretary note, and `# Guard the Pillars and the Values` on `master`/`developer`) with `# Code of Conduct`. [RAW-01#1.1, RAW-02#1.1, RAW-09#1.2, SG2020, SGEP-2026.1, S35]
-- Load skills in order (`master`/`developer`: `ideo-kernel`, `scrum-kernel`, `sprint-kernel`; `supporter`/`stakeholder`: `ideo-kernel`, `scrum-kernel`; plus `ideo-scrum-wiki:wiki` or `wiki` when enabled), skipping preloads ([[dsh-runtime]]). `ideo-kernel` open-triggers; `scrum-kernel` and `sprint-kernel` are summon-only. [RAW-02#1.1, RAW-05#1.1, RAW-07#1.2, S32]
+- Load skills in order (`master`/`developer`: `ideo-kernel`, `scrum-kernel`, `sprint-kernel`; `supporter`/`stakeholder`: `ideo-kernel`, `scrum-kernel`; plus `ideo-scrum-wiki:wiki` or `wiki` when enabled), skipping preloads ([[dsh-runtime]]). `ideo-kernel` open-triggers; `scrum-kernel` and `sprint-kernel` are summon-only. In multi-product Git monorepos on Claude Code, lock one product track per session at entry with zero new Skill: pass `<path>` (`'.'` for root) on `/ideo-scrum:<role> <path>` (`UserPromptSubmit` blocks missing/invalid paths; omit `<path>` on same-track role switches) or in `Skill(skill="ideo-scrum:<role>", args="<path>")` (`PreToolUse`/`PostToolUse` guard also covering `scrum-kernel`/`sprint-kernel`, [[commitments-and-dod]]). [RAW-02#1.1, RAW-05#1.1, RAW-07#1.2, RAW-12#1.1, RAW-12#1.2, S32]
 - Only `stakeholder` is a read-only subagent (`agents/stakeholder.md`, [[stakeholder-review]]); `master`, `developer`, and `supporter` are commands because CC subagents drop `permissionMode`, `hooks`, `mcpServers`, and `initialPrompt`. [RAW-02#1.1, RAW-02#2, RAW-07#1.2, S35]
 - Halt on skill load failure instead of faking via raw reads. Utility subagents (`Explore`, lint, tests, sketches) skip kernels, and cross-plugin prose cites bare filenames ([[dual-host-architecture]]). [RAW-02#1.1, RAW-07#1.2]
 
