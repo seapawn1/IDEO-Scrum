@@ -1,7 +1,7 @@
 # Sprint Backlog — Sprint 49 (三列 How 状态独立契约、解析加固与 IDEO POV 详略规约)
 
 > Started: 2026-12-24 | Branch: sprint-49-how-table-and-pov-rules | PO: SeaPawn | SM: Master (full delegation, 2026-12-24T16:13:03+08:00) | Dev: sprint-49-dev
-> Now: 已完成 ## 4. Increment 全部 4 个切片交付、开发者自检与本日志 ## 3. How 三列表打勾迁移（产品提交 a09c112 与日志提交分离），硬停等待 SM 审阅签发 Gate (Increment → Test)
+> Now: 已签发 Gate (Increment → Test) 冻结产品提交 a09c112，Master 正在执行独立 ## 5. Test（确定性门禁、只读 Codex 异构盲审与双档 Stakeholder 验收）
 > Waiting for PO: None（PO 已全权书面授权串联完成 Sprint 49、Sprint 50、发布 v0.10.1、清理分支推送远端并更新本机插件）
 
 ## 1. Why
@@ -136,7 +136,7 @@ Gate (How → Increment): 2026-12-24T16:35:00+08:00 — Master 依 PO 全权书�
 - `node scripts/check_pack.mjs` & `--selftest`：`ok: true`（`113` 打包条目，`wikiTopicNodes: 27`），自测 `27 / 27` 通过。
 - `claude plugin validate --strict`（`plugins/ideo-scrum`、`plugins/ideo-scrum-wiki`、`.`）：`3 / 3` 全部 `Validation passed`。
 
-Gate (Increment → Test): Pending
+Gate (Increment → Test): 2026-12-24T17:12:30+08:00 — Master 依 PO 全权书面授权重读 `§1.1 Sprint Goal`，核实 Developer 硬停手边界（`## 5. Test` 完全留空、产品提交 `a09c112` 与日志提交 `3aa03c2` 严格分离、硬只读列表 `0 B` diff）后签发开启独立 `## 5. Test`（冻结被审产品提交 `a09c1125d92749e9b14053e8eb688566ad3fc158`）
 
 ## 5. Test
 
