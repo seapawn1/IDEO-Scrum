@@ -1,7 +1,7 @@
 # Sprint Backlog — Sprint 49 (三列 How 状态独立契约、解析加固与 IDEO POV 详略规约)
 
 > Started: 2026-12-24 | Branch: sprint-49-how-table-and-pov-rules | PO: SeaPawn | SM: Master (full delegation, 2026-12-24T16:13:03+08:00) | Dev: sprint-49-dev
-> Now: 已签发 Gate (Increment → Test) 冻结产品提交 a09c112，Master 正在执行独立 ## 5. Test（确定性门禁、只读 Codex 异构盲审与双档 Stakeholder 验收）
+> Now: 独立 ## 5. Test 三份证据台账已在终态产品提交 39ff3ab 上全部核验通过，签发 Gate (Test → Close) 合入 main 收官并接续开启 Sprint 50
 > Waiting for PO: None（PO 已全权书面授权串联完成 Sprint 49、Sprint 50、发布 v0.10.1、清理分支推送远端并更新本机插件）
 
 ## 1. Why
@@ -151,4 +151,39 @@ Gate (Increment → Test): 2026-12-24T17:12:30+08:00 — Master 依 PO 全权书
 
 ## 5. Test
 
-Gate (Test → Close): Pending
+### 5.1 台账一：`Output Done` 与验收判据（审阅提交 `a09c112` → 终态证据提交 `39ff3ab`）
+
+- **提交链与审计锚点分离（`review-commit-vs-evidence-commit`）**：初轮独立审阅与双档沙盒盲测锚定在产品提交 `a09c112`（`a09c1125d92749e9b14053e8eb688566ad3fc158`）；针对三路审阅检出的 `R-01`–`R-06` 边缘解析与公开文档澄清，Developer 提交单次有界微整改 `39ff3ab`（`39ff3ab86cee245bc4c405edf3e97fa3b3be2768`，13 文件），Master 在终态提交 `39ff3ab` 上独立重跑全部 10 项门禁并审计逐行 diff。
+- **确定性门禁与边界复检（终态 `39ff3ab` 实测，全部 `exit 0`）**：
+  - **硬只读保护文件核验**：`git diff --stat cd7119c..HEAD` 对 `ideo-backlog-template.md`、`product-backlog-template.md`、`scrum-board-template.html`、`hooks/`、`dsh/`、`cordis.patch.yml`、d.school `## Cleaned Transcription`、`RAW-04`、`scrum/ideo-how-table/prototype/*`、工作树 `scrum/ProductBacklog.md` / `scrum/ScrumBoard.html`、`AGENTS.md` 及全部版本号清单文件均为 `0 B` diff。
+  - `node --test scripts/check_dsh.mjs`：`70 / 70` pass（`0` fail，含去围栏水平空白锚定的 `sprint-backlog-template.md ## 3. How` 3 列骨架红绿断言）。
+  - `python -X utf8 -I scripts/wiki_lint.py check` & `--selftest`：`ok: true`（`topic_nodes: 27`，10 项图谱指标全 `0`，全部 29 份 Wiki 文件均 `<= 6,144 B` 纯 LF，`SKILL.md` `4,674 B / 4,672 cp < 7,200 cp` 单分片），自测 `PASSED`（`cases_verified: 147`，较基线 `127` 净增 `+20` 项正反变异红灯自测）；外部临时目录 `prepare-corpus` `12 / 12` RAW 原料零时间倒挂。
+  - `python -X utf8 -I scripts/check_docs.py` & `--selftest`：`248` 条链接、`errors: []`（中英结构严格对等，`glossary.md` 5 列完整），自测 `19 / 19` `ok`。
+  - `python -X utf8 -I scripts/board_check/check.py selftest` & 实时提取：`220 / 220` `ok`（较基线 `180` 净增 `+40` 项正反自测）；本分支 `SprintBacklog.md` 实时提取 `4` 条 `done == True` 切片、`0` 错误、`0` 告警。
+  - `node scripts/check_pack.mjs` & `--selftest`：`ok: true`（`entryCount: 113`，`raws/` 等仓内私有目录零泄露），自测 `27 / 27` `ok`。
+  - `claude plugin validate --strict`（`plugins/ideo-scrum`、`plugins/ideo-scrum-wiki`、`.`）：`3 / 3` `Validation passed`。
+- **AC 逐项达成核对**：`AC-147-1`（`ideo-backlog-template.md` `0 B` 纯骨架，`raws/05-*`、`ideo-discovery-and-prototypes.md` `6,136 B`、`glossary.md` 明确 `§2.1` 三列表短语提炼 vs 四段式细节展开）、`AC-148-1`（L0 3 列纯骨架 + L1/L2 + 双语公开文档同步）、`AC-148-2`（`board_check` 3 列/无外框 GFM 表、奇偶反斜杠、代码段反斜杠保留、`< 3`/`> 3` 分流报错、首列严格词表、第 2 列多组标签后残留勾号拦截、表外 `||` 续行豁免及权威 `known_pbi_ids` + `_` 边界归属）、`AC-148-3`（`wiki_lint` 147 例与 `check_dsh` 70 例防回归）全部通过。
+
+### 5.2 台账二：异构只读审阅与双档 Stakeholder 验收及处置闭环
+
+| 审阅通道 | 角色 / 模型与隔离边界 | 核心发现 | 处置结果（终态 `39ff3ab`） |
+| --- | --- | --- | --- |
+| 异构只读代码深审 | `OpenAI Codex v0.178.0`（实读模型 `gpt-6.3-astra`，`effort: max`，`-s read-only` + `%TEMP%` `stdin` 自足包，零子壳、零锁仓；临时包与输出文件已删净） | `H1` 无外框 `- \| ...` 行被列表规则吞片；`H2` `known_pbi_ids` 并入 `selected_set` 自证未知 ID；`H3` `DECIMAL(10,2)` 误记数字 PBI；`H4` `<https://...>` 单格尖括号误判占位行；`M1`–`M5` 多标签旧勾/首列破折号/完整区间简写与逗号散文/表外 `\|\|` 续行/行内代码反斜杠；`M6`–`M9` 模板跨行 `\s*` 与退休日 2 列分句否定范围；`L1`–`L4` Wiki 细则词与 `RAW-10` 旧归档标注 | **全部采纳修入 `R-01`–`R-06`（`39ff3ab`）**，并将全部反例转化为 `board_check`（`+12` 例至 `220`）与 `wiki_lint`（`+10` 例至 `147`）常驻回归用例 |
+| 第一档只读盲审 | `first-time-user`（陌生人角色卡，`0` 次 `Bash`，仅读 7 份公开文档与纯骨架模板） | 肯定首列 `Done` 施工打勾与 `§2.1 POV` 术语解释清晰；指出公开 `README*` / `quick-start*` 未说明多 PBI 下 `Slice` 列内联 `(PBI-xxx)` 归属、`Actionable Plan` 句长归属与 `glossary.md:13` `dual POV + HMW tables` 英文复数歧义（另记 `README:70` 旧版号提示留发版步统一同步） | **全部采纳修入 `R-06`（`39ff3ab`）**，双语 `check_docs.py` `248` 链接与结构对等全绿（`README:70` 版本示例在 `v0.10.1` 发版提交同步更新） |
+| 第二档隔离沙盒亲手实跑 | `veteran-user`（熟手角色卡，`%TEMP%/vet-s49-sandbox-*` 独立沙盒，隔离 `HOME`/`GIT_CONFIG_*`/清 `GIT_*`；实跑前后主仓 `HEAD=7c47cda`、`git status` 空、`refs` SHA256 `895734c4...` 字节级一致，沙盒已删净） | 17 组正反实跑验证 `UTF-8`/`Tier-2`/`fb-048`/`RAW-02`/`C:\foo\\\|` 零误报且 `[x]`/`Yes`/旧勾/简写报错可一眼自愈；独立捕获 `POS-2a` 无外框 `- \| ...` 待办行误判列表项缺陷，并建议归属报错附带 `line NN:` 行号 | **全部采纳修入 `R-01`、`R-02`（`39ff3ab`）**：无外框 `- \| ...` 末行与 `- \| - \| -` 分隔行均正常提取，归属报错统一携带 `line NN: slice #k` |
+
+### 5.3 台账三：`§1.2` 风险验证闭环与 `Outcome Done` 信号
+
+| `§1.2` 风险问题 | 结论 | 实证依据 |
+| --- | :---: | --- |
+| 首列误填 `[x]`/`Yes` 或第 2 列残留行首/多组标签后 `✓` 时是否报精确行号与可自愈提示且零静默降级？ | **Yes** | `veteran-user` 沙盒 `NEG-1..4` 与 `check.py selftest`（含 `(PBI-10) (PBI-11) ✓` 多标签用例）逐行报精确 `line NN:` 与首列填 `✓`/留空指引 |
+| 含 `UTF-8`/`Tier-2`/`fb-048`/`RAW-02`/`test_PBI-1_lock`/`DECIMAL(10,2)`/`(PBI-10..PBI-12)`/`C:\foo\\\|`/代码段 `` `\\server\share` ``/表外 `\|\|` 续行时是否零误报正例并精准拦截负例？ | **Yes** | `veteran-user` `POS-1..2b`/`NEG-5..11` 与 `check.py` `220/220` 自测全部验证通过 |
+| 更新 `raws/` 与伴生 Wiki 后是否全员 `<= 6,144 B` 纯 LF、`wiki_lint` 退休日 2 列表头校验与 `check_docs` 双语对等零报错且零时间倒挂？ | **Yes** | 29 份 Wiki 文件最大 `6,136 B <= 6,144 B` 纯 LF，`wiki_lint` `147/147`、`check_docs` `19/19`、`prepare-corpus` `12/12` 零时间倒挂 |
+| 原子迁移本冲刺日志与 `fixtures/acme` 后，`commitments.sh`、`check_dsh.mjs`、`board_check selftest` 与双插件 `--strict` 是否全绿？ | **Yes** | `SessionStart`/`UserPromptSubmit` 钩子正常注入承诺，`check_dsh` `70/70`、`board_check` `220/220`、`validate --strict` `3/3` 全绿 |
+
+- **`Outcome Done` 信号观察**：
+  - `角色守规约、少靠口述` & `凭公开文档可走通首冲刺`：**已观察到正向证据**（`first-time-user` 只读盲审与 `veteran-user` 17 组沙盒实跑证实三列 `How` 契约、报错自愈与 `§2.1 POV` 详略分工清晰顺手）；
+  - `压缩重开与换端可续接`：**已观察到正向证据**（本冲刺跨越 Claude Desktop 真实重启后仅凭磁盘 `SprintBacklog.md` 与 `SessionStart:resume` 承诺钩子零失真续接完成整改）；
+  - 跨外部多项目长期实战信号：`not yet observed`（不阻塞本冲刺收官）。
+
+Gate (Test → Close): 2026-12-24T18:04:00+08:00 — Master 依 PO 全权书面授权重读 `§1.1 Sprint Goal`，确认终态产品提交 `39ff3ab` 通过全部确定性门禁、异构只读深审与双档 Stakeholder 验收及回归复检，签发放行进入 Sprint Review 与 Retrospective 收官合入 `main`
