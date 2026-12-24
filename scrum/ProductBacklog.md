@@ -143,7 +143,7 @@ flowchart TD
 - **规模**：待估
 - **位置**：插件：`plugins/ideo-scrum/board/`、`plugins/ideo-scrum/icon.png`、看板约定与 `scripts/board_check/`
 - **用户故事**：作为 PO，我想重新设计整个看板系统（包含维护方式与整体 HTML 模板）及插件图标，以便看板与插件在视觉与日常维护体验上统一、简洁顺手
-- **精化**：来源：2026-12-10 PO 提出（2026-12-12 PO 由「以后」调为「待选」）。整体重做看板维护机制与 HTML 模板，届时拟借助 Claude Design 设计；**2026-12-12 PO 补充**：更新看板系统时一并重新设计插件图标 `plugins/ideo-scrum/icon.png`（届时同步检视 DSH 图标导出与伴生插件图标视觉一致性）；**2026-12-22 PO 分诊并入 `fb-006`**：同步评估看板服务端实时扫描自动更新（与简化后的 `scrum/` 结构对接，以及看板整体定位再思考）。**2026-12-23 PO 并入 `fb-030`**：设计时须一并权衡三条边界——(a) CC 端静态 HTML 看板去留（是否直接删掉、专做 DSH 原生交互看板）；(b) 通用插件看板 vs SeaPawn 自用专属看板的拆分（共享底层解析还是彻底分开）；(c) 个人自用工作台（看板、番茄、反馈、日记等）留 `SeaPawn` 私有工作区，不掺入对外通用插件。
+- **精化**：来源：2026-12-10 PO 提出（2026-12-12 PO 由「以后」调为「待选」）。整体重做看板维护机制与 HTML 模板，届时拟借助 Claude Design 设计；**2026-12-12 PO 补充**：更新看板系统时一并重新设计插件图标 `plugins/ideo-scrum/icon.png`（届时同步检视 DSH 图标导出与伴生插件图标视觉一致性）；**2026-12-22 PO 分诊并入 `fb-006`**：同步评估看板服务端实时扫描自动更新（与简化后的 `scrum/` 结构对接，以及看板整体定位再思考）。**2026-12-23 PO 并入 `fb-030`**：设计时须一并权衡三条边界——(a) CC 端静态 HTML 看板去留（是否直接删掉、专做 DSH 原生交互看板）；(b) 通用插件看板 vs SeaPawn 自用专属看板的拆分（共享底层解析还是彻底分开）；(c) 个人自用工作台（看板、番茄、反馈、日记等）留 `SeaPawn` 私有工作区，不掺入对外通用插件。**2026-12-24 摘录 `fb-038` 扩容要求**：看板重做时须支持扩容并做好单项目多 `scrum/` 轨道适配（看板维护职责剥离另由 `PBI-143` 落地）。
 
 ### PBI-100：DSH 深度原生插件重构
 
@@ -168,5 +168,37 @@ flowchart TD
 - **位置**：仓库工程基建（`.github/workflows/`、PR 模板／分支保护约定、`AGENTS.md` 与校验脚本）
 - **用户故事**：作为维护 IDEO-Scrum 仓库的 PO，我想把本仓库改造成基于 GitHub PR 与自动化 CI 的维护方式，以便每次改动在合并进 `main` 前由 CI 自动跑全套确定性校验、提升质量防线并减轻本地手动门禁负担
 - **精化**：**2026-12-22 PO 提出并确认入库**：目标是为本仓建立标准的 GitHub PR + CI 维护流程——在 `.github/workflows/` 落地快速确定性 CI（覆盖 `wiki_lint`、`board_check selftest`、`check_docs`、`driver selftest`、`check_dsh.mjs`、`npm pack --dry-run` 及清单校验等），并同步更新本仓 `AGENTS.md` 与合入维护约定。**2026-12-23 PO 并入 `fb-029`**（面向整个 IDEO-Scrum 插件/市场仓补齐 GitHub PR、CI、常驻自动化测试资产与合并冲突角色分工，要点见 `fb-029` 原文）。**2026-12-23 Sprint 46（[PR #1](https://github.com/seapawn1/IDEO-Scrum/pull/1) / `f5898ad`）已完成阶段 1**：落地 `.github/workflows/ci.yml`（5 组 7 入口快速确定性云端 CI，`ubuntu-latest` + `fetch-depth: 0`）、`scripts/check_pack.mjs`（含 27 项 `--selftest`）、受控红灯→修绿自证与首个完整 PR 合并闭环，并沉淀职责边界指南至 `docs/pr-ci-dod-agents-guide.md`。**剩余阶段 2（留待后续冲刺）**：在 `ideo-scrum-wiki` 落地 `fb-029`（含 PR 模式下「开 PR 即通过 `Gate (Increment → Test)`」去重、三类合并冲突分工与收官流程对齐）、更新本仓 `AGENTS.md`、评估 `driver.py selftest` 与是否开启公开仓 `main` 分支保护。
+
+### PBI-143：摘清看板维护职责——剥离 Master 施工期刷看板动作并收归 Supporter／按需辅助
+
+- **状态**：待选
+- **规模**：待估
+- **位置**：规约与文档：`raws/`、`plugins/ideo-scrum-wiki/skills/wiki/`、`README*.md`、`docs/` 与 `AGENTS.md`
+- **用户故事**：作为协同推进冲刺的 PO 与 Scrum Master，我想把 `scrum/ScrumBoard.html` 的日常派生刷新职责从 Master 主流程中剥离、明确划归常驻零决策 `Supporter`（或查看时按需交轻量辅助刷新），以便 Master 专注承诺、门禁与验收编排而不边做事边维护看板
+- **精化**：**2026-12-24 依 PO 全权授权分诊立项（来源：`fb-038`）**：PO 明确指出「Master 边做事边维护看板不可取，应该把职责摘清楚」。同步清理 `stateless-board.md`、`scrum-workspace.md`、`RAW-11` 中与本仓 `a495fd4` 已纳入 Git 追踪相矛盾的硬编码 `gitignored` 表述，废止非看板冲刺在 `## 5. Test` 要求 Master 核查 worktree 看板及中途改日志强绑 Master 刷看板的写法（收官后仅在在场 `Supporter` 或按需查看时刷新；多轨扩容需求已并入 `PBI-124`）。
+
+### PBI-144：强化 IDEO `Ideate` 原生发散链路与隔离子代理内嵌头脑风暴方法链
+
+- **状态**：待选
+- **规模**：待估
+- **位置**：方法与规约：`plugins/ideo-scrum/skills/ideo-kernel/`、`raws/` 与 `plugins/ideo-scrum-wiki/skills/wiki/workflows/`
+- **用户故事**：作为用 IDEO + Scrum 做方案发散的 PO 与 AI 角色，我想让 `Ideate` 显式走通外层头脑风暴与隔离方案子代理内嵌的 `Brainstorming → Brainstorm selection → Independent Solution Sketches` 原生方法链，以便不再跳过头脑风暴直奔同质化折中方案
+- **精化**：**2026-12-24 依 PO 全权授权分诊立项（来源：`fb-039`，固化 `ideo-monorepo-scrum` 获 PO 认同路线）**：① 外层发散先按需用 `brainstorming.md`（配故事化先例扫描）炸开视野并碰撞 PO 品味底线；② 派发隔离只读方案子代理时禁喂 Master 预过滤脑暴池或先例摘要，仅传纯问题框（`POV` + `HMW` + `Design Guidelines` + 已确认品味底线 + 客观宿主边界），由各子代理在干净上下文自主执行 `brainstorming.md`（12–15 条零评判点子）→ `brainstorm-selection.md` → `independent-solution-sketches.md`（完整可冷读方案卡并附内部风暴清单与选种理由）；③ 同模型并行借 `brainstorm-selection.md` 原典选种维度（`Rational choice` / `Most likely to delight` / `Long shot`）错开极点防撞脸（可配 1 路无限制高推理对照）；④ 严守禁抄现行源码与 `AGENTS.md`/`CLAUDE.md` 仅作外壳背景的隔离底线，且 L0 d.school `Cleaned Transcription` 保持 `0 B` 改动与零反向耦合。
+
+### PBI-145：`IdeoBacklog` 模板 `## 3. Ideate` 增设独立不编号方案小节，撤回强制外置 `sketches/` 并允许收口保留未应用 `ideo-*/` 原型
+
+- **状态**：待选
+- **规模**：待估
+- **位置**：模板、规约与校验：`plugins/ideo-scrum/template/ideo-backlog-template.md`、`plugins/ideo-scrum/skills/ideo-kernel/SKILL.md`、`raws/`、`plugins/ideo-scrum-wiki/skills/wiki/`、`README*.md`、`docs/`、`AGENTS.md` 与 `scripts/`
+- **用户故事**：作为开展独立 IDEO 探索的 PO 与团队，我想在 `IdeoBacklog.md` 的 `## 3. Ideate` 末尾拥有对标 Sprint `How` 的独立不编号方案小节，按常规把重要脑暴与方案摘要直接记入主日志（不再强制拆出 `sketches/` 外置文件），并将 `ideo-*/` 下的原型定位为与日志同等重要、收口时未应用的原型可保留不删，以便探索记录自然内聚且有价值的未落地原型资产不被一刀切清空
+- **精化**：**2026-12-24 依 PO 全权授权合并分诊立项（来源：`fb-040`、`fb-042`）**：① `ideo-backlog-template.md` 在 `## 3. Ideate` 下、`Gate (Ideate → <Next mode or Close>)` 前预置单个不编号三级子标题 `### Proposal`（中文日志对应 `### 方案` 或 `### 原型方案`，纯骨架零 HTML 注释）；② 撤回 `PBI-138`「日志只留摘要、方案与头脑风暴全外置独立文件 `sketches/`」口径——主日志照常内联记录关键脑暴/发散要点、定版方案与 `## 5. Test` 证据（可链向同夹原型，不要求建 `sketches/` 或外置文档索引）；③ 突出 `Prototype`（对标 Sprint `Increment`，落于 `<track>/scrum/ideo-<suffix>/` 如 `prototype/`，严禁混入正式产品增量），收口时删除已收口 `IdeoBacklog.md`（及已应用/废弃临时物），但未应用的原型可保留在 `ideo-<suffix>/` 下不删，且确保钩子与 `board_check` 对仅留未应用原型的 `ideo-<suffix>/` 零误报、零残留胶囊。
+
+### PBI-146：Stakeholder 拆分为只读审阅者与隔离沙盒实际体验者两档
+
+- **状态**：待选
+- **规模**：待估
+- **位置**：角色规约与代理卡：`raws/`、`plugins/ideo-scrum-wiki/skills/wiki/`、`.claude/agents/`、`README*.md`、`docs/`（主插件 `agents/stakeholder.md` 保持硬件只读零破坏）
+- **用户故事**：作为验收交互增量的 PO 与 Scrum Master，我想把 Stakeholder 区分为「只读审阅者」与「实际体验者（Hands-on Experiencer）」两档——文档/规约类走硬件只读审阅，交互体感类让熟手/陌生人角色卡在一次性隔离沙盒里亲手实跑日常操作，以便抓出只读看代码发现不了的真实卡手差距
+- **精化**：**2026-12-24 依 PO 全权授权分诊立项（来源：`fb-043`）**：① 第一档「只读审阅者」沿用主插件硬件只读 `ideo-scrum:stakeholder`（及 `.claude/agents/public-reader.md`，仅 `Read, Grep, Glob, Skill`），服务纯文档、规约、架构合规与 `second-opinion`；② 第二档「实际体验者」覆盖一切涉及交互与运行态体感的改动（钩子提示/拦阻、斜杠命令与技能触发、安装迁移、`/compact` 续接、多轨选轨、看板/UI、`start_session`、CLI 等）——本仓 `.claude/agents/{veteran-user,first-time-user}.md` 开放 `Bash`（仍禁 `Write, Edit, NotebookEdit, Agent` 直改源码）并硬约束仅在 `%TEMP%`/`/tmp` 一次性隔离目录或临时 profile 实跑、保持真实工作树 `0 B` 零改动、禁 `git push` 与外部服务写操作，下游或 DSH 亦可派隔离沙盒体验子会话承载单张 `§2.1` 角色卡亲手试跑；③ `## 5. Test` 冻结门槛明确：凡触及交互体感改动，须至少一路由实际体验者亲手实跑出证，纯只读审阅不可替代。
 
 
