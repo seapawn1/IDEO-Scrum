@@ -1,8 +1,8 @@
 # IDEO Backlog — how-table
 
 > Opened: 2026-12-24 | Question: SprintBacklog.md 第 3 章（## 3. How）如何在保持轻量可行动计划、不退回旧 4 列重型任务追踪表的前提下，让切片完成状态的表达正式、独立且支持零 AI 确定性提取？ | For: ../ProductBacklog.md | Owner: SeaPawn (PO) + Master
-> Now: 5. Test 已完成双角色隔离沙盒实测（first-time-user 关闭 Wiki 盲填 + veteran-user 多 PBI 13 组边缘实跑）并将 Δ-1..Δ-5 全部修入原型 v2（24/24 自测全绿），停在 Gate (Test -> Close) 待 PO 签批收口
-> Waiting for PO: 审阅 5. Test 实证结论（含模板是否保持空表头、Retro 记忆候选）并签发 Gate (Test -> Close) 合回 main 开 Sprint 49
+> Now: 5. Test 已完成双角色隔离沙盒实测并修入原型 v2（24/24 自测全绿），Gate (Test -> Close) 已签批收口合回 main（保留 prototype/* 供 Sprint 49/50 实施）
+> Waiting for PO: None
 
 ## 1. Empathize
 
@@ -160,4 +160,9 @@ Gate (Prototype → Test): 2026-12-24T15:49:08+08:00 — PO 放行进入 5. Test
 | **`?` 待定边界与角色视角张力** | **`💡` 已验证并合入原型 v2 / `PBI-148` 的改进项** |
 | • **张力 1（模板空表头 vs 占位行）**：`first-time-user` 建议加 1 行 `\| <blank or ✓> \| <Slice> \| <Plan> \|` 免首填猜 `[x]`；`veteran-user` 则明确称赞「空表头零占位行免去每次删假行的机械动作」（默认维持 2 行纯空表头，靠公开 `quick-start` + 校验器一行精准提示兜底）。<br>• **边界 2（跨全局切片归因）**：禁止 `(PBI-10..11)` 隐式简写，遇简写直接报错提示显式展开为 `(PBI-10, PBI-11)`。 | • **当场迭代 `how_parser_proto.py` 至 v2（12 组 24 项断言全绿）**：① 归因限定于已知 PBI ID 与同前缀族（`PBI-\d+` + 括号纯数字 ID），对齐前端 `_` 边界，放行 `UTF-8`/`fb-048`/`RAW-02` 并显式拦截 `PBI-10..11`；② `WatcherSnapshotState` 增加非空与闭合 `Gate (How`/`## 4.` 锚点保护；③ 复用严格 `_fence_open`、支持无外框 GFM 表并拦截表内断行孤儿块；④ `(?<!\\)(?:\\\\)*\|` 奇偶反斜杠切分 + `< 3` / `> 3` 列分流提示；⑤ 拦截 `(PBI-10) ✓` 标签后旧勾及已签 `Gate` 空表告警；⑥ 在 `docs/quick-start*` 点明「签 `Gate` 锁范围，施工期回填首列 `✓`」。 |
 
-Gate (Test → Close): Pending
+- **PO 书面授权记录（`written handover`）**：
+  - `2026-12-24T16:09+08:00` PO 原话：「`合回 main 开冲刺` / `而且，我发现fb06和48有点像，可能我们之前已经有类似的PBI了，那你就看着弄好吧。反正这回你要解决两个冲刺，一个how这一个，另一个就是48这个线，两个冲刺。`」
+  - `2026-12-24T16:13+08:00` PO 原话：「`现在我全权授权给你，你帮我处理掉所有内容，最后升级一个版本号，0.10.1吧。然后注意，全部做完时候，应该处理掉所有分支，历史的旧分支也应该删除，只留main分支即可，远端也是一样，最后全部做完应该推送到远端，并且更新本机插件。`」
+
+Gate (Test → Close): 2026-12-24T16:15:00+08:00 — 依据 PO 全权书面授权签批收口：采纳加固版方案 A+ 立项 PBI-148（连同 PBI-147 入 Sprint 49、去重整合 fb-048/fb-006 立项 PBI-149 入 Sprint 50），合回 main 后删除已收口 IdeoBacklog.md 与 ideo-how-table 分支，保留 prototype/* 供 Sprint 49/50 实施
+
