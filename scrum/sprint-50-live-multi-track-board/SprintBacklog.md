@@ -1,7 +1,7 @@
 # Sprint Backlog — Sprint 50 (本地常驻看板自动刷新与单/多轨冲刺进度实时监测服务)
 
 > Started: 2026-12-24 | Branch: sprint-50-live-multi-track-board | PO: SeaPawn | SM: Master (full delegation, 2026-12-24T16:13:03+08:00) | Dev: sprint-50-dev
-> Now: 已签发 Gate (Increment → Test) 冻结产品提交 426f3a3，Master 正在执行独立 ## 5. Test（确定性门禁、内置浏览器实机预览、只读 Codex 异构深审与双档 Stakeholder 验收）
+> Now: 独立 ## 5. Test 三份证据台账已在终态产品提交 a277b5c 上全部核验通过，签发 Gate (Test → Close) 合入 main 收官并进入 v0.10.1 发布
 > Waiting for PO: None（PO 已全权书面授权串联完成 Sprint 49、Sprint 50、发布 v0.10.1、清理分支推送远端并更新本机插件）
 
 ## 1. Why
@@ -155,4 +155,40 @@ Gate (Increment → Test): 2026-12-24T19:04:30+08:00 — Master 依 PO 全权书
 
 ## 5. Test
 
-Gate (Test → Close): Pending
+> **独立测试分工与提交对账（Non-Builder Ownership & Commit Provenance）**：本章全部验证由非构建者（`Master`、内置浏览器 `Claude_Browser`、异构只读 `codex exec` `gpt-6.3-astra`、第一档硬件只读 `first-time-user` 与第二档 `%TEMP%` 隔离沙盒实机体验者 `veteran-user`）在 `Gate (Increment → Test)` 签发后独立执行；Developer `sprint-50-dev` 未执行正式测试亦未编辑本章。依据 `review-commit-vs-evidence-commit.md`，严格区分**初版受审产品提交** `426f3a3`（`426f3a39bbbeb264c8f3c0ba8caedc589f3b0b4a`）与 `R-01`–`R-07` 微整改后的**终态证据产品提交** `a277b5c`（`a277b5c387005fdc8295fe9ef6e54ecefdcc8e67`）。
+
+### 5.1 证据台账一：执行与确定性门禁台账（Deterministic & Browser Preview Execution Ledger）
+
+| 核验项 | 取证提交 | 命令 / 探针 | 实际结果 | 判定 |
+| --- | :---: | --- | --- | :---: |
+| 硬只读禁区零变更核查 | `a277b5c` | `git diff 7bf73e8..a277b5c -- plugins/ideo-scrum/hooks/ plugins/ideo-scrum/template/ plugins/ideo-scrum/commands/ plugins/ideo-scrum/agents/ .claude/agents/ cordis.patch.yml dsh/ scrum/ScrumBoard.html` | `0 B` diff（全部硬只读清单文件与仓内 `scrum/ScrumBoard.html` 零触碰） | PASS |
+| 常驻看板服务全量自测（含 `R-01`..`R-04` 回归） | `a277b5c` | `python -B -I -X utf8 plugins/ideo-scrum/board/scrum-board-server.py --selftest` | `52 / 52` 用例通过（覆盖单轨/多轨拓扑、`.ideo-scrum-tracks` 权威与非法清单、27 类排除目录/软链/Junction、`WatcherSnapshotState` `0 B`/残缺 UTF-8/未闭合锚点 `stale` 快照保护、`sha256` 同秒同长摘要与仅分支根 `.` 轮询、`--write-static` 默认路径与 `stale`/非根阻断、`405` 请求体排空与路径穿越拦截） | PASS |
+| 看板解析器与无头 DOM 轮询重绘自测（含 `R-05`） | `a277b5c` | `python -B -I -X utf8 scripts/board_check/check.py selftest` | `234 / 234` 用例通过（含 `L3` 真实异步轮询回调重绘保留 `Now` `<details>` 展开态、`#hash` 卡片视图、`requestedTrackKey` 闪断恢复与 `(scrollX, scrollY)` 滚动位置，以及 `names()` 大小写不敏感与纯数字括号归属 1:1 对等） | PASS |
+| 离线静态快照导出 + Node VM `--render` 模板壳对等校验 | `a277b5c` | `%TEMP%` 导出 `--write-static` → `python -B -I -X utf8 scripts/board_check/check.py check --project . --page <temp.html> --render` | `{"ok": true, "errors": [], "warnings": [], "render": {"pbi": 7, "nodes": 1, "ideo_pills": 1, "fail": false, "cards": 3}}`；`file://` 离线模式下 `0` `fetch`/定时器调用、`0` `innerHTML`，临时文件已清零 | PASS |
+| 内置浏览器实机预览（`.claude/launch.json` `scrum-board`） | `426f3a3`（沿用依据：`a277b5c` 仅加固边界防护与 `isHttpLive` 门控，主渲染与 `/api/board` 协议不变，且已被 `234/234` `run_node_dom()` 异步重绘覆盖） | `preview_start {name: "scrum-board"}` → `http://localhost:8765/` → `read_console_messages` / `read_network_requests` / `preview_logs` / `screenshot` | `http://localhost:8765/` 正常渲染 `● 实时` 徽标、`Sprint 50` 冲刺卡、`Gate 4/5`、`切片 ✓ 6 / 6` 及 `PBI-149` 胶囊；`/api/board?since=...` 返回 `200 OK` + `Cache-Control: no-store`；浏览器控制台与服务端日志 `0` 错误；预览关闭后仓内 `scrum/ScrumBoard.html` 仍为 `0 B` diff | PASS |
+| 伴生 Wiki 活跃正文与容量门禁（含 `R-06`） | `a277b5c` | `python -B -I -X utf8 scripts/wiki_lint.py check` & `--selftest` | `check`: `ok: true`（`SKILL.md` `4,773 B / 4,771 cp < 7,200 cp` 单分片，`_index.md` `5,506 B`，全部 `27` 主题节点 `<= 6,144 B` 纯 LF，零 `raws/` 时间倒挂）；`--selftest`: `147 / 147` `PASSED` | PASS |
+| 公开双语文档与锚点完整性校验（含 `R-07`） | `a277b5c` | `python -B -I -X utf8 scripts/check_docs.py` & `--selftest` | `248` 条内部链接与标题锚点 `0` 错误；`--selftest`: `19 / 19` `ok` | PASS |
+| npm/DSH 打包白名单与双端零反向耦合校验 | `a277b5c` | `node scripts/check_pack.mjs` & `--selftest`；`node --test scripts/check_dsh.mjs` | `check_pack`: `114` 条目 `0` 错误（含 `board/scrum-board-server.py`）、`28 / 28` 自测通过；`check_dsh`: `70 / 70` 通过（`plugins/ideo-scrum/` 零 `memory`/`wiki`/`rules-layer` 反向泄露） | PASS |
+| Claude Code 双插件与市场清单严格校验 | `a277b5c` | `claude plugin validate --strict plugins/ideo-scrum` / `plugins/ideo-scrum-wiki` / `.` | `3 / 3` 均输出 `✔ Validation passed` | PASS |
+
+### 5.2 证据台账二：对抗审查与双档 Stakeholder 处置台账（Adversarial & Stakeholder Disposition Ledger）
+
+| 审查通道 | 受审提交 | 发现摘要 | 处置结论与终态核验（`a277b5c`） |
+| --- | :---: | --- | --- |
+| 异构只读 `codex exec` 深审（`gpt-6.3-astra`，`-s read-only` 经 `stdin` 自足包单遍盲审） | `426f3a3` | 检出 `H1`..`H4`、`M1`..`M10`、`L1`..`L5`：空 `selected_pbis` 占位符 `TypeError` 与 `0` 条目 PB 集合真值、`sha256` 同秒同长盲区与仅分支根 `.` 轮询跳过、`git` 失败误缓存与 `OSError` 误清 `last_good`、`## 3. How` 前围栏伪闭合锚点与 PB/IDEO 半截保存、`--write-static` 非根误覆写与 `stale` 静态放行、单根发现告警隐藏、`requestedTrackKey` 闪断丢失、`names()` 大小写/数字括号归属不对等、`file://` `isHttpLive` 门控、Wiki 2 条细则遗漏及公开文档内部类名泄露 | **全部采纳并闭环于 `R-01`..`R-07`（`a277b5c`）**：新增针对性回归断言，服务端自测由 `40 → 52`、`board_check` 自测由 `230 → 234`，`wiki_lint` 保持 `<= 6,144 B` 零规则折损，复跑全绿 |
+| 第一档硬件只读 Stakeholder：`first-time-user`（陌生人，仅读插件与公开双语文档） | `426f3a3` | 指出公开文档 `README` / `quick-start` 混写本仓源码路径 `plugins/ideo-scrum/board/scrum-board-server.py` 与下游已装路径、未写明 `--write-static` 可省略路径直接刷新 `scrum/ScrumBoard.html` 并退出、以及暴露内部类名 `WatcherSnapshotState`（另顺带提示 `README` 升级示例残留旧号 `(0.9.4)`，归入紧随其后的 `v0.10.1` 发布提交统一刷新） | **全部采纳并闭环于 `R-04` + `R-07`（`a277b5c`）**：中英 `README`、`quick-start` 与 `glossary` 已明确区分 `<plugin-root>/board/scrum-board-server.py --project .` 与本仓路径、支持无参 `--write-static` 默认输出并清零内部类名；`check_docs.py` `248` 链接 `0` 错误 |
+| 第二档 `%TEMP%` 隔离沙盒实机体验者 Stakeholder：`veteran-user`（熟手，一次性 `%TEMP%` 单轨 + 多轨 Monorepo 夹具亲手启停 HTTP 服务） | `426f3a3` | 实跑 `19` 项单轨/多轨 HTTP、只读安全与半截保存破坏性探针，`0` 阻塞缺陷；提出 `2` 条打磨建议：① `--write-static` 支持省略输出路径；② `POST`/`PUT` 返回 `405` 前排空小请求体防 Windows Winsock `RST`。沙盒前后核验真实工作树 `git status` `0 B` 变更、`git for-each-ref` SHA256 恒为 `1bb2c7aa860d1cb5855e96cb4b4ef064804eb1fdbeff6d3aa269d9566e8525ee`、真实家目录零触碰且 `%TEMP%` 夹具与后台进程已 100% 清零 | **2 条打磨建议全部采纳并闭环于 `R-02` + `R-04`（`a277b5c`）**：`--write-static [OUT]` 已支持省略路径默认写入，`_drain_small_request_body()` 已彻底消除 Windows Winsock `405` 连接重置 |
+
+### 5.3 证据台账三：需求、`§1.3` DoD 与 `§1.2` 风险问题逐条验收台账（Acceptance, DoD & Risk Verification Ledger）
+
+| 验收维度 / `§1.2` 风险验证问题 | 证据锚点（`a277b5c`） | 结论 |
+| --- | --- | :---: |
+| `PBI-149`（`fb-048` + `fb-006` + `fb-038`）：一键启动本地常驻只读网页服务，自动识别单/多 `scrum/` 轨道并实时无感刷新冲刺与门禁进度，免除人工维护负担 | `plugins/ideo-scrum/board/scrum-board-server.py` + `.claude/launch.json` `scrum-board` 实机浏览器预览（`http://localhost:8765/` `● 实时`）+ `veteran-user` `%TEMP%` 单轨/多轨 19 项实跑全通 | **Yes** |
+| 风险 1：编辑器 `0 B` 截断或未含闭合 `Gate`/章节锚点的半截落盘时，是否保留上一有效快照、标 `stale` 且前端绝不闪空或报错？ | `WatcherSnapshotState` + `iter_unfenced()` 有序闭合锚点校验覆盖 `SprintBacklog.md`、`ProductBacklog.md` 与 `IdeoBacklog.md`；`scrum-board-server.py --selftest`（`52/52`）与 `veteran-user` 半截覆写实测均保持 `last_good` + `stale: true` 零闪屏，完整落盘后自动恢复 `stale: false` | **Yes** |
+| 风险 2：多 `scrum/` 自动发现是否精准对齐 `.ideo-scrum-tracks` 并排除测试夹具、worktree、嵌套 `.git` 与越界软链/Junction，单轨零冗余、多轨清晰耦合？ | 100% 对齐 `commitments.sh` 权威清单（非法清单报 `invalid` 不静默回退 `.`）与 27 类目录/软链/Junction 排除规则；单轨隐藏多轨切换条（有告警时显示 `.track-warn`），多轨渲染全局耦合脉冲条并支持 `requestedTrackKey` 闪断自愈 | **Yes** |
+| 风险 3：离线 `file://` 打开静态 `ScrumBoard.html` 是否零网络请求、零 `innerHTML` 且通过 `board_check`，HTTP 模式下重绘是否保持选中轨道与 `#hash` 不跳动？ | `isHttpLive` 严格门控轮询、`/log` 路由与 `LIVE` 徽标，`file://` 下 `0` `fetch`/定时器、`0` `innerHTML`；`--write-static` 产物通过 `board_check --render`（`cards: 3, pbi: 7, fail: false`），`L3` 异步重绘测试证实轨道、`#hash`、`Now` 展开态与滚动位置完整保留 | **Yes** |
+| 风险 4：常驻服务是否严守 `127.0.0.1` 只读安全边界、零第三方依赖，且双端打包、伴生 Wiki `<= 6,144 B` 纯 LF、文档链接与 `--strict` 全绿？ | 默认绑定 `127.0.0.1`、仅放行白名单 `GET`/`HEAD`（其余 `405`）、拦截路径穿越与越界软链；`check_pack`（`114` 条目 `28/28`）、`check_dsh`（`70/70`）、`wiki_lint`（`27` 节点 `<= 6,144 B` `147/147`）、`check_docs`（`248` 链接 `19/19`）与 `claude plugin validate --strict`（`3/3`）全绿 | **Yes** |
+| `§1.3 Output Done`（源文授权、零死链与旧值、双端校验通过、日志看板同步与零泄密） | `ATTRIBUTION.md` 与第三方摘录未变更且零 `CC BY-NC-SA` 混入、文档 `248` 链接 `0` 死链、双端 `validate --strict` 与 `check_dsh`/`check_pack` 全绿、零凭据/私有路径残留 | **PASS** |
+| `§1.3 Outcome Done`（凭公开文档可走通首冲刺与看看板 / 多项目日常零人工介入实时掌握多轨态势） | `first-time-user` 与 `veteran-user` 已验证当前交付面的文档清晰度与单/多轨实时自刷闭环；跨多项目长期日常使用的持续稳定信号属长周期观测项 | **Observed (short-term) / Long-horizon signals not yet observed** |
+
+Gate (Test → Close): 2026-12-24T19:53:00+08:00 — Master 依 PO 全权书面授权（2026-12-24T16:13:03+08:00）重读 `§1.1 Sprint Goal`，核实终态产品提交 `a277b5c` 上三份独立验证证据台账与 4 项风险问题全部通过且满足 `§1.3 Definition of Output Done`，签发进入 Sprint 50 Review & Retro 收官合入 `main`
