@@ -3035,6 +3035,80 @@ def selftest():
         ):
             failures.append("PBI-138 subfolder IDEO isolation failed: %r" % sub_entry)
         check("PBI-138 scrum/ideo-*/ with sketches/ and prototype/ subfolders passes cleanly", sub_ideo_ref, project=sub_ideo, forbid_warning=True)
+
+        # 8j. Sprint 48 (PBI-145): IdeoBacklog.md with ### Proposal / ### 方案 passes (and logs without ### Proposal remain backward-compatible);
+        # closing by deleting IdeoBacklog.md + merged local ideo-<suffix> branch while retaining unapplied scrum/ideo-<suffix>/prototype/*
+        # emits 0 errors, 0 warnings, and 0 ghost ideos capsules (whereas leaving the unmerged/uncleaned branch alive resurrects the capsule).
+        prop_proj = build_fixture("acme", pathlib.Path(tmp) / "pbi145_proposal_and_retained_proto")
+        shutil.rmtree(prop_proj / "scrum/ideo-checkout-flow")
+        (prop_proj / "scrum/ideo-active-prop/prototype").mkdir(parents=True)
+        (prop_proj / "scrum/ideo-active-prop/IdeoBacklog.md").write_text(
+            "# IDEO Backlog — Inline Proposal\n\n"
+            "> Opened: 2026-12-24 | Question: 内联 ### Proposal 与保留未应用原型是否兼容？ | For: ../ProductBacklog.md | Owner: SeaPawn | Now: Ideate 收口 | Waiting for PO: None\n\n"
+            "## 1. Empathize\n内联记录关键用户故事。\n\nGate (Empathize → Define): 2026-12-24 — PO 放行\n\n"
+            "## 2. Define\n\n### 2.1 Point of View\n| User | Need | Insight |\n| --- | --- | --- |\n| PO | 内联读完探索脉络 | 跨多文件翻阅破坏心流 |\n\n"
+            "### 2.2 How Might We\n| # | How Might We |\n| --- | --- |\n| HMW-1 | 如何在主日志内联呈现独立方案卡？ |\n\n"
+            "Gate (Define → Ideate): 2026-12-24 — PO 放行\n\n"
+            "## 3. Ideate\n外层头脑风暴碰撞品味底线。\n\n### Proposal\n- **Lane A (Rational choice)**: 纯骨架 `### Proposal`。\n- **Lane B (Most likely to delight)**: 原型留存免幽灵胶囊。\n\n"
+            "Gate (Ideate → Prototype): 2026-12-24 — PO 选定合流方案\n\n"
+            "## 4. Prototype\n原型位于 `prototype/card.html`。\n\nGate (Prototype → Test): Pending\n\n"
+            "## 5. Test\n\nGate (Test → Close): Pending\n",
+            encoding="utf-8",
+        )
+        (prop_proj / "scrum/ideo-active-prop/prototype/card.html").write_text("<!doctype html><title>Prototype</title>\n", encoding="utf-8")
+        prop_ref = reference_data(prop_proj, ACME_SUMM, generated="2026-12-24 10:40")
+        check("Sprint 48 IdeoBacklog.md with unnumbered ### Proposal passes cleanly", prop_ref, project=prop_proj, forbid_warning=True)
+
+        def git_p145(*a):
+            subprocess.run(["git", "-C", str(prop_proj), *a], check=True, capture_output=True)
+
+        git_p145("init", "-q", "-b", "main")
+        git_p145("config", "user.email", "t@t")
+        git_p145("config", "user.name", "t")
+        shutil.rmtree(prop_proj / "scrum/ideo-active-prop")
+        git_p145("add", ".")
+        git_p145("commit", "-qm", "base main")
+
+        # Open standalone IDEO discovery on branch ideo-retained-proto with both IdeoBacklog.md and prototype/*
+        git_p145("checkout", "-qb", "ideo-retained-proto", "main")
+        (prop_proj / "scrum/ideo-retained-proto/prototype").mkdir(parents=True)
+        (prop_proj / "scrum/ideo-retained-proto/IdeoBacklog.md").write_text(
+            "# IDEO Backlog — Retained Prototype\n\n"
+            "> Opened: 2026-12-24 | Question: 收口删日志留原型会否冒出幽灵胶囊？ | For: ../ProductBacklog.md | Now: Close | Waiting for PO: None\n\n"
+            "## 3. Ideate\n\n### 方案\n保留 `prototype/experiment.html` 供后续冲刺参考。\n\nGate (Ideate → Close): 2026-12-24 — PO 拍板收口留存原型\n",
+            encoding="utf-8",
+        )
+        (prop_proj / "scrum/ideo-retained-proto/prototype/experiment.html").write_text(
+            "<!-- > Question: DECOY_PROTOTYPE_QUESTION | For: ../ProductBacklog.md -->\n<h1>Unapplied Prototype</h1>\n",
+            encoding="utf-8",
+        )
+        (prop_proj / "scrum/ideo-retained-proto/prototype/README.md").write_text(
+            "# Prototype Notes\n> Question: DECOY_MD_IN_PROTOTYPE\nGate (Prototype → Close): 2026-12-24 — decoy\n",
+            encoding="utf-8",
+        )
+        git_p145("add", ".")
+        git_p145("commit", "-qm", "ideo discovery with prototype")
+
+        # Closeout on main: merge branch, delete closed IdeoBacklog.md while keeping scrum/ideo-retained-proto/prototype/*
+        git_p145("checkout", "-q", "main")
+        git_p145("merge", "--ff-only", "ideo-retained-proto")
+        (prop_proj / "scrum/ideo-retained-proto/IdeoBacklog.md").unlink()
+        git_p145("add", "-A", "scrum/ideo-retained-proto")
+        git_p145("commit", "-qm", "close ideo-retained-proto keeping unapplied prototype")
+
+        # Negative control: BEFORE deleting local branch ideo-retained-proto, branch scan resurrects the closed log
+        pre_branch_del_ref = reference_data(prop_proj, ACME_SUMM, generated="2026-12-24 10:41")
+        cases += 1
+        if not any(x["id"] == "ideo-retained-proto" and x["source"].startswith("branch ideo-retained-proto @ ") for x in pre_branch_del_ref["ideos"]):
+            failures.append("Sprint 48 negative control expected leftover local ideo branch to surface before git branch -d: %r" % pre_branch_del_ref["ideos"])
+
+        # Delete merged local branch ideo-retained-proto -> retained prototype/* on main produces 0 ghost ideos capsules, 0 errors, 0 warnings!
+        git_p145("branch", "-D", "ideo-retained-proto")
+        post_close_ref = reference_data(prop_proj, ACME_SUMM, generated="2026-12-24 10:42")
+        cases += 1
+        if post_close_ref["ideos"] != [] or not (prop_proj / "scrum/ideo-retained-proto/prototype/experiment.html").is_file():
+            failures.append("Sprint 48 retained prototype-only ideo-*/ emitted ghost ideos capsule or lost prototype: %r" % post_close_ref["ideos"])
+        check("Sprint 48 closed IdeoBacklog.md + deleted branch + retained scrum/ideo-*/prototype/* passes with 0 warnings", post_close_ref, project=prop_proj, forbid_warning=True)
     finally:
         if os.name == "nt":
             jpath = pathlib.Path(tmp) / "m10link/scrum/ideo-outside"

@@ -51,7 +51,7 @@ Scrum Master 和你一起写 `scrum/ProductBacklog.md`：产品、Product Goal�
 | --- | --- | --- |
 | Why | 定下 Sprint Goal（`1.1`）与风险验证问题对（`1.2`），产品日志 `1.3` DoD 全程生效 | `Gate (Why → What)`（通过后 Master 先拉齐所需团队会话与各 worktree） |
 | What | 按需画纯目标态体验图（`2.1`，零 HMW），在 `2.2` 自由完成 Scrum 精化并冻结 Test 通过线 | `Gate (What → How)` |
-| How | Developer 拟定够开工即止的极简 2 列 `\| Slice \| Actionable Plan \|` 方案（存在多路线取舍时拉入 IDEO Ideate；施工完成后在首列行首标 `✓ `） | `Gate (How → Increment)`（一并记下施工放行与 git 授权边界） |
+| How | Developer 拟定够开工即止的极简 2 列 `\| Slice \| Actionable Plan \|` 方案（存在多路线取舍时拉入头脑风暴优先的 IDEO Ideate；施工完成后在首列行首标 `✓ `） | `Gate (How → Increment)`（一并记下施工放行与 git 授权边界） |
 | Increment | 施工构建（一次性探路原型严禁混入增量），在第 4 章记下自检与续接笔记后停手 | `Gate (Increment → Test)`（交接进入非施工方独立核验） |
 | Test | 非施工方独立核验 Output Done、条目 AC、Outcome 信号与 `1.2` 风险回答 | `Gate (Test → Close)`（收官，或退回返工） |
 
@@ -59,11 +59,11 @@ Scrum Master 和你一起写 `scrum/ProductBacklog.md`：产品、Product Goal�
 
 ## 4. 做和测
 
-由一个 Developer 会话（Claude Code 用 `/ideo-scrum:developer`，DSH 用 `/developer`）来做，极小改动也可由 Scrum Master 直接做。不管谁做，第 5 章（`Test`）都由非施工方独立审阅：Master 自己动过手或改动较大时，由 Master 派全新只读审阅子代理核验。跑 `Test` 前先在 `2.2` 冻结测试方法与通过线；施工期自检留在第 4 章，Developer 在 `Gate (Increment → Test)` 前硬停手并保持第 5 章留空，待 `Gate (Increment → Test)` 放行后转入独立 `Test`。第 5 章逐项留存适用 Output Done 护栏与条目判据的证据，单列 Outcome Done 信号，并回填 `1.2` 风险验证问题。
+由一个 Developer 会话（Claude Code 用 `/ideo-scrum:developer`，DSH 用 `/developer`）来做，极小改动也可由 Scrum Master 直接做。不管谁做，第 5 章（`Test`）都由非施工方独立审阅：Master 自己动过手或改动较大时，由 Master 派全新只读审阅子代理核验。跑 `Test` 前先在 `2.2` 冻结测试方法与通过线（纯文档或规约审阅走第一档只读 `stakeholder`；凡触及钩子、命令、压缩续接、多轨选轨、看板／UI、CLI 或安装迁移等交互体感改动，须至少包含一路在 `%TEMP%`／`/tmp` 隔离沙盒内亲手实跑的第二档实际体验者验收）；施工期自检留在第 4 章，Developer 在 `Gate (Increment → Test)` 前硬停手并保持第 5 章留空，待 `Gate (Increment → Test)` 放行后转入独立 `Test`。第 5 章逐项留存适用 Output Done 护栏与条目判据的证据，单列 Outcome Done 信号，并回填 `1.2` 风险验证问题。
 
 ## 5. 收官
 
-冲刺在 `Test` 达标并签下 `Gate (Test → Close)` 后进入收官；独立 `scrum/ideo-<名字>/` 探索夹（未落地前把精简摘要留在 `IdeoBacklog.md`，将发散原料与原型外置到 `sketches/`、`prototype/` 等同夹子目录）则在方向落地或决定废弃时直接进入收官，无需先跑冲刺 `Test`。二者执行同一套轻快收官动作：Review 直接整夹删除活跃的 `scrum/sprint-01-<名字>/` 或 `scrum/ideo-<名字>/`（一并清理冲刺内临时探路原型，不再生成归档文件与归档总索引），将持久规格归入仓库根目录 `docs/`，并刷新 `scrum/ProductBacklog.md`（回写探索结论或从第 `3` 章移出已完成卡片）。Retro 只把高杠杆可复用教训——以及被否决或做废条目的负结果以防重复踩坑——一条一档写进项目记忆，绝不写进指令文件或按冲刺打包的汇总档（没有可复用内容就不写）。一个收官提交装入 Review 与 Retro 实际产生的仓内改动并直接合入 `main`，默认不再自动打 `sprint-*` tag（仅在你为发版或里程碑显式指定时才创建 annotated tag，既有历史 `sprint-*` tag 永久保留、绝不执行 `git tag -d`）；推送仍等明确授权。
+冲刺在 `Test` 达标并签下 `Gate (Test → Close)` 后进入收官；独立 `scrum/ideo-<名字>/` 探索夹（在 `IdeoBacklog.md` 内联记录关键头脑风暴发散要点、`## 3. Ideate` 下的不编号 `### Proposal` 方案小节、测试证据与五模式 Gate，并配同等重要的 `prototype/` 原型产物）则在方向落地或决定废弃时直接进入收官，无需先跑冲刺 `Test`。二者执行同一套轻快收官动作：Review 直接整夹删除活跃的 `scrum/sprint-01-<名字>/`（一并清理冲刺内临时探路原型），或删除已收口的 `scrum/ideo-<名字>/IdeoBacklog.md` 与已合入分支而允许未应用的 `ideo-<名字>/` 原型保留在夹内（不再生成归档文件与归档总索引），将持久规格归入仓库根目录 `docs/`，并刷新 `scrum/ProductBacklog.md`（回写探索结论或从第 `3` 章移出已完成卡片）。Retro 只把高杠杆可复用教训——以及被否决或做废条目的负结果以防重复踩坑——一条一档写进项目记忆，绝不写进指令文件或按冲刺打包的汇总档（没有可复用内容就不写）。一个收官提交装入 Review 与 Retro 实际产生的仓内改动并直接合入 `main`，默认不再自动打 `sprint-*` tag（仅在你为发版或里程碑显式指定时才创建 annotated tag，既有历史 `sprint-*` tag 永久保留、绝不执行 `git tag -d`）；推送仍等明确授权。
 
 ## 值得记住的规矩
 
@@ -84,6 +84,6 @@ Scrum Master 和你一起写 `scrum/ProductBacklog.md`：产品、Product Goal�
 ## 迷路了怎么办
 
 - 问「现在到哪了？」：Scrum Master 读 `Now` 和 `Waiting for PO` 两行，告诉你。
-- 要看板：一页看清项目走到哪，由日志无状态派生出 `scrum/ScrumBoard.html`（当前面向单根仓库或锁定仓根 `.` 的主工作台；多轨看板聚合暂缓，非根子产品会话不覆写仓根 `scrum/ScrumBoard.html`）。交给 supporter（秘书）：Claude Code 用 `/ideo-scrum:supporter`，DSH 用 `/supporter`。
+- 要看板：一页看清项目走到哪，由日志无状态派生出 `scrum/ScrumBoard.html`（按仓库策略选择忽略或在 `main` 追踪，Developer 工作树内保持不改，当前面向单根仓库或锁定仓根 `.` 的主工作台；多轨看板聚合暂缓，非根子产品会话不覆写仓根 `scrum/ScrumBoard.html`）。日常维护归 supporter（秘书：Claude Code 用 `/ideo-scrum:supporter`，DSH 用 `/supporter`），未开 supporter 时仅在你显式要求查看看板时按需生成，不再打断 Scrum Master 施工推进。
 - 想弄清人要什么或发散方案，用 IDEO 五模式找 Scrum Master 或 Developer——或直接点名 `ideo-kernel`。
-- 想请一个外部利益相关者视角，传入 `scrum/ProductBacklog.md` 2.1 节的一行角色卡，召唤全新只读 [`stakeholder`](../plugins/ideo-scrum/agents/stakeholder.md) 子代理（或 DSH `stakeholder` 工具）。
+- 想请一个外部利益相关者视角：纯文档或规约审阅传入 `scrum/ProductBacklog.md` 2.1 节的一行角色卡，召唤第一档只读 [`stakeholder`](../plugins/ideo-scrum/agents/stakeholder.md) 子代理（或 DSH `stakeholder` 工具）；涉及交互体感改动时，则在 `%TEMP%`／`/tmp` 隔离沙盒内运行第二档实际体验者（[roles/stakeholder-sandbox.md](../plugins/ideo-scrum-wiki/skills/wiki/roles/stakeholder-sandbox.md)，英文）。

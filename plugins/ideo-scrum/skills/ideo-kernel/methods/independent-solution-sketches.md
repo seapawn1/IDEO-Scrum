@@ -9,41 +9,40 @@
 
 ## Use Before
 
-After framing the goal, HMWs, or precedent cards (`methods/cross-domain-reference-scan.md`) when Sprint `How` or `Ideate` needs concrete, self-contained competing proposals.
+After framing the POV, HMWs, Design Guidelines, and outer Product Owner taste baselines (via on-demand `methods/brainstorming.md` and story-grounded `methods/cross-domain-reference-scan.md`) when `Ideate` or Sprint `How` needs genuinely distinct, cold-readable competing proposals.
 
 ## Method
 
-### Steps for Each Drafter (No Voting)
+### Embedded Method Chain per Drafter (No Voting)
 
-One-line brainstorm bullets hide real tradeoffs, while drafting together in one shared context anchors everyone on the first plausible example. Each drafter (your current session or an isolated subagent) works progressively — with **no dot-voting, sticker scoring, anonymous scoring, or tally rituals**:
+Skipping brainstorming jumps straight to median compromises, while feeding a shared brainstorm pool anchors every drafter. Each drafter (or isolated clean-context subagent) executes the native three-method chain with **no dot-voting, sticker scoring, or tally rituals**:
 
-1. **Gather constraints and assigned input**: read only the goal, active risk questions or HMW, hard boundaries, and the single reference card assigned to this sketch (if any).
-2. **Rough out structural approaches**: sketch raw data flow, UI/CLI sequence, or state boundaries before polishing prose.
-3. **Push 3–4 rapid variations**: take the strongest skeleton and vary it (invert who initiates, halve the steps, swap state for an explicit preview flag) to break first-draft anchoring.
-4. **Write one self-explanatory proposal card**: converge on one standalone page another reader can evaluate cold — descriptive title, 3-step concrete walkthrough, **real UI/CLI copy (never placeholders like "message here")**, key tradeoffs, and open risk.
+1. **Read only the pure problem frame**: take `POV`, `HMW`, `Design Guidelines`, confirmed PO taste baselines/non-goals, and objective host bounds — never a pre-filtered brainstorm pool or precedent digest.
+2. **Run internal `methods/brainstorming.md` (12–15 unjudged ideas)**: generate 12–15 structurally varied raw angles (including bold seeds) strictly before evaluating feasibility.
+3. **Select and vary via `methods/brainstorm-selection.md`**: pick the strongest seed under your assigned selection lens (and push 2–3 quick structural variations to break first-draft anchoring).
+4. **Write one cold-readable proposal card**: deliver a standalone card — descriptive title, 3-step concrete walkthrough, **real UI/CLI copy (never placeholders)**, key tradeoffs, open risk, plus the 12–15 internal brainstorm list and seed-selection rationale.
 
 ### Multi-Agent Anti-Convergence Protocol & Handover
 
-When two or more genuinely distinct approaches are wanted, enforce strict context isolation:
-1. **Isolated fresh subagents**: dispatch clean-context subagents started from their brief alone that cannot see one another; never fork or copy the lead session's reasoning history.
-2. **Separate inspiration — or none**: give each the problem context plus **its own single mechanism card** (from `methods/cross-domain-reference-scan.md`), or **no external card** as an unanchored baseline.
-3. **Never one shared example summary**: never pass a combined digest of all examples or brainstorm bullets to every subagent, which pulls them into the same hybrid compromise.
-4. **Do not copy the current implementation**: explicitly tell each subagent not to replicate or merely tweak the repository's existing implementation.
-5. **Log host-injected shared instructions**: if the host still injects shared project instructions (`CLAUDE.md`, `AGENTS.md`, or commitment reminders) into subagents, note that boundary in the log.
+When dispatching two or more parallel subagents for competing routes, enforce strict isolation:
+1. **Pure problem-frame brief in fresh subagents**: dispatch clean-context read-only subagents that cannot see one another or the lead session's chat history, brainstorm pool, or precedent summary.
+2. **Stagger selection poles across same-model lanes**: assign distinct `methods/brainstorm-selection.md` lenses across parallel subagents — *Rational choice*, *Most likely to delight*, and *Long shot* (plus an optional unrestricted high-reasoning control lane) — so lanes never collapse onto one middle ground.
+3. **Never read or copy existing implementation source**: forbid reading or tweaking the repository's current implementation code so proposals are designed from user needs rather than code inertia.
+4. **Treat host-injected instructions as outer shell only**: if the host auto-loads `AGENTS.md`/`CLAUDE.md` or commitment reminders, treat them solely as outer shell boundaries and note that in the log.
 
-**Handover**: bring the concrete proposal cards back to the main session to collide with the **Product Owner** on tradeoffs and tacit taste so the PO decides directly — or picks 2–3 candidates for `methods/prototype-to-decide.md` (and lays out a chosen flow with `methods/interaction-storyboard.md`). Never hold a vote.
+**Handover**: bring the proposal cards back to collide with the **Product Owner** on tradeoffs and tacit taste so the PO decides directly — or picks 2–3 candidates for `methods/prototype-to-decide.md` (and `methods/interaction-storyboard.md`), summarizing the settled direction inline (`### Proposal` in `IdeoBacklog.md`). Never hold a vote.
 
 ### Neutral Example — CLI Backup Recovery
 
-- **Brief to 3 fresh subagents**: safe interrupted-restore recovery, no background daemons, *do not copy current `backup.sh --force`* (log note: host auto-loads `AGENTS.md`).
-- **Subagent A (Card 1: dry-run diff)** → *"Manifest Diff Gate"*: `backup restore --preview` prints a mutation table and requires `--apply <hash>`.
-- **Subagent B (Card 3: local quarantine)** → *"7-Day Swap-and-Undo"*: swaps files atomically into `.quarantine/<id>/` and prints `backup undo <id>`.
-- **Subagent C (no external card)** → *"Read-Only Sibling Snapshot"*: extracts to `restored-<timestamp>/` for manual diff and promotion. All three cards go directly to the Product Owner without voting.
+- **Pure frame to 3 fresh subagents**: POV/HMW on interrupted-restore safety, PO baseline (zero daemons), *do not read/copy current `backup.sh`* (host `AGENTS.md` is outer shell only).
+- **Subagent A (*Rational choice*, 14 raw ideas)** → *"Manifest Diff Gate"*: `backup restore --preview` prints a mutation table and requires `--apply <hash>` (attaches 14-idea pool + rationale).
+- **Subagent B (*Most likely to delight*, 13 raw ideas)** → *"Instant Swap-and-Undo"*: atomic `.quarantine/<id>/` swap printing `backup undo <id>` (attaches 13-idea pool + rationale).
+- **Subagent C (*Long shot*, 15 raw ideas)** → *"Mountable Read-Only Sibling"*: zero-overwrite sibling tree promoted by one rename (attaches 15-idea pool + rationale); PO collides taste directly.
 
 ## Use Notes
 
-- Run the 4 progressive steps in one session to deepen a single route; dispatch 2–4 isolated fresh subagents when competing architectures or UX paradigms are needed. Plain Markdown boxes and real copy beat visual polish.
+- Run all 4 steps in one session when deepening a single route; dispatch 3 lens-staggered (+1 optional unrestricted) fresh subagents on multi-route tradeoffs. Real copy beats visual polish.
 
 ## Do Not Use When
 
-- Do not use at the start of wide-open ideation when dozens of quick raw angles are needed first (`methods/brainstorming.md`), or for trivial one-path changes with no real design tradeoff.
+- Do not skip outer `methods/brainstorming.md` when PO taste baselines are still unexplored, and do not run multi-agent sketches for trivial one-path changes with no real tradeoff.

@@ -17,6 +17,7 @@ supersedes_or_tensions:
   - "砍掉 Gate (Increment → Test)，全冲刺定为 4 道 Gate；将检查点（含随时拉会开每日站会）与不设日历截止日从偏离表回归常规实战注意事项"
   - "放宽 full-text-review：允许先直接写／改入磁盘文件再审阅文件迭代"
   - "将单期 Sprint 流转图解耦归入本篇"
+  - "显式优先级保留：本篇 §1.2 与 §2 早期 4-Gate 无门表述由 RAW-08 §1.1（5 道显式冲刺 Gate）显式优先覆盖，§1.3 轻量 How 表述由 RAW-09 §1.1（极简两列切片表）显式优先覆盖，§2 收官归档与自动打 tag 表述由 RAW-11 显式优先覆盖；多路线取舍拉入 IDEO Ideate 的原生头脑风暴发散链同步对齐 RAW-05 §1.3"
 ---
 
 # 04 · 冲刺分支联动、4 道显式 `Gate`、去冲刺 HMW、轻量涌现 `How` 与文件直审迭代
@@ -46,7 +47,7 @@ supersedes_or_tensions:
 - **`§2.2 Refinement`（模板留白，按 Scrum 原典自由组织）**：不绑死固定表格，按实际精化需要写清入选 PBI、Developer 评估的 `Size`、补充验收条件（不重复抄写 `ProductBacklog.md` 已有 AC）、明确不在本期的范围红线、指向 `../ProductBacklog.md`（`§1.3` DoD）的核验重点及冻结的 `Test` 通过线。
 - **`## 3. How`（纯 Scrum 轻量涌现方案，彻底删除 `mark-done`）**：
   - 废除旧固定 4 列 `Work item` 表与在 `Done when` 前标 `✓ <date>` 的 `mark-done` 旧规；
-  - Developer 只写**够开工即止的轻量方案与关键技术取舍**（甚至可整体交由 Developer 自主定夺；仅当存在多路线权衡时才拉入 IDEO `Ideate` 发散碰撞），施工途中随新认知动态调整。
+  - Developer 只写**够开工即止的轻量方案与关键技术取舍**（甚至可整体交由 Developer 自主定夺；仅当存在多路线权衡时才拉入 IDEO `Ideate` 发散碰撞——按 `RAW-05 §1.3` 走外层 `Brainstorming` 碰撞品味底线与隔离子代理纯问题框内嵌 `Brainstorming → Brainstorm selection → Independent Solution Sketches` 三维选种方法链），施工途中随新认知动态调整。
 - **`## 4. Increment`、检查点与站会拉会、落盘直审迭代**：
   - **日志即唯一交接单（`log-is-the-handoff`）**：实时维护顶部 `> Started | Branch | PO | SM | Dev`、`> Now`、`> Waiting for PO`；第 4 章完整记录施工改动、认知修订与断点（开发者自检一律留第 4 章），让新会话仅凭日志即可续接；跨工具／跨会话协作同样以本日志为唯一事实账本。
   - **检查点与拉会排查并行不悖（`checkpoints` + Daily Scrum 精神）**（PO `2026-12-12 13:00+08:00` 校准）：AI 按会话推进，默认以阶段门、PO 问询及「卡住」（等决策、外部阻塞、同一招连败两次、原 `How` 已偏离目标）作为检查点；**同时传统每日站会（Daily Scrum）依然有用——遇到棘手阻塞或方向纠结时，PO 随时过来拉各角色开一场同步短会当面排雷**。

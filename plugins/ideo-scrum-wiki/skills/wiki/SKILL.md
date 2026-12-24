@@ -5,7 +5,7 @@ description: "Use when working as an ideo-scrum role (master, developer, support
 
 # IDEO-Scrum Knowledge Wiki
 
-Shared working conventions for IDEO-Scrum roles (`master`, `developer`, `supporter`, read-only `stakeholder`). Core methodology and pure-skeleton templates live in `ideo-scrum`; `ideo-scrum-wiki` layers orchestration, delegation, 5-Gate workflows, `scrum/` layout, verification, and board rules with zero reverse coupling.
+Shared working conventions for IDEO-Scrum roles (`master`, `developer`, `supporter`, read-only `stakeholder` — plus optional isolated sandbox experiencer Stakeholder cards). Core methodology and pure-skeleton templates live in `ideo-scrum`; `ideo-scrum-wiki` layers orchestration, delegation, 5-Gate workflows, `scrum/` layout, verification, and board rules with zero reverse coupling.
 
 ## How to Use This Knowledge Wiki
 
@@ -19,8 +19,8 @@ flowchart TD
     PO(["Product Owner (only required human)"])
     SM["Master (main orchestration, context guard, 100% delegable parity, Test routing)"]
     DEV["Developer (worktree sizing, 2-col Slice How, prototypes, Increment)"]
-    SH["Stakeholder (fresh read-only subagent with one 2.1 role card)"]
-    SU["Supporter (PO's secretary, 0-decision verbatim relay & board/log chores)"]
+    SH["Stakeholder (Tier-1 read-only reviewer or Tier-2 temp-sandbox experiencer, one 2.1 card)"]
+    SU["Supporter (PO's secretary, 0-decision verbatim relay & routine board/log chores)"]
     IDEO["Shared toolbox: IDEO 5 modes & 5 mode Gates (1-2 inline, multi-step in <track>/scrum/ideo-*/)"]
 
     PO <--> SM
@@ -32,9 +32,9 @@ flowchart TD
     S3 -- "Gate (How -> Increment, git reach)" --> S4["4. Increment: build, Ch 4 notes, Dev stops hard"]
     DEV --> S2 & S3 & S4
     S4 -- "Gate (Increment -> Test)" --> S5["5. Test: Master routes independent checks & 3 ledgers"]
-    SH -. "critique" .-> S5
-    S5 -- "Gate (Test -> Close)" --> CL["Close: Review (delete folder, refresh PB, docs/ & memory) + Retro memory + 1 commit to main (optional PO tag)"]
-    CL -. "derived HTML" .-> BD["scrum/ScrumBoard.html (active logs only)"]
+    SH -. "critique / sandbox run" .-> S5
+    S5 -- "Gate (Test -> Close)" --> CL["Close: Review (del Sprint dir or closed IdeoBacklog+branch, keep unapplied ideo-*/ prototypes, refresh PB & docs/) + Retro memory + 1 commit to main"]
+    SU -. "routine / on-demand HTML" .-> BD["scrum/ScrumBoard.html (active logs only)"]
     IDEO -. "on-demand" .-> PB & S1 & S3
 ```
 
@@ -42,7 +42,7 @@ flowchart TD
 
 Read `_index.md` for the complete topical-node index and `## Where to start` routing map across the four semantic domains:
 
-- **Roles & Authority (`roles/`)**: five-role loading & two-lane Monorepo track entry, SM context guard & tiered Workflows, 100% PO delegation ceiling, bias-free `stakeholder` second opinions & L1/L2/L3 escalation bounds, PO's secretary Supporter relay, read-only Stakeholder review.
+- **Roles & Authority (`roles/`)**: five-role loading & two-lane Monorepo track entry, SM context guard & tiered Workflows, 100% PO delegation ceiling, bias-free `stakeholder` second opinions & L1/L2/L3 escalation bounds, PO's secretary Supporter relay (routine board owner), two-tier Stakeholder review (read-only reviewer vs isolated sandbox experiencer).
 - **Artifacts & Workspace (`artifacts/`)**: clean `<track>/scrum/` layout (zero Sprint archive files, `.ideo-scrum-tracks`), hook commitment/DoD/risk tables & out-of-repo `.track`/`.fp` lock, flat `## 3` `ProductBacklog.md`, offline single-track `ScrumBoard.html` & extraction rules, pure-skeleton templates.
 - **Workflows & Gates (`workflows/`)**: 5 Sprint Gates & 5 IDEO mode Gates, timed waiting, setup/splitting, pre-`What` refinement, minimal 2-col `How`, Ch 4 build/handback & hard stop, log handoff, independent `Test`, Review/Retro closeout, IDEO discovery.
 - **Architecture & Departures (`architecture/`)**: dual-plugin zero-coupling toggles, DSH runtime/chunking, and our single SGEP departure.

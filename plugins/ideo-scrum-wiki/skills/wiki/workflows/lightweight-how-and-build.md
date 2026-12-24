@@ -2,8 +2,8 @@
 name: lightweight-how-and-build
 description: "Minimal 2-column Slice | Actionable Plan ## 3. How, on-demand Ideate on tradeoffs, bounded writable locks, and co-developer calibration."
 aliases: ["lightweight-how", "emergent How plan"]
-sources: [RAW-01#1.2, RAW-02#1.3, RAW-04#1.2, RAW-04#1.3, RAW-05#1.3, RAW-08#1.5, RAW-09#1.1, RAW-10#1.3, SGEP-2026.1, S31, S33, S34, S35]
-updated: "2026-12-22"
+sources: [RAW-01#1.2, RAW-02#1.3, RAW-04#1.2, RAW-04#1.3, RAW-05#1.3, RAW-08#1.5, RAW-09#1.1, RAW-10#1.3, SGEP-2026.1, Bootleg-2018, S31, S33, S34, S35]
+updated: "2026-12-24"
 ---
 
 # Lightweight Emergent `## 3. How` Planning
@@ -19,7 +19,7 @@ Developers draft a minimal 2-column `| Slice | Actionable Plan |` plan in `## 3.
 ## On-Demand `Ideate` and Co-Developer Calibration
 
 - Skip ideation when the engineering route is clear; however, any technical option that alters proof semantics or user-visible value boundaries must hit a PO (or delegated SM) checkpoint first ([[delegation-and-authority]]). [RAW-01#1.2, RAW-04#1.3, RAW-08#1.5]
-- When genuine UX or architecture tradeoffs exist, read `ideate.md` and pull `Ideate` (`cross-domain-reference-scan.md` -> fresh `independent-solution-sketches.md` subagents, PO taste collision or `prototype-to-decide.md`, and `interaction-storyboard.md`, [[ideo-discovery-and-prototypes]]) before `Gate (How -> Increment)`. [RAW-04#1.3, RAW-05#1.3, S31, S35]
+- When genuine UX or architecture tradeoffs exist, read `ideate.md` and pull `Ideate` before `Gate (How -> Increment)` ([[ideate-brainstorm-chain]], [[ideo-discovery-and-prototypes]]): run outer `brainstorming.md` (with story-grounded `cross-domain-reference-scan.md`) to align PO taste baselines, then dispatch isolated clean-context subagents carrying only the pure problem frame (`POV + HMW + Design Guidelines + confirmed taste baselines + objective host physical bounds`, zero pre-filtered brainstorm pool or combined precedent digest, barring reading/copying current repo implementation source, and treating `AGENTS.md`/`CLAUDE.md` as outer shell only) so each subagent runs `brainstorming.md` (12–15 unjudged ideas) -> `brainstorm-selection.md` (staggering `Rational choice`, `Most likely to delight`, and `Long shot` across same-model lanes, plus optional unrestricted control) -> `independent-solution-sketches.md`, followed by PO taste collision or `prototype-to-decide.md` and `interaction-storyboard.md`. [RAW-04#1.3, RAW-05#1.3, Bootleg-2018, S31, S35]
 - Under `po-as-developer` ([[five-roles]]), scout facts into a strawman `## 3. How` and calibrate taste on 2–4 representative samples (recording station notes in `## 4. Increment`, [[session-handoff]]) before solo plumbing closeout. [RAW-02#1.3, RAW-04#1.3, RAW-05#1.3, S35]
 
 ## Related nodes
@@ -29,5 +29,6 @@ Developers draft a minimal 2-column `| Slice | Actionable Plan |` plan in `## 3.
 - [[board-extraction]] (`artifacts/board-extraction.md`) — 2-col `How` `✓ ` ticks
 - [[team-and-refinement]] (`workflows/team-and-refinement.md`) — pre-`How` scope
 - [[delegation-and-authority]] (`roles/delegation-and-authority.md`) — proof checkpoints
-- [[ideo-discovery-and-prototypes]] (`workflows/ideo-discovery-and-prototypes.md`) — `Ideate` methods
+- [[ideate-brainstorm-chain]] (`workflows/ideate-brainstorm-chain.md`) — brainstorm-first `Ideate` & 3-lens staggering
+- [[ideo-discovery-and-prototypes]] (`workflows/ideo-discovery-and-prototypes.md`) — `Ideate` methods & prototypes
 - [[five-roles]] (`roles/five-roles.md`) — `po-as-developer`

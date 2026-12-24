@@ -2,7 +2,7 @@
 name: stateless-board
 description: "Offline mechanical derivation of scrum/ScrumBoard.html strictly from active workspace and branch logs."
 aliases: ["ScrumBoard.html", "stateless scrum board", "board-owns-nothing", "ideos board capsules"]
-sources: [RAW-02#1.4, RAW-05#1.1, RAW-07#1.3, RAW-07#2, RAW-10#1.2, RAW-10#1.3, RAW-10#1.4, RAW-11#1.3, RAW-12#1.3, S28, S29, S30, S33, S34]
+sources: [RAW-02#1.2, RAW-02#1.4, RAW-05#1.1, RAW-05#1.3, RAW-07#1.3, RAW-07#2, RAW-10#1.2, RAW-10#1.3, RAW-10#1.4, RAW-11#1.3, RAW-12#1.3, S28, S29, S30, S33, S34]
 updated: "2026-12-24"
 ---
 
@@ -20,14 +20,14 @@ flowchart TD
 ## Template Copy and Offline JSON Injection
 
 - Copy `ideo-scrum`'s `scrum-board-template.html` to `scrum/ScrumBoard.html` verbatim (zero HTML/CSS/JS edits; `textContent` only, zero `innerHTML`), replacing only `<script type="application/json" id="board-data">`; unfilled templates open blank, and synthetic previews render in an external temp directory. [RAW-07#1.3, RAW-07#2, RAW-10#1.3, S30]
-- Escape `<` in JSON as backslash + `u003c` against `</script>` breaks, keeping the page 100% offline (`board-owns-nothing`); `scrum/ScrumBoard.html` currently renders single-root or locked `.` root `scrum/` logs only (never overwrite root `scrum/ScrumBoard.html` from a session locked to a non-root `<track>/scrum/` sub-product), and stays gitignored and omitted from `.worktreeinclude` (never force-staged) — regenerate on root-track log changes via [[supporter-relay]], checking worktrees in `## 5. Test` and refreshing `main` post-merge ([[sprint-close-and-retro]]). [RAW-02#1.4, RAW-07#1.3, RAW-10#1.3, RAW-12#1.3, S29, S30, S34]
+- Escape `<` in JSON as backslash + `u003c` against `</script>` breaks, keeping the page 100% offline (`board-owns-nothing`). `scrum/ScrumBoard.html` renders single-root or locked `.` root `scrum/` logs only (never overwrite root `scrum/ScrumBoard.html` from a session locked to a non-root `<track>/scrum/` sub-product), stays omitted from `.worktreeinclude` and `0 B` untouched inside Developer worktrees, and stays neutral on Git tracking on `main` (repos may gitignore it or track it on `main` for live previews; was hardcoded as always gitignored until 2026-12-24). Routine board refreshes belong to [[supporter-relay]] — or an on-demand lightweight helper when no `supporter` runs only if the user explicitly asks to view the board or post-closeout when requested — never interrupting SM mid-Sprint or requiring worktree board checks on non-board `## 5. Test` (was mid-Sprint/Test SM refresh until 2026-12-24). [RAW-02#1.2, RAW-02#1.4, RAW-07#1.3, RAW-10#1.3, RAW-11#1.3, RAW-12#1.3, S29, S30, S34]
 - Open `scrum/ScrumBoard.html` over `file://`; IDE HTTP previews such as `.claude/launch.json` must serve relative `'.'` with `Cache-Control: no-store` rather than a hardcoded path so worktree previews never show `main` or stale caches. [RAW-07#1.3, S29]
 
 ## Active-Path Discovery and Zero Archive Reading
 
 - Discover `scrum/ProductBacklog.md`, `scrum/sprint-*/SprintBacklog.md`, and `scrum/ideo-*/IdeoBacklog.md` from the working tree first (`"working copy"`), then local `refs/heads/` using full refnames and 40-char SHAs (avoiding tag clashes) plus NUL-delimited trees (preserving non-ASCII paths); latest commit timestamp then sorted branch name wins. [RAW-07#1.3, S30, S33]
 - Render the Product card (short name and flat `## 3` PBIs, zero archived group badge), active Sprint cards (5 Gates, `Waiting for PO`, 2-column `How` slice progress), and `ideos` capsules (5 mode Gates and `Waiting for PO`). [RAW-07#1.3, RAW-10#1.3, RAW-11#1.3]
-- Read only active log paths (`ProductBacklog.md`, `sprint-*/SprintBacklog.md`, `ideo-*/IdeoBacklog.md`) and ignore legacy uncleaned archive, `scrum/documents/`, or `scrum/design-*/` folders in older repositories (was reading `scrum/sprint/README.md` for archived group counts until 2026-12-14; [[scrum-workspace]]). [RAW-07#1.3, RAW-10#1.2, RAW-10#1.3, RAW-11#1.3, S28, S30]
+- Read only active log paths (`ProductBacklog.md`, `sprint-*/SprintBacklog.md`, `ideo-*/IdeoBacklog.md`) and ignore legacy uncleaned archive, `scrum/documents/`, or `scrum/design-*/` folders plus prototype-only `ideo-*/` folders (once closed `IdeoBacklog.md` and merged local `ideo-<suffix>` branches are deleted, emitting `0` ghost `ideos` capsules or warnings; was reading `scrum/sprint/README.md` until 2026-12-14; [[scrum-workspace]]). [RAW-05#1.3, RAW-07#1.3, RAW-10#1.2, RAW-10#1.3, RAW-11#1.3, S28, S30]
 - List each active `scrum/ideo-*/` ([[ideo-discovery-and-prototypes]]) once in top-level `ideos` (`[]` when none; `{id, question, for, target, now, waiting, gates, source}`) rendered as cold-gray dashed `ideos board capsules` vs solid-blue Sprints, keeping PBI groups to `sprint`, `next`, `later`, with percent-encoded links and safe `decodeURIComponent` hash routing. [RAW-05#1.1, RAW-07#1.3, RAW-10#1.3, S30, S33]
 - Attach each `ideo-*/` capsule via bare `For: ../ProductBacklog.md` (`"product"`) or `For: ../sprint-NN-<suffix>/SprintBacklog.md` (open `"<sprint-id>"`), warning and falling back to `"unattached"` on closed Sprints or Markdown links. [RAW-05#1.1, RAW-07#1.3, S30, S33]
 

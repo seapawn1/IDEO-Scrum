@@ -23,9 +23,9 @@ Your team’s sole goal is to generate as many ideas as possible, without judgme
 
 ## Use Notes
 
-- Separate generation strictly from evaluation: go for high volume and structural variety (15–30 minutes or 20–40 distinct raw angles), capturing wild seeds alongside practical ones.
-- In solo + AI work, prevent median-answer convergence by prompting isolated fresh subagents from distinct angles or precedents (`methods/cross-domain-reference-scan.md`) before bringing raw clusters together.
-- Keep raw brainstorm lists as working material; carry shortlisted seeds into `methods/brainstorm-selection.md` or `methods/independent-solution-sketches.md`.
+- Separate generation strictly from evaluation: go for high volume and structural variety (15–30 minutes or 20–40 distinct raw angles in an outer session), capturing wild seeds alongside practical ones.
+- In solo + AI work, use outer brainstorming (paired on demand with story-grounded precedents from `methods/cross-domain-reference-scan.md`) to open the space and collide Product Owner taste baselines; when dispatching isolated clean-context subagents in `methods/independent-solution-sketches.md`, never feed them a pre-filtered brainstorm pool — let each subagent run its own fresh 12–15-idea unjudged brainstorm from the pure problem frame alone.
+- Capture key brainstorm clusters inline in the active log, and carry raw pools forward through `methods/brainstorm-selection.md` into `methods/independent-solution-sketches.md`.
 
 ## Do Not Use When
 

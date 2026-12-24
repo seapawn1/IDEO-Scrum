@@ -2,7 +2,7 @@
 name: product-log
 description: "Operational rules for scrum/ProductBacklog.md: blank-page Empathize, no TBD, actor map, chunked ## 3 PBI cards, and status/number invariants."
 aliases: ["one-product-log", "ProductBacklog.md", "blank-page", "no-tbd", "numbers-not-ranks", "status-lives-here", "architecture-map", "markdown-and-git-only state", "DoD authoring anti-patterns", "listen-first product log"]
-sources: [RAW-01#1.1, RAW-01#1.3, RAW-02#1.4, RAW-02#2, RAW-03#1.1, RAW-03#1.2, RAW-04#1.1, RAW-06#1.2, RAW-08#1.5, RAW-10#1.1, RAW-10#1.2, RAW-11#1.1, RAW-11#1.2, RAW-12#1.3, SG2020, SGEP-2026.1, S28, S29, S31, S33, S34]
+sources: [RAW-01#1.1, RAW-01#1.3, RAW-02#1.2, RAW-02#1.4, RAW-02#2, RAW-03#1.1, RAW-03#1.2, RAW-04#1.1, RAW-06#1.2, RAW-07#1.3, RAW-08#1.5, RAW-10#1.1, RAW-10#1.2, RAW-11#1.1, RAW-11#1.2, RAW-12#1.3, SG2020, SGEP-2026.1, S28, S29, S31, S33, S34]
 updated: "2026-12-24"
 ---
 
@@ -38,7 +38,7 @@ flowchart TD
 - Leave `Size` to Dev (blank ok); put decisions, origin, open points, `docs/`, and AC in `Refinement` (`精化`), plans in `## 3. How`, Sprint scope/tests in `SprintBacklog.md §2.2` ([[team-and-refinement]]). [RAW-03#1.1, RAW-03#1.2, RAW-10#1.1, SGEP-2026.1]
 - Refresh at Review ([[sprint-close-and-retro]]): delete done cards, keep open items in `## 3`, route specs to `docs/` and dead ends to memory, paraphrase retired terms ([[terms-and-templates]]), prune stale text. [RAW-03#1.2, RAW-06#1.2, RAW-10#1.2, RAW-11#1.1, RAW-11#1.2, S28, S31]
 - Keep `<track>/scrum/ProductBacklog.md` (and all sibling tracks' `scrum/`) `0 B` in Dev worktrees (stage SM notes in `SprintBacklog.md`), except cutover Sprints ([[increment-and-handback]], [[commitments-and-dod]]). [RAW-01#1.3, RAW-03#1.2, RAW-06#1.2, RAW-12#1.3, S33, S34]
-- On mid-Sprint asks (or [[supporter-relay]]), append a `## 3` card on `main` in `<track>/scrum/ProductBacklog.md` (`next`, blank `Size`, `Refinement`) and refresh root `ScrumBoard.html` only on single-root or `.` root tracks without changing Sprint scope unless asked. [RAW-02#1.4, RAW-03#1.2, RAW-10#1.1, RAW-12#1.3, S33, S34]
+- On mid-Sprint asks (or [[supporter-relay]]), append a `## 3` card on `main` in `<track>/scrum/ProductBacklog.md` (`next`, blank `Size`, `Refinement`) without changing Sprint scope unless asked — leaving any single-root/`.` `ScrumBoard.html` refresh to `supporter` or on-demand board requests rather than interrupting SM mid-Sprint ([[stateless-board]]). [RAW-02#1.2, RAW-02#1.4, RAW-03#1.2, RAW-07#1.3, RAW-10#1.1, RAW-12#1.3, S33, S34]
 
 ## Related nodes
 

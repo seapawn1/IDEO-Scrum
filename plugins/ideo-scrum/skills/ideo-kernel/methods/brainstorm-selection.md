@@ -24,8 +24,8 @@ Don’t narrow down ideas too fast. An implausible idea may spark a useful or me
 ## Use Notes
 
 - Preserve range across categories (*rational choice*, *most likely to delight*, *darling*, *long shot*) or across prototype mediums rather than collapsing onto one bland, safe compromise.
-- When an implausible idea excites the room, extract *what* attracted you to it and carry that testable kernel forward.
-- In solo + AI work, skip dot-voting tallies among AI agents — cluster diverse candidates by category and let the Product Owner collide with concrete options and pick 2–3 forward.
+- When running parallel same-model proposal subagents (`methods/independent-solution-sketches.md`), stagger Bootleg selection lenses across lanes (*Rational choice*, *Most likely to delight*, *Long shot*, plus an optional unrestricted high-reasoning control lane) so each subagent selects from its own 12–15 internal brainstorm pool toward a distinct pole and records its selection rationale.
+- When an implausible idea excites the room, extract *what* attracted you to it and carry that testable kernel forward; in solo + AI work, skip dot-voting tallies and let the Product Owner collide with concrete options and pick 2–3 forward.
 
 ## Do Not Use When
 

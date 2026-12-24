@@ -29,7 +29,7 @@ DSH_PRUNER_CP = 8192
 BATCH_CHARS = 120_000
 TURN_CHUNK_CHARS = 3200
 SPRINT_28_CUTOFF_UTC = datetime.datetime(2026, 11, 23, 12, 0, 0, tzinfo=datetime.timezone.utc)
-EXPECTED_SELFTEST_CASES = 105
+EXPECTED_SELFTEST_CASES = 110
 
 ALLOWED_DOMAINS = {"roles", "artifacts", "workflows", "architecture", "concepts", "guides"}
 DOMAIN_SECTION_KEYWORDS = {
@@ -730,6 +730,14 @@ def check_pre_test_gates_contract(repo_root: Path, files: dict[str, str], errors
     ideo_tpl = repo_root / "plugins" / "ideo-scrum" / "template" / "ideo-backlog-template.md"
     if ideo_tpl.is_file():
         ideo_txt = read_lf(ideo_tpl)
+        ideo_ideate_gate_re = re.compile(r"Gate\s*\(\s*Ideate\s*(?:->|→)\s*<Next mode or Close>\s*\)", re.I)
+        m_m3 = re.search(r"^## 3\. Ideate\b([\s\S]*?)(?=^## 4\. Prototype\b)", ideo_txt, flags=re.M)
+        m_prop = re.search(r"^### Proposal[ \t]*$", m_m3.group(1), flags=re.M) if m_m3 else None
+        m_ig = ideo_ideate_gate_re.search(m_m3.group(1)) if m_m3 else None
+        if not m_m3 or not m_prop or not m_ig or m_prop.start() > m_ig.start():
+            errors.append(
+                "plugins/ideo-scrum/template/ideo-backlog-template.md: missing unnumbered '### Proposal' before 'Gate (Ideate → <Next mode or Close>)' in ## 3. Ideate (PBI-145)"
+            )
         ideo_gate_re = re.compile(r"Gate\s*\(\s*Prototype\s*(?:->|→)\s*<Next mode or Close>\s*\)", re.I)
         m_m4 = re.search(r"^## 4\. Prototype\b([\s\S]*?)(?=^## 5\. Test\b)", ideo_txt, flags=re.M)
         if not m_m4 or not ideo_gate_re.search(m_m4.group(1)):
@@ -1075,6 +1083,23 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
             (
                 "superseded Review archival-file instruction (RAW-11)",
                 re.compile(r"compress(?:ed)?\s+closed\s+Sprint|archive\s+into\s+`?" + re.escape(TOK_SPRINT_ARCHIVE), re.I),
+            ),
+            (
+                "superseded mandatory sketches/ offloading or concise-only IdeoBacklog claim (PBI-145)",
+                re.compile(
+                    r"offload(?:ing)?\s+(?:raw\s+pools|divergent\s+pools|scan\s+cards|full\s+proposals)[^\n]*\bsketches/|"
+                    r"put\s+scan\s+cards,\s*brainstorm\s+pools,\s*full\s+proposals[^\n]*\bsketches/|"
+                    r"\bIdeoBacklog\s+concise\s+summary\b",
+                    re.I,
+                ),
+            ),
+            (
+                "superseded hardcoded always-gitignored ScrumBoard.html claim (PBI-143)",
+                re.compile(
+                    r"\bstays\s+gitignored\b|\bmust\s+stay\s+gitignored\b|\balways\s+gitignored\b|"
+                    r"\bgitignored\s+root\s+`?scrum/ScrumBoard\.html`?",
+                    re.I,
+                ),
             ),
         ])
 
@@ -1919,7 +1944,7 @@ def build_synthetic_fixture(base: Path) -> Path:
     )
     write_lf(
         base / "plugins" / "ideo-scrum" / "template" / "ideo-backlog-template.md",
-        "# IDEO\n\n## 4. Prototype\n\nGate (Prototype → <Next mode or Close>): <Pending>\n\n## 5. Test\n",
+        "# IDEO\n\n## 3. Ideate\n\n### Proposal\n\nGate (Ideate → <Next mode or Close>): <Pending>\n\n## 4. Prototype\n\nGate (Prototype → <Next mode or Close>): <Pending>\n\n## 5. Test\n",
     )
     write_lf(base / "raws" / "_schema.md", "# Schema\n")
     write_lf(
@@ -3522,6 +3547,61 @@ def run_selftest() -> int:
             ),
             "legacy '[source: ...]' provenance is retired",
         )
+        # 83. PBI-145 ideo-backlog-template.md missing ### Proposal under ## 3. Ideate rejected
+        expect_fail(
+            "pbi145_ideo_template_missing_proposal",
+            lambda d: write_lf(
+                d / "plugins" / "ideo-scrum" / "template" / "ideo-backlog-template.md",
+                read_lf(d / "plugins" / "ideo-scrum" / "template" / "ideo-backlog-template.md").replace("### Proposal\n\n", ""),
+            ),
+            "missing unnumbered '### Proposal'",
+        )
+        # 84. PBI-145 ideo-backlog-template.md numbered ### 3.1 Proposal or placed after Gate (Ideate -> ...) rejected
+        expect_fail(
+            "pbi145_ideo_template_numbered_proposal",
+            lambda d: write_lf(
+                d / "plugins" / "ideo-scrum" / "template" / "ideo-backlog-template.md",
+                read_lf(d / "plugins" / "ideo-scrum" / "template" / "ideo-backlog-template.md").replace("### Proposal", "### 3.1 Proposal"),
+            ),
+            "missing unnumbered '### Proposal'",
+        )
+        # 85. PBI-145 active Wiki prose re-introducing mandatory sketches/ offloading rejected outside `(was ...)`
+        expect_fail(
+            "pbi145_wiki_mandatory_sketches_offloading",
+            lambda d: write_lf(
+                w(d) / "artifacts" / "scrum-workspace.md",
+                read_lf(w(d) / "artifacts" / "scrum-workspace.md").replace(
+                    "## Related nodes",
+                    "- Keep `IdeoBacklog.md` short while offloading raw pools and full proposals to sibling `sketches/`. [RAW-01#1.1]\n\n## Related nodes",
+                ),
+            ),
+            "superseded mandatory sketches/ offloading",
+        )
+        # 86. PBI-143 active Wiki prose re-introducing hardcoded gitignored ScrumBoard.html rejected, while neutral near-miss passes
+        expect_fail(
+            "pbi143_wiki_hardcoded_gitignored_board",
+            lambda d: write_lf(
+                w(d) / "artifacts" / "stateless-board.md",
+                read_lf(w(d) / "artifacts" / "stateless-board.md").replace(
+                    "## Related nodes",
+                    "- Keep gitignored root `scrum/ScrumBoard.html` out of commits. [RAW-01#1.1]\n\n## Related nodes",
+                ),
+            ),
+            "superseded hardcoded always-gitignored ScrumBoard.html claim",
+        )
+        d_pbi143_nm = Path(tmp) / "pbi143_neutral_board_nearmiss_ok"
+        build_synthetic_fixture(d_pbi143_nm)
+        write_lf(
+            w(d_pbi143_nm) / "artifacts" / "stateless-board.md",
+            read_lf(w(d_pbi143_nm) / "artifacts" / "stateless-board.md").replace(
+                "## Related nodes",
+                "- Keep `scrum/ScrumBoard.html` gitignored or tracked per repo policy (was always gitignored until 2026-12-12); utility subagents (sketches) skip kernels. [RAW-01#1.1]\n\n## Related nodes",
+            ),
+        )
+        cases_run += 1
+        rep_pbi143_nm = check_wiki_repo(d_pbi143_nm)
+        if not rep_pbi143_nm["ok"]:
+            failures.append(f"pbi143_neutral_board_nearmiss_ok: expected ok, got {rep_pbi143_nm['errors']}")
 
     if cases_run != EXPECTED_SELFTEST_CASES:
         failures.append(f"EXPECTED_SELFTEST_CASES={EXPECTED_SELFTEST_CASES} drifted from actual cases_run={cases_run}")

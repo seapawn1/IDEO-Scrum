@@ -12,7 +12,7 @@
 
 一个人带着 AI 做项目，规矩和工作的进度都在你脑子里和聊天里。会话结束，或者被压缩，它们就跟着没了。AI 会跑偏，除了做的那一个，没有别人看它做了什么。
 
-IDEO-Scrum 给这份工作配一支 Scrum 团队。你当 Product Owner：方向、目标、哪些条目进冲刺、什么时候跨过阶段门（Gate），都由你定（也可把决策权明确授权给 Master 代理）。AI 扮演 Scrum Master（`master`）、Developer（`developer`）和 Supporter（`supporter`，秘书）三个角色命令，并配一个硬件只读的 `stakeholder` Agent 提供外部视角。纯方法论原典与骨架模板放在主插件 `ideo-scrum` 里，个人工作约定与多会话编排放在可选伴生插件 `ideo-scrum-wiki` 里，随时可以真正启停。遇到「人要什么」「什么样算好」这类问题，它会把 IDEO 和斯坦福 d.school 的五模式作为共享工具箱带进每一次冲刺。所有东西都写进你仓库里的纯 Markdown 日志，换一个新会话，读日志就能接着干。
+IDEO-Scrum 给这份工作配一支 Scrum 团队。你当 Product Owner：方向、目标、哪些条目进冲刺、什么时候跨过阶段门（Gate），都由你定（也可把决策权明确授权给 Master 代理）。AI 扮演 Scrum Master（`master`）、Developer（`developer`）和 Supporter（`supporter`，秘书）三个角色命令，并配一个硬件只读的 `stakeholder` Agent 提供外部视角（涉及交互体感改动时，再配合在隔离临时沙盒内亲手实跑的实际体验者角色卡或子会话）。纯方法论原典与骨架模板放在主插件 `ideo-scrum` 里，个人工作约定与多会话编排放在可选伴生插件 `ideo-scrum-wiki` 里，随时可以真正启停。遇到「人要什么」「什么样算好」这类问题，它会把 IDEO 和斯坦福 d.school 的五模式作为共享工具箱带进每一次冲刺。所有东西都写进你仓库里的纯 Markdown 日志，换一个新会话，读日志就能接着干。
 
 它不是项目管理工具：不接 JIRA 或 Linear，也不是给团队用的平台。
 
@@ -95,7 +95,7 @@ claude plugin update ideo-scrum@ideo-scrum
 /ideo-scrum:supporter       # Supporter（秘书）：0 决策杂活（刷看板、汇总）与向 Master/Dev 逐字原话传话
 ```
 
-每个 Claude Code 角色命令都会先按顺序调用所需核心内核，启用 `ideo-scrum-wiki` 时其 `PostToolUse` 钩子会接着提示加载 `ideo-scrum-wiki:wiki`（见[角色规矩](plugins/ideo-scrum-wiki/skills/wiki/roles/five-roles.md)）。需要外部视角挑刺时，传入 `scrum/ProductBacklog.md` 2.1 节的一行角色卡，在全新子代理中唤起只读 [`stakeholder`](plugins/ideo-scrum/agents/stakeholder.md) Agent。
+每个 Claude Code 角色命令都会先按顺序调用所需核心内核，启用 `ideo-scrum-wiki` 时其 `PostToolUse` 钩子会接着提示加载 `ideo-scrum-wiki:wiki`（见[角色规矩](plugins/ideo-scrum-wiki/skills/wiki/roles/five-roles.md)）。需要外部视角挑刺时，传入 `scrum/ProductBacklog.md` 2.1 节的一行角色卡，在全新子代理中唤起只读 [`stakeholder`](plugins/ideo-scrum/agents/stakeholder.md) Agent（触及交互体感改动时，则用项目 `.claude/agents/` 体验角色卡在 `%TEMP%`／`/tmp` 隔离沙盒内亲手实跑）。
 
 在 DSH **Standard** 会话里，用原生的技能入口：
 
@@ -132,7 +132,7 @@ IDEO-Scrum 有意在一处根本设定上和官方 Scrum／SGEP 指南不一样�
 | --- | --- |
 | `scrum/ProductBacklog.md` | 产品日志：产品、Product Goal、1.3 节 DoD、利益相关者角色卡与条目 |
 | `scrum/sprint-NN-<名字>/SprintBacklog.md` | 与分支 1:1 绑定的当前活跃冲刺，从 Why 到 Test，连同施工笔记（收官后直接删除活跃夹并合入 `main`，默认不自动打 tag） |
-| `scrum/ideo-<名字>/IdeoBacklog.md` | 并行的多方法 IDEO 五模式探索夹——`IdeoBacklog.md` 仅留精简摘要与五模式 Gate，发散原料与原型外置到 `sketches/`、`prototype/` 等同夹子目录（未落地前一直驻留，收官走统一 Review + Retro 后整夹删净） |
+| `scrum/ideo-<名字>/IdeoBacklog.md` | 并行的多方法 IDEO 五模式探索夹——关键发散要点、`## 3. Ideate` 下的不编号 `### Proposal` 方案小节、测试证据与五模式 Gate 内联记入 `IdeoBacklog.md`，配同等重要的 `prototype/` 原型产物（收官走统一 Review + Retro 删除 `IdeoBacklog.md` 与已合入分支，未应用的原型可保留在 `ideo-<名字>/` 下） |
 | `scrum/ScrumBoard.html` | 看板：一页看清产品、开着的冲刺及活跃 `scrum/ideo-*/` 日志的无状态派生视图 |
 
 插件把这些文件叫日志：产品日志就是 Product Backlog，冲刺日志就是 Sprint Backlog。大型常驻参考文档归入仓库根目录 `docs/`，不塞进 `scrum/`；跨冲刺教训与被否决 PBI 的负结果写入项目记忆；已收官冲刺历史通过 git 提交历史（及保留的既有或 PO 指定 `sprint-*` annotated tag）回溯。真实的例子就是本仓库自己的 `scrum/` 文件夹，中文写的：先看 [`ProductBacklog.md`](scrum/ProductBacklog.md)。
@@ -141,7 +141,7 @@ IDEO-Scrum 有意在一处根本设定上和官方 Scrum／SGEP 指南不一样�
 
 项目里日志一多，有两样小东西帮你找回方位。
 
-**看板。** 请 Supporter（秘书）或 Scrum Master 要一份看板：它照你的日志写出 `scrum/ScrumBoard.html`，用浏览器打开。一张流向图画出产品（短名与第 `3` 章分块条目）、每条流进哪个冲刺，以及活动路径（`scrum/ideo-*/`）下的全部 IDEO 探索日志——按 `For:` 挂在产品或开着的冲刺下，`For:` 未填或指向已关闭冲刺时以「未挂靠」列在产品层。点冲刺卡看目标、路线、五道 Gate、`Waiting for PO` 与 2 列 `How` 切片进展（`✓ `），点 IDEO 胶囊看探索问题、当前进展、五模式 Gate、`Waiting for PO` 与服务的日志。它是为瞥一眼做的：宽屏、竖屏、手机上都读得顺，配色跟着系统的浅色或深色。便宜的模型就能写，照 [`artifacts/stateless-board.md`](plugins/ideo-scrum-wiki/skills/wiki/artifacts/stateless-board.md) 与 [`artifacts/board-extraction.md`](plugins/ideo-scrum-wiki/skills/wiki/artifacts/board-extraction.md)（英文）的约定；随时可以删掉再要一份。
+**看板。** 日常看板维护归属 Supporter（秘书）——未开 Supporter 时仅在你显式要求查看看板或收官后按需生成，不再打断 Scrum Master 施工推进：它照你的日志写出 `scrum/ScrumBoard.html`（按仓库策略选择忽略或在 `main` 追踪，Developer 工作树内保持不改），用浏览器打开。一张流向图画出产品（短名与第 `3` 章分块条目）、每条流进哪个冲刺，以及活动路径（`scrum/ideo-*/`）下的全部 IDEO 探索日志——按 `For:` 挂在产品或开着的冲刺下，`For:` 未填或指向已关闭冲刺时以「未挂靠」列在产品层。点冲刺卡看目标、路线、五道 Gate、`Waiting for PO` 与 2 列 `How` 切片进展（`✓ `），点 IDEO 胶囊看探索问题、当前进展、五模式 Gate、`Waiting for PO` 与服务的日志。它是为瞥一眼做的：宽屏、竖屏、手机上都读得顺，配色跟着系统的浅色或深色。便宜的模型就能写，照 [`artifacts/stateless-board.md`](plugins/ideo-scrum-wiki/skills/wiki/artifacts/stateless-board.md) 与 [`artifacts/board-extraction.md`](plugins/ideo-scrum-wiki/skills/wiki/artifacts/board-extraction.md)（英文）的约定；随时可以删掉再要一份。
 
 ![本仓库的看板，由它自己的日志画出，浅色](docs/images/board-overview-light.png)
 

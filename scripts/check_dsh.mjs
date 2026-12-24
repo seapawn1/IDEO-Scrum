@@ -406,6 +406,11 @@ test('the log templates and the board files sit in template/ and board/, are pur
         if (name === 'ideo-backlog-template.md') {
           assert.match(
             tplText,
+            /^## 3\. Ideate\b[\s\S]*?^### Proposal[ \t]*\n[\s\S]*?^Gate \(Ideate (?:→|->) <Next mode or Close>\):[\s\S]*?^## 4\. Prototype\b/m,
+            'ideo-backlog-template.md must carry unnumbered ### Proposal under ## 3. Ideate before Gate (Ideate → <Next mode or Close>)',
+          )
+          assert.match(
+            tplText,
             /^## 4\. Prototype\b[\s\S]*?^Gate \(Prototype (?:→|->) <Next mode or Close>\):[\s\S]*?^## 5\. Test\b/m,
             'ideo-backlog-template.md must close ## 4. Prototype with Gate (Prototype → <Next mode or Close>) before ## 5. Test',
           )
@@ -3747,5 +3752,65 @@ test('Sprint 47 (PBI-135): Monorepo single-session track locking, 5-event hook g
     }
     callHook(pcRepo, { hook_event_name: 'UserPromptSubmit', session_id: 's51-fpprune', prompt: '/ideo-scrum:master plugins/viewer' }, pd)
     assert.ok(readdirSync(sd).filter(f => f.endsWith('.fp')).length <= 200)
+  })
+
+  await t.test('S48-01 (PBI-144..146): retained prototype-only scrum/ideo-*/ emits zero commitment noise across CC & DSH, MIT methods stay <= 50 LF lines, and two-tier Stakeholder cards preserve tool/name bounds', () => {
+    const repo = nextDir('r48_proto')
+    const pd = nextDir('pd48_proto')
+    wf(repo, 'scrum/ProductBacklog.md', makePb('ProtoKeepApp', 'PROTO_KEEP_GOAL_48', 'PK_OUT', 'PK_STD'))
+    // Retained unapplied prototype after IdeoBacklog.md was deleted at closeout (containing commitment-shaped decoys)
+    wf(repo, 'scrum/ideo-unapplied-ui/prototype/demo.md', [
+      '# Retained Unapplied Prototype',
+      '### 1.1 Product',
+      '| Commitment | FAKE_PROTOTYPE_PRODUCT_LEAK |',
+      '| --- | --- |',
+      '### 1.1 Sprint Goal',
+      '| Commitment | FAKE_PROTOTYPE_SPRINT_GOAL_LEAK |',
+      '| --- | --- |',
+    ].join('\n'))
+    wf(repo, 'scrum/ideo-unapplied-ui/prototype/app.js', 'console.log("retained prototype")\n')
+    gitInit(repo)
+
+    // DSH commitments reader ignores prototype-only scrum/ideo-*/ cleanly
+    const dshSnap = readCommitments(repo)
+    assert.match(dshSnap, /PROTO_KEEP_GOAL_48/)
+    assert.doesNotMatch(dshSnap, /FAKE_PROTOTYPE_|ideo-unapplied-ui/)
+
+    // CC commitments.sh single-root SessionStart & UserPromptSubmit ignore prototype-only scrum/ideo-*/ with 0 errors/warnings
+    const { out: ccSs } = callHook(repo, { hook_event_name: 'SessionStart', session_id: 's48-proto', source: 'startup' }, pd)
+    assert.match(ccSs, /PROTO_KEEP_GOAL_48/)
+    assert.doesNotMatch(ccSs, /FAKE_PROTOTYPE_|ideo-unapplied-ui/)
+    assert.equal(callHook(repo, { hook_event_name: 'UserPromptSubmit', session_id: 's48-proto', prompt: 'status check' }, pd).out, '')
+
+    // MIT methods in ideo-kernel stay <= 50 LF lines
+    for (const mitMethod of ['independent-solution-sketches.md', 'cross-domain-reference-scan.md', 'interaction-storyboard.md', 'scope-the-challenge.md']) {
+      const mText = readFileSync(join(plugin, 'skills', 'ideo-kernel', 'methods', mitMethod), 'utf8').replaceAll('\r\n', '\n')
+      const lineCount = mText.endsWith('\n') ? mText.slice(0, -1).split('\n').length : mText.split('\n').length
+      assert.ok(lineCount <= 50, `${mitMethod} must stay <= 50 LF lines, got ${lineCount}`)
+    }
+
+    // Two-tier Stakeholder hardware boundaries: Tier-1 shipped stakeholder.md & public-reader.md bar Bash;
+    // Tier-2 veteran-user.md & first-time-user.md keep exact names, enable Bash, bar Write/Edit/NotebookEdit/Agent, and mandate %TEMP%//tmp sandbox
+    for (const [relPath, expectedName] of [
+      ['plugins/ideo-scrum/agents/stakeholder.md', 'stakeholder'],
+      ['.claude/agents/public-reader.md', 'public-reader'],
+    ]) {
+      const txt = readFileSync(join(root, relPath), 'utf8').replaceAll('\r\n', '\n')
+      assert.match(txt, new RegExp(`^name:\\s*${expectedName}\\s*$`, 'm'))
+      assert.match(txt, /^tools:\s*Read,\s*Grep,\s*Glob,\s*Skill\s*$/m, `${relPath} must stay Tier-1 read-only without Bash`)
+      assert.match(txt, /^disallowedTools:.*\bBash\b/m, `${relPath} must explicitly disallow Bash`)
+    }
+    for (const [relPath, expectedName] of [
+      ['.claude/agents/veteran-user.md', 'veteran-user'],
+      ['.claude/agents/first-time-user.md', 'first-time-user'],
+    ]) {
+      const txt = readFileSync(join(root, relPath), 'utf8').replaceAll('\r\n', '\n')
+      assert.match(txt, new RegExp(`^name:\\s*${expectedName}\\s*$`, 'm'))
+      assert.match(txt, /^tools:\s*Read,\s*Grep,\s*Glob,\s*Skill,\s*Bash\s*$/m, `${relPath} must enable Tier-2 Bash`)
+      assert.match(txt, /^disallowedTools:\s*Write,\s*Edit,\s*NotebookEdit,\s*Agent\s*$/m, `${relPath} must bar Write/Edit/NotebookEdit/Agent`)
+      assert.doesNotMatch(txt, /^disallowedTools:.*\bBash\b/m)
+      assert.match(txt, /%TEMP%[\s\S]*\/tmp/)
+      assert.match(txt, /0 B/)
+    }
   })
 })
