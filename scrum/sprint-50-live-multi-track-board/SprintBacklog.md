@@ -1,7 +1,7 @@
 # Sprint Backlog — Sprint 50 (本地常驻看板自动刷新与单/多轨冲刺进度实时监测服务)
 
 > Started: 2026-12-24 | Branch: sprint-50-live-multi-track-board | PO: SeaPawn | SM: Master (full delegation, 2026-12-24T16:13:03+08:00) | Dev: sprint-50-dev
-> Now: 已完成 ## 2. What（目标体验 Map、PBI-149 Size L 自由精化与 5. Test 判据冻结）并签发 Gate (What → How)，交 Developer 起草 3 列 ## 3. How（0 B 产品源码改动）
+> Now: 已签发 Gate (How → Increment) 锁定读写白名单与 Git 边界，Developer 进入 ## 4. Increment 执行施工
 > Waiting for PO: None（PO 已全权书面授权串联完成 Sprint 49、Sprint 50、发布 v0.10.1、清理分支推送远端并更新本机插件）
 
 ## 1. Why
@@ -71,8 +71,36 @@ Gate (What → How): 2026-12-24T18:13:00+08:00 — Master 依 PO 全权书面授
 
 | Done | Slice | Actionable Plan |
 | :---: | --- | --- |
+|  | 单/多轨发现与提取引擎 (PBI-149) | 在 `plugins/ideo-scrum/board/scrum-board-server.py` 实现零第三方依赖的轨道拓扑扫描（100% 对齐 `.ideo-scrum-tracks` 清单与 5 层/3000 目录 BFS 排除规则）及工作区加本轨 `refs/heads/` 活跃日志提取（对齐 3 列 `How`、已知 PBI 归属、5 道 Gate 与 `§2.2` 骨干路线确定性抽提）。 |
+|  | 非原子保存快照护航与增量指纹 (PBI-149) | 为常驻服务接入按 `(track, log)` 粒度的 `WatcherSnapshotState` 状态机与轻量元数据指纹缓存，遇 `0 B` 截断、缺 `Gate (How`/`## 4.` 闭合锚点或瞬态半截语法错误时保留最近有效快照并标 `stale: true` 与原因摘要。 |
+|  | `127.0.0.1` 只读白名单服务与启动器接入 (PBI-149) | 完成默认绑定 `127.0.0.1` 的 HTTP 只读路由（仅放行 `GET`/`HEAD` 否则返 `405`，配 `no-store`、`nosniff`、`/api/board?since=<fp>` 与防穿越/软链的 `/log` 只读查看路由）及 `--dump-json`/`--write-static`/`--selftest` CLI，并更新 `.claude/launch.json`。 |
+|  | 双模看板模板多轨耦合总览与无感自刷 (PBI-149) | 升级 `plugins/ideo-scrum/board/scrum-board-template.html`（零 `innerHTML`、零规约层词耦合），在离线 `file://` 与单根单轨下保持零网络请求与原舒展双栏排版，在多轨或非根子轨顶部渲染耦合态势总览条并在 HTTP 模式下按指纹就地重绘且保留选中轨道、`#hash` 与滚动位置。 |
+|  | 双端打包与看板回归门禁加固 (PBI-149) | 将 `scrum-board-server.py` 纳入 `plugins/ideo-scrum/skills/scrum-kernel/SKILL.md` 目录索引、`scripts/check_pack.mjs` 与 `scripts/check_dsh.mjs` 解耦/可达白名单，并在 `scripts/board_check/check.py` 增补多轨发现、截断护航、只读路由拦截与双模 DOM 回归自测。 |
+|  | 活跃原料、伴生 Wiki 字节预算收口与双语文档同步 (PBI-149) | 就地更新 `raws/{07,10,12}-*.md`（保 `updated_at: "2026-12-24"` 零倒挂）与 `raws/_log.md`，在 `<= 6,144 B` 纯 LF 预算内无损同步伴生 Wiki 看板/秘书节点及中英 `README*.md`、`docs/quick-start*.md`、`docs/glossary.md`（及成对 `docs/maintaining*.md`）。 |
 
-Gate (How → Increment): Pending
+- **核心架构与安全微决策（Architecture & Safety Micro-Decisions）**：
+  1. **零依赖独立常驻服务与只读安全路由（`plugins/ideo-scrum/board/scrum-board-server.py`）**：纯 Python 3 标准库实现（`python -I -X utf8` 可在无 `scripts/board_check/` 的任意下游仓独立启动），全文（含注释、文档串、标识符与提示文本）严守**零** `\b(memory|wiki|rules-layer)\b` 匹配以通过 `check_dsh.mjs` 解耦断言；默认绑定 `127.0.0.1`（读取 `--port` / `PORT` 环境变量，默认 `8765`，支持 `--port 0`、`--project`、`--dump-json`/`--once`、`--write-static [<out.html>]` 与 `--selftest`）；仅允许 `GET`/`HEAD`（其余方法一律返 `405` + `Allow: GET, HEAD`），强制响应 `Cache-Control: no-store` 与 `X-Content-Type-Options: nosniff`；严格白名单路由仅开放 `/` 与 `/scrum/ScrumBoard.html`（注入带 `live: true`、`fingerprint`、`tracks` 及首轨顶层兼容字段的实时 HTML，`<` 统一转义为 `\u003c`）、`/api/board`（支持 `?since=<fp>` 未变时返 `{unchanged: true, fingerprint}` 轻量 JSON）、以及限定在已校验轨道 `<track>/scrum/` 活跃日志集合（仅限 `ProductBacklog.md`、`sprint-<id>/SprintBacklog.md`、`ideo-<id>/IdeoBacklog.md`）内的只读纯文本路由 `/log?track=<track>&file=<rel>`（兼容单根 `/scrum/<active-log>` 只读别名），严拒 `..`、反斜杠、编码穿越、符号链接/Windows Junction 及任意非白名单仓文件（返 `403`/`404`）。
+  2. **与 `commitments.sh` 100% 同构的轨道发现与双源提取**：完整对齐 `commitments.sh`（1047–1360 行）判定谓词——仓根存在 `.ideo-scrum-tracks` 时以其为唯一权威清单（若清单为软链/非普通可读文件或有效轨道数为 `0`，标记 `manifest.state = "invalid"` 并显式透出告警原因，绝不静默退回单根 `.`；显式清单项允许默认排除目录段名）；无清单时按根 `.` 优先 + 逐层确定性 BFS（`max_depth = 5, max_dirs = 3000`，跳过全部 27 类测试/夹具/构建/隐藏目录段，拦截符号链接与 Windows Junction 并放行普通云盘重解析点，绝不跨越任何形态的嵌套 `.git` 以天然隔离 `.claude/worktrees/*` 与 submodule，超限或第 5 层存在未探查非排除子目录时置 `scanComplete: false`）；每条合格轨道按工作区优先 + 剥离继承 `GIT_*` 环境变量后的本轨本地 `refs/heads/`（`%(refname)%09%(objectname)%00` + `ls-tree -z`）发现活跃日志，3 列 `How`、已知 PBI + `_` 词边界归属与 5 道 Sprint/IDEO `Gate` 解析与 `Sprint 49` `board_check` 完全一致，并从 `§2.2` `flowchart TD` 确定性清洗序号与括号抽提合规 `product.map`。
+  3. **按 `(track, log)` 粒度的 `WatcherSnapshotState` 非原子写入护航**：泛化落地 `how_parser_proto.py` 状态机——当工作区活跃日志处于编辑器 `0 B`/纯空白截断帧，或 `SprintBacklog.md` 已进入 `## 3.` 却缺失闭合锚点（`Gate (How` / `## 4.`），或在已有有效历史快照的前提下遭遇半截写入引发的瞬态解析错误，状态机保留该日志/轨道的最近一次有效快照，在日志与轨道对象标记 `stale: true` 及 `staleReason`（纳入 `fingerprint` 供前端温和提示），绝不闪空切片或抛 HTTP `500`，待下一帧完整保存后自动恢复 `stale: false`；结合文件 `(mtime_ns, size)` 与 `.git` 引用指纹快筛，无变更轮询零 `git` 子进程开销。
+  4. **双模 `scrum-board-template.html` 多轨耦合条、离线零请求与就地无感重绘**：保持 `main#app > section#ov + section#cards` 结构、`.panel { min-width: 0 }`、纯 DOM API（零 `innerHTML`）与零规约层词耦合；多轨（`tracks.length > 1`）或单非根子轨（`tracks[0].track !== '.'`）时在 `#app` 顶部动态挂载 `grid-column: 1 / -1` 多轨耦合态势总览条，使用独立类名（`track-bar`、`track-item`、`track-stat`、`stale-badge`、`live-badge`，绝不污染 `render_counts()` 与 `run_node_dom()` 受检的 `card` / `pbi` / `node sprint` / `ideo-pill` 精确计数）并列展示各轨名称/路径、活跃 Sprint `✓ d / t`、`Gate g/5`、`Waiting for PO` 与 `stale` 标记；单根 `.` 轨道与离线静态 `ScrumBoard.html` 不渲染多轨条、兼容 `run_node_dom()` 最小 Mock（不强假设 `insertBefore`）；实时轮询严格门控于 `D && D.live === true && typeof location !== 'undefined' && /^https?:$/i.test(location.protocol || '') && typeof window !== 'undefined' && typeof window.fetch === 'function'`，保证 `file://` 与 `run_node_dom()` **零 `fetch`、零定时器**；指纹变化就地重绘时完整保留当前选中轨道、`#hash` 卡片路由、PBI 高亮、`Now` `<details>` 展开态与滚动位置。
+  5. **内核可达性、Wiki `6,144 B` 字节预算与工作树 `ScrumBoard.html` `0 B` 校验策略**：为满足 `check_dsh.mjs:504-508` 核心 `SKILL.md` 对 `moved.board` 全文件的导航可达断言，在 `plugins/ideo-scrum/skills/scrum-kernel/SKILL.md` 的 `Reference Catalog` 补入 `../../board/scrum-board-server.py`（纯方法论中性描述，零规约层词）；对贴顶的 `artifacts/board-extraction.md`（现 `6,122 B`）与 `artifacts/stateless-board.md`（现 `5,980 B`）做无损字面紧缩（完整保留全部规则、`[RAW-*]` 尾标与 `(was ... until YYYY-MM-DD)` 退休日标记，全员 `<= 6,144 B` 纯 LF 且 `SKILL.md < 7,200 cp`），`raws/{07,10,12}-*.md` 保持 `updated_at: "2026-12-24"` 零倒挂；因工作树内已追踪的旧快照 `scrum/ScrumBoard.html` 在施工期严守 `0 B` diff，静态页核验以 `scrum-board-server.py --project . --write-static <temp.html>` 输出至仓外 `%TEMP%` 后运行 `board_check check --project . --page <temp.html> --render` 验证 `exit 0`；`scrum/ideo-how-table/` 原型在 `## 4. Increment` 保持 `0 B` 未触碰供 `## 5. Test` 对照，留待 `Gate (Test → Close)` 后收官 Review 一并退役清理。
+
+- **文件读写边界锁定（File Bounds Lock）**：
+  - **可写白名单（Writable Whitelist，仅在 `Gate (How → Increment)` 签发后允许修改）**：
+    - 冲刺日志：`scrum/sprint-50-live-multi-track-board/SprintBacklog.md`（`Now`、`## 3. How` 首列 `✓` 与 `## 4. Increment`，严禁触碰 `## 5. Test`）
+    - 主插件看板与内核目录索引：`plugins/ideo-scrum/board/scrum-board-server.py`（新建）、`plugins/ideo-scrum/board/scrum-board-template.html`、`plugins/ideo-scrum/skills/scrum-kernel/SKILL.md`（仅 `Reference Catalog` 登记 `../../board/scrum-board-server.py`）
+    - 启动器与校验门禁脚本：`.claude/launch.json`、`scripts/board_check/check.py`、`scripts/check_pack.mjs`、`scripts/check_dsh.mjs`
+    - 活跃原料与维护日志：`raws/07-board-departures-and-dual-host-boundary.md`、`raws/10-product-log-chunking-and-board-sync.md`、`raws/12-monorepo-track-isolation.md`、`raws/_log.md`
+    - 伴生 Wiki 节点（全部 `<= 6,144 B` 纯 LF）：`plugins/ideo-scrum-wiki/skills/wiki/SKILL.md`、`plugins/ideo-scrum-wiki/skills/wiki/_index.md`、`plugins/ideo-scrum-wiki/skills/wiki/artifacts/stateless-board.md`、`plugins/ideo-scrum-wiki/skills/wiki/artifacts/board-extraction.md`、`plugins/ideo-scrum-wiki/skills/wiki/artifacts/scrum-workspace.md`、`plugins/ideo-scrum-wiki/skills/wiki/roles/supporter-relay.md`、`plugins/ideo-scrum-wiki/skills/wiki/workflows/sprint-close-and-retro.md`
+    - 公开双语文档（保 `check_docs.py` 结构对等）：`README.md`、`README.zh-CN.md`、`docs/quick-start.md`、`docs/quick-start.zh-CN.md`、`docs/glossary.md`、`docs/maintaining.md`、`docs/maintaining.zh-CN.md`
+  - **只读 `0 B` 保护边界（Read-Only `0 B` Protection）**：
+    - `plugins/ideo-scrum/hooks/*`、`plugins/ideo-scrum-wiki/hooks/*`、`dsh/*`、`cordis.patch.yml`
+    - `package.json`、`plugins/*/.claude-plugin/plugin.json`、`.claude-plugin/marketplace.json`、`CHANGELOG.md`、`AGENTS.md`、`CLAUDE.md`
+    - `plugins/ideo-scrum/template/*`、`plugins/ideo-scrum/commands/*`、`plugins/ideo-scrum/agents/stakeholder.md`、`plugins/ideo-scrum/icon.png` 及全部 d.school / SG2020 / SGEP 原典摘录
+    - `raws/{01..06,08,09,11}-*.md`、`raws/_schema.md`、`raws/README.md`
+    - 工作树内 `scrum/ProductBacklog.md`、`scrum/ScrumBoard.html` 与 `scrum/ideo-how-table/**`（`ideo-how-table` 留待 `Gate (Test → Close)` 后在收官 Review 一并退役删除）
+
+Gate (How → Increment): 2026-12-24T18:20:00+08:00 — Master 依 PO 全权书面授权重读 `§1.1 Sprint Goal` 后签发放行施工；Git 与文件边界锁：仅限在分支 `sprint-50-live-multi-track-board` 按路径逐文件 `git add` 提交上方可写白名单内的产品/脚本/原料/规约/文档文件（产品提交与 `SprintBacklog.md` 日志提交严格分离，施工完成后在 `## 3. How` 首列 `Done` 填 `✓`），硬只读列表（含 `commitments.sh`、`wiki-trigger.sh`、`dsh/*`、`cordis.patch.yml`、三份 Markdown 模板、`icon.png`、d.school/SG2020/SGEP 原典摘录、版本号清单、`AGENTS.md` 及工作树内 `scrum/ProductBacklog.md`、`scrum/ScrumBoard.html`、`scrum/ideo-how-table/**`）严守 `0 B` diff；严禁 Developer 执行 `git push`、`git tag`、`merge` 或派 `Test` 子代理，完工提交后硬停在 `Gate (Increment → Test): Pending` 且保持 `## 5. Test` 完全留空
 
 ## 4. Increment
 
