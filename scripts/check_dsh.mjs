@@ -397,16 +397,27 @@ test('the log templates and the board files sit in template/ and board/, are pur
         const tplText = readFileSync(join(root, rel), 'utf8').replaceAll('\r\n', '\n')
         assert.doesNotMatch(tplText, /<!--/, `${rel} must carry zero HTML guidance comments`)
         if (name === 'sprint-backlog-template.md') {
-          const howSkeletonRe = /^\|\s*Done\s*\|\s*Slice\s*\|\s*Actionable Plan\s*\|[ \t]*\n\|\s*:---:\s*\|\s*---\s*\|\s*---\s*\|[ \t]*\n\nGate \(How (?:→|->) Increment\):/m
+          const howSkeletonRe = /^(?:[ \t]*\n)*\|[ \t]*Done[ \t]*\|[ \t]*Slice[ \t]*\|[ \t]*Actionable Plan[ \t]*\|[ \t]*\n\|[ \t]*:---:[ \t]*\|[ \t]*---[ \t]*\|[ \t]*---[ \t]*\|[ \t]*\n(?:[ \t]*\n)+Gate \(How (?:→|->) Increment\):[ \t]*\S[^\n]*(?:\n[ \t]*)*$/
+          const validateHowSec = sec => {
+            if (typeof sec !== 'string' || /^ {0,3}(?:`{3,}|~{3,})/m.test(sec)) return false
+            const unfenced = sec.replace(/^ {0,3}(`{3,}|~{3,})[^\n]*\n[\s\S]*?^ {0,3}\1[ \t]*$/gm, '')
+            return howSkeletonRe.test(unfenced)
+          }
           const mHowSec = tplText.match(/^## 3\. How\b[^\n]*\n([\s\S]*?)(?=^## 4\. Increment\b)/m)
           assert.ok(
-            mHowSec && howSkeletonRe.test(mHowSec[1]),
+            mHowSec && validateHowSec(mHowSec[1]),
             'sprint-backlog-template.md ## 3. How must carry pure 2-line 3-column | Done | Slice | Actionable Plan | skeleton directly above Gate (How → Increment)',
           )
-          const legacy2ColSample = '| ' + 'Slice | Actionable Plan |\n| --- | --- |\n\nGate (How → Increment): <Pending>'
-          const placeholderRowSample = '| Done | Slice | Actionable Plan |\n| :---: | --- | --- |\n| | <Slice> | <Plan> |\n\nGate (How → Increment): <Pending>'
-          assert.equal(howSkeletonRe.test(legacy2ColSample), false, '3-column How skeleton guard must reject legacy 2-column table')
-          assert.equal(howSkeletonRe.test(placeholderRowSample), false, '3-column How skeleton guard must reject placeholder rows')
+          const legacy2ColSample = '\n| ' + 'Slice | Actionable Plan |\n| --- | --- |\n\nGate (How → Increment): <Pending>\n'
+          const placeholderRowSample = '\n| Done | Slice | Actionable Plan |\n| :---: | --- | --- |\n| | <Slice> | <Plan> |\n\nGate (How → Increment): <Pending>\n'
+          const fencedSpoofSample = '\n```markdown\n| Done | Slice | Actionable Plan |\n| :---: | --- | --- |\n\nGate (How → Increment): <Pending>\n```\n'
+          const multilineCellSample = '\n|\nDone | Slice | Actionable Plan |\n| :---: | --- | --- |\n\nGate (How → Increment): <Pending>\n'
+          const preTableProseSample = '\nExtra prose.\n\n| Done | Slice | Actionable Plan |\n| :---: | --- | --- |\n\nGate (How → Increment): <Pending>\n'
+          assert.equal(validateHowSec(legacy2ColSample), false, '3-column How skeleton guard must reject legacy 2-column table')
+          assert.equal(validateHowSec(placeholderRowSample), false, '3-column How skeleton guard must reject placeholder rows')
+          assert.equal(validateHowSec(fencedSpoofSample), false, '3-column How skeleton guard must reject fenced spoof blocks')
+          assert.equal(validateHowSec(multilineCellSample), false, '3-column How skeleton guard must reject multiline cell padding')
+          assert.equal(validateHowSec(preTableProseSample), false, '3-column How skeleton guard must reject extra pre-Gate prose or tables')
           assert.match(
             tplText,
             /^## 4\. Increment\b[\s\S]*?^Gate \(Increment (?:→|->) Test\):[\s\S]*?^## 5\. Test\b/m,

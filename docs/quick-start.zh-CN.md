@@ -51,8 +51,8 @@ Scrum Master 和你一起写 `scrum/ProductBacklog.md`：产品、Product Goal�
 | --- | --- | --- |
 | Why | 定下 Sprint Goal（`1.1`）与风险验证问题对（`1.2`），产品日志 `1.3` DoD 全程生效 | `Gate (Why → What)`（通过后 Master 先拉齐所需团队会话与各 worktree） |
 | What | 按需画纯目标态体验图（`2.1`，零 HMW），在 `2.2` 自由完成 Scrum 精化并冻结 Test 通过线 | `Gate (What → How)` |
-| How | Developer 拟定够开工即止的极简 3 列 `\| Done \| Slice \| Actionable Plan \|` 方案（表内每格 1–2 句精炼计划，微决策与文件／管道细则下沉表外列表；多路线取舍时拉入头脑风暴优先的 IDEO Ideate；签过 `Gate (How → Increment)` 进入施工期后，已完成切片在首列 `Done` 填 `✓`、未完留空） | `Gate (How → Increment)`（一并记下施工放行与 git 授权边界） |
-| Increment | 施工构建（一次性探路原型严禁混入增量），在第 4 章记下自检与续接笔记后停手 | `Gate (Increment → Test)`（交接进入非施工方独立核验） |
+| How | Developer 拟定够开工即止的极简 3 列 `\| Done \| Slice \| Actionable Plan \|` 方案（`Actionable Plan` 格写 1–2 句精炼计划，多 PBI 冲刺在 `Slice` 列内联标注 `(PBI-xxx)`，微决策与文件／管道细则下沉表外列表，多路线取舍时拉入头脑风暴优先的 IDEO Ideate，待做切片首列 `Done` 留空） | `Gate (How → Increment)`（一并记下施工放行与 git 授权边界） |
+| Increment | 施工构建（随切片完成在 `How` 首列 `Done` 严格填 `✓`——未完留空、不写 `[x]`，一次性探路原型严禁混入增量），在第 4 章记下自检与续接笔记后停手 | `Gate (Increment → Test)`（交接进入非施工方独立核验） |
 | Test | 非施工方独立核验 Output Done、条目 AC、Outcome 信号与 `1.2` 风险回答 | `Gate (Test → Close)`（收官，或退回返工） |
 
 看过第 3 章的轻量方案，再签署 `Gate (How → Increment)` 并指明允许的 git 范围（如仅限本分支本地提交）。单靠夸一句方案好不算放行：签下阶段门后才动手。你的第一个冲刺可以很小；半小时的活也开一个，每一步缩成一两行。

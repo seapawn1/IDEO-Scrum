@@ -29,7 +29,7 @@ DSH_PRUNER_CP = 8192
 BATCH_CHARS = 120_000
 TURN_CHUNK_CHARS = 3200
 SPRINT_28_CUTOFF_UTC = datetime.datetime(2026, 11, 23, 12, 0, 0, tzinfo=datetime.timezone.utc)
-EXPECTED_SELFTEST_CASES = 137
+EXPECTED_SELFTEST_CASES = 147
 
 ALLOWED_DOMAINS = {"roles", "artifacts", "workflows", "architecture", "concepts", "guides"}
 DOMAIN_SECTION_KEYWORDS = {
@@ -191,14 +191,40 @@ PBI145_NEGATION_PREFIX_RE = re.compile(
     r"\b(?:do\s+not|don't|never|no\s+longer|not|without|instead\s+of|rather\s+than|avoid(?:ing)?)\b[^,]*$",
     re.I,
 )
-PBI148_2COL_HEADER_RE = re.compile(
-    r"(?:\|\s*([^\n|]+?)\s*)?\|\s*Slice\s*\|\s*Actionable\s+Plan\s*\|",
+PBI148_SLICE_PLAN_CORE_RE = re.compile(
+    r"(?<![A-Za-z0-9_])(?:Slice|切片)[ \t]*\|[ \t]*(?:Actionable[ \t]+Plan|行动计划|可执行计划)(?![A-Za-z0-9_])",
     re.I,
 )
+PBI148_3COL_DONE_PREFIX_RE = re.compile(
+    r"(?:\|[ \t]*|(?<![A-Za-z0-9_]))(?:Done|完成)(?:/(?:Done|完成))?[ \t]*\|[ \t]*(?:(?:Slice|切片)/)?$",
+    re.I,
+)
+_PBI148_HOW_STAGE_PAT = (
+    r"(?:"
+    r"(?-i:\bHow\b)(?!\s+(?:[Mm]ight\s+[Ww]e|to\b|it\b|we\b|you\b|they\b|a\b|an\b|the\b|this\b|that\b|these\b|those\b|each\b|every\b|many\b|much\b|often\b|far\b|long\b|well\b))"
+    r"|"
+    r"\bSlice\b"
+    r")"
+)
+_PBI148_2COL_TOK_PAT = (
+    r"\b(?:2-col(?:umn)?|two-col(?:umn)?)\b"
+    r"(?!\s+(?:Risk|Commitment|Guardrail|DoD|HMW)\b)"
+)
 PBI148_2COL_PHRASE_RE = re.compile(
-    r"\b(?:2-col(?:umn)?|two-col(?:umn)?)\b.*?(?:\bHow(?!\s+Might\s+We)\b|\bSlice\b)|"
-    r"(?:\bHow(?!\s+Might\s+We)\b|\bSlice\b).*?\b(?:2-col(?:umn)?|two-col(?:umn)?)\b|"
-    r"\bprefix(?:ing|ed|es)?\s+(?:col(?:umn)?\s*1|completed\s+slices?|\bSlice\b)\s+with\s+✓",
+    _PBI148_2COL_TOK_PAT + r".*?" + _PBI148_HOW_STAGE_PAT + r"|"
+    + _PBI148_HOW_STAGE_PAT + r".*?" + _PBI148_2COL_TOK_PAT + r"|"
+    + r"\bprefix(?:ing|ed|es)?\s+(?:col(?:umn)?\s*1|completed\s+slices?|\bSlice\b)\s+with\s+✓",
+    re.I,
+)
+PBI148_AFFIRMATIVE_PIVOT_RE = re.compile(
+    r"(?:,\s*|\s+\b(?:and|but|while|whereas|yet|then)\b\s+)"
+    r"(?=(?:instead\s+|now\s+|always\s+|still\s+|we\s+|developers?\s+|roles?\s+|(?-i:How)\s+|Slice\s+|in\s+(?-i:How),?\s+)?"
+    r"(?:use|using|uses|write|writing|writes|draft|drafting|drafts|keep|keeping|keeps|"
+    r"adopt|adopting|adopts|switch|switching|switches|prefer|preferring|prefers|"
+    r"apply|applying|applies|plan|planning|plans|build|building|builds|"
+    r"require|requiring|requires|mandate|mandating|mandates|stay|staying|stays|"
+    r"remain|remaining|remains|format|formatting|formats|allow|allowing|allows|"
+    r"accept|accepting|accepts)\b)",
     re.I,
 )
 PBI148_IMMEDIATE_LEGACY_MOD_RE = re.compile(
@@ -206,33 +232,72 @@ PBI148_IMMEDIATE_LEGACY_MOD_RE = re.compile(
     re.I,
 )
 PBI148_NEGATION_PREFIX_RE = re.compile(
-    r"\b(?:do\s+not|don't|never|no\s+longer|not|without|instead\s+of|rather\s+than|avoid(?:ing)?|"
-    r"reject(?:s|ed|ing)?|forbid(?:s|ding)?|bar(?:s|ring)?|retir(?:e|es|ed|ing)|halt(?:s|ing)?\s+on)\b[^,]*$",
+    r"\b(?:do\s+not|does\s+not|did\s+not|don't|doesn't|didn't|cannot|can't|must\s+not|mustn't|"
+    r"should\s+not|shouldn't|is\s+not|isn't|are\s+not|aren't|never|no\s+longer|not|without|"
+    r"instead\s+of|rather\s+than|avoid(?:s|ed|ing)?|reject(?:s|ed|ing)?|forbid(?:s|den|ding)?|"
+    r"prohibit(?:s|ed|ing)?|ban(?:s|ned|ning)?|bar(?:s|red|ring)?|retir(?:e|es|ed|ing)|"
+    r"supersed(?:e|es|ed|ing)|halt(?:s|ed|ing)?\s+on)\b[^,]*$",
+    re.I,
+)
+PBI148_INTERNAL_NEG_RE = re.compile(
+    r"\b(?:do\s+not|does\s+not|did\s+not|don't|doesn't|didn't|cannot|can't|must\s+not|mustn't|"
+    r"should\s+not|shouldn't|is\s+not|isn't|are\s+not|aren't|never|no\s+longer|not|without|"
+    r"instead\s+of|rather\s+than|avoid(?:s|ed|ing)?|reject(?:s|ed|ing)?|forbid(?:s|den|ding)?|"
+    r"prohibit(?:s|ed|ing)?|ban(?:s|ned|ning)?|bar(?:s|red|ring)?|retir(?:e|es|ed|ing)|"
+    r"supersed(?:e|es|ed|ing)|obsolete|unmigrated|legacy|halt(?:s|ed|ing)?\s+on)\b",
+    re.I,
+)
+PBI148_POST_NEG_PREDICATE_RE = re.compile(
+    r"^[ \t]*(?:(?:table|plan|header|schema|format)s?[ \t]+)?"
+    r"(?:is|are|was|were|stays?|remains?|has\s+been|have\s+been)[ \t]+(?:now[ \t]+|strictly[ \t]+)?"
+    r"(?:retired|superseded|obsolete|forbidden|prohibited|rejected|banned|barred|invalid)\b",
     re.I,
 )
 
 
-def _has_unprefixed_2col_slice_header(text: str) -> list[re.Match[str]]:
-    hits: list[re.Match[str]] = []
-    for m in PBI148_2COL_HEADER_RE.finditer(text):
-        lead = (m.group(1) or "").strip()
-        if not lead or not re.fullmatch(r"Done|完成", lead, re.I):
-            hits.append(m)
-    return hits
+def _unprefixed_2col_slice_header_spans(text: str) -> list[tuple[int, int]]:
+    spans: list[tuple[int, int]] = []
+    for m in PBI148_SLICE_PLAN_CORE_RE.finditer(text):
+        before = text[: m.start()]
+        if PBI148_3COL_DONE_PREFIX_RE.search(before):
+            continue
+        lead_pipe = re.search(r"\|[ \t]*$", before)
+        eff_start = lead_pipe.start() if lead_pipe else m.start()
+        trail_pipe = re.match(r"[ \t]*\|", text[m.end() :])
+        eff_end = (m.end() + trail_pipe.end()) if trail_pipe else m.end()
+        spans.append((eff_start, eff_end))
+    return spans
 
 
 def is_retired_2col_how_clause(clause: str) -> bool:
-    """Detect active-body claims of retired 2-column `How` / `| Slice | Actionable Plan |` while allowing negations & legacy-error rules (`PBI-148`)."""
-    for m in _has_unprefixed_2col_slice_header(clause):
-        prefix = clause[: m.start()]
-        if PBI148_IMMEDIATE_LEGACY_MOD_RE.search(prefix) or PBI148_NEGATION_PREFIX_RE.search(prefix):
+    """Detect active-body claims of retired 2-column `How` / `Slice | Actionable Plan` (`| 切片 | 行动计划 |`)
+    while allowing negations, legacy-error rules, outer-pipeless 3-col headers, and non-Sprint `'How to ...'` (`PBI-148`, `R-05`)."""
+    for sub in PBI148_AFFIRMATIVE_PIVOT_RE.split(clause):
+        sub = sub.strip()
+        if not sub:
             continue
-        return True
-    for m in PBI148_2COL_PHRASE_RE.finditer(clause):
-        prefix = clause[: m.start()]
-        if PBI148_IMMEDIATE_LEGACY_MOD_RE.search(prefix) or PBI148_NEGATION_PREFIX_RE.search(prefix):
-            continue
-        return True
+        for s_idx, e_idx in _unprefixed_2col_slice_header_spans(sub):
+            prefix = sub[:s_idx]
+            suffix = sub[e_idx:]
+            if (
+                PBI148_IMMEDIATE_LEGACY_MOD_RE.search(prefix)
+                or PBI148_NEGATION_PREFIX_RE.search(prefix)
+                or PBI148_POST_NEG_PREDICATE_RE.search(suffix)
+            ):
+                continue
+            return True
+        for m in PBI148_2COL_PHRASE_RE.finditer(sub):
+            prefix = sub[: m.start()]
+            suffix = sub[m.end() :]
+            inner_tail = m.group(0).rsplit(",", 1)[-1]
+            if (
+                PBI148_IMMEDIATE_LEGACY_MOD_RE.search(prefix)
+                or PBI148_NEGATION_PREFIX_RE.search(prefix)
+                or PBI148_INTERNAL_NEG_RE.search(inner_tail)
+                or PBI148_POST_NEG_PREDICATE_RE.search(suffix)
+            ):
+                continue
+            return True
     return False
 
 
@@ -911,34 +976,50 @@ def check_pre_test_gates_contract(repo_root: Path, files: dict[str, str], errors
             )
 
 
+def _iter_mermaid_clauses(mb: str) -> list[str]:
+    out: list[str] = []
+    for raw_ln in mb.splitlines():
+        quoted = re.findall(r'"([^"\n]+)"', raw_ln)
+        remainder = re.sub(r'"[^"\n]+"', " ", raw_ln)
+        for seg in (*quoted, remainder):
+            seg_norm = re.sub(r"<br\s*/?>", "; ", seg, flags=re.I)
+            cleaned = strip_temporal_was(seg_norm)
+            unwrapped = re.sub(r"\s+", " ", re.sub(r"`([^`\n]*)`", r"\1", cleaned)).strip()
+            for part in CLAUSE_SPLIT_RE.split(unwrapped):
+                if part.strip():
+                    out.append(part.strip())
+    return out
+
+
 def check_raw09_contract(repo_root: Path, files: dict[str, str], errors: list[str]) -> None:
     """Mechanically assert RAW-09 / PBI-148 contracts: pure 2-line 3-column How skeleton in sprint template and clean Mermaid across all Wiki files."""
     sp_tpl = repo_root / "plugins" / "ideo-scrum" / "template" / "sprint-backlog-template.md"
     if sp_tpl.is_file():
         sp_txt = read_lf(sp_tpl)
         m_ch3 = re.search(r"^## 3\. How\b[^\n]*\n([\s\S]*?)(?=^## 4\. Increment\b)", sp_txt, flags=re.M)
+        has_ch3_fence = bool(m_ch3 and re.search(r"^ {0,3}(?:`{3,}|~{3,})", m_ch3.group(1), flags=re.M))
         unfenced_ch3 = "\n".join(ln for _, ln in strip_fences(m_ch3.group(1))) if m_ch3 else ""
         slice_tbl_re = re.compile(
-            r"^\|\s*Done\s*\|\s*Slice\s*\|\s*Actionable Plan\s*\|[ \t]*\n\|\s*:---:\s*\|\s*---\s*\|\s*---\s*\|[ \t]*\n\nGate \(How (?:→|->) Increment\):",
-            re.M,
+            r"\A(?:[ \t]*\n)*"
+            r"\|[ \t]*Done[ \t]*\|[ \t]*Slice[ \t]*\|[ \t]*Actionable Plan[ \t]*\|[ \t]*\n"
+            r"\|[ \t]*:---:[ \t]*\|[ \t]*---[ \t]*\|[ \t]*---[ \t]*\|[ \t]*\n"
+            r"(?:[ \t]*\n)+"
+            r"Gate \(How (?:→|->) Increment\):[ \t]*\S[^\n]*"
+            r"(?:\n[ \t]*)*\Z"
         )
-        if not m_ch3 or not slice_tbl_re.search(unfenced_ch3):
+        if not m_ch3 or has_ch3_fence or not slice_tbl_re.fullmatch(unfenced_ch3):
             errors.append(
                 "plugins/ideo-scrum/template/sprint-backlog-template.md: missing minimal 3-column '| Done | Slice | Actionable Plan |' table in ## 3. How"
             )
 
     for rel, txt in sorted(files.items()):
         for mb in extract_mermaid_blocks(txt):
-            if re.search(r"\btable-free\b", mb, re.I):
+            m_clauses = _iter_mermaid_clauses(mb)
+            if any(re.search(r"\btable-free\b", mc, re.I) for mc in m_clauses):
                 errors.append(
                     f"skills/wiki/{rel}: Mermaid flowchart must not retain superseded 'table-free' How wording (RAW-09)"
                 )
-            if _has_unprefixed_2col_slice_header(mb) or re.search(
-                r"\b(?:2-col(?:umn)?|two-col(?:umn)?)\b[^\n]*(?:\bHow(?!\s+Might\s+We)\b|\bSlice\b)|"
-                r"(?:\bHow(?!\s+Might\s+We)\b|\bSlice\b)[^\n]*\b(?:2-col(?:umn)?|two-col(?:umn)?)\b",
-                mb,
-                re.I,
-            ):
+            if any(is_retired_2col_how_clause(mc) for mc in m_clauses):
                 errors.append(
                     f"skills/wiki/{rel}: Mermaid flowchart must not retain superseded 2-column How wording (PBI-148)"
                 )
@@ -4033,6 +4114,67 @@ def run_selftest() -> int:
             ),
             "superseded 2-column How table claim (PBI-148)",
         )
+        # R-05 negative hardening cases (+6)
+        expect_fail(
+            "pbi148_template_multiline_cell_header_rejected",
+            lambda d: write_lf(
+                d / "plugins" / "ideo-scrum" / "template" / "sprint-backlog-template.md",
+                "# Sprint\n\n## 3. How\n\n|\nDone | Slice | Actionable Plan |\n| :---: | --- | --- |\n\nGate (How → Increment): <Pending>\n\n## 4. Increment\n\nGate (Increment → Test): <Pending>\n\n## 5. Test\n",
+            ),
+            "sprint-backlog-template.md: missing minimal 3-column",
+        )
+        expect_fail(
+            "pbi148_template_pre_table_prose_or_legacy_table_rejected",
+            lambda d: write_lf(
+                d / "plugins" / "ideo-scrum" / "template" / "sprint-backlog-template.md",
+                f"# Sprint\n\n## 3. How\n\n{TOK_LEGACY_2COL_HOW}\n| --- | --- |\n\n| Done | Slice | Actionable Plan |\n| :---: | --- | --- |\n\nGate (How → Increment): <Pending>\n\n## 4. Increment\n\nGate (Increment → Test): <Pending>\n\n## 5. Test\n",
+            ),
+            "sprint-backlog-template.md: missing minimal 3-column",
+        )
+        expect_fail(
+            "pbi148_active_body_pipeless_2col_header_rejected",
+            lambda d: write_lf(
+                w(d) / "workflows" / "sprint-execution.md",
+                read_lf(w(d) / "workflows" / "sprint-execution.md").replace(
+                    "## Related nodes",
+                    "- Write `## 3. How` using outer-pipeless `" + "Slice | Actionable Plan" + "`. [RAW-01#1.1]\n\n## Related nodes",
+                ),
+            ),
+            "superseded 2-column How table claim (PBI-148)",
+        )
+        expect_fail(
+            "pbi148_active_body_zh_2col_header_rejected",
+            lambda d: write_lf(
+                w(d) / "workflows" / "sprint-execution.md",
+                read_lf(w(d) / "workflows" / "sprint-execution.md").replace(
+                    "## Related nodes",
+                    "- Draft plan with `| " + "切片 | 行动计划" + " |` header. [RAW-01#1.1]\n\n## Related nodes",
+                ),
+            ),
+            "superseded 2-column How table claim (PBI-148)",
+        )
+        expect_fail(
+            "pbi148_commaless_pivot_reject_4col_and_use_2col_how_rejected",
+            lambda d: write_lf(
+                w(d) / "workflows" / "sprint-execution.md",
+                read_lf(w(d) / "workflows" / "sprint-execution.md").replace(
+                    "## Related nodes",
+                    "- Reject 4-col tables and use 2-col How. [RAW-01#1.1]\n\n## Related nodes",
+                ),
+            ),
+            "superseded 2-column How table claim (PBI-148)",
+        )
+        expect_fail(
+            "pbi148_mermaid_pipeless_zh_2col_rejected",
+            lambda d: write_lf(
+                w(d) / "workflows" / "stage-gates.md",
+                read_lf(w(d) / "workflows" / "stage-gates.md").replace(
+                    'INC["4. Increment"]',
+                    'HOW["3. How: ' + "切片 | 可执行计划" + '"] --> INC["4. Increment"]',
+                ),
+            ),
+            "Mermaid flowchart must not retain superseded 2-column How wording",
+        )
         for case_name, extra_body, mutate_fm in [
             (
                 "pbi148_was_clause_and_fenced_and_frontmatter_legacy_2col_ok",
@@ -4048,6 +4190,30 @@ def run_selftest() -> int:
                 "pbi148_unrelated_2col_how_might_we_ok",
                 "- Frame a 2-column `# | How Might We` table in `§2.2 How Might We`. [RAW-01#1.1]",
                 False,
+            ),
+            (
+                "pbi148_pipeless_3col_done_slice_plan_ok",
+                "- Accept outer-pipeless `Done | Slice | Actionable Plan` and `完成 | 切片 | 行动计划` 3-column tables. [RAW-01#1.1]",
+                False,
+            ),
+            (
+                "pbi148_how_must_never_use_2col_table_ok",
+                "- How must never use a 2-column table. [RAW-01#1.1]",
+                False,
+            ),
+            (
+                "pbi148_how_to_fill_2col_risk_table_ok",
+                "- How to fill the 2-column Risk table and explain how a 2-column summary renders. [RAW-01#1.1]",
+                False,
+            ),
+            (
+                "pbi148_mermaid_negated_and_temporal_was_ok",
+                "```mermaid\nflowchart TD\n    S3[\"3. How: Done | Slice | Actionable Plan (was 2-col "
+                + "Slice | Actionable Plan"
+                + " until 2026-12-24)\"] --> ERR[\"Halt on retired 2-col "
+                + TOK_LEGACY_2COL_HOW
+                + "\"]\n```",
+                True,
             ),
         ]:
             d_p148 = Path(tmp) / case_name

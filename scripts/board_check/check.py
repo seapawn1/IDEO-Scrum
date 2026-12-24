@@ -47,8 +47,12 @@ PLAN_COL_RE = re.compile(r"^(?:actionable[ \t]+plan|plan|行动计划|可执行�
 SEP_CELL_RE = re.compile(r"^:?-+:?$")
 CELL_PIPE_RE = re.compile(r"(?<!\\)(?:\\\\)*\|")
 TRAILING_OUTER_PIPE_RE = re.compile(r"(?<!\\)(?:\\\\)*\|$")
+INLINE_CODE_SPAN_RE = re.compile(r"(`+)(?!`)(.*?)(?<!`)\1(?!`)")
+LIST_MARKER_RE = re.compile(r"^(?:[-*+]|\d+[.)])[ \t]")
+GATE_LEAD_RE = re.compile(r"^\*{0,2}(?:Gate|阶段门)\s*[（(]", re.I)
+NUMERIC_PAREN_PBI_RE = re.compile(r"(?<![A-Za-z0-9_])\(\s*(\d+(?:[ \t]*[,/，、;；][ \t]*\d+)*)\s*\)")
 COL2_LEGACY_TICK_RE = re.compile(
-    r"^(?:(?:\([^)\n]+\)|\[[^\]\n]+\])[ \t]*)?\*{0,2}(?:✓|✔|✅|☑|\[[xX ]\])\*{0,2}"
+    r"^(?:(?:\([^)\n]+\)|\[[^\]\n]+\])[ \t,;/，、；]*)*\*{0,2}(?:✓|✔|✅|☑|\[[xX ]\])\*{0,2}"
 )
 PLACEHOLDER_VAL_RE = re.compile(r"^<[^>\n]+>$")
 PRODUCT_NAME_SPLIT_RE = re.compile(r"——| — |：|: ")
@@ -1020,6 +1024,20 @@ def parse_product_items(text):
     return items, errors
 
 
+def _unescape_gfm_table_cell(cell):
+    """Unescape GFM table cell `\\|` and `\\\\` outside inline code spans while preserving literal `\\` inside backticks (`R-04`)."""
+    out = []
+    last = 0
+    for m in INLINE_CODE_SPAN_RE.finditer(cell):
+        if m.start() > last:
+            out.append(re.sub(r"\\([|\\])", r"\1", cell[last:m.start()]))
+        out.append(m.group(0).replace(r"\|", "|"))
+        last = m.end()
+    if last < len(cell):
+        out.append(re.sub(r"\\([|\\])", r"\1", cell[last:]))
+    return "".join(out).strip()
+
+
 def split_gfm_table_row(line):
     """Split a GFM table row respecting even/odd backslash escapes (`\\\\|` splits; `\\|` escapes)."""
     s = line.strip()
@@ -1034,22 +1052,27 @@ def split_gfm_table_row(line):
         cells.append(s[last:pipe_idx])
         last = m.end()
     cells.append(s[last:])
-    return [c.replace(r"\|", "|").replace(r"\\", "\\").strip() for c in cells]
+    return [_unescape_gfm_table_cell(c) for c in cells]
 
 
-def _looks_like_how_table_line(stripped):
+def _has_single_unescaped_pipe(stripped):
+    outside_code = INLINE_CODE_SPAN_RE.sub("", stripped)
+    scrubbed = re.sub(r"(?<!\\)(?:\\\\)*\\\|", "", outside_code)
+    return bool(re.search(r"(?<!\|)\|(?!\|)", scrubbed))
+
+
+def _looks_like_how_table_line(stripped, in_table=False, in_list_item=False):
     if not stripped:
         return False
     if stripped.startswith("|"):
         return True
-    if (
-        stripped[0] in (">", "#")
-        or re.match(r"^(?:[-*+]|\d+[.)])[ \t]", stripped)
-        or re.match(r"^\*{0,2}Gate\s*\(", stripped, re.I)
-    ):
+    if stripped[0] in (">", "#") or GATE_LEAD_RE.match(stripped):
         return False
-    outside_code = re.sub(r"`+[^`]*`+", "", stripped)
-    return bool(CELL_PIPE_RE.search(outside_code))
+    if in_table and re.match(r"^-[ \t]*\|", stripped):
+        return _has_single_unescaped_pipe(stripped)
+    if in_list_item or LIST_MARKER_RE.match(stripped):
+        return False
+    return _has_single_unescaped_pipe(stripped)
 
 
 def extract_how_table_blocks(text):
@@ -1064,6 +1087,7 @@ def extract_how_table_blocks(text):
 
     tables = []
     cur = []
+    in_list_item = False
     for lineno in range(start_idx, len(unfenced)):
         line = unfenced[lineno]
         if line is None:
@@ -1074,19 +1098,35 @@ def extract_how_table_blocks(text):
         if re.match(r"^#{1,2}\s+", line):
             break
         stripped = line.strip()
-        if _looks_like_how_table_line(stripped):
+        if not stripped:
+            if cur:
+                tables.append(cur)
+                cur = []
+            in_list_item = False
+            continue
+        if re.match(r"^#{3,6}\s+", stripped) or stripped.startswith(">") or GATE_LEAD_RE.match(stripped):
+            if cur:
+                tables.append(cur)
+                cur = []
+            in_list_item = False
+            continue
+        if _looks_like_how_table_line(stripped, in_table=bool(cur), in_list_item=in_list_item):
             cur.append((lineno + 1, stripped))
-        elif cur:
-            tables.append(cur)
-            cur = []
+            in_list_item = False
+        else:
+            if cur:
+                tables.append(cur)
+                cur = []
+            if LIST_MARKER_RE.match(stripped):
+                in_list_item = True
     if cur:
         tables.append(cur)
     return tables
 
 
-def how_slices(text, ident="", gate_how_signed=False):
-    """Extract 3-column `| Done | Slice | Actionable Plan |` slices inside `## 3. How` with zero silent fallback.
-    Returns `([(n, title, done_bool), ...], format_errors, warnings)`."""
+def _how_slices_with_lines(text, ident="", gate_how_signed=False):
+    """Extract 3-column `| Done | Slice | Actionable Plan |` slices with 1-indexed source line numbers (`R-02`).
+    Returns `([(n, title, done_bool, row_ln), ...], format_errors, warnings)`."""
     prefix = ("sprint %s: " % ident) if ident else ""
     tables = extract_how_table_blocks(text)
     errors = []
@@ -1184,7 +1224,11 @@ def how_slices(text, ident="", gate_how_signed=False):
             done_raw, slice_raw, plan_raw = cells[0].strip(), cells[1].strip(), cells[2].strip()
             if not done_raw and not slice_raw and not plan_raw:
                 continue
-            if (not done_raw or PLACEHOLDER_VAL_RE.fullmatch(done_raw)) and PLACEHOLDER_VAL_RE.fullmatch(slice_raw):
+            if (
+                not done_raw
+                and PLACEHOLDER_VAL_RE.fullmatch(slice_raw)
+                and (not plan_raw or PLACEHOLDER_VAL_RE.fullmatch(plan_raw))
+            ):
                 continue
             if not slice_raw or PURE_DASH_RE.fullmatch(slice_raw):
                 errors.append("%sline %d: Slice title (column 2) must not be empty" % (prefix, row_ln))
@@ -1199,7 +1243,7 @@ def how_slices(text, ident="", gate_how_signed=False):
 
             if done_raw == "✓":
                 done_bool = True
-            elif done_raw == "" or PURE_DASH_RE.fullmatch(done_raw):
+            elif done_raw in ("", "-", "—"):
                 done_bool = False
             else:
                 errors.append(
@@ -1210,7 +1254,7 @@ def how_slices(text, ident="", gate_how_signed=False):
                 continue
 
             seq += 1
-            out.append((str(seq), slice_raw, done_bool))
+            out.append((str(seq), slice_raw, done_bool, row_ln))
         parsed_slices = out
 
     out_slices = parsed_slices if parsed_slices is not None else []
@@ -1221,18 +1265,34 @@ def how_slices(text, ident="", gate_how_signed=False):
     return out_slices, errors, warns
 
 
+def how_slices(text, ident="", gate_how_signed=False):
+    """Extract 3-column `| Done | Slice | Actionable Plan |` slices inside `## 3. How` with zero silent fallback.
+    Returns `([(n, title, done_bool), ...], format_errors, warnings)`."""
+    raw_slices, errors, warns = _how_slices_with_lines(text, ident=ident, gate_how_signed=gate_how_signed)
+    return [(n, title, done_bool) for (n, title, done_bool, _ln) in raw_slices], errors, warns
+
+
 def attribute_slices_to_pbis(blocks, selected_pbis, known_pbi_ids=None, ident=""):
-    """Attribute slices using prefix-family + known-ID matching and `_`-aware boundaries (`scrum-board-template.html:339`)."""
+    """Attribute slices using authoritative known-ID + prefix-family matching and `_`-aware boundaries (`scrum-board-template.html:339`)."""
     prefix = ("sprint %s: " % ident) if ident else ""
     per = {pid: {"t": 0, "d": 0} for pid in selected_pbis}
     errors = []
     warnings = []
     selected_set = set(selected_pbis)
-    all_known = set(known_pbi_ids or ()) | selected_set
+    authoritative_known = set(known_pbi_ids) if known_pbi_ids is not None else None
+    id_universe = authoritative_known if authoritative_known is not None else selected_set
+
+    if authoritative_known is not None:
+        unknown_selected = [pid for pid in selected_pbis if pid not in authoritative_known]
+        if unknown_selected:
+            errors.append(
+                "%sselected PBI(s) %r in ## 2. What do not exist in ProductBacklog.md ## 3 known PBIs %r"
+                % (prefix, unknown_selected, sorted(authoritative_known))
+            )
 
     prefixes = set()
     has_numeric_ids = False
-    for pid in all_known:
+    for pid in id_universe:
         m = re.match(r"^([A-Za-z][A-Za-z0-9]*-)\d+$", pid)
         if m:
             prefixes.add(m.group(1))
@@ -1241,19 +1301,34 @@ def attribute_slices_to_pbis(blocks, selected_pbis, known_pbi_ids=None, ident=""
     if not prefixes and not has_numeric_ids:
         prefixes.add("PBI-")
 
-    shorthand_re = None
+    range_shorthand_re = None
+    comma_tag_shorthand_re = None
     if prefixes:
         pfx_union = "|".join(re.escape(p) for p in sorted(prefixes, key=len, reverse=True))
-        shorthand_re = re.compile(
-            r"(?<![A-Za-z0-9_-])(?:" + pfx_union + r")\d+[ \t]*(?:\.\.+|~|/|[—–-]|[,，、][ \t]*(?=\d+(?![A-Za-z0-9_-])))[ \t]*\d+(?![A-Za-z0-9_-])",
+        range_shorthand_re = re.compile(
+            r"(?<![A-Za-z0-9_-])(?:" + pfx_union + r")\d+(?:"
+            r"[ \t]*(?:\.\.+|~|[—–-])[ \t]*(?:" + pfx_union + r")\d+(?![A-Za-z0-9_-])"
+            r"|"
+            r"(?:[ \t]*(?:\.\.+|~|/)[ \t]*|[—–-])\d+(?![A-Za-z0-9_%-])"
+            r")",
             re.I,
         )
+        comma_tag_shorthand_re = re.compile(
+            r"(?<![A-Za-z0-9_-])(?:" + pfx_union + r")\d+[ \t]*[,，、;；][ \t]*\d+(?![0-9])"
+            r"(?=[ \t]*(?:[,，、;；)\]]|[ \t]+\d+(?![0-9])(?=[ \t]*[,，、;；)\]])))",
+            re.I,
+        )
+    numeric_range_re = (
+        re.compile(r"(?<![A-Za-z0-9_])\(\s*\d+[ \t]*(?:\.\.+|~|[—–-])[ \t]*\d+\s*\)")
+        if has_numeric_ids
+        else None
+    )
 
     cand_parts = []
     if prefixes:
         pfx_union = "|".join(re.escape(p) for p in sorted(prefixes, key=len, reverse=True))
         cand_parts.append(r"(?:" + pfx_union + r")\d+")
-    for kid in sorted(all_known, key=len, reverse=True):
+    for kid in sorted(id_universe, key=len, reverse=True):
         if not re.fullmatch(r"\d+", kid):
             cand_parts.append(re.escape(kid))
     token_re = (
@@ -1261,19 +1336,39 @@ def attribute_slices_to_pbis(blocks, selected_pbis, known_pbi_ids=None, ident=""
         if cand_parts
         else None
     )
-    canon_map = {k.upper(): k for k in all_known}
+    canon_map = {k.upper(): k for k in id_universe}
 
     for b in blocks:
-        n_str, title, done_bool = (b["n"], b["title"], b["done"]) if isinstance(b, dict) else b
-        if shorthand_re:
-            sm = shorthand_re.search(title)
+        if isinstance(b, dict):
+            n_str, title, done_bool, row_ln = b["n"], b["title"], b["done"], b.get("line")
+        elif len(b) >= 4:
+            n_str, title, done_bool, row_ln = b[0], b[1], b[2], b[3]
+        else:
+            n_str, title, done_bool, row_ln = b[0], b[1], b[2], None
+        slice_loc = ("line %d: slice #%s" % (row_ln, n_str)) if row_ln is not None else ("slice #%s" % n_str)
+
+        bad_shorthand = None
+        if range_shorthand_re:
+            sm = range_shorthand_re.search(title)
             if sm and sm.group(0).upper() not in canon_map:
-                errors.append(
-                    "%sslice #%s (%r) uses PBI shorthand %r; "
-                    "write out each full PBI ID explicitly (e.g. '(PBI-10, PBI-11)')"
-                    % (prefix, n_str, title, sm.group(0))
-                )
-                continue
+                bad_shorthand = sm.group(0)
+        if bad_shorthand is None and comma_tag_shorthand_re:
+            for grp_m in re.finditer(r"\([^()\n]*\)|\[[^\[\]\n]*\]", title):
+                cm = comma_tag_shorthand_re.search(grp_m.group(0))
+                if cm and cm.group(0).upper() not in canon_map:
+                    bad_shorthand = cm.group(0)
+                    break
+        if bad_shorthand is None and numeric_range_re:
+            nm_rng = numeric_range_re.search(title)
+            if nm_rng:
+                bad_shorthand = nm_rng.group(0)
+        if bad_shorthand is not None:
+            errors.append(
+                "%s%s (%r) uses PBI shorthand %r; "
+                "write out each full PBI ID explicitly (e.g. '(PBI-10, PBI-11)')"
+                % (prefix, slice_loc, title, bad_shorthand)
+            )
+            continue
 
         mentioned = []
         if token_re:
@@ -1283,35 +1378,44 @@ def attribute_slices_to_pbis(blocks, selected_pbis, known_pbi_ids=None, ident=""
                 if tok not in mentioned:
                     mentioned.append(tok)
         if has_numeric_ids:
-            for grp in re.findall(r"\(\s*(\d+(?:[ \t]*[,/，、;；][ \t]*\d+)*)\s*\)", title):
+            for grp in NUMERIC_PAREN_PBI_RE.findall(title):
                 for nm in re.finditer(r"\d+", grp):
                     tok = nm.group(0)
                     if tok not in mentioned:
                         mentioned.append(tok)
 
+        bad_unknown = [tok for tok in mentioned if authoritative_known is not None and tok not in authoritative_known]
+        if bad_unknown:
+            errors.append(
+                "%s%s (%r) cites unknown PBI(s) %r (absent from ProductBacklog.md ## 3; not in Sprint selected PBIs %r)"
+                % (prefix, slice_loc, title, bad_unknown, selected_pbis)
+            )
+            continue
+
         unknown = [tok for tok in mentioned if tok not in selected_set]
         if unknown:
             errors.append(
-                "%sslice #%s (%r) cites PBI(s) %r not in Sprint selected PBIs %r"
-                % (prefix, n_str, title, unknown, selected_pbis)
+                "%s%s (%r) cites PBI(s) %r not in Sprint selected PBIs %r"
+                % (prefix, slice_loc, title, unknown, selected_pbis)
             )
             continue
 
         if not mentioned:
             if len(selected_pbis) == 1:
                 only = selected_pbis[0]
-                per[only]["t"] += 1
-                if done_bool:
-                    per[only]["d"] += 1
+                if authoritative_known is None or only in authoritative_known:
+                    per[only]["t"] += 1
+                    if done_bool:
+                        per[only]["d"] += 1
             elif len(selected_pbis) > 1:
                 errors.append(
-                    "%sslice #%s (%r) omits '(PBI-xxx)' attribution on a multi-PBI Sprint %r"
-                    % (prefix, n_str, title, selected_pbis)
+                    "%s%s (%r) omits '(PBI-xxx)' attribution on a multi-PBI Sprint %r"
+                    % (prefix, slice_loc, title, selected_pbis)
                 )
             else:
                 errors.append(
-                    "%sslice #%s (%r) cannot be attributed because Sprint selected PBIs set is empty"
-                    % (prefix, n_str, title)
+                    "%s%s (%r) cannot be attributed because Sprint selected PBIs set is empty"
+                    % (prefix, slice_loc, title)
                 )
         else:
             for pid in mentioned:
@@ -1397,10 +1501,11 @@ def read_project(root):
         sel_items, sp_warns = sprint_selected_items(body, ident)
         gates = sprint_gates(body)
         gate_how_signed = any(g["id"] == "how-increment" and g["signed"] for g in gates)
-        blocks, how_errs, how_warns = how_slices(body, ident, gate_how_signed=gate_how_signed)
+        raw_blocks, how_errs, how_warns = _how_slices_with_lines(body, ident, gate_how_signed=gate_how_signed)
+        blocks = [(n, title, done_bool) for (n, title, done_bool, _ln) in raw_blocks]
         attr_errs, attr_warns = [], []
-        if blocks and not how_errs:
-            _, attr_errs, attr_warns = attribute_slices_to_pbis(blocks, sel_items, known_pbi_ids, ident=ident)
+        if (raw_blocks or sel_items) and not how_errs:
+            _, attr_errs, attr_warns = attribute_slices_to_pbis(raw_blocks, sel_items, known_pbi_ids, ident=ident)
         fmt_errors.extend(how_errs)
         fmt_errors.extend(attr_errs)
         P["sprints"][ident] = {
@@ -3391,14 +3496,25 @@ def selftest():
         # (1) Empty skeleton, placeholder row, read-only `-`/`—` pending cells, outer-pipeless GFM, inline ```foo``` before Ch 3, even `\\|` backslash, and below-table backticked `| Slice | Actionable Plan |` bullets
         b_empty, e_empty, w_empty = how_slices("## 3. How\n\n| Done | Slice | Actionable Plan |\n| :---: | --- | --- |\n", gate_how_signed=False)
         b_ph, e_ph, w_gate0 = how_slices(
-            "## 3. How\n\n| Done | Slice | Actionable Plan |\n| --- | --- | --- |\n| <blank or ✓> | <Slice> | <Plan> |\n",
+            "## 3. How\n\n| Done | Slice | Actionable Plan |\n| --- | --- | --- |\n| | <Slice> | <Plan> |\n",
             gate_how_signed=True,
         )
-        cases += 2
+        b_url_slice, e_url_slice, _ = how_slices(
+            "## 3. How\n\n| Done | Slice | Actionable Plan |\n| :---: | --- | --- |\n"
+            r"| | <https://example.org> | Verify `\\server\share` and `a \| b` redirect C:\foo\\|" "\n",
+            gate_how_signed=True,
+        )
+        cases += 3
         if b_empty != [] or e_empty != [] or w_empty != []:
             failures.append("Sprint 49 empty 3-col skeleton failed: b=%r e=%r w=%r" % (b_empty, e_empty, w_empty))
         if b_ph != [] or e_ph != [] or len(w_gate0) != 1 or "0 extracted slices" not in w_gate0[0]:
             failures.append("Sprint 49 placeholder skip / signed-Gate 0-slice warning failed: b=%r e=%r w=%r" % (b_ph, e_ph, w_gate0))
+        if e_url_slice != [] or b_url_slice != [("1", "<https://example.org>", False)]:
+            failures.append("Sprint 49 R-04 <https://example.org> non-placeholder extraction failed: b=%r e=%r" % (b_url_slice, e_url_slice))
+        unc_cells = split_gfm_table_row(r"| ✓ | Sync `\\server\share` and `a \| b` | Clean C:\foo\\|")
+        cases += 1
+        if unc_cells != ["✓", r"Sync `\\server\share` and `a | b`", r"Clean C:\foo" + "\\"]:
+            failures.append("Sprint 49 R-04 inline-code backslash preservation failed: %r" % (unc_cells,))
 
         s49_pos = build_fixture("acme", pathlib.Path(tmp) / "s49_pos")
         shutil.rmtree(s49_pos / "scrum/sprint-02-beta")
@@ -3431,20 +3547,47 @@ def selftest():
             failures.append("Sprint 49 positive extraction / UTF-8 / Tier-2 / test_PBI-2_lock / `\\\\|` failed: %r" % s49_blocks)
         check("Sprint 49 hardened 3-col extraction & known-ID attribution positive case passes", s49_ref, project=s49_pos, forbid_warning=True)
 
-        # (2) Outer-pipeless GFM table positive check & pure numeric PBI IDs `(10, 11)` vs prose `(含 5 项字段)`
+        # (2) Outer-pipeless GFM table (incl. `- | - | -` separator, `- | Second | Verify` pending row, and below-table indented `||` list continuations) & pure numeric PBI IDs `(10, 11)` vs `DECIMAL(10,2)` / prose `PBI-10, 50% rollout`
         b_pipeless, e_pipeless, _ = how_slices(
-            "## 3. How\n\nDone | Slice | Actionable Plan\n:---: | --- | ---\n✓ | 无外框表切片 | 正常提取\n"
+            "## 3. How\n\n"
+            "Done | Slice | Actionable Plan\n"
+            "- | - | -\n"
+            "✓ | 无外框表切片一 | 正常提取\n"
+            "- | 无外框表末行待办 | 绝不误判为圆点列表\n\n"
+            "- **校验命令**：\n"
+            "  npm test || exit 1\n"
+            "  git log --oneline | head -n 5\n"
+            "独立散文兜底：pytest -q || exit 1\n"
         )
         per_num, ae_num, _ = attribute_slices_to_pbis(
-            [("1", "(10) 列表骨架 (含 5 项字段)", True), ("2", "(10, 11) 联调", False)],
-            ["10", "11"],
-            known_pbi_ids={"10", "11", "99"},
+            [
+                ("1", "(10) 列表骨架 Support DECIMAL(10,2) (含 5 项字段)", True, 5),
+                ("2", "(10, 11) 联调", False, 6),
+            ],
+            ["10", "11", "2"],
+            known_pbi_ids={"10", "11", "2", "99"},
         )
-        cases += 2
-        if e_pipeless != [] or b_pipeless != [("1", "无外框表切片", True)]:
-            failures.append("Sprint 49 outer-pipeless GFM table failed: b=%r e=%r" % (b_pipeless, e_pipeless))
-        if ae_num != [] or per_num != {"10": {"t": 2, "d": 1}, "11": {"t": 1, "d": 0}}:
-            failures.append("Sprint 49 pure numeric PBI ID attribution failed: per=%r ae=%r" % (per_num, ae_num))
+        per_prose_comma, ae_prose_comma, _ = attribute_slices_to_pbis(
+            [
+                ("1", "PBI-10, 50% rollout and (PBI-11, 2 files)", True, 8),
+            ],
+            ["PBI-10", "PBI-11"],
+            known_pbi_ids={"PBI-10", "PBI-11"},
+        )
+        _, ae_auth_known, _ = attribute_slices_to_pbis(
+            [("1", "(PBI-99) 伪造选中自证", True, 9)],
+            ["PBI-1", "PBI-99"],
+            known_pbi_ids={"PBI-1", "PBI-3"},
+        )
+        cases += 4
+        if e_pipeless != [] or b_pipeless != [("1", "无外框表切片一", True), ("2", "无外框表末行待办", False)]:
+            failures.append("Sprint 49 R-01 outer-pipeless `- | ...` & below-table `||` failed: b=%r e=%r" % (b_pipeless, e_pipeless))
+        if ae_num != [] or per_num != {"10": {"t": 2, "d": 1}, "11": {"t": 1, "d": 0}, "2": {"t": 0, "d": 0}}:
+            failures.append("Sprint 49 R-03 pure numeric PBI ID vs DECIMAL(10,2) failed: per=%r ae=%r" % (per_num, ae_num))
+        if ae_prose_comma != [] or per_prose_comma != {"PBI-10": {"t": 1, "d": 1}, "PBI-11": {"t": 1, "d": 1}}:
+            failures.append("Sprint 49 R-03 prose `PBI-10, 50% rollout` false-positive failed: per=%r ae=%r" % (per_prose_comma, ae_prose_comma))
+        if len(ae_auth_known) < 2 or not any("do not exist in ProductBacklog.md ## 3" in e for e in ae_auth_known) or not any("line 9: slice #1" in e and "unknown PBI(s)" in e for e in ae_auth_known):
+            failures.append("Sprint 49 R-02 authoritative known_pbi_ids / line NN: attribution error failed: %r" % (ae_auth_known,))
 
         # (3) Uncovered selected PBI on multi-PBI Sprint emits warning
         s49_uncov = build_fixture("acme", pathlib.Path(tmp) / "s49_uncov")
@@ -3469,20 +3612,28 @@ def selftest():
             ("bad_done_word", "## 3. How\n\n| Done | Slice | Actionable Plan |\n| :---: | --- | --- |\n| Done | (PBI-1, PBI-3) 切片 | 计划 |\n", "invalid Done cell 'Done'"),
             ("bad_done_emoji", "## 3. How\n\n| Done | Slice | Actionable Plan |\n| :---: | --- | --- |\n| ✅ | (PBI-1, PBI-3) 切片 | 计划 |\n", "invalid Done cell '✅'"),
             ("bad_done_heavy_check", "## 3. How\n\n| Done | Slice | Actionable Plan |\n| :---: | --- | --- |\n| ✔ | (PBI-1, PBI-3) 切片 | 计划 |\n", "invalid Done cell '✔'"),
+            ("bad_done_triple_dash", "## 3. How\n\n| Done | Slice | Actionable Plan |\n| :---: | --- | --- |\n| --- | (PBI-1, PBI-3) 切片 | 计划 |\n", "invalid Done cell '---'"),
+            ("bad_done_double_emdash", "## 3. How\n\n| Done | Slice | Actionable Plan |\n| :---: | --- | --- |\n| —— | (PBI-1, PBI-3) 切片 | 计划 |\n", "invalid Done cell '——'"),
+            ("bad_done_endash", "## 3. How\n\n| Done | Slice | Actionable Plan |\n| :---: | --- | --- |\n| – | (PBI-1, PBI-3) 切片 | 计划 |\n", "invalid Done cell '–'"),
+            ("bad_done_mixed_dash", "## 3. How\n\n| Done | Slice | Actionable Plan |\n| :---: | --- | --- |\n| -— | (PBI-1, PBI-3) 切片 | 计划 |\n", "invalid Done cell '-—'"),
             ("col2_post_tag_tick", "## 3. How\n\n| Done | Slice | Actionable Plan |\n| :---: | --- | --- |\n| | (PBI-1, PBI-3) ✓ 标签后打勾 | 计划 |\n", "completion mark found in Slice title"),
+            ("col2_multi_tag_tick", "## 3. How\n\n| Done | Slice | Actionable Plan |\n| :---: | --- | --- |\n| | (PBI-1) (PBI-3) ✓ 多组标签后打勾 | Run checks |\n", "completion mark found in Slice title"),
             ("col2_empty_title", "## 3. How\n\n| Done | Slice | Actionable Plan |\n| :---: | --- | --- |\n| ✓ | | 计划 |\n", "Slice title (column 2) must not be empty"),
             ("gt3_unescaped_pipe", "## 3. How\n\n| Done | Slice | Actionable Plan |\n| :---: | --- | --- |\n| ✓ | (PBI-1, PBI-3) 筛选 | 用 `a || b` |\n", "escape literal '|'"),
             ("lt3_trailing_backslash", "## 3. How\n\n| Done | Slice | Actionable Plan |\n| :---: | --- | --- |\n" + r"| ✓ | (PBI-1, PBI-3) 清理 C:\foo\| 删夹 |" + "\n", "trailing '\\'"),
             ("mid_table_blank_split", "## 3. How\n\n| Done | Slice | Actionable Plan |\n| :---: | --- | --- |\n| ✓ | (PBI-1) 第一片 | 计划 |\n\n| | (PBI-3) 断表孤儿行 | 计划 |\n", "orphaned table rows"),
             ("missing_separator", "## 3. How\n\n| Done | Slice | Actionable Plan |\n| ✓ | (PBI-1, PBI-3) 缺分隔行 | 计划 |\n", "malformed or missing separator row"),
             ("duplicate_how_table", "## 3. How\n\n| Done | Slice | Actionable Plan |\n| --- | --- | --- |\n| ✓ | (PBI-1) 表一 | 计划 |\n\n| Done | Slice | Actionable Plan |\n| --- | --- | --- |\n| | (PBI-3) 表二 | 计划 |\n", "duplicate '| Done | Slice | Actionable Plan |' table"),
-            ("shorthand_dots", "## 3. How\n\n| Done | Slice | Actionable Plan |\n| :---: | --- | --- |\n| | (PBI-1..3) 区间简写 | 计划 |\n", "uses PBI shorthand"),
+            ("shorthand_dots", "## 3. How\n\n| Done | Slice | Actionable Plan |\n| :---: | --- | --- |\n| | (PBI-1..3) 区间简写 | 计划 |\n", "line 14: slice #1"),
+            ("shorthand_full_id_range_dots", "## 3. How\n\n| Done | Slice | Actionable Plan |\n| :---: | --- | --- |\n| | (PBI-1..PBI-3) 完整ID区间简写 | 计划 |\n", "uses PBI shorthand 'PBI-1..PBI-3'"),
+            ("shorthand_full_id_range_endash", "## 3. How\n\n| Done | Slice | Actionable Plan |\n| :---: | --- | --- |\n| | PBI-1–PBI-3 完整ID短横区间 | 计划 |\n", "uses PBI shorthand 'PBI-1–PBI-3'"),
+            ("shorthand_full_id_range_emdash", "## 3. How\n\n| Done | Slice | Actionable Plan |\n| :---: | --- | --- |\n| | PBI-1—PBI-3 完整ID长横区间 | 计划 |\n", "uses PBI shorthand 'PBI-1—PBI-3'"),
             ("shorthand_slash", "## 3. How\n\n| Done | Slice | Actionable Plan |\n| :---: | --- | --- |\n| | (PBI-1/3) 斜杠简写 | 计划 |\n", "uses PBI shorthand"),
             ("shorthand_comma_digit", "## 3. How\n\n| Done | Slice | Actionable Plan |\n| :---: | --- | --- |\n| | (PBI-1, 3) 省略前缀简写 | 计划 |\n", "uses PBI shorthand"),
             ("shorthand_endash", "## 3. How\n\n| Done | Slice | Actionable Plan |\n| :---: | --- | --- |\n| | (PBI-1–3) 短横线简写 | 计划 |\n", "uses PBI shorthand"),
-            ("out_of_sprint_pbi", "## 3. How\n\n| Done | Slice | Actionable Plan |\n| :---: | --- | --- |\n| | (PBI-1, PBI-4) 引用未入选条目 | 计划 |\n", "not in Sprint selected PBIs"),
+            ("out_of_sprint_pbi", "## 3. How\n\n| Done | Slice | Actionable Plan |\n| :---: | --- | --- |\n| | (PBI-1, PBI-4) 引用未入选条目 | 计划 |\n", "line 14: slice #1"),
             ("unknown_pbi_99", "## 3. How\n\n| Done | Slice | Actionable Plan |\n| :---: | --- | --- |\n| | (PBI-1, PBI-99) 引用未知条目 | 计划 |\n", "not in Sprint selected PBIs"),
-            ("multi_pbi_missing_tag", "## 3. How\n\n| Done | Slice | Actionable Plan |\n| :---: | --- | --- |\n| | 多条目漏写归属标签 | 计划 |\n", "omits '(PBI-xxx)' attribution"),
+            ("multi_pbi_missing_tag", "## 3. How\n\n| Done | Slice | Actionable Plan |\n| :---: | --- | --- |\n| | 多条目漏写归属标签 | 计划 |\n", "line 14: slice #1"),
         ]
         for neg_id, how_block, expect_msg in s49_neg_cases:
             neg_proj = build_fixture("acme", pathlib.Path(tmp) / ("s49_neg_" + neg_id))
