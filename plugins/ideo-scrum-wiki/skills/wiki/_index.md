@@ -15,7 +15,7 @@ Complete catalog of `ideo-scrum-wiki` conventions. Read the matching `<domain>/<
 - [[context-protection]] (`roles/context-protection.md`) — SM context guard, `<= 30`-word briefs, tiered `Workflow`, candor, and review routing.
 - [[delegation-and-authority]] (`roles/delegation-and-authority.md`) — 100% SM delegable parity ceiling with PO, written handovers, and outward guards.
 - [[second-opinion]] (`roles/second-opinion.md`) — Self-contained bias-free `stakeholder` second opinions, SGEP personas, strong reasoning tiers, and L1/L2/L3 escalation bounds.
-- [[supporter-relay]] (`roles/supporter-relay.md`) — Zero-decision PO's secretary for routine board refreshes, non-source chores, question routing, and verbatim relay.
+- [[supporter-relay]] (`roles/supporter-relay.md`) — Zero-decision PO's secretary for optional static board snapshots, non-source chores, question routing, and verbatim relay.
 - [[stakeholder-review]] (`roles/stakeholder-review.md`) — Tier-1 read-only Stakeholder isolation, `§2.1` role cards, visibility bounds, and summoning rules.
 - [[stakeholder-sandbox]] (`roles/stakeholder-sandbox.md`) — Tier-2 Hands-on Experiencer Stakeholders, mode switching, interactive `Test` bar, and 4 temp-sandbox redlines.
 
@@ -24,7 +24,7 @@ Complete catalog of `ideo-scrum-wiki` conventions. Read the matching `<domain>/<
 - [[scrum-workspace]] (`artifacts/scrum-workspace.md`) — Clean `<track>/scrum/` (zero archive files), `.ideo-scrum-tracks`, `docs/` & memory routing, and Git history / retained tags.
 - [[commitments-and-dod]] (`artifacts/commitments-and-dod.md`) — Fixed `Commitment`, dual `Guardrail` DoD, `Risk` hook tables, Monorepo `.track`/`.fp` lock, and canonical reading.
 - [[product-log]] (`artifacts/product-log.md`) — `ProductBacklog.md`: listen-first, `no-tbd`, `§2.2` map, flat `## 3` cards, and status/ID truth.
-- [[stateless-board]] (`artifacts/stateless-board.md`) — Offline `ScrumBoard.html` template copy, JSON injection, active discovery, and DOM safety.
+- [[stateless-board]] (`artifacts/stateless-board.md`) — Live single/multi-track `scrum-board-server.py` (`127.0.0.1`, `WatcherSnapshotState`) and offline `ScrumBoard.html` snapshots.
 - [[board-extraction]] (`artifacts/board-extraction.md`) — `board-data` schema: short name, flat `## 3`, 3-col `How` `Done` ticks & attribution, 5 Gates, and legacy-halt errors.
 - [[terms-and-templates]] (`artifacts/terms-and-templates.md`) — Pure 5-Gate skeletons, plain log names, 7 MIT methods, deviations, and frozen quotes.
 

@@ -1,0 +1,3135 @@
+#!/usr/bin/env python3
+"""Local read-only auto-updating ScrumBoard HTTP service and static snapshot builder.
+
+Runs with the Python 3 standard library alone (`python -I -X utf8`):
+  - Discovers single-root or multi-product `<track>/scrum/` tracks (honoring optional
+    repo-root `.ideo-scrum-tracks` manifests or bounded 5-level / 3000-dir BFS while
+    skipping fixture/test/build/hidden segments, symlinks/junctions, and nested `.git`).
+  - Extracts active `ProductBacklog.md`, `sprint-*/SprintBacklog.md` (3-column `How`
+    slices, known-ID attribution, 5 Sprint Gates), and `ideo-*/IdeoBacklog.md` (5 mode
+    Gates) from the working tree first and track-scoped local `refs/heads/` second.
+  - Protects live refreshes via per-`(track, log)` `WatcherSnapshotState` so non-atomic
+    `0 B` truncations, unclosed `## 3. How` writes, or mid-save syntax glitches retain
+    the last valid snapshot with `stale: true` instead of blanking or returning `500`.
+  - Binds to `127.0.0.1` by default (`--port` or `PORT`, default `8765`), serves only
+    `GET` and `HEAD` (`405` otherwise) with `Cache-Control: no-store` and
+    `X-Content-Type-Options: nosniff`, and restricts routes to `/`, `/scrum/ScrumBoard.html`,
+    `/api/board` (`?since=<fp>`), and validated active track logs via `/log`.
+"""
+from __future__ import annotations
+
+import argparse
+import copy
+import datetime
+import hashlib
+import http.server
+import json
+import os
+import pathlib
+import re
+import shutil
+import stat
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+HERE = pathlib.Path(__file__).resolve().parent
+DEFAULT_TEMPLATE = HERE / "scrum-board-template.html"
+PLACEHOLDER = '{"todo": "Replace this line with the board JSON data object."}'
+
+LOG_FILES = {"sprint": "SprintBacklog.md", "ideo": "IdeoBacklog.md"}
+GROUPS = ("sprint", "next", "later")
+LATER_STATUS_RE = re.compile(r"以后|\blater\b", re.I)
+
+EXCLUDED_SEGMENTS = frozenset({
+    "scrum", "node_modules", "vendor", "dist", "build", "out", "target",
+    "fixtures", "__fixtures__", "testdata", "test", "tests", "__tests__",
+    "spec", "specs", "e2e", "examples", "samples", "snapshots", "__snapshots__",
+    "tmp", "temp", "coverage", "bower_components", "venv", "__pycache__",
+})
+
+REPARSE_LINK_TAGS = (0xA000000C, 0xA0000003)
+UNSAFE_FOLDER_RE = re.compile(r"[/\\\x00-\x1f\x7f]")
+
+WORK_ITEM_COL_RE = re.compile(r"^(?:work[ \t]+item|工作项)$", re.I)
+DONE_WHEN_COL_RE = re.compile(r"^(?:done[ \t]+when|完成条件)$", re.I)
+DONE_COL_RE = re.compile(r"^(?:done|完成)$", re.I)
+SLICE_COL_RE = re.compile(r"^(?:slice|切片)$", re.I)
+PLAN_COL_RE = re.compile(r"^(?:actionable[ \t]+plan|plan|行动计划|可执行计划)$", re.I)
+SEP_CELL_RE = re.compile(r"^:?-+:?$")
+CELL_PIPE_RE = re.compile(r"(?<!\\)(?:\\\\)*\|")
+TRAILING_OUTER_PIPE_RE = re.compile(r"(?<!\\)(?:\\\\)*\|$")
+INLINE_CODE_SPAN_RE = re.compile(r"(`+)(?!`)(.*?)(?<!`)\1(?!`)")
+LIST_MARKER_RE = re.compile(r"^(?:[-*+]|\d+[.)])[ \t]")
+GATE_LEAD_RE = re.compile(r"^\*{0,2}(?:Gate|阶段门)\s*[（(]", re.I)
+HOW_SECTION_RE = re.compile(r"^##\s*3\.", re.M)
+HOW_CLOSE_ANCHOR_RE = re.compile(
+    r"^(?:(?:[-*>][ \t]*)?\*{0,2}(?:Gate|阶段门)[ \t]*[（(][ \t]*How\b|##\s*4\.)",
+    re.M | re.I,
+)
+NUMERIC_PAREN_PBI_RE = re.compile(r"(?<![A-Za-z0-9_])\(\s*(\d+(?:[ \t]*[,/，、;；][ \t]*\d+)*)\s*\)")
+COL2_LEGACY_TICK_RE = re.compile(
+    r"^(?:(?:\([^)\n]+\)|\[[^\]\n]+\])[ \t,;/，、；]*)*\*{0,2}(?:✓|✔|✅|☑|\[[xX ]\])\*{0,2}"
+)
+PLACEHOLDER_VAL_RE = re.compile(r"^<[^>\n]+>$")
+PURE_DASH_RE = re.compile(r"^[-—–]+$")
+PRODUCT_NAME_SPLIT_RE = re.compile(r"——| — |：|: ")
+
+PBI_PLACEHOLDER_HEADING_RE = re.compile(
+    r"^<[^>\n]+>(?:[ \t]*[:：][ \t]*<[^>\n]+>|[ \t]+(?:——|[—–-])[ \t]+<[^>\n]+>|[ \t]+<[^>\n]+>)?$"
+)
+LEGACY_SUBSEC_HEADING_RE = re.compile(
+    r"^(?:current\s+(?:items|pbis?)|done\s+and\s+closed|archived?\s+items|当前的\s*pbi|当前条目|现有条目|已完成与已关闭)\b",
+    re.I,
+)
+UNPROMOTED_PBI_RE = re.compile(
+    r"^(?:`?[A-Za-z]+-\d+`?|`?#\d+`?|`?\d+`?)(?:[ \t]*[:：][ \t]*|[ \t]+(?:——|[—–-])[ \t]+)"
+)
+CHAPTER3_HEADING_RE = re.compile(
+    r"^(#{1,2})\s*(?:3(?:\.|[ \t]|、|$)|三(?:、|\.|[ \t]|$)|Product\s+Backlog\s+Items\b|产品日志条目|产品待办)",
+    re.I,
+)
+PBI_HEADING_RE = re.compile(
+    r"^(?:"
+    r"`?([A-Za-z][A-Za-z0-9_-]*)`?(?:[ \t]*[:：][ \t]*|[ \t]+(?:——|[—–-])[ \t]+|[ \t]+)"
+    r"|"
+    r"`?(#?\d+)`?(?:[ \t]*[:：][ \t]*|[ \t]+(?:——|[—–-])[ \t]+)"
+    r")(.+?)\s*$"
+)
+_PBI_KEYS_PAT = (
+    r"(Status|状态|当前状态|Size|规模|大小|Place|位置|架构定位|"
+    r"User[ \t]+story|用户故事|Refinement|精化)"
+)
+PBI_FIELD_RES = (
+    re.compile(r"^[-*][ \t]+\*\*" + _PBI_KEYS_PAT + r"\*\*[ \t]*[:：][ \t]*(.*)$", re.I),
+    re.compile(r"^[-*][ \t]+\*\*" + _PBI_KEYS_PAT + r"[ \t]*[:：]\*\*[ \t]*(.*)$", re.I),
+    re.compile(r"^[-*][ \t]+" + _PBI_KEYS_PAT + r"[ \t]*[:：][ \t]*(.*)$", re.I),
+)
+PBI_FIELD_CANON = {
+    "status": "status", "状态": "status", "当前状态": "status",
+    "size": "size", "规模": "size", "大小": "size",
+    "place": "place", "位置": "place", "架构定位": "place",
+    "user story": "user_story", "用户故事": "user_story",
+    "refinement": "refinement", "精化": "refinement",
+}
+
+SPRINT_GATE_SPECS = (
+    ("why-what", "why", "what"),
+    ("what-how", "what", "how"),
+    ("how-increment", "how", "increment"),
+    ("increment-test", "increment", "test"),
+    ("test-close", "test", "close"),
+)
+SPRINT_GATE_MAP = {(a, b): gid for gid, a, b in SPRINT_GATE_SPECS}
+_SPRINT_GATE_CORE = (
+    r"(?:Gate|阶段门)[ \t]*[（(][ \t]*"
+    r"(Why|What|How|Increment|Test)[ \t]*(?:→|->)[ \t]*(What|How|Increment|Test|Close)"
+    r"[ \t]*[）)]"
+)
+SPRINT_GATE_LINE_RES = (
+    re.compile(r"^(?:[-*>][ \t]*)?\*\*" + _SPRINT_GATE_CORE + r"\*\*[ \t]*[:：][ \t]*(.*)$", re.I),
+    re.compile(r"^(?:[-*>][ \t]*)?\*\*" + _SPRINT_GATE_CORE + r"[ \t]*[:：]\*\*[ \t]*(.*)$", re.I),
+    re.compile(r"^(?:[-*>][ \t]*)?" + _SPRINT_GATE_CORE + r"[ \t]*[:：][ \t]*(.*)$", re.I),
+)
+
+IDEO_MODES = ("Empathize", "Define", "Ideate", "Prototype", "Test")
+IDEO_MODE_MAP = {m.lower(): m for m in IDEO_MODES}
+_IDEO_GATE_CORE = (
+    r"(?:Gate|阶段门)[ \t]*[（(][ \t]*"
+    r"(Empathize|Define|Ideate|Prototype|Test)[ \t]*(?:→|->)[ \t]*([^）)\n]+?)"
+    r"[ \t]*[）)]"
+)
+IDEO_GATE_LINE_RES = (
+    re.compile(r"^(?:[-*>][ \t]*)?\*\*" + _IDEO_GATE_CORE + r"\*\*[ \t]*[:：][ \t]*(.*)$", re.I),
+    re.compile(r"^(?:[-*>][ \t]*)?\*\*" + _IDEO_GATE_CORE + r"[ \t]*[:：]\*\*[ \t]*(.*)$", re.I),
+    re.compile(r"^(?:[-*>][ \t]*)?" + _IDEO_GATE_CORE + r"[ \t]*[:：][ \t]*(.*)$", re.I),
+)
+GATE_ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2})?(?:Z|[+-]\d{2}:\d{2})?)?")
+GATE_HAS_WORD_RE = re.compile(r"[A-Za-z0-9一-龥]")
+GATE_REFUSE_LEAD_RE = re.compile(
+    r"^(?:(?:PO|Product[ \t]+Owner|Master|SM|Scrum[ \t]+Master)(?:[ \t]*[:：][ \t]*|[ \t]+|(?=[一-龥])))?(?:"
+    r"pending|tbd|todo|none|n/?a|no(?:\b|[\s,.:;—–-])|no[-\s]+go|"
+    r"denied|rejected|declined|refused|withheld|blocked|unapproved|unauthorized|returned|rework\b|"
+    r"not\s+(?:yet(?:\s+[a-z]+)?|approved|authorized|granted|given)|"
+    r"(?:still\s+)?awaiting|(?<!timed-)waiting|hold\b|"
+    r"待定|待签|待放行|待批准|待授权|待审|待\s*po\b|"
+    r"尚未(?:放行|批准|授权|签发)?|暂未(?:放行|批准|授权|签发)?|未获?(?:放行|批准|授权|签发)|未通过|"
+    r"暂缓|暂无(?:决定)?|拒绝|驳回|打回|退回|返工|否决|不(?:予)?(?:放行|批准|同意)|"
+    r"(?<!限时)等待|(?:无|否)(?:$|[\s，,、。：:（(—–-])"
+    r")",
+    re.I,
+)
+
+HEADER_META_KEY_RE = re.compile(
+    r"^(?:(?:Question|For|Now|Opened|Started|Closed|Archived|Updated|Status|Branch|"
+    r"Product Owner|PO|Scrum Master|SM|Developers?|Owner|Author|Facilitator|Participants|"
+    r"Waiting for PO|Full Definition of Done)\s*:(?!//)|"
+    r"Closes when\b|Opened\s+\d)"
+)
+FULLWIDTH_HEADER_KEY_RE = re.compile(r"^(Question|For|Now|Waiting for PO)\s*：")
+
+PBI_COL_RE = re.compile(r"^pbi$", re.I)
+UNREGISTERED_NEW_RE = re.compile(r"^new(?:-\d+)?$", re.I)
+SELECTED_PBIS_LINE_RE = re.compile(
+    r"^(?:[-*>]\s*)?(?:\*\*)?(?:selected\s+pbis?|选中条目|本期选中条目|入选条目)(?:\*\*)?\s*[:：]\s*(?:\*\*)?\s*(.+)$",
+    re.I,
+)
+
+_LEAD_STRIP_CHARS = "\"'`\u201c\u2018\u300c\u300e\uff08\u3010"
+_TAIL_STRIP_CHARS = "\"'`\u201d\u2019\u300d\u300f\uff09\u3011\uff0c\u3002\uff1b\uff1a\u3001\uff1f\uff01,;:?!)]"
+
+
+# ---------------------------------------------------------------- filesystem & git safety
+
+def _clean_git_env() -> dict[str, str]:
+    return {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+
+
+def git_text(root: pathlib.Path, *args: str) -> str | None:
+    try:
+        r = subprocess.run(
+            ["git", "-C", str(root), *args],
+            capture_output=True, text=True, encoding="utf-8", env=_clean_git_env(),
+        )
+    except OSError:
+        return None
+    return r.stdout if r.returncode == 0 else None
+
+
+def git_raw(root: pathlib.Path, *args: str) -> bytes | None:
+    try:
+        r = subprocess.run(
+            ["git", "-C", str(root), *args],
+            capture_output=True, env=_clean_git_env(),
+        )
+    except OSError:
+        return None
+    return r.stdout if r.returncode == 0 else None
+
+
+def norm_nl(text: str) -> str:
+    return text.replace("\r\n", "\n").replace("\r", "\n")
+
+
+def _is_link_or_junction(path: pathlib.Path | str, st: os.stat_result) -> bool:
+    if stat.S_ISLNK(st.st_mode):
+        return True
+    if getattr(st, "st_reparse_tag", 0) in REPARSE_LINK_TAGS:
+        return True
+    isj = getattr(os.path, "isjunction", None)
+    return bool(isj and isj(path))
+
+
+def is_excluded_segment(seg: str) -> bool:
+    return (not seg) or seg.startswith(".") or (seg in EXCLUDED_SEGMENTS)
+
+
+def is_safe_folder_id(ident: str, prefix: str) -> bool:
+    if not isinstance(ident, str) or not ident.startswith(prefix):
+        return False
+    if ident in (".", "..") or ".." in ident or UNSAFE_FOLDER_RE.search(ident):
+        return False
+    return len(ident) > len(prefix)
+
+
+def normalize_track_arg(raw: str) -> str | None:
+    """Normalize a raw track path token identically to commitments.sh normalize_track_arg()."""
+    if not isinstance(raw, str) or not raw:
+        return None
+    s = " ".join(raw.splitlines()).strip(" \t\r\n")
+    changed = True
+    while changed and s:
+        changed = False
+        if s[0] in _LEAD_STRIP_CHARS:
+            s = s[1:]
+            changed = True
+        if s and s[-1] in _TAIL_STRIP_CHARS:
+            s = s[:-1]
+            changed = True
+        trimmed = s.strip(" \t\r\n")
+        if trimmed != s:
+            s = trimmed
+            changed = True
+    if not s:
+        return None
+    if s.startswith("\\\\") or s.startswith("//") or s.startswith("/"):
+        return None
+    if re.match(r"^[A-Za-z]:", s):
+        return None
+    if any(ord(c) < 32 or ord(c) == 127 for c in s):
+        return None
+    s = s.replace("\\", "/")
+    if "//" in s:
+        return None
+    if s in (".", "./", "scrum", "./scrum"):
+        return "."
+    while s.startswith("./"):
+        s = s[2:]
+    while len(s) > 1 and s.endswith("/"):
+        s = s[:-1]
+    if s == "scrum":
+        return "."
+    if len(s) > 6 and s.endswith("/scrum"):
+        s = s[:-6]
+        while len(s) > 1 and s.endswith("/"):
+            s = s[:-1]
+    if s in ("", "."):
+        return "."
+    segs = s.split("/")
+    if any(seg in ("", ".", "..") for seg in segs):
+        return None
+    return s
+
+
+def inspect_workspace_path(
+    root: pathlib.Path,
+    rel_path: str | tuple[str, ...],
+    expect_dir: bool = False,
+) -> tuple[pathlib.Path | None, str | None]:
+    """Validate every component under `root` is a real non-symlink/non-junction dir/file inside `root`."""
+    try:
+        rst = os.lstat(root)
+        if _is_link_or_junction(root, rst) or not stat.S_ISDIR(rst.st_mode):
+            return None, "project root is not a real directory"
+        root_real = root.resolve(strict=True)
+    except OSError:
+        return None, None
+    parts = tuple(rel_path.split("/")) if isinstance(rel_path, str) else tuple(rel_path)
+    if not parts or any(p in ("", ".", "..") or "/" in p or "\\" in p for p in parts):
+        return None, "invalid workspace relative path: %r" % (rel_path,)
+    cur = root
+    for idx, part in enumerate(parts):
+        cur = cur / part
+        rel_str = "/".join(parts[:idx + 1])
+        try:
+            st = os.lstat(cur)
+        except (FileNotFoundError, NotADirectoryError):
+            return None, None
+        except OSError as e:
+            return None, "unreadable workspace path %s: %s" % (rel_str, e)
+        if _is_link_or_junction(cur, st):
+            return None, "unsafe symlink or junction in working copy: %s" % rel_str
+        if idx < len(parts) - 1:
+            if not stat.S_ISDIR(st.st_mode):
+                return None, None
+        elif expect_dir:
+            if not stat.S_ISDIR(st.st_mode):
+                return None, None
+        else:
+            if not stat.S_ISREG(st.st_mode):
+                return None, "non-regular file at log path: %s" % rel_str
+    try:
+        resolved = cur.resolve(strict=True)
+    except OSError as e:
+        return None, "unresolvable workspace path %s: %s" % ("/".join(parts), e)
+    if not resolved.is_relative_to(root_real):
+        return None, "workspace path escapes project root: %s" % ("/".join(parts))
+    return resolved, None
+
+
+def _dir_readable_and_traversable(path: pathlib.Path) -> bool:
+    if not os.access(path, os.R_OK | os.X_OK):
+        return False
+    try:
+        with os.scandir(path) as it:
+            next(it, None)
+        return True
+    except OSError:
+        return False
+
+
+def _has_nested_git(path: pathlib.Path) -> bool:
+    git_marker = path / ".git"
+    try:
+        os.lstat(git_marker)
+        return True
+    except (FileNotFoundError, NotADirectoryError):
+        return False
+    except OSError:
+        return True
+
+
+def has_valid_track_scrum(track_dir: pathlib.Path, root_real: pathlib.Path) -> bool:
+    scrum_dir = track_dir / "scrum"
+    try:
+        st_scrum = os.lstat(scrum_dir)
+    except OSError:
+        return False
+    if _is_link_or_junction(scrum_dir, st_scrum) or not stat.S_ISDIR(st_scrum.st_mode):
+        return False
+    if _has_nested_git(scrum_dir):
+        return False
+    pb = scrum_dir / "ProductBacklog.md"
+    try:
+        st_pb = os.lstat(pb)
+    except OSError:
+        return False
+    if _is_link_or_junction(pb, st_pb) or not stat.S_ISREG(st_pb.st_mode):
+        return False
+    if not os.access(pb, os.R_OK):
+        return False
+    try:
+        pb_real = pb.resolve(strict=True)
+        if not pb_real.is_relative_to(root_real):
+            return False
+    except OSError:
+        return False
+    return True
+
+
+def validate_track_dir_only(
+    root: pathlib.Path,
+    root_real: pathlib.Path,
+    rel: str,
+    allow_excl: bool = False,
+) -> pathlib.Path | None:
+    if not rel:
+        return None
+    if rel == ".":
+        return root
+    cur = root
+    for seg in rel.split("/"):
+        if seg in ("", ".", ".."):
+            return None
+        if not allow_excl and is_excluded_segment(seg):
+            return None
+        cur = cur / seg
+        try:
+            st = os.lstat(cur)
+        except OSError:
+            return None
+        if _is_link_or_junction(cur, st) or not stat.S_ISDIR(st.st_mode):
+            return None
+        if _has_nested_git(cur):
+            return None
+        try:
+            if not cur.resolve(strict=True).is_relative_to(root_real):
+                return None
+        except OSError:
+            return None
+    return cur
+
+
+def validate_track_rel(
+    root: pathlib.Path,
+    root_real: pathlib.Path,
+    rel: str,
+    allow_excl: bool = False,
+) -> bool:
+    vdir = validate_track_dir_only(root, root_real, rel, allow_excl=allow_excl)
+    return bool(vdir is not None and has_valid_track_scrum(vdir, root_real))
+
+
+def discover_tracks(root: pathlib.Path) -> dict:
+    """Discover eligible `<track>/scrum/` product tracks with 100% parity to commitments.sh."""
+    res = {
+        "tracks": [],
+        "first_track": "",
+        "scan_complete": True,
+        "manifest": {
+            "used": False,
+            "state": "absent",
+            "invalidCount": 0,
+            "reason": "",
+        },
+        "warnings": [],
+    }
+    try:
+        rst = os.lstat(root)
+        if _is_link_or_junction(root, rst) or not stat.S_ISDIR(rst.st_mode):
+            res["scan_complete"] = False
+            res["warnings"].append("project root is not a real non-symlink directory")
+            return res
+        root_real = root.resolve(strict=True)
+    except OSError as e:
+        res["scan_complete"] = False
+        res["warnings"].append("cannot resolve project root: %s" % e)
+        return res
+
+    manifest_path = root / ".ideo-scrum-tracks"
+    manifest_exists = False
+    manifest_st = None
+    try:
+        manifest_st = os.lstat(manifest_path)
+        manifest_exists = True
+    except (FileNotFoundError, NotADirectoryError):
+        manifest_exists = False
+    except OSError:
+        manifest_exists = True
+
+    if manifest_exists:
+        res["manifest"]["used"] = True
+        if (
+            manifest_st is None
+            or _is_link_or_junction(manifest_path, manifest_st)
+            or not stat.S_ISREG(manifest_st.st_mode)
+            or not os.access(manifest_path, os.R_OK)
+        ):
+            reason = "仓根 .ideo-scrum-tracks 非可读普通文件（禁止符号链接、目录或无读权限文件）"
+            res["manifest"]["state"] = "invalid"
+            res["manifest"]["invalidCount"] = 1
+            res["manifest"]["reason"] = reason
+            res["warnings"].append(reason)
+            return res
+        try:
+            raw_lines = manifest_path.read_text(encoding="utf-8", errors="replace").splitlines()
+        except OSError:
+            reason = "仓根 .ideo-scrum-tracks 非可读普通文件（禁止符号链接、目录或无读权限文件）"
+            res["manifest"]["state"] = "invalid"
+            res["manifest"]["invalidCount"] = 1
+            res["manifest"]["reason"] = reason
+            res["warnings"].append(reason)
+            return res
+
+        seen: set[str] = set()
+        invalid_count = 0
+        for raw_line in raw_lines:
+            cleaned = raw_line.replace("\r", "").split("#", 1)[0].strip(" \t")
+            if not cleaned:
+                continue
+            norm = normalize_track_arg(cleaned)
+            if norm is not None and validate_track_rel(root, root_real, norm, allow_excl=True):
+                if norm not in seen:
+                    seen.add(norm)
+                    res["tracks"].append(norm)
+            else:
+                invalid_count += 1
+        res["manifest"]["invalidCount"] = invalid_count
+        if not res["tracks"]:
+            res["manifest"]["state"] = "invalid"
+            if invalid_count > 0:
+                reason = "仓根 .ideo-scrum-tracks 清单含 %d 项无效路径且无可用产品轨道" % invalid_count
+            else:
+                reason = "仓根 .ideo-scrum-tracks 清单为空（未列出任何有效产品轨道）"
+            res["manifest"]["reason"] = reason
+            res["warnings"].append(reason)
+        else:
+            res["manifest"]["state"] = "valid"
+            res["first_track"] = res["tracks"][0]
+            if invalid_count > 0:
+                res["warnings"].append(
+                    ".ideo-scrum-tracks skipped %d invalid or missing track entry(ies)" % invalid_count
+                )
+        return res
+
+    # Zero-config discovery: root "." first, then iterative level-order BFS (max_depth=5, max_dirs=3000)
+    if validate_track_rel(root, root_real, ".", allow_excl=False):
+        res["tracks"].append(".")
+        res["first_track"] = "."
+
+    if not _dir_readable_and_traversable(root):
+        res["scan_complete"] = False
+        return res
+
+    visited = 0
+    max_depth = 5
+    max_dirs = 3000
+    cap_hit = False
+
+    def list_sorted_entries(dir_path: pathlib.Path) -> list[str] | None:
+        if not _dir_readable_and_traversable(dir_path):
+            return None
+        try:
+            return sorted(os.listdir(dir_path))
+        except OSError:
+            return None
+
+    lvl1_names = list_sorted_entries(root)
+    if lvl1_names is None:
+        res["scan_complete"] = False
+        return res
+
+    cur_level: list[str] = []
+    for seg in lvl1_names:
+        if is_excluded_segment(seg):
+            continue
+        ent = root / seg
+        try:
+            st = os.lstat(ent)
+        except OSError:
+            continue
+        if _is_link_or_junction(ent, st) or not stat.S_ISDIR(st.st_mode):
+            continue
+        if _has_nested_git(ent):
+            continue
+        if not _dir_readable_and_traversable(ent):
+            res["scan_complete"] = False
+            continue
+        visited += 1
+        if visited > max_dirs:
+            res["scan_complete"] = False
+            cap_hit = True
+            break
+        if has_valid_track_scrum(ent, root_real):
+            if not res["tracks"]:
+                res["first_track"] = seg
+            res["tracks"].append(seg)
+        cur_level.append(seg)
+
+    depth = 1
+    while cur_level and depth < max_depth and not cap_hit:
+        next_level: list[str] = []
+        for rel in cur_level:
+            parent_dir = root / rel
+            names = list_sorted_entries(parent_dir)
+            if names is None:
+                res["scan_complete"] = False
+                continue
+            for seg in names:
+                if is_excluded_segment(seg):
+                    continue
+                ent = parent_dir / seg
+                try:
+                    st = os.lstat(ent)
+                except OSError:
+                    continue
+                if _is_link_or_junction(ent, st) or not stat.S_ISDIR(st.st_mode):
+                    continue
+                if _has_nested_git(ent):
+                    continue
+                if not _dir_readable_and_traversable(ent):
+                    res["scan_complete"] = False
+                    continue
+                visited += 1
+                if visited > max_dirs:
+                    res["scan_complete"] = False
+                    cap_hit = True
+                    break
+                crel = "%s/%s" % (rel, seg)
+                if has_valid_track_scrum(ent, root_real):
+                    if not res["tracks"]:
+                        res["first_track"] = crel
+                    res["tracks"].append(crel)
+                next_level.append(crel)
+            if cap_hit:
+                break
+        cur_level = next_level
+        depth += 1
+
+    if res["scan_complete"] and cur_level and depth >= max_depth:
+        for rel5 in cur_level:
+            dir5 = root / rel5
+            names6 = list_sorted_entries(dir5)
+            if names6 is None:
+                res["scan_complete"] = False
+                break
+            for seg6 in names6:
+                if is_excluded_segment(seg6):
+                    continue
+                ent6 = dir5 / seg6
+                try:
+                    st6 = os.lstat(ent6)
+                except OSError:
+                    continue
+                if _is_link_or_junction(ent6, st6) or not stat.S_ISDIR(st6.st_mode):
+                    continue
+                if _has_nested_git(ent6):
+                    continue
+                res["scan_complete"] = False
+                break
+            if not res["scan_complete"]:
+                break
+
+    if not res["scan_complete"]:
+        res["warnings"].append(
+            "directory scan hit depth/entry or permission bounds; configure .ideo-scrum-tracks if deeper tracks exist"
+        )
+    return res
+
+
+# ---------------------------------------------------------------- Markdown log parsing
+
+def _fence_open(line: str) -> tuple[str, int, str]:
+    m = re.match(r"^ {0,3}(`{3,})([^`]*)$", line)
+    if m:
+        return "`", len(m.group(1)), m.group(2)
+    m = re.match(r"^ {0,3}(~{3,})(.*)$", line)
+    if m:
+        return "~", len(m.group(1)), m.group(2)
+    return "", 0, ""
+
+
+def _fence_close(line: str, ch: str, flen: int) -> bool:
+    stripped = re.sub(r"^ {0,3}", "", line).rstrip(" \t")
+    if len(stripped) < flen:
+        return False
+    return (ch == "`" and stripped == "`" * len(stripped)) or (ch == "~" and stripped == "~" * len(stripped))
+
+
+def iter_unfenced(text: str):
+    fch, flen = "", 0
+    for line in text.split("\n"):
+        if flen > 0:
+            if _fence_close(line, fch, flen):
+                fch, flen = "", 0
+            yield None
+            continue
+        ch, ln, _ = _fence_open(line)
+        if ln > 0:
+            fch, flen = ch, ln
+            yield None
+            continue
+        yield line
+
+
+def is_table_sep_row(cells: list[str], ncols: int) -> bool:
+    return bool(cells) and len(cells) == ncols and all(re.fullmatch(r":?-+:?", c) for c in cells)
+
+
+def is_valid_table(rows: list[list[str]]) -> bool:
+    return len(rows) >= 2 and len(rows[0]) >= 1 and is_table_sep_row(rows[1], len(rows[0]))
+
+
+def split_table_row(line: str) -> list[str]:
+    s = line.strip()
+    if s.startswith("|"):
+        s = s[1:]
+    if re.search(r"(?<!\\)\|$", s):
+        s = s[:-1]
+    return [c.replace(r"\|", "|").strip() for c in re.split(r"(?<!\\)\|", s)]
+
+
+def parse_table_rows(block_lines: list[str]) -> list[list[str]]:
+    return [split_table_row(ln) for ln in block_lines]
+
+
+def commitments(text: str) -> dict[str, str]:
+    out: dict[str, str] = {}
+    head = ""
+    for line in iter_unfenced(text):
+        if line is None:
+            continue
+        if line.startswith("#"):
+            head = line.lstrip("# ").strip()
+        m = re.match(r"^\|\s*(?:Commitment|承诺)\s*\|\s*(.*?)\s*\|\s*$", line)
+        if m:
+            h = head.lower()
+            if re.search(
+                r"definition of done|完成的定义|完成定义|(?:^|[^a-z])dod(?:[^a-z]|$)|outcome done|output done|结果完成|产出完成",
+                h,
+            ):
+                continue
+            kind = (
+                "sprint_goal" if ("sprint goal" in h or "冲刺目标" in h)
+                else "product_goal" if ("product goal" in h or "产品目标" in h)
+                else "product" if ("product backlog" not in h and ("product" in h or "产品" in h))
+                else ""
+            )
+            if kind and kind not in out:
+                out[kind] = m.group(1)
+    return out
+
+
+def split_header_segments(body: str) -> list[str]:
+    segs: list[str] = []
+    start = 0
+    i = 0
+    n = len(body)
+    while i < n:
+        ch = body[i]
+        if ch == "\\" and i + 1 < n and body[i + 1] in ("\\", "|", "`"):
+            i += 2
+            continue
+        if ch == "`":
+            j = i + 1
+            while j < n and body[j] == "`":
+                j += 1
+            k = j - i
+            close_end = -1
+            p = j
+            while p < n:
+                if body[p] == "`":
+                    q = p + 1
+                    while q < n and body[q] == "`":
+                        q += 1
+                    if q - p == k:
+                        close_end = q
+                        break
+                    p = q
+                else:
+                    p += 1
+            i = close_end if close_end > 0 else j
+            continue
+        if ch == "|":
+            rest = body[i + 1:].lstrip()
+            if HEADER_META_KEY_RE.match(rest) or FULLWIDTH_HEADER_KEY_RE.match(rest):
+                segs.append(body[start:i].strip())
+                start = i + 1
+        i += 1
+    segs.append(body[start:].strip())
+    return [s for s in segs if s]
+
+
+def sprint_header(text: str) -> dict:
+    out = {"now": "", "waiting": "", "warnings": []}
+    seen: set[str] = set()
+    fw_seen: set[str] = set()
+    for line in iter_unfenced(text):
+        if line is None:
+            continue
+        if re.match(r"^##\s+", line):
+            break
+        m = re.match(r"^>\s*(.*)$", line)
+        if not m:
+            continue
+        for seg in split_header_segments(m.group(1)):
+            km = re.match(r"^(Now|Waiting for PO)\s*:\s*(.*)$", seg)
+            if km:
+                key = "waiting" if km.group(1) == "Waiting for PO" else "now"
+                if key not in seen:
+                    out[key] = km.group(2).strip()
+                    seen.add(key)
+                continue
+            fm = FULLWIDTH_HEADER_KEY_RE.match(seg)
+            if fm and fm.group(1) in ("Now", "Waiting for PO"):
+                raw_k = fm.group(1)
+                if raw_k not in fw_seen:
+                    out["warnings"].append("header uses full-width colon '%s：'; use ASCII '%s:'" % (raw_k, raw_k))
+                    fw_seen.add(raw_k)
+    return out
+
+
+def ideo_header(text: str) -> dict:
+    out = {"question": "", "for": "", "now": "", "waiting": "", "warnings": []}
+    seen: set[str] = set()
+    fw_seen: set[str] = set()
+    for line in iter_unfenced(text):
+        if line is None:
+            continue
+        if re.match(r"^##\s+", line):
+            break
+        m = re.match(r"^>\s*(.*)$", line)
+        if not m:
+            continue
+        for seg in split_header_segments(m.group(1)):
+            km = re.match(r"^(Question|For|Now|Waiting for PO)\s*:\s*(.*)$", seg)
+            if km:
+                raw_key = km.group(1)
+                key = "waiting" if raw_key == "Waiting for PO" else raw_key.lower()
+                if key not in seen:
+                    out[key] = km.group(2).strip()
+                    seen.add(key)
+                continue
+            fm = FULLWIDTH_HEADER_KEY_RE.match(seg)
+            if fm:
+                raw_k = fm.group(1)
+                if raw_k not in fw_seen:
+                    out["warnings"].append("header uses full-width colon '%s：'; use ASCII '%s:'" % (raw_k, raw_k))
+                    fw_seen.add(raw_k)
+    return out
+
+
+def resolve_ideo_target(ident: str, for_raw: str, open_sprint_ids: set[str]) -> tuple[str, list[str]]:
+    warns: list[str] = []
+    clean = (for_raw or "").strip()
+    if len(clean) >= 2 and clean.startswith("`") and clean.endswith("`") and "`" not in clean[1:-1]:
+        clean = clean[1:-1].strip()
+    if clean == "../ProductBacklog.md":
+        return "product", warns
+    m = re.match(r"^\.\./(sprint-[^/]+)/SprintBacklog\.md$", clean)
+    if m:
+        sp_id = m.group(1)
+        if sp_id in open_sprint_ids:
+            return sp_id, warns
+        warns.append(
+            "ideo %s: For %r points to %s, which is not an open Sprint (target is unattached)"
+            % (ident, for_raw, sp_id)
+        )
+        return "unattached", warns
+    warns.append(
+        "ideo %s: For %r does not match ../ProductBacklog.md or an open Sprint (target is unattached)"
+        % (ident, for_raw)
+    )
+    return "unattached", warns
+
+
+def match_pbi_field(line: str) -> tuple[str, str] | None:
+    for rx in PBI_FIELD_RES:
+        m = rx.match(line)
+        if m:
+            return m.group(1), m.group(2)
+    return None
+
+
+def match_sprint_gate(line: str) -> tuple[str, str, str] | None:
+    for rx in SPRINT_GATE_LINE_RES:
+        m = rx.match(line)
+        if m:
+            return m.group(1), m.group(2), m.group(3)
+    return None
+
+
+def match_ideo_gate(line: str) -> tuple[str, str, str] | None:
+    for rx in IDEO_GATE_LINE_RES:
+        m = rx.match(line)
+        if m:
+            return m.group(1), m.group(2), m.group(3)
+    return None
+
+
+def is_gate_signed(val: str) -> bool:
+    s = (val or "").strip().strip("*_`~").strip()
+    if not s or PLACEHOLDER_VAL_RE.fullmatch(s) or PURE_DASH_RE.fullmatch(s):
+        return False
+    if not GATE_HAS_WORD_RE.search(s):
+        return False
+    m_iso = GATE_ISO_DATE_RE.match(s)
+    if m_iso:
+        rest = s[m_iso.end():].lstrip(" \t—–-:：")
+        if not rest:
+            return True
+        head = re.split(r"[；;。\n]", rest, maxsplit=1)[0].strip().strip("*_`~").strip()
+        if head and GATE_REFUSE_LEAD_RE.match(head):
+            return False
+        return True
+    head = re.split(r"[；;。\n]", s, maxsplit=1)[0].strip().strip("*_`~").strip()
+    if not head or GATE_REFUSE_LEAD_RE.match(head):
+        return False
+    return True
+
+
+def sprint_gates(text: str) -> list[dict]:
+    by_id = {gid: {"id": gid, "signed": False, "text": ""} for gid, _, _ in SPRINT_GATE_SPECS}
+    for line in iter_unfenced(text):
+        if line is None:
+            continue
+        m = match_sprint_gate(line.strip())
+        if not m:
+            continue
+        gid = SPRINT_GATE_MAP.get((m[0].lower(), m[1].lower()))
+        if not gid:
+            continue
+        val = m[2].strip()
+        by_id[gid] = {"id": gid, "signed": is_gate_signed(val), "text": val}
+    return [by_id[gid] for gid, _, _ in SPRINT_GATE_SPECS]
+
+
+def ideo_gates(text: str) -> list[dict]:
+    by_mode = {mode: {"mode": mode, "signed": False, "next": "", "text": ""} for mode in IDEO_MODES}
+    for line in iter_unfenced(text):
+        if line is None:
+            continue
+        m = match_ideo_gate(line.strip())
+        if not m:
+            continue
+        mode = IDEO_MODE_MAP.get(m[0].lower())
+        if not mode:
+            continue
+        raw_next = m[1].strip()
+        val = m[2].strip()
+        if PLACEHOLDER_VAL_RE.fullmatch(raw_next):
+            by_mode[mode] = {"mode": mode, "signed": False, "next": "", "text": val}
+        else:
+            by_mode[mode] = {"mode": mode, "signed": is_gate_signed(val), "next": raw_next, "text": val}
+    return [by_mode[mode] for mode in IDEO_MODES]
+
+
+def extract_product_name(statement: str) -> str:
+    s = (statement or "").strip()
+    if not s:
+        return ""
+    return PRODUCT_NAME_SPLIT_RE.split(s, maxsplit=1)[0].strip()
+
+
+def expected_item_group(ident: str, status: str, in_sprint_ids: set[str]) -> str:
+    if ident in in_sprint_ids:
+        return "sprint"
+    if LATER_STATUS_RE.search(status or ""):
+        return "later"
+    return "next"
+
+
+def parse_product_items(text: str) -> tuple[list[tuple[str, str, str, str]], list[str]]:
+    errors: list[str] = []
+    unfenced = list(iter_unfenced(text))
+    found_leg32 = False
+    found_leg31 = False
+    for line in unfenced:
+        if line is None:
+            continue
+        if not found_leg32 and re.match(r"^#{2,4}\s*3\.2\b", line):
+            errors.append(
+                "product log still contains legacy section 3.2; delete section 3.2 from ProductBacklog.md "
+                "(Sprint history lives in git commit history and retained sprint-* tags, and lasting specs in docs/)"
+            )
+            found_leg32 = True
+        if not found_leg31 and re.match(r"^#{2,4}\s*3\.1\b", line):
+            errors.append(
+                "product log still contains legacy section 3.1; remove the orphan 3.1 subheading and promote "
+                "each card heading up one level (see ideo-scrum's product-backlog-template.md)"
+            )
+            found_leg31 = True
+    if found_leg31:
+        return [], errors
+
+    start_idx = None
+    sec_lvl = 2
+    for i, line in enumerate(unfenced):
+        if line is None:
+            continue
+        hm = CHAPTER3_HEADING_RE.match(line)
+        if hm:
+            start_idx = i + 1
+            sec_lvl = len(hm.group(1))
+            break
+    if start_idx is None:
+        return [], errors
+
+    sec_lines: list[str] = []
+    stop_re = re.compile(r"^#{1,%d}\s+" % sec_lvl)
+    for line in unfenced[start_idx:]:
+        if line is not None and stop_re.match(line):
+            break
+        sec_lines.append("" if line is None else line)
+
+    item_lvl = sec_lvl + 1
+    expected_prefix = "#" * item_lvl
+
+    tbl_cur: list[str] = []
+    tables_top: list[tuple[list[str], bool]] = []
+    seen_item_heading = False
+    for line in sec_lines:
+        hm = re.match(r"^(#{1,6})\s+", line)
+        if hm and len(hm.group(1)) == item_lvl:
+            if tbl_cur:
+                tables_top.append((tbl_cur, seen_item_heading))
+                tbl_cur = []
+            seen_item_heading = True
+            continue
+        if line.startswith("|"):
+            tbl_cur.append(line)
+        elif tbl_cur:
+            tables_top.append((tbl_cur, seen_item_heading))
+            tbl_cur = []
+    if tbl_cur:
+        tables_top.append((tbl_cur, seen_item_heading))
+
+    for tbl_lines, after_item in tables_top:
+        rows = parse_table_rows(tbl_lines)
+        if not is_valid_table(rows):
+            continue
+        hdr = [c.strip().lower() for c in rows[0]]
+        is_legacy_pbi_tbl = (not after_item) or (
+            len(hdr) >= 4
+            and any(c in ("#", "编号", "number", "id") for c in hdr)
+            and any(c in ("title", "标题") for c in hdr)
+        )
+        if is_legacy_pbi_tbl:
+            errors.append(
+                "product log chapter 3 uses the legacy table format; migrate each PBI row to a "
+                "%s <ID>: <Title> block with Status/Size/Place/User story/Refinement bullets "
+                "(see ideo-scrum's product-backlog-template.md)" % expected_prefix
+            )
+            return [], errors
+
+    items: list[tuple[str, str, str, str]] = []
+    cur: dict | None = None
+    in_placeholder = False
+    in_unpromoted = False
+    in_refinement = False
+    in_refinement_subnote = False
+    reported_orphan = False
+    seen_ids: set[str] = set()
+
+    def flush_cur() -> None:
+        nonlocal cur
+        if cur is None:
+            return
+        fields = cur["fields"]
+        status_val = fields.get("status")
+        if not status_val or PLACEHOLDER_VAL_RE.fullmatch(status_val):
+            errors.append("product log chapter 3 item %s: missing required field 'Status' (or '状态')" % cur["id"])
+            status_val = status_val or ""
+        size_val = fields.get("size", "")
+        if PLACEHOLDER_VAL_RE.fullmatch(size_val):
+            size_val = ""
+        if cur["id"] in seen_ids:
+            errors.append("product log chapter 3 has duplicate item id %r" % cur["id"])
+        seen_ids.add(cur["id"])
+        items.append((cur["id"], cur["title"], status_val, size_val))
+        cur = None
+
+    for idx, line in enumerate(sec_lines):
+        hm = re.match(r"^(#{1,6})[ \t]+(.+?)\s*$", line)
+        if hm and len(hm.group(1)) == item_lvl:
+            flush_cur()
+            in_placeholder = False
+            in_unpromoted = False
+            in_refinement = False
+            in_refinement_subnote = False
+            htext = re.sub(r"[ \t]+#+[ \t]*$", "", hm.group(2).strip())
+            if PBI_PLACEHOLDER_HEADING_RE.fullmatch(htext):
+                in_placeholder = True
+                continue
+            if LEGACY_SUBSEC_HEADING_RE.match(htext):
+                errors.append(
+                    "product log chapter 3 still contains legacy subsection heading %r; remove it and place "
+                    "'%s <ID>: <Title>' cards directly under chapter 3 "
+                    "(see ideo-scrum's product-backlog-template.md)" % (htext, expected_prefix)
+                )
+                continue
+            pm = PBI_HEADING_RE.match(htext)
+            if not pm:
+                errors.append(
+                    "product log chapter 3 has malformed item heading %r; expected '%s <ID>: <Title>'"
+                    % (htext, expected_prefix)
+                )
+                continue
+            pid = (pm.group(1) or pm.group(2)).strip()
+            cur = {"id": pid, "title": pm.group(3).strip(), "fields": {}}
+            continue
+        if hm and len(hm.group(1)) > item_lvl:
+            htext = re.sub(r"[ \t]+#+[ \t]*$", "", hm.group(2).strip())
+            has_card_fields = False
+            bold_field_count = 0
+            has_bold_status = False
+            for nxt in sec_lines[idx + 1:]:
+                if re.match(r"^(#{1,6})[ \t]+", nxt):
+                    break
+                if match_pbi_field(nxt):
+                    has_card_fields = True
+                for b_idx in (0, 1):
+                    bm = PBI_FIELD_RES[b_idx].match(nxt)
+                    if bm:
+                        bold_field_count += 1
+                        bk = re.sub(r"\s+", " ", bm.group(1).strip()).lower()
+                        if PBI_FIELD_CANON.get(bk, bk) == "status":
+                            has_bold_status = True
+                        break
+            if in_refinement and cur is not None:
+                is_pbi_id_h = bool(
+                    re.match(r"^(?:`?PBI-\d+`?)(?:[ \t]*[:：][ \t]*|[ \t]+(?:——|[—–-])[ \t]+)", htext, re.I)
+                )
+                is_unpromoted = is_pbi_id_h or has_bold_status or bold_field_count >= 2
+            else:
+                is_unpromoted = bool(UNPROMOTED_PBI_RE.match(htext)) or has_card_fields
+            if is_unpromoted:
+                flush_cur()
+                in_unpromoted = True
+                in_refinement = False
+                errors.append(
+                    "product log chapter 3 has unpromoted item heading %r at level %d; promote PBI cards to "
+                    "'%s <ID>: <Title>' directly under chapter 3 "
+                    "(see ideo-scrum's product-backlog-template.md)"
+                    % (htext, len(hm.group(1)), expected_prefix)
+                )
+                continue
+            if in_refinement and cur is not None:
+                in_refinement_subnote = True
+                continue
+        if in_placeholder or in_unpromoted or in_refinement_subnote:
+            continue
+        fm = match_pbi_field(line)
+        if fm:
+            if cur is None:
+                if not reported_orphan:
+                    errors.append(
+                        "product log chapter 3 has orphan field %r outside any item heading; "
+                        "add '%s <ID>: <Title>' above its fields" % (fm[0].strip(), expected_prefix)
+                    )
+                    reported_orphan = True
+                continue
+            raw_key = re.sub(r"\s+", " ", fm[0].strip()).lower()
+            canon = PBI_FIELD_CANON.get(raw_key, raw_key)
+            val = fm[1].strip()
+            in_refinement = (canon == "refinement")
+            if canon in cur["fields"]:
+                errors.append("product log chapter 3 item %s: duplicate field %r" % (cur["id"], fm[0].strip()))
+            else:
+                cur["fields"][canon] = val
+    flush_cur()
+    return items, errors
+
+
+def _consume_pbi_tokens(
+    raw_text: str,
+    ident: str,
+    items: list[str],
+    warns: list[str],
+    seen: set[str],
+    warned_new: set[str],
+    strip_parens: bool = False,
+) -> None:
+    cleaned = re.sub(r"<br\s*/?>", " ", raw_text, flags=re.I)
+    cleaned = re.sub(r"<[^>\n]*>", " ", cleaned)
+    if strip_parens:
+        cleaned = re.sub(r"\([^()\n]*\)|（[^（）\n]*）", " ", cleaned)
+    split_re = r"(?:[,，、/／;；+&]|(?:\band\b)|与|和|及)+|\s+" if strip_parens else r"[,，、/／;；]+|\s+"
+    for part in re.split(split_re, cleaned, flags=re.I):
+        tok = part.strip().strip("*").strip("`").strip("*").strip("。.!！?？").strip("*")
+        if not tok or PURE_DASH_RE.fullmatch(tok):
+            continue
+        if UNREGISTERED_NEW_RE.fullmatch(tok):
+            up = tok.upper()
+            if up not in warned_new:
+                warned_new.add(up)
+                prefix = ("sprint %s: " % ident) if ident else ""
+                warns.append(
+                    "%schapter 2 PBI selection holds unregistered placeholder %r; "
+                    "register a PBI in ProductBacklog.md chapter 3" % (prefix, tok)
+                )
+            continue
+        if tok not in seen:
+            seen.add(tok)
+            items.append(tok)
+
+
+def sprint_selected_items(text: str, ident: str = "") -> tuple[list[str], list[str]]:
+    unfenced = list(iter_unfenced(text))
+    start_idx = None
+    start_is_h2 = False
+    for i, line in enumerate(unfenced):
+        if line is None:
+            continue
+        if re.match(r"^##\s*2(?:\b|\.)", line):
+            start_idx = i + 1
+            start_is_h2 = True
+            break
+        if re.match(r"^###\s*2\.[12]\b", line):
+            start_idx = i + 1
+            start_is_h2 = False
+            break
+    if start_idx is None:
+        return [], []
+
+    section_lines: list[str] = []
+    for line in unfenced[start_idx:]:
+        if line is not None:
+            if start_is_h2 and re.match(r"^#{1,2}\s+", line):
+                break
+            if not start_is_h2 and re.match(r"^#{1,2}\s+(?!2(?:\b|\.))|^###\s+(?![2]\.)", line):
+                break
+        section_lines.append("" if line is None else line)
+
+    tables: list[list[str]] = []
+    cur: list[str] = []
+    for line in section_lines:
+        if line.startswith("|"):
+            cur.append(line)
+        elif cur:
+            tables.append(cur)
+            cur = []
+    if cur:
+        tables.append(cur)
+
+    for tbl in tables:
+        rows = parse_table_rows(tbl)
+        if not is_valid_table(rows) or len(rows[0]) < 2:
+            continue
+        header = rows[0]
+        pbi_idx = next((idx for idx, c in enumerate(header) if PBI_COL_RE.fullmatch(c.strip())), None)
+        if pbi_idx is None:
+            continue
+        items: list[str] = []
+        warns: list[str] = []
+        seen: set[str] = set()
+        warned_new: set[str] = set()
+        for r in rows[2:]:
+            if len(r) <= pbi_idx:
+                continue
+            raw = r[pbi_idx].strip()
+            if not raw:
+                continue
+            _consume_pbi_tokens(raw, ident, items, warns, seen, warned_new, strip_parens=False)
+        return items, warns
+
+    items = []
+    warns = []
+    seen = set()
+    warned_new = set()
+    matched_line = False
+    for line in section_lines:
+        if not line or line.startswith("|"):
+            continue
+        m = SELECTED_PBIS_LINE_RE.match(line.strip())
+        if m:
+            matched_line = True
+            _consume_pbi_tokens(m.group(1).strip(), ident, items, warns, seen, warned_new, strip_parens=True)
+    if matched_line:
+        return items, warns
+    return [], []
+
+
+def _unescape_gfm_table_cell(cell: str) -> str:
+    out: list[str] = []
+    last = 0
+    for m in INLINE_CODE_SPAN_RE.finditer(cell):
+        if m.start() > last:
+            out.append(re.sub(r"\\([|\\])", r"\1", cell[last:m.start()]))
+        out.append(m.group(0).replace(r"\|", "|"))
+        last = m.end()
+    if last < len(cell):
+        out.append(re.sub(r"\\([|\\])", r"\1", cell[last:]))
+    return "".join(out).strip()
+
+
+def split_gfm_table_row(line: str) -> list[str]:
+    s = line.strip()
+    if s.startswith("|"):
+        s = s[1:]
+    if TRAILING_OUTER_PIPE_RE.search(s):
+        s = s[:-1]
+    cells: list[str] = []
+    last = 0
+    for m in CELL_PIPE_RE.finditer(s):
+        pipe_idx = m.end() - 1
+        cells.append(s[last:pipe_idx])
+        last = m.end()
+    cells.append(s[last:])
+    return [_unescape_gfm_table_cell(c) for c in cells]
+
+
+def _has_single_unescaped_pipe(stripped: str) -> bool:
+    outside_code = INLINE_CODE_SPAN_RE.sub("", stripped)
+    scrubbed = re.sub(r"(?<!\\)(?:\\\\)*\\\|", "", outside_code)
+    return bool(re.search(r"(?<!\|)\|(?!\|)", scrubbed))
+
+
+def _looks_like_how_table_line(stripped: str, in_table: bool = False, in_list_item: bool = False) -> bool:
+    if not stripped:
+        return False
+    if stripped.startswith("|"):
+        return True
+    if stripped[0] in (">", "#") or GATE_LEAD_RE.match(stripped):
+        return False
+    if in_table and re.match(r"^-[ \t]*\|", stripped):
+        return _has_single_unescaped_pipe(stripped)
+    if in_list_item or LIST_MARKER_RE.match(stripped):
+        return False
+    return _has_single_unescaped_pipe(stripped)
+
+
+def extract_how_table_blocks(text: str) -> list[list[tuple[int, str]]]:
+    unfenced = list(iter_unfenced(text))
+    start_idx = None
+    for i, line in enumerate(unfenced):
+        if line is not None and re.match(r"^##\s*3\.", line):
+            start_idx = i + 1
+            break
+    if start_idx is None:
+        return []
+
+    tables: list[list[tuple[int, str]]] = []
+    cur: list[tuple[int, str]] = []
+    in_list_item = False
+    for lineno in range(start_idx, len(unfenced)):
+        line = unfenced[lineno]
+        if line is None:
+            if cur:
+                tables.append(cur)
+                cur = []
+            continue
+        if re.match(r"^#{1,2}\s+", line):
+            break
+        stripped = line.strip()
+        if not stripped:
+            if cur:
+                tables.append(cur)
+                cur = []
+            in_list_item = False
+            continue
+        if re.match(r"^#{3,6}\s+", stripped) or stripped.startswith(">") or GATE_LEAD_RE.match(stripped):
+            if cur:
+                tables.append(cur)
+                cur = []
+            in_list_item = False
+            continue
+        if _looks_like_how_table_line(stripped, in_table=bool(cur), in_list_item=in_list_item):
+            cur.append((lineno + 1, stripped))
+            in_list_item = False
+        else:
+            if cur:
+                tables.append(cur)
+                cur = []
+            if LIST_MARKER_RE.match(stripped):
+                in_list_item = True
+    if cur:
+        tables.append(cur)
+    return tables
+
+
+def _how_slices_with_lines(
+    text: str,
+    ident: str = "",
+    gate_how_signed: bool = False,
+) -> tuple[list[tuple[str, str, bool, int]], list[str], list[str]]:
+    prefix = ("sprint %s: " % ident) if ident else ""
+    tables = extract_how_table_blocks(text)
+    errors: list[str] = []
+    warns: list[str] = []
+    parsed_slices: list[tuple[str, str, bool, int]] | None = None
+
+    for tbl in tables:
+        rows = [(ln, split_gfm_table_row(raw)) for ln, raw in tbl]
+        hdr_ln, header = rows[0]
+
+        is_legacy_4col = (
+            len(header) >= 4
+            and any(WORK_ITEM_COL_RE.fullmatch(c) for c in header)
+            and any(DONE_WHEN_COL_RE.fullmatch(c) for c in header)
+        )
+        has_slice_col = any(SLICE_COL_RE.fullmatch(c) for c in header)
+        is_target_3col = (
+            len(header) == 3
+            and DONE_COL_RE.fullmatch(header[0]) is not None
+            and SLICE_COL_RE.fullmatch(header[1]) is not None
+            and PLAN_COL_RE.fullmatch(header[2]) is not None
+        )
+
+        has_valid_sep = (
+            len(rows) >= 2
+            and len(rows[1][1]) == len(header)
+            and all(SEP_CELL_RE.fullmatch(c) for c in rows[1][1])
+        )
+        if not has_valid_sep:
+            if is_target_3col or has_slice_col or is_legacy_4col:
+                errors.append(
+                    "%sline %d: malformed or missing separator row under Slice table header %r"
+                    % (prefix, hdr_ln, header)
+                )
+            elif parsed_slices is not None:
+                errors.append(
+                    "%sline %d: orphaned table rows after Slice table "
+                    "(check for an accidental blank line or a row missing its '|' inside the Slice table)"
+                    % (prefix, hdr_ln)
+                )
+            continue
+
+        if is_legacy_4col:
+            errors.append(
+                "%sline %d: legacy 4-column Work item / Done when table in ## 3. How is retired; "
+                "migrate to 3-column '| Done | Slice | Actionable Plan |' with '✓' in column 1"
+                % (prefix, hdr_ln)
+            )
+            continue
+
+        if len(header) == 2 and SLICE_COL_RE.fullmatch(header[0]) and PLAN_COL_RE.fullmatch(header[1]):
+            errors.append(
+                "%sline %d: legacy 2-column '| " "Slice | Actionable Plan |' table in ## 3. How is retired; "
+                "add a leading '| Done |' column ('| Done | Slice | Actionable Plan |') and move '✓' into column 1"
+                % (prefix, hdr_ln)
+            )
+            continue
+
+        if has_slice_col and not is_target_3col:
+            errors.append(
+                "%sline %d: invalid Slice table schema %r in ## 3. How; "
+                "expected strictly 3 columns '| Done | Slice | Actionable Plan |'"
+                % (prefix, hdr_ln, header)
+            )
+            continue
+
+        if not is_target_3col:
+            continue
+
+        if parsed_slices is not None:
+            errors.append(
+                "%sline %d: duplicate '| Done | Slice | Actionable Plan |' table in ## 3. How; "
+                "keep all Sprint slices in a single contiguous table"
+                % (prefix, hdr_ln)
+            )
+            continue
+
+        out: list[tuple[str, str, bool, int]] = []
+        seq = 0
+        for row_ln, cells in rows[2:]:
+            if len(cells) > 3:
+                errors.append(
+                    "%sline %d: Slice table row has %d columns, expected 3 "
+                    "(escape literal '|' as '\\|' or move shell/code pipe details to bullets below the table)"
+                    % (prefix, row_ln, len(cells))
+                )
+                continue
+            if len(cells) < 3:
+                errors.append(
+                    "%sline %d: Slice table row has %d column(s), expected 3 "
+                    "(row is incomplete or a trailing '\\' before '|' escaped the cell separator — wrap paths in backticks or add a space)"
+                    % (prefix, row_ln, len(cells))
+                )
+                continue
+            done_raw, slice_raw, plan_raw = cells[0].strip(), cells[1].strip(), cells[2].strip()
+            if not done_raw and not slice_raw and not plan_raw:
+                continue
+            if (
+                not done_raw
+                and PLACEHOLDER_VAL_RE.fullmatch(slice_raw)
+                and (not plan_raw or PLACEHOLDER_VAL_RE.fullmatch(plan_raw))
+            ):
+                continue
+            if not slice_raw or PURE_DASH_RE.fullmatch(slice_raw):
+                errors.append("%sline %d: Slice title (column 2) must not be empty" % (prefix, row_ln))
+                continue
+            if COL2_LEGACY_TICK_RE.match(slice_raw):
+                errors.append(
+                    "%sline %d: completion mark found in Slice title %r; "
+                    "put '✓' in column 1 (Done) and keep column 2 for the clean Slice title only"
+                    % (prefix, row_ln, slice_raw[:40])
+                )
+                continue
+
+            if done_raw == "✓":
+                done_bool = True
+            elif done_raw in ("", "-", "—"):
+                done_bool = False
+            else:
+                errors.append(
+                    "%sline %d: invalid Done cell %r; "
+                    "use '✓' for completed or leave column 1 blank for pending"
+                    % (prefix, row_ln, done_raw)
+                )
+                continue
+
+            seq += 1
+            out.append((str(seq), slice_raw, done_bool, row_ln))
+        parsed_slices = out
+
+    out_slices = parsed_slices if parsed_slices is not None else []
+    if gate_how_signed and not out_slices and not errors:
+        warns.append("%sGate (How -> Increment) is signed but ## 3. How contains 0 extracted slices" % prefix)
+    return out_slices, errors, warns
+
+
+def attribute_slices_to_pbis(
+    blocks: list,
+    selected_pbis: list[str],
+    known_pbi_ids: set[str] | None = None,
+    ident: str = "",
+) -> tuple[dict[str, dict[str, int]], list[str], list[str]]:
+    prefix = ("sprint %s: " % ident) if ident else ""
+    per = {pid: {"t": 0, "d": 0} for pid in selected_pbis}
+    errors: list[str] = []
+    warnings: list[str] = []
+    selected_set = set(selected_pbis)
+    authoritative_known = set(known_pbi_ids) if known_pbi_ids is not None else None
+    id_universe = authoritative_known if authoritative_known is not None else selected_set
+
+    if authoritative_known is not None:
+        unknown_selected = [pid for pid in selected_pbis if pid not in authoritative_known]
+        if unknown_selected:
+            errors.append(
+                "%sselected PBI(s) %r in ## 2. What do not exist in ProductBacklog.md ## 3 known PBIs %r"
+                % (prefix, unknown_selected, sorted(authoritative_known))
+            )
+
+    prefixes: set[str] = set()
+    has_numeric_ids = False
+    for pid in id_universe:
+        m = re.match(r"^([A-Za-z][A-Za-z0-9]*-)\d+$", pid)
+        if m:
+            prefixes.add(m.group(1))
+        elif re.fullmatch(r"\d+", pid):
+            has_numeric_ids = True
+    if not prefixes and not has_numeric_ids:
+        prefixes.add("PBI-")
+
+    range_shorthand_re = None
+    comma_tag_shorthand_re = None
+    if prefixes:
+        pfx_union = "|".join(re.escape(p) for p in sorted(prefixes, key=len, reverse=True))
+        range_shorthand_re = re.compile(
+            r"(?<![A-Za-z0-9_-])(?:" + pfx_union + r")\d+(?:"
+            r"[ \t]*(?:\.\.+|~|[—–-])[ \t]*(?:" + pfx_union + r")\d+(?![A-Za-z0-9_-])"
+            r"|"
+            r"(?:[ \t]*(?:\.\.+|~|/)[ \t]*|[—–-])\d+(?![A-Za-z0-9_%-])"
+            r")",
+            re.I,
+        )
+        comma_tag_shorthand_re = re.compile(
+            r"(?<![A-Za-z0-9_-])(?:" + pfx_union + r")\d+[ \t]*[,，、;；][ \t]*\d+(?![0-9])"
+            r"(?=[ \t]*(?:[,，、;；)\]]|[ \t]+\d+(?![0-9])(?=[ \t]*[,，、;；)\]])))",
+            re.I,
+        )
+    numeric_range_re = (
+        re.compile(r"(?<![A-Za-z0-9_])\(\s*\d+[ \t]*(?:\.\.+|~|[—–-])[ \t]*\d+\s*\)")
+        if has_numeric_ids
+        else None
+    )
+
+    cand_parts: list[str] = []
+    if prefixes:
+        pfx_union = "|".join(re.escape(p) for p in sorted(prefixes, key=len, reverse=True))
+        cand_parts.append(r"(?:" + pfx_union + r")\d+")
+    for kid in sorted(id_universe, key=len, reverse=True):
+        if not re.fullmatch(r"\d+", kid):
+            cand_parts.append(re.escape(kid))
+    token_re = (
+        re.compile(r"(?<![A-Za-z0-9_-])(" + "|".join(cand_parts) + r")(?![A-Za-z0-9_-])", re.I)
+        if cand_parts
+        else None
+    )
+    canon_map = {k.upper(): k for k in id_universe}
+
+    for b in blocks:
+        if isinstance(b, dict):
+            n_str, title, done_bool, row_ln = b["n"], b["title"], b["done"], b.get("line")
+        elif len(b) >= 4:
+            n_str, title, done_bool, row_ln = b[0], b[1], b[2], b[3]
+        else:
+            n_str, title, done_bool, row_ln = b[0], b[1], b[2], None
+        slice_loc = ("line %d: slice #%s" % (row_ln, n_str)) if row_ln is not None else ("slice #%s" % n_str)
+
+        bad_shorthand = None
+        if range_shorthand_re:
+            sm = range_shorthand_re.search(title)
+            if sm and sm.group(0).upper() not in canon_map:
+                bad_shorthand = sm.group(0)
+        if bad_shorthand is None and comma_tag_shorthand_re:
+            for grp_m in re.finditer(r"\([^()\n]*\)|\[[^\[\]\n]*\]", title):
+                cm = comma_tag_shorthand_re.search(grp_m.group(0))
+                if cm and cm.group(0).upper() not in canon_map:
+                    bad_shorthand = cm.group(0)
+                    break
+        if bad_shorthand is None and numeric_range_re:
+            nm_rng = numeric_range_re.search(title)
+            if nm_rng:
+                bad_shorthand = nm_rng.group(0)
+        if bad_shorthand is not None:
+            errors.append(
+                "%s%s (%r) uses PBI shorthand %r; "
+                "write out each full PBI ID explicitly (e.g. '(PBI-10, PBI-11)')"
+                % (prefix, slice_loc, title, bad_shorthand)
+            )
+            continue
+
+        mentioned: list[str] = []
+        if token_re:
+            for m in token_re.finditer(title):
+                raw_tok = m.group(1)
+                tok = canon_map.get(raw_tok.upper(), raw_tok)
+                if tok not in mentioned:
+                    mentioned.append(tok)
+        if has_numeric_ids:
+            for grp in NUMERIC_PAREN_PBI_RE.findall(title):
+                for nm in re.finditer(r"\d+", grp):
+                    tok = nm.group(0)
+                    if tok not in mentioned:
+                        mentioned.append(tok)
+
+        bad_unknown = [tok for tok in mentioned if authoritative_known is not None and tok not in authoritative_known]
+        if bad_unknown:
+            errors.append(
+                "%s%s (%r) cites unknown PBI(s) %r (absent from ProductBacklog.md ## 3; not in Sprint selected PBIs %r)"
+                % (prefix, slice_loc, title, bad_unknown, selected_pbis)
+            )
+            continue
+
+        unknown = [tok for tok in mentioned if tok not in selected_set]
+        if unknown:
+            errors.append(
+                "%s%s (%r) cites PBI(s) %r not in Sprint selected PBIs %r"
+                % (prefix, slice_loc, title, unknown, selected_pbis)
+            )
+            continue
+
+        if not mentioned:
+            if len(selected_pbis) == 1:
+                only = selected_pbis[0]
+                if authoritative_known is None or only in authoritative_known:
+                    per[only]["t"] += 1
+                    if done_bool:
+                        per[only]["d"] += 1
+            elif len(selected_pbis) > 1:
+                errors.append(
+                    "%s%s (%r) omits '(PBI-xxx)' attribution on a multi-PBI Sprint %r"
+                    % (prefix, slice_loc, title, selected_pbis)
+                )
+            else:
+                errors.append(
+                    "%s%s (%r) cannot be attributed because Sprint selected PBIs set is empty"
+                    % (prefix, slice_loc)
+                )
+        else:
+            for pid in mentioned:
+                per[pid]["t"] += 1
+                if done_bool:
+                    per[pid]["d"] += 1
+
+    if blocks and len(selected_pbis) > 1 and not errors:
+        uncovered = [pid for pid in selected_pbis if per[pid]["t"] == 0]
+        if uncovered:
+            warnings.append("%sselected PBI(s) %r have 0 attributed slices in ## 3. How" % (prefix, uncovered))
+
+    return per, errors, warnings
+
+
+def map_labels(text: str, heading_re: str = r"^#{2,3}\s*2\.2\b") -> list[str]:
+    lines = text.split("\n")
+    fch, flen = "", 0
+    in_section = False
+    in_mermaid = False
+    block: list[str] = []
+    for line in lines:
+        if flen > 0:
+            if _fence_close(line, fch, flen):
+                fch, flen = "", 0
+                if in_mermaid:
+                    return [m for m in re.findall(r'(?<=[\[\(\{])"([^"]*)"', "\n".join(block))]
+            elif in_mermaid:
+                block.append(line)
+            continue
+        ch, ln, info = _fence_open(line)
+        if ln > 0:
+            fch, flen = ch, ln
+            if in_section and re.match(r"^[ \t]*mermaid(?:$|[ \t])", info, re.I):
+                in_mermaid = True
+            continue
+        if not in_section:
+            if re.match(heading_re, line):
+                in_section = True
+        elif line.startswith("#"):
+            break
+    return [m for m in re.findall(r'(?<=[\[\(\{])"([^"]*)"', "\n".join(block))] if in_mermaid else []
+
+
+def squash_label(s: str) -> str:
+    s = re.sub(r"<br\s*/?>", " ", s)
+    s = re.sub(r"[①②③④⑤⑥⑦⑧⑨⑩]", "", s)
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def extract_backbone_map(text: str) -> list[dict]:
+    """Deterministically extract 2..10 concise map stops from `§2.2` Mermaid labels (or `[]` if fewer than 2)."""
+    raw_labels = map_labels(text, r"^#{2,3}\s*2\.2\b")
+    if not raw_labels:
+        return []
+    flat_labels = [squash_label(x) for x in raw_labels]
+
+    def clean_stop(raw: str) -> tuple[str, bool]:
+        is_numbered = bool(re.search(r"[①②③④⑤⑥⑦⑧⑨⑩]|^\s*\d+[.)、]", raw))
+        sq = squash_label(raw)
+        if not sq:
+            return "", False
+        cand = re.split(r"[（()）]", sq, maxsplit=1)[0].strip()
+        m_num = re.match(r"^\d+[.)、]\s*(.+)$", cand)
+        if m_num and m_num.group(1).strip():
+            cand = m_num.group(1).strip()
+        if len(cand) > 30:
+            for sep in ("——", " — ", "：", ": ", " · ", "｜", "|"):
+                if sep in cand:
+                    head = cand.split(sep, 1)[0].strip()
+                    if 2 <= len(head) <= 30:
+                        cand = head
+                        break
+        if len(cand) > 30:
+            cand = cand[:30].strip()
+        if (
+            not cand
+            or len(cand) > 30
+            or re.search(r"[①②③④⑤⑥⑦⑧⑨⑩（()）]", cand)
+            or not any(cand in f for f in flat_labels)
+        ):
+            return "", False
+        return cand, is_numbered
+
+    numbered_stops: list[str] = []
+    all_stops: list[str] = []
+    seen: set[str] = set()
+    for lbl in raw_labels:
+        c, is_num = clean_stop(lbl)
+        if not c or c in seen:
+            continue
+        seen.add(c)
+        all_stops.append(c)
+        if is_num:
+            numbered_stops.append(c)
+
+    chosen = numbered_stops if 2 <= len(numbered_stops) <= 10 else all_stops
+    if len(chosen) < 2:
+        return []
+    if len(chosen) > 10:
+        chosen = chosen[:8]
+    return [{"text": s} for s in chosen]
+
+
+# ---------------------------------------------------------------- WatcherSnapshotState
+
+class WatcherSnapshotState:
+    """Protects live log snapshots against `0 B` truncations, unclosed `## 3. How` writes, and mid-save glitches."""
+
+    def __init__(self, kind: str = "sprint") -> None:
+        self.kind = kind
+        self.last_good: dict | None = None
+        self.stale: bool = False
+        self.stale_reason: str = ""
+
+    def ingest_raw(
+        self,
+        raw_bytes: bytes | None,
+        parse_fn,
+        read_error: str | None = None,
+    ) -> dict:
+        if read_error:
+            return self._hold_or_empty("transient file read lock (%s)" % read_error, empty_errors=[])
+        if raw_bytes is None or not raw_bytes.strip():
+            return self._hold_or_empty("transient empty file during non-atomic save", empty_errors=[])
+        try:
+            text = norm_nl(raw_bytes.decode("utf-8"))
+        except UnicodeDecodeError:
+            return self._hold_or_empty("transient incomplete UTF-8 byte sequence during save", empty_errors=[])
+
+        if self.kind == "sprint":
+            has_how = bool(HOW_SECTION_RE.search(text))
+            has_close = bool(HOW_CLOSE_ANCHOR_RE.search(text))
+            if has_how and not has_close:
+                return self._hold_or_empty(
+                    "transient partial write (closing Gate (How -> Increment) / ## 4. anchor missing)",
+                    empty_errors=[],
+                )
+            if self.last_good is not None and self.last_good.get("blocks") and not has_how and not has_close:
+                return self._hold_or_empty(
+                    "transient partial write (stream truncated before ## 3. How)",
+                    empty_errors=[],
+                )
+        elif self.kind == "product" and self.last_good is not None and self.last_good.get("raw_items"):
+            if not any(ln is not None and CHAPTER3_HEADING_RE.match(ln) for ln in iter_unfenced(text)):
+                return self._hold_or_empty(
+                    "transient partial write (stream truncated before ## 3. Product Backlog Items)",
+                    empty_errors=[],
+                )
+
+        parsed, errs = parse_fn(text)
+        if errs:
+            if self.last_good is not None:
+                return self._hold_or_empty(errs[0], empty_errors=[])
+            out = copy.deepcopy(parsed)
+            out["stale"] = False
+            out["staleReason"] = ""
+            out["errors"] = list(errs)
+            return out
+
+        good = copy.deepcopy(parsed)
+        good["stale"] = False
+        good["staleReason"] = ""
+        good["errors"] = []
+        self.last_good = good
+        self.stale = False
+        self.stale_reason = ""
+        return copy.deepcopy(good)
+
+    def _hold_or_empty(self, reason: str, empty_errors: list[str]) -> dict:
+        self.stale = True
+        self.stale_reason = reason
+        if self.last_good is not None:
+            held = copy.deepcopy(self.last_good)
+            held["stale"] = True
+            held["staleReason"] = reason
+            return held
+        return {
+            "stale": True,
+            "staleReason": reason,
+            "errors": list(empty_errors),
+            "emptyPlaceholder": True,
+        }
+
+
+# ---------------------------------------------------------------- Live multi-track engine
+
+def _resolve_git_dirs(root: pathlib.Path) -> tuple[pathlib.Path | None, pathlib.Path | None]:
+    """Return `(git_dir, common_dir)` if `root/.git` exists, supporting standard repos and linked worktrees."""
+    dot_git = root / ".git"
+    try:
+        st = os.lstat(dot_git)
+    except OSError:
+        return None, None
+    if _is_link_or_junction(dot_git, st):
+        return None, None
+    if stat.S_ISDIR(st.st_mode):
+        return dot_git, dot_git
+    if stat.S_ISREG(st.st_mode):
+        try:
+            first = dot_git.read_text(encoding="utf-8", errors="replace").strip()
+        except OSError:
+            return None, None
+        m = re.match(r"^gitdir:\s*(.+)$", first, re.I)
+        if not m:
+            return None, None
+        gdir = pathlib.Path(m.group(1).strip())
+        if not gdir.is_absolute():
+            gdir = (root / gdir).resolve()
+        cdir = gdir
+        commondir_file = gdir / "commondir"
+        if commondir_file.is_file():
+            try:
+                rel_c = commondir_file.read_text(encoding="utf-8", errors="replace").strip()
+                if rel_c:
+                    cand = pathlib.Path(rel_c)
+                    cdir = cand if cand.is_absolute() else (gdir / cand).resolve()
+            except OSError:
+                pass
+        return gdir, cdir
+    return None, None
+
+
+def _git_refs_stat_token(root: pathlib.Path) -> tuple:
+    gdir, cdir = _resolve_git_dirs(root)
+    if gdir is None or cdir is None:
+        return ("no-git",)
+    acc: list[tuple] = []
+    for p in (gdir / "HEAD", cdir / "packed-refs"):
+        try:
+            st = os.lstat(p)
+            acc.append((str(p), st.st_mtime_ns, st.st_size))
+        except OSError:
+            acc.append((str(p), None))
+    heads_dir = cdir / "refs" / "heads"
+    if heads_dir.is_dir():
+        for dirpath, dirnames, filenames in os.walk(heads_dir):
+            dirnames.sort()
+            for fn in sorted(filenames):
+                fp = pathlib.Path(dirpath) / fn
+                try:
+                    st = os.lstat(fp)
+                    acc.append((str(fp.relative_to(heads_dir)), st.st_mtime_ns, st.st_size))
+                except OSError:
+                    continue
+    return tuple(acc)
+
+
+def _query_git_branches(root: pathlib.Path) -> list[tuple[str, str, int]]:
+    raw = git_raw(
+        root,
+        "for-each-ref",
+        "--sort=refname",
+        "--format=%(refname)%09%(objectname)%09%(committerdate:unix)%00",
+        "refs/heads",
+    )
+    if not raw:
+        return []
+    out: list[tuple[str, str, int]] = []
+    for rec in raw.split(b"\0"):
+        rec = rec.lstrip(b"\r\n")
+        if not rec or b"\t" not in rec:
+            continue
+        parts = rec.split(b"\t")
+        if len(parts) < 2:
+            continue
+        try:
+            full_ref = parts[0].decode("utf-8")
+            sha = parts[1].decode("ascii").strip()
+            stamp_raw = parts[2].decode("ascii").strip() if len(parts) >= 3 else ""
+        except UnicodeDecodeError:
+            continue
+        if not full_ref.startswith("refs/heads/") or not re.fullmatch(r"[0-9a-f]{40}", sha):
+            continue
+        branch = full_ref[len("refs/heads/"):]
+        if not branch:
+            continue
+        if stamp_raw.isdigit():
+            stamp = int(stamp_raw)
+        else:
+            stamp = int((git_text(root, "log", "-1", "--format=%ct", sha) or "0").strip() or 0)
+        out.append((branch, sha, stamp))
+    return out
+
+
+def escape_html_script_json(data: dict, indent: int | None = None) -> str:
+    raw = json.dumps(data, ensure_ascii=False, indent=indent)
+    return (
+        raw.replace("<", "\\u003c")
+        .replace("\u2028", "\\u2028")
+        .replace("\u2029", "\\u2029")
+    )
+
+
+def inject_template(data: dict, template_text: str, indent: int | None = 1) -> str:
+    if PLACEHOLDER not in template_text:
+        raise ValueError("scrum-board-template.html is missing the board-data placeholder line")
+    return norm_nl(template_text).replace(PLACEHOLDER, escape_html_script_json(data, indent=indent), 1)
+
+
+class BoardMonitorEngine:
+    """Thread-safe multi-track board state builder with metadata fast-path and WatcherSnapshotState."""
+
+    def __init__(self, project_root: pathlib.Path, template_path: pathlib.Path = DEFAULT_TEMPLATE) -> None:
+        self.project_root = pathlib.Path(project_root).resolve()
+        self.template_path = pathlib.Path(template_path).resolve()
+        self._lock = threading.Lock()
+        self._watchers: dict[tuple[str, str], WatcherSnapshotState] = {}
+        self._last_fs_token: tuple | None = None
+        self._last_payload: dict | None = None
+        self._last_any_stale: bool = False
+        self._git_token: tuple | None = None
+        self._git_branches_cache: list[tuple[str, str, int]] = []
+        self._git_trees_cache: dict[tuple[str, str], list[str]] = {}
+        self._git_blob_cache: dict[tuple[str, str], bytes | None] = {}
+        self._eligible_tracks: set[str] = set()
+
+    def _get_git_branches(self, git_tok: tuple) -> list[tuple[str, str, int]]:
+        if git_tok == ("no-git",):
+            return []
+        if git_tok != self._git_token:
+            self._git_token = git_tok
+            self._git_branches_cache = _query_git_branches(self.project_root)
+            self._git_trees_cache = {}
+            self._git_blob_cache = {}
+        return self._git_branches_cache
+
+    def _git_tree_paths(self, sha: str, prefix: str) -> list[str]:
+        key = (sha, prefix)
+        if key not in self._git_trees_cache:
+            raw = git_raw(self.project_root, "ls-tree", "-r", "--name-only", "-z", sha, "--", prefix)
+            entries: list[str] = []
+            for item in (raw or b"").split(b"\0"):
+                if not item:
+                    continue
+                try:
+                    entries.append(item.decode("utf-8"))
+                except UnicodeDecodeError:
+                    continue
+            self._git_trees_cache[key] = entries
+        return self._git_trees_cache[key]
+
+    def _git_blob(self, sha: str, rel_path: str) -> bytes | None:
+        key = (sha, rel_path)
+        if key not in self._git_blob_cache:
+            self._git_blob_cache[key] = git_raw(self.project_root, "show", "%s:%s" % (sha, rel_path))
+        return self._git_blob_cache[key]
+
+    def _workspace_fs_token(self, topo: dict, git_tok: tuple) -> tuple:
+        parts: list[tuple] = [
+            ("tracks", tuple(topo["tracks"])),
+            ("m_state", topo["manifest"]["state"], topo["manifest"]["invalidCount"], topo["manifest"]["reason"]),
+            ("scan", topo["scan_complete"]),
+            ("git", git_tok),
+        ]
+        for trk in topo["tracks"]:
+            scrum_dir = self.project_root / "scrum" if trk == "." else self.project_root / trk / "scrum"
+            try:
+                st_sd = os.lstat(scrum_dir)
+                parts.append((trk, "dir", st_sd.st_mtime_ns))
+            except OSError:
+                parts.append((trk, "dir", None))
+                continue
+            pb = scrum_dir / "ProductBacklog.md"
+            try:
+                st_pb = os.lstat(pb)
+                parts.append((trk, "pb", st_pb.st_mode, st_pb.st_mtime_ns, st_pb.st_size))
+            except OSError:
+                parts.append((trk, "pb", None))
+            try:
+                entries = sorted(os.listdir(scrum_dir))
+            except OSError:
+                entries = []
+            for ent in entries:
+                kind = "sprint" if ent.startswith("sprint-") else ("ideo" if ent.startswith("ideo-") else "")
+                if not kind or not is_safe_folder_id(ent, kind + "-"):
+                    continue
+                lf = scrum_dir / ent / LOG_FILES[kind]
+                try:
+                    st_d = os.lstat(scrum_dir / ent)
+                    st_f = os.lstat(lf)
+                    parts.append((trk, ent, st_d.st_mode, st_f.st_mode, st_f.st_mtime_ns, st_f.st_size))
+                except OSError:
+                    parts.append((trk, ent, None))
+        return tuple(parts)
+
+    def _read_working_bytes(self, rel_parts: tuple[str, ...]) -> tuple[bytes | None, str | None, str | None]:
+        """Return `(raw_bytes, security_err, transient_read_err)`."""
+        safe_p, sec_err = inspect_workspace_path(self.project_root, rel_parts, expect_dir=False)
+        if sec_err:
+            return None, sec_err, None
+        if safe_p is None:
+            return None, None, None
+        try:
+            return safe_p.read_bytes(), None, None
+        except OSError as e:
+            return None, None, str(e)
+
+    def _build_track_snapshot(
+        self,
+        trk: str,
+        branches: list[tuple[str, str, int]],
+        active_watcher_keys: set[tuple[str, str]],
+    ) -> dict:
+        scrum_prefix = "scrum" if trk == "." else "%s/scrum" % trk
+        scrum_parts = ("scrum",) if trk == "." else (*trk.split("/"), "scrum")
+        pb_git_path = "%s/ProductBacklog.md" % scrum_prefix
+        pb_parts = (*scrum_parts, "ProductBacklog.md")
+
+        sec_errors: list[str] = []
+        fmt_errors: list[str] = []
+        track_warnings: list[str] = []
+        stale_reasons: list[str] = []
+
+        _, scrum_err = inspect_workspace_path(self.project_root, scrum_parts, expect_dir=True)
+        if scrum_err:
+            sec_errors.append(scrum_err)
+
+        # 1. ProductBacklog.md
+        pb_key = (trk, pb_git_path)
+        active_watcher_keys.add(pb_key)
+        pb_watcher = self._watchers.setdefault(pb_key, WatcherSnapshotState(kind="product"))
+
+        pb_bytes, pb_sec_err, pb_read_err = (None, None, None)
+        pb_source = ""
+        if not scrum_err:
+            pb_bytes, pb_sec_err, pb_read_err = self._read_working_bytes(pb_parts)
+            if pb_sec_err:
+                sec_errors.append(pb_sec_err)
+            elif pb_bytes is not None or pb_read_err is not None:
+                pb_source = "working copy"
+
+        if not pb_source and not pb_sec_err and branches:
+            best_pb = None
+            for bname, sha, stamp in branches:
+                if pb_git_path in self._git_tree_paths(sha, pb_git_path):
+                    if best_pb is None or stamp > best_pb[0] or (stamp == best_pb[0] and bname < best_pb[1]):
+                        best_pb = (stamp, bname, sha)
+            if best_pb is not None:
+                pb_source = "branch %s @ %s" % (best_pb[1], best_pb[2][:7])
+                pb_bytes = self._git_blob(best_pb[2], pb_git_path)
+
+        def parse_pb(text: str) -> tuple[dict, list[str]]:
+            c = commitments(text)
+            p_items, p_errs = parse_product_items(text)
+            stmt = c.get("product", "")
+            return {
+                "statement": stmt,
+                "name": extract_product_name(stmt),
+                "goal": c.get("product_goal", ""),
+                "raw_items": p_items,
+                "map": extract_backbone_map(text),
+            }, p_errs
+
+        if pb_source:
+            pb_snap = pb_watcher.ingest_raw(pb_bytes, parse_pb, read_error=pb_read_err)
+        else:
+            pb_snap = {
+                "statement": "", "name": trk, "goal": "", "raw_items": [], "map": [],
+                "stale": False, "staleReason": "", "errors": [],
+            }
+
+        if pb_snap.get("stale"):
+            stale_reasons.append("ProductBacklog.md: %s" % pb_snap.get("staleReason", "stale"))
+        fmt_errors.extend(pb_snap.get("errors", []))
+        raw_pb_items: list[tuple[str, str, str, str]] = pb_snap.get("raw_items", [])
+        known_pbi_ids = {it[0] for it in raw_pb_items}
+
+        # 2. Discover active Sprint & IDEO logs for this track (workspace first, then local refs/heads/)
+        found: dict[tuple[str, str], dict] = {}
+        blocked: set[tuple[str, str]] = set()
+        scrum_dir, _ = inspect_workspace_path(self.project_root, scrum_parts, expect_dir=True)
+        if scrum_dir is not None and not scrum_err:
+            try:
+                entries = sorted(os.listdir(scrum_dir))
+            except OSError:
+                entries = []
+            for entry in entries:
+                kind = "sprint" if entry.startswith("sprint-") else ("ideo" if entry.startswith("ideo-") else "")
+                if not kind or not is_safe_folder_id(entry, kind + "-"):
+                    continue
+                sub_dir, sub_err = inspect_workspace_path(self.project_root, (*scrum_parts, entry), expect_dir=True)
+                if sub_err:
+                    blocked.add((kind, entry))
+                    sec_errors.append(sub_err)
+                    continue
+                if sub_dir is None:
+                    continue
+                log_name = LOG_FILES[kind]
+                lf_parts = (*scrum_parts, entry, log_name)
+                lf_path, file_err = inspect_workspace_path(self.project_root, lf_parts, expect_dir=False)
+                if file_err:
+                    blocked.add((kind, entry))
+                    sec_errors.append(file_err)
+                    continue
+                if lf_path is not None:
+                    found[(kind, entry)] = {
+                        "git_path": "%s/%s/%s" % (scrum_prefix, entry, log_name),
+                        "parts": lf_parts,
+                        "source": "working copy",
+                        "sha": "",
+                    }
+
+        if branches:
+            pat_map = {
+                k: re.compile(r"^%s/(%s-[^/]+)/%s$" % (re.escape(scrum_prefix), k, re.escape(v)))
+                for k, v in LOG_FILES.items()
+            }
+            best_logs: dict[tuple[str, str], tuple[int, str, str, str]] = {}
+            for bname, sha, stamp in branches:
+                for rel_entry in self._git_tree_paths(sha, scrum_prefix):
+                    for kind, pat in pat_map.items():
+                        m = pat.match(rel_entry)
+                        if m and is_safe_folder_id(m.group(1), kind + "-"):
+                            key = (kind, m.group(1))
+                            if key in found or key in blocked:
+                                continue
+                            if (
+                                key not in best_logs
+                                or stamp > best_logs[key][0]
+                                or (stamp == best_logs[key][0] and bname < best_logs[key][1])
+                            ):
+                                best_logs[key] = (stamp, bname, sha, rel_entry)
+            for key, (_stamp, bname, sha, rel_entry) in best_logs.items():
+                found[key] = {
+                    "git_path": rel_entry,
+                    "parts": tuple(rel_entry.split("/")),
+                    "source": "branch %s @ %s" % (bname, sha[:7]),
+                    "sha": sha,
+                }
+
+        # 3. Parse Sprints with WatcherSnapshotState
+        sprints_out: list[dict] = []
+        for (kind, ident) in sorted(found):
+            if kind != "sprint":
+                continue
+            info = found[(kind, ident)]
+            w_key = (trk, info["git_path"])
+            active_watcher_keys.add(w_key)
+            sp_watcher = self._watchers.setdefault(w_key, WatcherSnapshotState(kind="sprint"))
+
+            if info["source"] == "working copy":
+                sp_bytes, sp_sec, sp_rerr = self._read_working_bytes(info["parts"])
+                if sp_sec:
+                    sec_errors.append(sp_sec)
+                    continue
+            else:
+                sp_bytes, sp_rerr = self._git_blob(info["sha"], info["git_path"]), None
+
+            def parse_sp(text: str, _id: str = ident) -> tuple[dict, list[str]]:
+                shdr = sprint_header(text)
+                sh_warns = ["sprint %s: %s" % (_id, w) for w in shdr["warnings"]]
+                sel_items, sp_warns = sprint_selected_items(text, _id)
+                gates = sprint_gates(text)
+                gate_how_signed = any(g["id"] == "how-increment" and g["signed"] for g in gates)
+                raw_blocks, how_errs, how_warns = _how_slices_with_lines(
+                    text, _id, gate_how_signed=gate_how_signed
+                )
+                blocks_objs = [{"n": n, "title": title, "done": done_bool} for (n, title, done_bool, _ln) in raw_blocks]
+                attr_errs: list[str] = []
+                attr_warns: list[str] = []
+                if (raw_blocks or sel_items) and not how_errs:
+                    _, attr_errs, attr_warns = attribute_slices_to_pbis(
+                        raw_blocks, sel_items, known_pbi_ids if raw_pb_items else None, ident=_id
+                    )
+                return {
+                    "id": _id,
+                    "goal": commitments(text).get("sprint_goal", ""),
+                    "now": shdr["now"],
+                    "waiting": shdr["waiting"],
+                    "gates": gates,
+                    "items": sel_items,
+                    "blocks": blocks_objs,
+                    "warnings": sh_warns + how_warns + attr_warns + sp_warns,
+                }, (how_errs + attr_errs)
+
+            sp_snap = sp_watcher.ingest_raw(sp_bytes, parse_sp, read_error=sp_rerr)
+            if sp_snap.get("stale"):
+                stale_reasons.append("%s: %s" % (ident, sp_snap.get("staleReason", "stale")))
+            fmt_errors.extend(sp_snap.get("errors", []))
+            track_warnings.extend(sp_snap.get("warnings", []))
+
+            if sp_snap.get("emptyPlaceholder"):
+                sprints_out.append({
+                    "id": ident,
+                    "goal": "",
+                    "now": "",
+                    "waiting": "",
+                    "gates": [{"id": gid, "signed": False, "text": ""} for gid, _, _ in SPRINT_GATE_SPECS],
+                    "items": [],
+                    "blocks": [],
+                    "source": info["source"],
+                    "stale": True,
+                    "staleReason": sp_snap.get("staleReason", ""),
+                })
+            else:
+                sprints_out.append({
+                    "id": ident,
+                    "goal": sp_snap.get("goal", ""),
+                    "now": sp_snap.get("now", ""),
+                    "waiting": sp_snap.get("waiting", ""),
+                    "gates": sp_snap.get("gates", []),
+                    "items": sp_snap.get("items", []),
+                    "blocks": sp_snap.get("blocks", []),
+                    "source": info["source"],
+                    "stale": bool(sp_snap.get("stale")),
+                    "staleReason": sp_snap.get("staleReason", ""),
+                })
+
+        open_sprint_ids = {s["id"] for s in sprints_out}
+
+        # 4. Parse IDEO logs with WatcherSnapshotState
+        ideos_out: list[dict] = []
+        for (kind, ident) in sorted(found):
+            if kind != "ideo":
+                continue
+            info = found[(kind, ident)]
+            w_key = (trk, info["git_path"])
+            active_watcher_keys.add(w_key)
+            id_watcher = self._watchers.setdefault(w_key, WatcherSnapshotState(kind="ideo"))
+
+            if info["source"] == "working copy":
+                id_bytes, id_sec, id_rerr = self._read_working_bytes(info["parts"])
+                if id_sec:
+                    sec_errors.append(id_sec)
+                    continue
+            else:
+                id_bytes, id_rerr = self._git_blob(info["sha"], info["git_path"]), None
+
+            def parse_id(text: str, _id: str = ident) -> tuple[dict, list[str]]:
+                hdr = ideo_header(text)
+                h_warns = ["ideo %s: %s" % (_id, w) for w in hdr["warnings"]]
+                if not hdr["question"]:
+                    h_warns.append("ideo %s: header Question is empty or missing" % _id)
+                return {
+                    "id": _id,
+                    "question": hdr["question"],
+                    "for": hdr["for"],
+                    "now": hdr["now"],
+                    "waiting": hdr["waiting"],
+                    "gates": ideo_gates(text),
+                    "warnings": h_warns,
+                }, []
+
+            id_snap = id_watcher.ingest_raw(id_bytes, parse_id, read_error=id_rerr)
+            if id_snap.get("stale"):
+                stale_reasons.append("%s: %s" % (ident, id_snap.get("staleReason", "stale")))
+            for_raw = id_snap.get("for", "")
+            target, t_warns = resolve_ideo_target(ident, for_raw, open_sprint_ids)
+            track_warnings.extend(id_snap.get("warnings", []))
+            track_warnings.extend(t_warns)
+
+            ideos_out.append({
+                "id": ident,
+                "question": id_snap.get("question", ""),
+                "for": for_raw,
+                "target": target,
+                "now": id_snap.get("now", ""),
+                "waiting": id_snap.get("waiting", ""),
+                "gates": id_snap.get(
+                    "gates",
+                    [{"mode": m, "signed": False, "next": "", "text": ""} for m in IDEO_MODES],
+                ),
+                "source": info["source"],
+                "stale": bool(id_snap.get("stale")),
+                "staleReason": id_snap.get("staleReason", ""),
+            })
+
+        in_sprint_ids = {pid for s in sprints_out for pid in s.get("items", [])}
+        items_out = [
+            {
+                "id": pid,
+                "title": ptitle,
+                "status": pstatus,
+                "size": psize,
+                "group": expected_item_group(pid, pstatus, in_sprint_ids),
+            }
+            for (pid, ptitle, pstatus, psize) in raw_pb_items
+        ]
+
+        stmt = pb_snap.get("statement", "")
+        pname = pb_snap.get("name") or extract_product_name(stmt) or trk
+        lang = "zh" if re.search(r"[一-龥]", stmt or pb_snap.get("goal", "")) else "en"
+        all_errors = sec_errors + fmt_errors
+
+        return {
+            "track": trk,
+            "label": pname if trk == "." else "%s (%s)" % (pname, trk),
+            "lang": lang,
+            "product": {
+                "name": pname,
+                "statement": stmt,
+                "goal": pb_snap.get("goal", ""),
+                "source": pb_source or "working copy",
+                "map": pb_snap.get("map", []),
+            },
+            "items": items_out,
+            "sprints": sprints_out,
+            "ideos": ideos_out,
+            "stale": bool(stale_reasons),
+            "staleReason": "; ".join(stale_reasons),
+            "errors": all_errors,
+            "warnings": track_warnings,
+        }
+
+    def get_live_snapshot(self) -> dict:
+        with self._lock:
+            topo = discover_tracks(self.project_root)
+            git_tok = _git_refs_stat_token(self.project_root)
+            fs_tok = self._workspace_fs_token(topo, git_tok)
+            if (
+                self._last_payload is not None
+                and not self._last_any_stale
+                and fs_tok == self._last_fs_token
+            ):
+                return self._last_payload
+
+            branches = self._get_git_branches(git_tok)
+            tracks_list = list(topo["tracks"])
+            # Support single-root branch-only ProductBacklog.md when no working-tree tracks exist and manifest is absent
+            if not tracks_list and topo["manifest"]["state"] == "absent" and branches:
+                _, root_scrum_err = inspect_workspace_path(self.project_root, ("scrum",), expect_dir=True)
+                if not root_scrum_err and not _has_nested_git(self.project_root / "scrum"):
+                    for _b, sha, _st in branches:
+                        if "scrum/ProductBacklog.md" in self._git_tree_paths(sha, "scrum/ProductBacklog.md"):
+                            tracks_list = ["."]
+                            break
+
+            self._eligible_tracks = set(tracks_list)
+            active_keys: set[tuple[str, str]] = set()
+            built_tracks = [self._build_track_snapshot(t, branches, active_keys) for t in tracks_list]
+
+            # Prune watchers for closed/deleted logs
+            for stale_key in [k for k in self._watchers if k not in active_keys]:
+                del self._watchers[stale_key]
+
+            now_str = datetime.datetime.now().astimezone().strftime("%Y-%m-%d %H:%M")
+            for bt in built_tracks:
+                bt["generated"] = now_str
+
+            if built_tracks:
+                primary = built_tracks[0]
+            else:
+                reason = (
+                    topo["manifest"]["reason"]
+                    or "; ".join(topo["warnings"])
+                    or "No scrum/ProductBacklog.md found in this repository."
+                )
+                lang_fb = "zh" if re.search(r"[一-龥]", reason) else "en"
+                primary = {
+                    "track": ".",
+                    "lang": lang_fb,
+                    "product": {
+                        "name": self.project_root.name or "ScrumBoard",
+                        "statement": reason,
+                        "goal": "",
+                        "source": ".ideo-scrum-tracks" if topo["manifest"]["used"] else "working copy",
+                        "map": [],
+                    },
+                    "items": [],
+                    "sprints": [],
+                    "ideos": [],
+                    "stale": False,
+                    "staleReason": "",
+                    "errors": [reason] if topo["manifest"]["state"] == "invalid" else [],
+                    "warnings": [],
+                }
+
+            fp_basis = {
+                "manifest": topo["manifest"],
+                "scanComplete": topo["scan_complete"],
+                "warnings": topo["warnings"],
+                "tracks": [
+                    {k: v for k, v in bt.items() if k != "generated"}
+                    for bt in built_tracks
+                ],
+            }
+            fp = hashlib.sha256(
+                json.dumps(fp_basis, ensure_ascii=False, sort_keys=True).encode("utf-8")
+            ).hexdigest()[:16]
+
+            any_stale = any(bt.get("stale") for bt in built_tracks)
+            payload = {
+                "live": True,
+                "fingerprint": fp,
+                "generated": now_str,
+                "defaultTrack": built_tracks[0]["track"] if built_tracks else ".",
+                "manifest": topo["manifest"],
+                "scanComplete": topo["scan_complete"],
+                "warnings": list(topo["warnings"]),
+                "tracks": built_tracks,
+                "lang": primary["lang"],
+                "product": primary["product"],
+                "items": primary["items"],
+                "sprints": primary["sprints"],
+                "ideos": primary["ideos"],
+                "stale": primary["stale"],
+                "staleReason": primary["staleReason"],
+                "errors": primary["errors"],
+            }
+            self._last_fs_token = fs_tok
+            self._last_payload = payload
+            self._last_any_stale = any_stale
+            return payload
+
+    def build_static_data(self, track: str = ".") -> dict:
+        """Build pure single-track offline `board-data` JSON matching board_check schema."""
+        snap = self.get_live_snapshot()
+        chosen = next((t for t in snap["tracks"] if t["track"] == track), None)
+        if chosen is None and snap["tracks"] and track == ".":
+            chosen = snap["tracks"][0]
+        if chosen is None:
+            raise ValueError("track %r not found among eligible tracks %r" % (track, [t["track"] for t in snap["tracks"]]))
+        if chosen.get("errors"):
+            raise ValueError("; ".join(chosen["errors"]))
+
+        def clean_sprint(s: dict) -> dict:
+            return {
+                "id": s["id"],
+                "goal": s["goal"],
+                "now": s["now"],
+                "waiting": s["waiting"],
+                "gates": s["gates"],
+                "items": s["items"],
+                "blocks": s["blocks"],
+                "source": s["source"],
+            }
+
+        def clean_ideo(x: dict) -> dict:
+            return {
+                "id": x["id"],
+                "question": x["question"],
+                "for": x["for"],
+                "target": x["target"],
+                "now": x["now"],
+                "waiting": x["waiting"],
+                "gates": x["gates"],
+                "source": x["source"],
+            }
+
+        return {
+            "lang": chosen["lang"],
+            "generated": snap["generated"],
+            "product": copy.deepcopy(chosen["product"]),
+            "items": copy.deepcopy(chosen["items"]),
+            "sprints": [clean_sprint(s) for s in chosen["sprints"]],
+            "ideos": [clean_ideo(x) for x in chosen["ideos"]],
+        }
+
+    def resolve_active_log_bytes(self, raw_track: str, raw_file: str) -> tuple[int, str, bytes]:
+        """Strictly validate and read a working-copy active Scrum log (`200`, `403`, or `404`)."""
+        if not isinstance(raw_track, str) or not isinstance(raw_file, str):
+            return 403, "text/plain; charset=utf-8", b"Forbidden: invalid log parameters\n"
+        for bad in ("\x00", "\\", ".."):
+            if bad in raw_track or bad in raw_file:
+                return 403, "text/plain; charset=utf-8", b"Forbidden: path traversal rejected\n"
+        if raw_track.startswith("/") or raw_file.startswith("/") or re.match(r"^[A-Za-z]:", raw_track + raw_file):
+            return 403, "text/plain; charset=utf-8", b"Forbidden: non-relative log path rejected\n"
+
+        # Refresh track set if never initialized
+        snap = self.get_live_snapshot()
+        valid_tracks = {t["track"] for t in snap["tracks"]}
+        if raw_track not in valid_tracks:
+            return 403, "text/plain; charset=utf-8", b"Forbidden: unknown or ineligible Scrum track\n"
+
+        allowed_file = False
+        if raw_file == "ProductBacklog.md":
+            allowed_file = True
+        else:
+            fparts = raw_file.split("/")
+            if len(fparts) == 2:
+                folder, leaf = fparts
+                if leaf == "SprintBacklog.md" and is_safe_folder_id(folder, "sprint-"):
+                    allowed_file = True
+                elif leaf == "IdeoBacklog.md" and is_safe_folder_id(folder, "ideo-"):
+                    allowed_file = True
+        if not allowed_file:
+            return 403, "text/plain; charset=utf-8", b"Forbidden: route restricted to active Scrum logs\n"
+
+        rel_parts = (
+            ("scrum", *raw_file.split("/"))
+            if raw_track == "."
+            else (*raw_track.split("/"), "scrum", *raw_file.split("/"))
+        )
+        safe_p, sec_err = inspect_workspace_path(self.project_root, rel_parts, expect_dir=False)
+        if sec_err is not None:
+            return 403, "text/plain; charset=utf-8", b"Forbidden: unsafe symlink or boundary escape\n"
+        if safe_p is None:
+            return 404, "text/plain; charset=utf-8", b"Not Found: active log not in working copy\n"
+        try:
+            data = safe_p.read_bytes()
+        except OSError:
+            return 404, "text/plain; charset=utf-8", b"Not Found: unable to read active log\n"
+        return 200, "text/plain; charset=utf-8", data
+
+
+# ---------------------------------------------------------------- Read-only HTTP server
+
+class BoardHTTPServer(http.server.ThreadingHTTPServer):
+    daemon_threads = True
+
+    def __init__(self, server_address: tuple[str, int], engine: BoardMonitorEngine) -> None:
+        self.engine = engine
+        super().__init__(server_address, BoardRequestHandler)
+
+
+class BoardRequestHandler(http.server.BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
+    def log_message(self, fmt: str, *args) -> None:
+        if getattr(self.server, "quiet_logs", False):
+            return
+        super().log_message(fmt, *args)
+
+    def _send_bytes(
+        self,
+        status: int,
+        content_type: str,
+        body: bytes,
+        head_only: bool = False,
+        extra_headers: dict[str, str] | None = None,
+    ) -> None:
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Connection", "close")
+        if extra_headers:
+            for k, v in extra_headers.items():
+                self.send_header(k, v)
+        self.end_headers()
+        if not head_only:
+            self.wfile.write(body)
+
+    def handle_one_request(self) -> None:
+        try:
+            self.raw_requestline = self.rfile.readline(65537)
+            if len(self.raw_requestline) > 65536:
+                self.requestline = ""
+                self.request_version = ""
+                self.command = ""
+                self._send_bytes(414, "text/plain; charset=utf-8", b"URI Too Long\n")
+                return
+            if not self.raw_requestline:
+                self.close_connection = True
+                return
+            if not self.parse_request():
+                return
+            if self.command not in ("GET", "HEAD"):
+                self._send_bytes(
+                    405,
+                    "text/plain; charset=utf-8",
+                    b"Method Not Allowed: read-only service accepts GET and HEAD only\n",
+                    head_only=(self.command == "HEAD"),
+                    extra_headers={"Allow": "GET, HEAD"},
+                )
+                return
+            self._serve_read_only(head_only=(self.command == "HEAD"))
+        except TimeoutError:
+            self.close_connection = True
+
+    def _serve_read_only(self, head_only: bool) -> None:
+        engine: BoardMonitorEngine = self.server.engine  # type: ignore[attr-defined]
+        raw_target = self.path
+        low_target = raw_target.lower()
+        if "%00" in low_target or "%5c" in low_target or "%2e%2e" in low_target or "\\" in raw_target:
+            self._send_bytes(403, "text/plain; charset=utf-8", b"Forbidden: unsafe path encoding\n", head_only)
+            return
+
+        parsed = urllib.parse.urlsplit(raw_target)
+        raw_path = parsed.path
+        unquoted_path = urllib.parse.unquote(raw_path)
+        if "\x00" in unquoted_path or "\\" in unquoted_path or ".." in unquoted_path.split("/"):
+            self._send_bytes(403, "text/plain; charset=utf-8", b"Forbidden: path traversal rejected\n", head_only)
+            return
+
+        query = urllib.parse.parse_qs(parsed.query, keep_blank_values=True)
+
+        if unquoted_path in ("/", "/scrum/ScrumBoard.html"):
+            try:
+                tpl_text = engine.template_path.read_text(encoding="utf-8")
+                snap = engine.get_live_snapshot()
+                html = inject_template(snap, tpl_text, indent=None)
+            except (OSError, ValueError) as e:
+                msg = ("Board template error: %s\n" % e).encode("utf-8")
+                self._send_bytes(500, "text/plain; charset=utf-8", msg, head_only)
+                return
+            self._send_bytes(200, "text/html; charset=utf-8", html.encode("utf-8"), head_only)
+            return
+
+        if unquoted_path == "/api/board":
+            snap = engine.get_live_snapshot()
+            since = query.get("since", [""])[0]
+            if since and since == snap["fingerprint"]:
+                body = json.dumps(
+                    {"unchanged": True, "fingerprint": snap["fingerprint"]},
+                    ensure_ascii=False,
+                ).encode("utf-8")
+            else:
+                body = json.dumps(snap, ensure_ascii=False).encode("utf-8")
+            self._send_bytes(200, "application/json; charset=utf-8", body, head_only)
+            return
+
+        if unquoted_path == "/log":
+            trk = query.get("track", ["."])[0]
+            rel_file = query.get("file", [""])[0]
+            st_code, ctype, data = engine.resolve_active_log_bytes(trk, rel_file)
+            self._send_bytes(st_code, ctype, data, head_only)
+            return
+
+        if unquoted_path.startswith("/scrum/"):
+            rel_file = unquoted_path[len("/scrum/"):]
+            st_code, ctype, data = engine.resolve_active_log_bytes(".", rel_file)
+            self._send_bytes(st_code, ctype, data, head_only)
+            return
+
+        if unquoted_path == "/favicon.ico":
+            self._send_bytes(204, "text/plain; charset=utf-8", b"", head_only)
+            return
+
+        self._send_bytes(404, "text/plain; charset=utf-8", b"Not Found\n", head_only)
+
+
+# ---------------------------------------------------------------- Self-test suite
+
+def _sample_pb(name: str, pbi_id: str = "PBI-1", pbi_title: str = "实时看板能力") -> str:
+    return (
+        "# Product Backlog\n\n"
+        "## 1. 产品\n\n"
+        "### 1.1 Product\n\n"
+        "| 承诺 | %s——面向本地开发的轻量产品。 |\n"
+        "| --- | --- |\n\n"
+        "### 1.2 Product Goal\n\n"
+        "| 承诺 | 稳定交付：零人工刷新看清冲刺进度。 |\n"
+        "| --- | --- |\n\n"
+        "## 2. Context\n\n"
+        "### 2.2 Architecture\n\n"
+        "```mermaid\n"
+        "flowchart TD\n"
+        '    A["① 启动本地服务（127.0.0.1）"] --> B["② 扫描单轨或多轨日志（自动排除夹具）"]\n'
+        '    B --> C["③ 按指纹实时刷新视图（非原子保存护航）"]\n'
+        "```\n\n"
+        "## 3. Product Backlog Items\n\n"
+        "### %s: %s\n\n"
+        "- **Status**: 在冲刺里\n"
+        "- **Size**: M\n"
+        "- **Place**: board/\n"
+        "- **User story**: 作为开发者实时查看冲刺进度\n"
+        "- **Refinement**: 详见冲刺日志\n"
+    ) % (name, pbi_id, pbi_title)
+
+
+def _sample_sprint(pbi_id: str = "PBI-1", done1: bool = False, waiting: str = "None") -> str:
+    mark = "✓" if done1 else ""
+    return (
+        "# Sprint Backlog — Sprint 01\n\n"
+        "> Started: 2026-12-24 | Now: 正在推进切片 | Waiting for PO: %s\n\n"
+        "## 1. Why\n\n"
+        "### 1.1 Sprint Goal\n\n"
+        "| 承诺 | 实时自刷：改完日志即刻反映到看板。 |\n"
+        "| --- | --- |\n\n"
+        "Gate (Why → What): 2026-12-24 — Signed\n\n"
+        "## 2. What\n\n"
+        "Selected PBIs: %s\n\n"
+        "Gate (What → How): 2026-12-24 — Signed\n\n"
+        "## 3. How\n\n"
+        "| Done | Slice | Actionable Plan |\n"
+        "| :---: | --- | --- |\n"
+        "| %s | 发现引擎 (%s) | 完成轨道扫描与日志提取。 |\n"
+        "|  | 前端自刷 (%s) | 完成指纹轮询与状态保持。 |\n\n"
+        "Gate (How → Increment): 2026-12-24 — Signed\n\n"
+        "## 4. Increment\n\n"
+        "Gate (Increment → Test): Pending\n\n"
+        "## 5. Test\n\n"
+        "Gate (Test → Close): Pending\n"
+    ) % (waiting, pbi_id, mark, pbi_id, pbi_id)
+
+
+def selftest() -> int:
+    failures: list[str] = []
+    cases = 0
+
+    def check(label: str, cond: bool, detail: str = "") -> None:
+        nonlocal cases
+        cases += 1
+        if not cond:
+            failures.append("%s: %s" % (label, detail))
+
+    # 1. Verify zero coupling tokens and clean line-ending handling in this script and sibling template
+    forbidden_re = re.compile(r"\b(?:" + "mem" + "ory|" + "wi" + "ki|rules-" + "layer)\b", re.I)
+    self_bytes = pathlib.Path(__file__).resolve().read_bytes()
+    check("no_stray_cr_server", re.search(rb"\r(?!\n)", self_bytes) is None, "bare CR found in scrum-board-server.py")
+    check(
+        "zero_coupling_server",
+        not forbidden_re.search(self_bytes.decode("utf-8")),
+        "forbidden token found in scrum-board-server.py",
+    )
+    if DEFAULT_TEMPLATE.is_file():
+        tpl_bytes = DEFAULT_TEMPLATE.read_bytes()
+        tpl_str = tpl_bytes.decode("utf-8")
+        check("no_stray_cr_template", re.search(rb"\r(?!\n)", tpl_bytes) is None, "bare CR found in scrum-board-template.html")
+        check(
+            "zero_coupling_template",
+            not forbidden_re.search(tpl_str),
+            "forbidden token found in scrum-board-template.html",
+        )
+        check(
+            "zero_inner_html_template",
+            "inner" + "HTML" not in tpl_str,
+            "inner" + "HTML found in scrum-board-template.html",
+        )
+        injected_crlf = inject_template({"lang": "en", "product": {"name": "T"}}, tpl_str.replace("\n", "\r\n"), indent=1)
+        check("inject_template_emits_pure_lf", "\r" not in injected_crlf, "CR leaked from inject_template")
+
+    # 2. Track discovery parity: single-root, multi-track BFS, 27 excluded dirs, nested .git, .ideo-scrum-tracks
+    with tempfile.TemporaryDirectory(prefix="ideo-board-srv-") as tmp_str:
+        tmp = pathlib.Path(tmp_str)
+
+        single = tmp / "single"
+        (single / "scrum" / "sprint-01-demo").mkdir(parents=True)
+        (single / "scrum" / "ProductBacklog.md").write_text(_sample_pb("SoloApp"), encoding="utf-8")
+        (single / "scrum" / "sprint-01-demo" / "SprintBacklog.md").write_text(_sample_sprint(), encoding="utf-8")
+        # Plant excluded distractors and nested .git worktree distractors
+        for excl in ("fixtures/fake", "node_modules/pkg", "tests/e2e", ".claude/worktrees/wt1", "submod"):
+            d = single / excl / "scrum"
+            d.mkdir(parents=True)
+            (d / "ProductBacklog.md").write_text(_sample_pb("Distractor"), encoding="utf-8")
+        (single / "submod" / ".git").write_text("gitdir: ../.git/modules/submod\n", encoding="utf-8")
+
+        topo_single = discover_tracks(single)
+        check(
+            "single_track_excludes_fixtures_and_nested_git",
+            topo_single["tracks"] == ["."] and topo_single["scan_complete"] is True,
+            str(topo_single),
+        )
+
+        # Multi-track BFS repo
+        mono = tmp / "mono"
+        for rel, pname, pid in [
+            ("apps/web", "WebConsole", "PBI-10"),
+            ("services/api", "ApiGateway", "PBI-20"),
+        ]:
+            sdir = mono / rel / "scrum" / "sprint-01-init"
+            sdir.mkdir(parents=True)
+            (mono / rel / "scrum" / "ProductBacklog.md").write_text(_sample_pb(pname, pid), encoding="utf-8")
+            (sdir / "SprintBacklog.md").write_text(_sample_sprint(pid, done1=True, waiting="确认接口命名"), encoding="utf-8")
+        (mono / "fixtures" / "demo" / "scrum").mkdir(parents=True)
+        (mono / "fixtures" / "demo" / "scrum" / "ProductBacklog.md").write_text(_sample_pb("Fake"), encoding="utf-8")
+
+        topo_mono = discover_tracks(mono)
+        check(
+            "multi_track_bfs_order",
+            topo_mono["tracks"] == ["apps/web", "services/api"] and topo_mono["manifest"]["state"] == "absent",
+            str(topo_mono),
+        )
+
+        # Invalid empty .ideo-scrum-tracks must NOT silently fall back to tracks on disk
+        (mono / ".ideo-scrum-tracks").write_text("# comment only\n\n", encoding="utf-8")
+        topo_empty_man = discover_tracks(mono)
+        check(
+            "empty_manifest_no_silent_fallback",
+            topo_empty_man["manifest"]["state"] == "invalid" and topo_empty_man["tracks"] == [],
+            str(topo_empty_man),
+        )
+
+        # Valid .ideo-scrum-tracks explicitly ordering services/api first and allowing excluded segment fixtures/demo
+        (mono / ".ideo-scrum-tracks").write_text(
+            '"services/api/scrum/"\napps\\web\nfixtures/demo\n../escape\n',
+            encoding="utf-8",
+        )
+        topo_valid_man = discover_tracks(mono)
+        check(
+            "valid_manifest_order_and_explicit_excluded_allow",
+            topo_valid_man["manifest"]["state"] == "valid"
+            and topo_valid_man["tracks"] == ["services/api", "apps/web", "fixtures/demo"]
+            and topo_valid_man["manifest"]["invalidCount"] == 1,
+            str(topo_valid_man),
+        )
+        (mono / ".ideo-scrum-tracks").unlink()
+
+        # Symlink / Windows junction escape guard
+        outside = tmp / "outside_secret"
+        (outside / "scrum").mkdir(parents=True)
+        (outside / "scrum" / "ProductBacklog.md").write_text(_sample_pb("Leaked"), encoding="utf-8")
+        (outside / "secret.txt").write_text("TOP_SECRET_TOKEN", encoding="utf-8")
+        link_track = mono / "packages" / "linked"
+        link_track.parent.mkdir(parents=True, exist_ok=True)
+        link_created = False
+        is_win_junction = False
+        if os.name == "nt":
+            jr = subprocess.run(
+                ["cmd", "/c", "mklink", "/J", str(link_track), str(outside)],
+                capture_output=True,
+            )
+            link_created = (jr.returncode == 0)
+            is_win_junction = link_created
+        else:
+            try:
+                os.symlink(outside, link_track)
+                link_created = True
+            except OSError:
+                link_created = False
+
+        if link_created:
+            topo_link = discover_tracks(mono)
+            check(
+                "junction_or_symlink_track_rejected",
+                "packages/linked" not in topo_link["tracks"],
+                str(topo_link["tracks"]),
+            )
+
+        # 3. WatcherSnapshotState resilience: 0 B truncate, unclosed ## 3. How, half-written row, clean recovery
+        eng = BoardMonitorEngine(single)
+        s_init = eng.get_live_snapshot()
+        check(
+            "initial_snapshot_clean",
+            not s_init["stale"]
+            and len(s_init["sprints"]) == 1
+            and len(s_init["sprints"][0]["blocks"]) == 2
+            and len(s_init["product"]["map"]) == 3,
+            str(s_init),
+        )
+        sp_file = single / "scrum" / "sprint-01-demo" / "SprintBacklog.md"
+        orig_sp = sp_file.read_text(encoding="utf-8")
+
+        # 3a. 0 B truncate frame
+        sp_file.write_text("", encoding="utf-8")
+        s_zero = eng.get_live_snapshot()
+        check(
+            "watcher_survives_0b_truncate",
+            s_zero["stale"] is True
+            and len(s_zero["sprints"][0]["blocks"]) == 2
+            and "empty file" in s_zero["staleReason"],
+            str(s_zero),
+        )
+
+        # 3b. Partial write truncated in Chapter 2 before ## 3. How is reached, and unclosed ## 3. How lacking Gate / ## 4.
+        sp_file.write_text(
+            "# Sprint 01\n\n## 1. Why\n### 1.1 Sprint Goal\n| 承诺 | 半截头部刷新 |\n| --- | --- |\n\n## 2. What\nSelected PBIs: PBI-1\n",
+            encoding="utf-8",
+        )
+        s_pre_how = eng.get_live_snapshot()
+        check(
+            "watcher_survives_pre_how_truncation",
+            s_pre_how["stale"] is True
+            and len(s_pre_how["sprints"][0]["blocks"]) == 2
+            and "before ## 3. How" in s_pre_how["staleReason"],
+            str(s_pre_how),
+        )
+        sp_file.write_text(
+            "# Sprint 01\n\n## 2. What\nSelected PBIs: PBI-1\n\n## 3. How\n\n| Done | Slice | Actionable Plan |\n| :---: | --- | --- |\n| ✓ | 半截写入 (PBI-1) | 尚未写出闭合锚点 |\n",
+            encoding="utf-8",
+        )
+        s_unclosed = eng.get_live_snapshot()
+        check(
+            "watcher_survives_unclosed_how_anchor",
+            s_unclosed["stale"] is True
+            and len(s_unclosed["sprints"][0]["blocks"]) == 2
+            and s_unclosed["sprints"][0]["blocks"][0]["done"] is False
+            and "anchor missing" in s_unclosed["staleReason"],
+            str(s_unclosed),
+        )
+
+        # 3c. Transient mid-row syntax error with closing Gate present
+        sp_file.write_text(
+            "## 2. What\nSelected PBIs: PBI-1\n\n## 3. How\n\n| Done | Slice | Actionable Plan |\n| :---: | --- | --- |\n| BAD_DONE | 切片 (PBI-1) | 计划 |\n\nGate (How → Increment): Pending\n",
+            encoding="utf-8",
+        )
+        s_badcell = eng.get_live_snapshot()
+        check(
+            "watcher_survives_mid_edit_syntax_error",
+            s_badcell["stale"] is True and len(s_badcell["sprints"][0]["blocks"]) == 2,
+            str(s_badcell),
+        )
+
+        # 3d. Valid save marking slice 1 done clears stale and updates fingerprint
+        sp_file.write_text(_sample_sprint("PBI-1", done1=True), encoding="utf-8")
+        s_recovered = eng.get_live_snapshot()
+        check(
+            "watcher_recovers_and_updates_done_tick",
+            s_recovered["stale"] is False
+            and s_recovered["sprints"][0]["blocks"][0]["done"] is True
+            and s_recovered["fingerprint"] != s_init["fingerprint"],
+            str(s_recovered),
+        )
+        _ = orig_sp
+
+        # 4. Local branch discovery on multi-track repo without cross-track leakage
+        def run_git_mono(*args: str) -> None:
+            subprocess.run(["git", "-C", str(mono), *args], check=True, capture_output=True, env=_clean_git_env())
+
+        if is_win_junction and link_track.exists():
+            subprocess.run(["cmd", "/c", "rmdir", str(link_track)], capture_output=True)
+            is_win_junction = False
+        elif link_created and os.path.lexists(link_track):
+            os.unlink(link_track)
+
+        run_git_mono("init", "-q", "-b", "main")
+        run_git_mono("config", "user.email", "t@example.com")
+        run_git_mono("config", "user.name", "Tester")
+        run_git_mono("add", ".")
+        run_git_mono("commit", "-qm", "init mono")
+        run_git_mono("checkout", "-qb", "sprint-02-api-only")
+        sp2_dir = mono / "services" / "api" / "scrum" / "sprint-02-api-only"
+        sp2_dir.mkdir(parents=True)
+        (sp2_dir / "SprintBacklog.md").write_text(_sample_sprint("PBI-20", done1=False), encoding="utf-8")
+        run_git_mono("add", ".")
+        run_git_mono("commit", "-qm", "open sprint 02 on api track branch")
+        run_git_mono("checkout", "-q", "main")
+
+        mono_eng = BoardMonitorEngine(mono)
+        mono_snap = mono_eng.get_live_snapshot()
+        t_by_id = {t["track"]: t for t in mono_snap["tracks"]}
+        check(
+            "branch_sprint_scoped_to_owning_track",
+            [s["id"] for s in t_by_id["apps/web"]["sprints"]] == ["sprint-01-init"]
+            and [s["id"] for s in t_by_id["services/api"]["sprints"]] == ["sprint-01-init", "sprint-02-api-only"]
+            and t_by_id["services/api"]["sprints"][1]["source"].startswith("branch sprint-02-api-only @ "),
+            str(t_by_id),
+        )
+
+        # 5. Live HTTP loopback server security & routes (127.0.0.1, GET/HEAD vs 405, no-store, nosniff, traversal 403)
+        srv = BoardHTTPServer(("127.0.0.1", 0), mono_eng)
+        srv.quiet_logs = True  # type: ignore[attr-defined]
+        port = srv.server_address[1]
+        th = threading.Thread(target=srv.serve_forever, daemon=True)
+        th.start()
+        base_url = "http://127.0.0.1:%d" % port
+        try:
+            # GET /
+            with urllib.request.urlopen(base_url + "/", timeout=5) as resp:
+                html_body = resp.read().decode("utf-8")
+                hdrs = {k.lower(): v for k, v in resp.headers.items()}
+                check(
+                    "http_get_root_headers_and_live_html",
+                    resp.status == 200
+                    and hdrs.get("cache-control") == "no-store"
+                    and hdrs.get("x-content-type-options") == "nosniff"
+                    and '"live":true' in html_body.replace(" ", ""),
+                    str(hdrs),
+                )
+
+            # GET /api/board and ?since=<fp>
+            with urllib.request.urlopen(base_url + "/api/board", timeout=5) as resp:
+                api_full = json.loads(resp.read().decode("utf-8"))
+            fp_now = api_full["fingerprint"]
+            with urllib.request.urlopen(base_url + "/api/board?since=" + fp_now, timeout=5) as resp:
+                api_unchanged = json.loads(resp.read().decode("utf-8"))
+            check(
+                "http_api_board_since_unchanged",
+                api_full["live"] is True
+                and len(api_full["tracks"]) == 2
+                and api_unchanged == {"unchanged": True, "fingerprint": fp_now},
+                str(api_unchanged),
+            )
+
+            # HEAD /api/board
+            head_req = urllib.request.Request(base_url + "/api/board", method="HEAD")
+            with urllib.request.urlopen(head_req, timeout=5) as resp:
+                check("http_head_allowed", resp.status == 200 and resp.read() == b"", "")
+
+            # POST / PUT / DELETE -> 405
+            for verb in ("POST", "PUT", "DELETE"):
+                bad_req = urllib.request.Request(base_url + "/api/board", data=b"{}", method=verb)
+                try:
+                    urllib.request.urlopen(bad_req, timeout=5)
+                    check("http_reject_%s" % verb, False, "expected 405")
+                except urllib.error.HTTPError as he:
+                    allow_hdr = he.headers.get("Allow", "")
+                    he.close()
+                    check("http_reject_%s" % verb, he.code == 405 and "GET" in allow_hdr, "code=%d" % he.code)
+
+            # Validated read-only /log route
+            ok_log_url = base_url + "/log?track=apps%2Fweb&file=sprint-01-init%2FSprintBacklog.md"
+            with urllib.request.urlopen(ok_log_url, timeout=5) as resp:
+                log_txt = resp.read().decode("utf-8")
+                check("http_valid_track_log_read", resp.status == 200 and "Sprint Goal" in log_txt, "")
+
+            # Path traversal, arbitrary repo files, and excluded fixture track -> 403/404
+            for attack_label, attack_path, want_codes in [
+                ("dotdot_query", "/log?track=apps/web&file=../../secret.txt", (403,)),
+                ("encoded_dotdot", "/log?track=apps/web&file=%2e%2e%2fProductBacklog.md", (403,)),
+                ("backslash_query", "/log?track=apps\\web&file=ProductBacklog.md", (403,)),
+                ("encoded_backslash", "/log?track=apps%5cweb&file=ProductBacklog.md", (403,)),
+                ("ineligible_fixture_track", "/log?track=fixtures/demo&file=ProductBacklog.md", (403,)),
+                ("disallowed_git_config", "/log?track=apps/web&file=.git/config", (403,)),
+                ("arbitrary_root_file", "/package.json", (404,)),
+                ("raw_dotdot_url", "/../outside_secret/secret.txt", (403,)),
+            ]:
+                try:
+                    urllib.request.urlopen(base_url + attack_path, timeout=5)
+                    check("http_block_" + attack_label, False, "unexpectedly returned 200")
+                except urllib.error.HTTPError as he:
+                    he.close()
+                    check(
+                        "http_block_" + attack_label,
+                        he.code in want_codes,
+                        "got %d want %s" % (he.code, want_codes),
+                    )
+        finally:
+            srv.shutdown()
+            srv.server_close()
+            th.join(timeout=3)
+            if is_win_junction and link_track.exists():
+                subprocess.run(["cmd", "/c", "rmdir", str(link_track)], capture_output=True)
+
+    print(
+        json.dumps(
+            {"selftest": "ok" if not failures else "FAILED", "cases": cases, "failures": failures},
+            ensure_ascii=False,
+            indent=1,
+        )
+    )
+    return 0 if not failures else 1
+
+
+# ---------------------------------------------------------------- CLI entrypoint
+
+def _resolve_port(cli_port: int | None) -> int:
+    if cli_port is not None:
+        port = cli_port
+    else:
+        raw_env = (os.environ.get("PORT") or "").strip()
+        if raw_env:
+            try:
+                port = int(raw_env)
+            except ValueError as e:
+                raise ValueError("invalid PORT=%r (expected integer 0..65535)" % raw_env) from e
+        else:
+            port = 8765
+    if not (0 <= port <= 65535):
+        raise ValueError("port %d out of range (expected 0..65535)" % port)
+    return port
+
+
+def main(argv: list[str] | None = None) -> int:
+    args_list = sys.argv[1:] if argv is None else argv
+    if args_list == ["--selftest"]:
+        return selftest()
+
+    ap = argparse.ArgumentParser(description="Local read-only auto-updating ScrumBoard HTTP service.")
+    ap.add_argument("--project", default=".", help="Repository or project root directory (default: .)")
+    ap.add_argument("--host", default="127.0.0.1", help="Bind address (default: 127.0.0.1)")
+    ap.add_argument("--port", type=int, default=None, help="Bind port (default: $PORT or 8765; 0 for ephemeral)")
+    ap.add_argument("--template", default=str(DEFAULT_TEMPLATE), help="Path to scrum-board-template.html")
+    ap.add_argument("--track", default=".", help="Target track for --write-static (default: .)")
+    ap.add_argument("--dump-json", "--once", action="store_true", dest="dump_json", help="Print live board JSON and exit")
+    ap.add_argument("--write-static", metavar="OUT_HTML", default="", help="Write static offline ScrumBoard.html to OUT_HTML and exit")
+    ap.add_argument("--selftest", action="store_true", help="Run deterministic self-tests and exit")
+    a = ap.parse_args(args_list)
+
+    if a.selftest:
+        return selftest()
+
+    project_root = pathlib.Path(a.project).resolve()
+    template_path = pathlib.Path(a.template).resolve()
+    engine = BoardMonitorEngine(project_root, template_path=template_path)
+
+    if a.dump_json:
+        snap = engine.get_live_snapshot()
+        sys.stdout.write(json.dumps(snap, ensure_ascii=False, indent=1) + "\n")
+        return 0
+
+    if a.write_static:
+        out_path = pathlib.Path(a.write_static)
+        tpl_text = template_path.read_text(encoding="utf-8")
+        static_data = engine.build_static_data(track=a.track)
+        html = inject_template(static_data, tpl_text, indent=1)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_bytes(html.encode("utf-8"))
+        sys.stdout.write("wrote %s\n" % out_path)
+        return 0
+
+    port = _resolve_port(a.port)
+    srv = BoardHTTPServer((a.host, port), engine)
+    bound_host, bound_port = srv.server_address[:2]
+    url_host = "[%s]" % bound_host if ":" in str(bound_host) else str(bound_host)
+    sys.stdout.write("ScrumBoard live read-only server listening on http://%s:%d/ (project: %s)\n" % (url_host, bound_port, project_root))
+    sys.stdout.flush()
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        srv.server_close()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

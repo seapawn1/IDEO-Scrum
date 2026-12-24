@@ -36,6 +36,7 @@ const REQUIRED_EXACT_PATHS = [
   'plugins/ideo-scrum/template/sprint-backlog-template.md',
   'plugins/ideo-scrum/template/ideo-backlog-template.md',
   'plugins/ideo-scrum/board/scrum-board-template.html',
+  'plugins/ideo-scrum/board/scrum-board-server.py',
   'plugins/ideo-scrum/icon.png',
   'plugins/ideo-scrum-wiki/skills/wiki/SKILL.md',
   'plugins/ideo-scrum-wiki/skills/wiki/_index.md',
@@ -312,6 +313,7 @@ function selftest() {
     ['drop stakeholder agent', 'plugins/ideo-scrum/agents/stakeholder.md', 'missing required packed file'],
     ['drop sprint template', 'plugins/ideo-scrum/template/sprint-backlog-template.md', 'missing required packed file'],
     ['drop board template', 'plugins/ideo-scrum/board/scrum-board-template.html', 'missing required packed file'],
+    ['drop board server', 'plugins/ideo-scrum/board/scrum-board-server.py', 'missing required packed file'],
     ['drop wiki SKILL.md', 'plugins/ideo-scrum-wiki/skills/wiki/SKILL.md', 'missing required packed file'],
     ['drop wiki _index.md', 'plugins/ideo-scrum-wiki/skills/wiki/_index.md', 'missing required packed file'],
     [

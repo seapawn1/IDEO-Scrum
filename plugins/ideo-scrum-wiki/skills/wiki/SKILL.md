@@ -34,7 +34,7 @@ flowchart TD
     S4 -- "Gate (Increment -> Test)" --> S5["5. Test: Master routes independent checks & 3 ledgers"]
     SH -. "critique / sandbox run" .-> S5
     S5 -- "Gate (Test -> Close)" --> CL["Close: Review (del Sprint dir or closed IdeoBacklog+branch, keep unapplied ideo-*/ prototypes, refresh PB & docs/) + Retro memory + 1 commit to main"]
-    SU -. "routine / on-demand HTML" .-> BD["scrum/ScrumBoard.html (active logs only)"]
+    SU -. "optional static HTML; live server auto-refreshes" .-> BD["scrum-board-server.py (live 1/N tracks) & scrum/ScrumBoard.html"]
     IDEO -. "on-demand" .-> PB & S1 & S3
 ```
 
@@ -42,7 +42,7 @@ flowchart TD
 
 Read `_index.md` for the complete topical-node index and `## Where to start` routing map across the four semantic domains:
 
-- **Roles & Authority (`roles/`)**: five-role loading & two-lane Monorepo track entry, SM context guard & tiered Workflows, 100% PO delegation ceiling, bias-free `stakeholder` second opinions & L1/L2/L3 escalation bounds, PO's secretary Supporter relay (routine board owner), two-tier Stakeholder review (read-only reviewer vs isolated sandbox experiencer).
-- **Artifacts & Workspace (`artifacts/`)**: clean `<track>/scrum/` layout (zero Sprint archive files, `.ideo-scrum-tracks`), hook commitment/DoD/risk tables & out-of-repo `.track`/`.fp` lock, flat `## 3` `ProductBacklog.md`, offline single-track `ScrumBoard.html` & extraction rules, pure-skeleton templates.
+- **Roles & Authority (`roles/`)**: five-role loading & two-lane Monorepo track entry, SM context guard & tiered Workflows, 100% PO delegation ceiling, bias-free `stakeholder` second opinions & L1/L2/L3 escalation bounds, PO's secretary Supporter relay (optional static board & log chores), two-tier Stakeholder review (read-only reviewer vs isolated sandbox experiencer).
+- **Artifacts & Workspace (`artifacts/`)**: clean `<track>/scrum/` layout (zero Sprint archive files, `.ideo-scrum-tracks`), hook commitment/DoD/risk tables & out-of-repo `.track`/`.fp` lock, flat `## 3` `ProductBacklog.md`, live single/multi-track `scrum-board-server.py` & offline `ScrumBoard.html` + extraction rules, pure-skeleton templates.
 - **Workflows & Gates (`workflows/`)**: 5 Sprint Gates & 5 IDEO mode Gates, timed waiting, setup/splitting, pre-`What` refinement, minimal 3-col `How`, Ch 4 build/handback & hard stop, log handoff, independent `Test`, Review/Retro closeout, IDEO discovery.
 - **Architecture & Departures (`architecture/`)**: dual-plugin zero-coupling toggles, DSH runtime/chunking, and our single SGEP departure.

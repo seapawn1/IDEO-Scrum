@@ -5,11 +5,13 @@ captured_at: "2026-12-24T00:32:00+08:00[Asia/Shanghai]"
 participants:
   - "Product Owner"
   - "IDEO Discovery & Sprint 47 Scrum Master & Developer (Claude Code)"
+  - "Sprint 50 Scrum Master & Developer (Claude Code)"
 updated_at: "2026-12-24"
 status: active-raw
 sources:
   - "PBI-135 (来源 fb-031) 独立 IDEO 探索定案与持久设计规格 docs/monorepo-scrum-design.md (2026-12-23 PO 拍板)"
   - "Sprint 47 Gate (Why -> What) & Gate (How -> Increment) PO 全权委托与校准验收标准 (2026-12-24)"
+  - "Sprint 50 (PBI-149, 来源 fb-048 & fb-006) plugins/ideo-scrum/board/{scrum-board-server.py,scrum-board-template.html} (2026-12-24)"
   - "plugins/ideo-scrum/hooks/{hooks.json,commitments.sh}"
   - "plugins/ideo-scrum/skills/{scrum-kernel,ideo-kernel}/SKILL.md"
   - "plugins/ideo-scrum-wiki/skills/wiki/"
@@ -51,7 +53,7 @@ supersedes_or_tensions:
   1. **产品日志与防撞号查号**：每个独立产品维护各自的 `<track>/scrum/ProductBacklog.md`；新开 PBI 编号必须带双引号轨道路径查历史 `git log -p -- "<track>/scrum/ProductBacklog.md"`（配合本产品 `## 3` 活跃卡与归属本轨的历史 tag 附注）取 `max + 1`，严禁不带路径前缀裸查仓根 `scrum/ProductBacklog.md` 导致母子或兄弟产品串号。
   2. **冲刺建夹、本轨独立递增编号、规划隔离与独立 IDEO 探索**：活跃冲刺与探索夹分别落于 `<track>/scrum/sprint-NN-<suffix>/SprintBacklog.md` 与 `<track>/scrum/ideo-<suffix>/IdeoBacklog.md`；冲刺号 `NN` **按本轨独立递增**（仅统计本轨 `git log --all --name-only --format= -- "<track>/scrum"`、触及 `"<track>/scrum"` 的活跃分支与归属本轨的历史 `sprint-*` tag 取 `max + 1`；非根子轨推荐将子产品短名纳入 `<suffix>` 如 `sprint-01-sensor-ble` 以防全仓分支/tag 撞名），单轨钩子仅统计本产品 `<track>/scrum/sprint-*/` 数量而不受兄弟产品开冲刺影响；规划期 `0 B` 边界同时保护本轨 `<track>/scrum/ProductBacklog.md` 与所有其他轨道 `scrum/`；`stakeholder` 角色卡（含去偏第二意见引用的 `§2.1` 角色卡）从本轨 `<track>/scrum/ProductBacklog.md §2.1` 选取；持久规格文档仍统一归入仓根共享 `docs/`。
   3. **收官删夹硬隔离**：Sprint 与独立 IDEO 收官执行 Review 删除活跃目录时，**仅限删除当前锁定轨道下的 `<track>/scrum/sprint-NN-<suffix>/` 或 `<track>/scrum/ideo-<suffix>/`** 并刷新本轨 `<track>/scrum/ProductBacklog.md`，严禁越界触碰仓根或其他子产品的活跃冲刺/探索夹。
-  4. **单轨看板与 DSH 多轨暂缓边界**：多轨看板聚合归后续 `PBI-124`，现阶段 `scrum/ScrumBoard.html` 仅服务单根项目或锁定仓根 `.` 的主工作台；任何锁定非根子产品 `<track>` 的会话（含 `Master`、`Supporter` 与收官步骤）严禁生成或覆写仓根 `scrum/ScrumBoard.html`。DSH 侧因 `skill` 工具暂未暴露 `args` 参数，维持现行 `dsh/commitments.js` 向上寻根行为不变，留待后续宿主同步。
+  4. **多轨常驻看板服务落地与静态 `ScrumBoard.html` 单轨边界（`2026-12-24` `PBI-149` 更新）**：本地常驻只读看板服务 `plugins/ideo-scrum/board/scrum-board-server.py` 100% 复用 `commitments.sh` 的轨道发现契约（仓根 `.ideo-scrum-tracks` 权威清单且无效清单显式告警零静默回退，或根 `.` + 5 层/3000 目录 BFS 排除 27 类夹具/测试/构建/隐藏目录、软链/Junction 与嵌套 `.git`），实时聚合展示全仓多轨耦合冲刺态势并支持无感切换刷新；离线静态单文件 `scrum/ScrumBoard.html` 则继续仅服务单根项目或锁定仓根 `.` 的快照（任何锁定非根子产品 `<track>` 的会话严禁生成或覆写仓根 `scrum/ScrumBoard.html`；整体视觉重做留 `PBI-124`）。DSH 侧因 `skill` 工具暂未暴露 `args` 参数，维持现行 `dsh/commitments.js` 向上寻根行为不变，留待后续宿主同步。
 
 ## 2. 校准流图（Monorepo 单会话选轨、跨 Worktree 锁轨与轨道化隔离）
 

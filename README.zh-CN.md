@@ -133,7 +133,7 @@ IDEO-Scrum 有意在一处根本设定上和官方 Scrum／SGEP 指南不一样�
 | `scrum/ProductBacklog.md` | 产品日志：产品、Product Goal、1.3 节 DoD、利益相关者角色卡与条目 |
 | `scrum/sprint-NN-<名字>/SprintBacklog.md` | 与分支 1:1 绑定的当前活跃冲刺，从 Why 到 Test，连同施工笔记（收官后直接删除活跃夹并合入 `main`，默认不自动打 tag） |
 | `scrum/ideo-<名字>/IdeoBacklog.md` | 并行的多方法 IDEO 五模式探索夹——`## 3. Ideate` 下的精炼脑暴要点与竞争方案对比、收口选定方案的不编号 `### Proposal` 小节、测试证据与五模式 Gate 内联记入 `IdeoBacklog.md`，配同等重要的 `prototype/` 原型产物（收官走统一 Review + Retro 删除 `IdeoBacklog.md` 与已合入分支，暂未采纳或延后跟进的未应用 `prototype/*` 原型可保留在 `ideo-<名字>/` 下直至后续冲刺采纳或淘汰） |
-| `scrum/ScrumBoard.html` | 看板：一页看清产品、开着的冲刺及活跃 `scrum/ideo-*/` 日志的无状态派生视图 |
+| `scrum/ScrumBoard.html` | 看板（离线静态快照）：可选的无状态单页 `file://` 视图，呈现产品、开着的冲刺及活跃 `scrum/ideo-*/` 日志，与本地实时常驻服务 `scrum-board-server.py` 配套 |
 
 插件把这些文件叫日志：产品日志就是 Product Backlog，冲刺日志就是 Sprint Backlog。大型常驻参考文档归入仓库根目录 `docs/`，不塞进 `scrum/`；跨冲刺教训与被否决 PBI 的负结果写入项目记忆；已收官冲刺历史通过 git 提交历史（及保留的既有或 PO 指定 `sprint-*` annotated tag）回溯。真实的例子就是本仓库自己的 `scrum/` 文件夹，中文写的：先看 [`ProductBacklog.md`](scrum/ProductBacklog.md)。
 
@@ -141,7 +141,7 @@ IDEO-Scrum 有意在一处根本设定上和官方 Scrum／SGEP 指南不一样�
 
 项目里日志一多，有两样小东西帮你找回方位。
 
-**看板。** 日常看板维护归属在独立秘书会话中运行的 Supporter（`/ideo-scrum:supporter` 或 `/supporter`）；单窗口只开 Scrum Master 会话时，仅在你显式要求查看／刷新看板或收官后按需刷新时，由 Scrum Master 委派轻量辅助子代理生成（无需切换 Master 角色，也不打断冲刺途中推进）：它照你的日志写出 `scrum/ScrumBoard.html`（按仓库策略选择忽略或在 `main` 追踪，Developer 工作树内保持不改），用浏览器打开。一张流向图画出产品（短名与第 `3` 章分块条目）、每条流进哪个冲刺，以及活动路径（`scrum/ideo-*/`）下的全部 IDEO 探索日志——按 `For:` 挂在产品或开着的冲刺下，`For:` 未填或指向已关闭冲刺时以「未挂靠」列在产品层。点冲刺卡看目标、路线、五道 Gate、`Waiting for PO` 与 3 列 `How` 切片进展（首列 `Done` `✓`），点 IDEO 胶囊看探索问题、当前进展、五模式 Gate、`Waiting for PO` 与服务的日志。它是为瞥一眼做的：宽屏、竖屏、手机上都读得顺，配色跟着系统的浅色或深色。便宜的模型就能写，照 [`artifacts/stateless-board.md`](plugins/ideo-scrum-wiki/skills/wiki/artifacts/stateless-board.md) 与 [`artifacts/board-extraction.md`](plugins/ideo-scrum-wiki/skills/wiki/artifacts/board-extraction.md)（英文）的约定；随时可以删掉再要一份。
+**看板。** 一键启动零外部依赖的本地只读常驻看板服务（运行 `python -I -X utf8 plugins/ideo-scrum/board/scrum-board-server.py --project .`，或启动 `.claude/launch.json` 中的 `scrum-board` 预览，默认绑定 `127.0.0.1:8765`）：它自动识别单根仓库或 Monorepo 多 `scrum/` 产品轨道（遵循 `.ideo-scrum-tracks` 权威清单或安全目录发现），单轨项目保持舒展双栏排版，多轨项目在顶部呈现跨轨耦合态势总览条，并按工作区文件与本地分支指纹实时无感就地重绘（内置非原子保存快照保护，遇编辑器 `0 B` 截断或半截写入自动标 `stale` 护航防闪退），全程零 AI 介入。若需要无服务进程的离线 `file://` 静态快照，可通过 `--write-static`（或由独立秘书会话中的 `supporter`，或在单窗口 Scrum Master 会话中按需／收官后委派轻量辅助子代理而无需切换 Master 角色、不打断冲刺推进）照日志写出单根 `scrum/ScrumBoard.html`（按仓库策略选择忽略或在 `main` 追踪，Developer 工作树内保持不改，`file://` 打开时零网络请求）。一张流向图画出产品（短名与第 `3` 章分块条目）、每条流进哪个冲刺，以及活动路径（`scrum/ideo-*/`）下的全部 IDEO 探索日志——按 `For:` 挂在产品或开着的冲刺下，`For:` 未填或指向已关闭冲刺时以「未挂靠」列在产品层。点冲刺卡看目标、路线、五道 Gate、`Waiting for PO` 与 3 列 `How` 切片进展（首列 `Done` `✓`），点 IDEO 胶囊看探索问题、当前进展、五模式 Gate、`Waiting for PO` 与服务的日志。它是为瞥一眼做的：宽屏、竖屏、手机上都读得顺，配色跟着系统的浅色或深色；约定细则见 [`artifacts/stateless-board.md`](plugins/ideo-scrum-wiki/skills/wiki/artifacts/stateless-board.md) 与 [`artifacts/board-extraction.md`](plugins/ideo-scrum-wiki/skills/wiki/artifacts/board-extraction.md)（英文）。
 
 ![本仓库的看板，由它自己的日志画出，浅色](docs/images/board-overview-light.png)
 
@@ -149,7 +149,7 @@ IDEO-Scrum 有意在一处根本设定上和官方 Scrum／SGEP 指南不一样�
 
 **承诺。** 产品、Product Goal 和 Sprint Goal 逐字来自日志的单行承诺表；Outcome Done 与 Output Done 的短护栏来自 `scrum/ProductBacklog.md` 1.3 节的 `护栏`（`Guardrail`）列（附一句回查 1.3 节信号与标准细则的短提示）；单个冲刺开着时，还会把该冲刺 1.2 节的 `风险`（`Risk`）列作为非承诺风险提醒一并附上。提醒按 `scrum/` 下的活动路径（`scrum/sprint-*/`）发现冲刺日志，已经结束、尚待收官清理的日志也可能仍在那里；发现日志或报出数量，都不代表阶段门已放行：要查 `Now` 和日志中的 `Gate` 行。
 
-- **Claude Code：** `ideo-scrum` 里一个小 hook 在会话开始、恢复、压缩或承诺变化时，把承诺逐字放进上下文。在含多个独立产品 `scrum/`（或仅含 1 个非根子产品，或配置了可选仓根 `.ideo-scrum-tracks` 清单）的 Git Monorepo 中，未选轨时它只列出中立的 `路径｜Product` 名片；通过 `/ideo-scrum:master <path>` 或自然语言唤起角色一步锁定单个产品轨道后，锁状态保存在仓外 `$CLAUDE_PLUGIN_DATA` 中，跨 worktree、压缩与子代理全程不串轨（`scrum/ScrumBoard.html` 当前面向单根仓库或锁定仓根 `.` 的主工作台），普通单根仓库则保持零感知原样。它要 POSIX 的 `sh`：Windows 上要装 Git for Windows。没在 macOS 上试过。
+- **Claude Code：** `ideo-scrum` 里一个小 hook 在会话开始、恢复、压缩或承诺变化时，把承诺逐字放进上下文。在含多个独立产品 `scrum/`（或仅含 1 个非根子产品，或配置了可选仓根 `.ideo-scrum-tracks` 清单）的 Git Monorepo 中，未选轨时它只列出中立的 `路径｜Product` 名片；通过 `/ideo-scrum:master <path>` 或自然语言唤起角色一步锁定单个产品轨道后，锁状态保存在仓外 `$CLAUDE_PLUGIN_DATA` 中，跨 worktree、压缩与子代理全程不串轨（本地常驻服务 `scrum-board-server.py` 同时实时监测全部已发现轨道，静态快照 `scrum/ScrumBoard.html` 则面向单根仓库或仓根 `.` 主轨道），普通单根仓库则保持零感知原样。它要 POSIX 的 `sh`：Windows 上要装 Git for Windows。没在 macOS 上试过。
 - **DSH：** 每次模型执行前，插件读取当前检出的日志。在首次使用、文字变化或压缩移除了上次快照时，把承诺快照补进上下文。压缩后的补入已在 DSH `0.2.2-rc.5` 配插件 `0.6.3` 上实机验证。活动路径下发现的冲刺日志不止一份时，只报该数量，不替你选目标。自动读不到承诺时，让角色重读原日志。不用 shell hook。
 - 要关闭承诺提醒，Claude Code 可把 `IDEO_SCRUM_COMMITMENTS=off` 设在设置文件的 `env` 或 shell 里，DSH 在启动前设置该环境变量。要彻底关闭工作约定层（`ideo-scrum-wiki`）：Claude Code 直接在 `/plugin` 里禁用或卸载 `ideo-scrum-wiki@ideo-scrum`——技能与钩子会从 `/` 菜单和模型技能表连根卸载、零残留（无头对照测试亦支持 `IDEO_SCRUM_RULES=off`）；DSH 在 `ideo-scrum` 插件配置中设 `config: { "rules": "off" }`（或启动前设优先覆盖它的 `IDEO_SCRUM_RULES=off`），触发插件重挂载并彻底卸载 `wiki`（`config.rules` 默认 `"wiki"`，向后兼容 `"memory"` 别名）。
 
@@ -183,7 +183,7 @@ d.school 的许可禁止商业使用，所以本仓库不算 OSI 意义上的开
 
 | 路径 | 是什么 |
 | --- | --- |
-| `plugins/ideo-scrum/` | 核心 Claude Code 主插件与共用框架源：三个角色命令（`master`、`developer`、`supporter`）、只读 `stakeholder` Agent、三个内核（`ideo`、`scrum`、`sprint`）、`template/` 下的纯骨架日志模板与 `board/` 下的看板模板 |
+| `plugins/ideo-scrum/` | 核心 Claude Code 主插件与共用框架源：三个角色命令（`master`、`developer`、`supporter`）、只读 `stakeholder` Agent、三个内核（`ideo`、`scrum`、`sprint`）、`template/` 下的纯骨架日志模板，以及 `board/` 下的双模看板模板与本地只读常驻看板服务 |
 | `plugins/ideo-scrum-wiki/` | 可选伴生 Claude Code 插件（`ideo-scrum-wiki:wiki`）：承载工作约定、角色授权、阶段门、`scrum/` 目录布局与看板提取规则 |
 | `dsh/`、`package.json`、`cordis.patch.yml` | DSH 适配与插件包入口（`Config` 规约开关、单源只读 `stakeholder` 预设与工具） |
 | `docs/` | 快速上手、词汇表、维护说明与常驻项目参考文档 |

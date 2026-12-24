@@ -386,7 +386,7 @@ test('the log templates and the board files sit in template/ and board/, are pur
   const packed = path => manifest.files.some(entry => (entry.endsWith('/') ? path.startsWith(entry) : path === entry))
   const moved = {
     template: ['product-backlog-template.md', 'sprint-backlog-template.md', 'ideo-backlog-template.md'],
-    board: ['scrum-board-template.html'],
+    board: ['scrum-board-template.html', 'scrum-board-server.py'],
   }
   for (const [folder, names] of Object.entries(moved)) {
     for (const name of names) {
@@ -458,7 +458,7 @@ test('the log templates and the board files sit in template/ and board/, are pur
     ...roles.map(r => join(plugin, 'commands', `${r}.md`)),
     join(plugin, 'agents', 'stakeholder.md'),
     ...moved.template.map(n => join(plugin, 'template', n)),
-    join(plugin, 'board', 'scrum-board-template.html'),
+    ...moved.board.map(n => join(plugin, 'board', n)),
     join(plugin, 'hooks', 'hooks.json'),
     join(plugin, 'hooks', 'commitments.sh'),
     ...kernels.map(k => skillFile(k)),

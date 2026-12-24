@@ -1960,7 +1960,7 @@ def build_fixture(name, dst, branch=False, product_branches=()):
     return dst
 
 
-def run_node_dom(tpl, data, initial_hash="", next_hash=""):
+def run_node_dom(tpl, data, initial_hash="", next_hash="", protocol="file:", search="", click_track=""):
     page = make_page(data, tpl)
     js_m = re.search(r"<script>\s*(\(function[\s\S]*?)\s*</script>", page)
     raw_json, _ = split_page(page)
@@ -1970,10 +1970,11 @@ def run_node_dom(tpl, data, initial_hash="", next_hash=""):
 const fs = require('fs');
 const payload = JSON.parse(fs.readFileSync(0, 'utf8'));
 const listeners = {};
+let fetchCalls = 0, timerCalls = 0;
 function mkEl(tag) {
   return {
     tagName: String(tag).toUpperCase(), className: '', textContent: '', title: '', href: '', id: '', type: '', hidden: false,
-    dataset: {}, attributes: {}, children: [], offsetWidth: 480, offsetHeight: 40,
+    dataset: {}, attributes: {}, children: [], _ev: {}, offsetWidth: 480, offsetHeight: 40,
     style: { setProperty(k, v) { this[k] = v; } },
     classList: {
       _s: new Set(),
@@ -1984,26 +1985,31 @@ function mkEl(tag) {
     appendChild(ch) { if (ch) this.children.push(ch); return ch; },
     setAttribute(k, v) { this.attributes[k] = String(v); },
     getAttribute(k) { return this.attributes[k] || null; },
-    addEventListener() {},
+    addEventListener(ev, fn) { (this._ev[ev] = this._ev[ev] || []).push(fn); },
     querySelectorAll() { return []; },
     getBoundingClientRect() { return { top: 0, left: 0, width: 120, height: 40 }; }
   };
 }
 const els = { app: mkEl('div'), ov: mkEl('section'), cards: mkEl('section'), 'board-data': Object.assign(mkEl('script'), { textContent: payload.json }) };
-global.location = { hash: payload.initial_hash || '' };
+global.location = { protocol: payload.protocol || 'file:', pathname: '/scrum/ScrumBoard.html', search: payload.search || '', hash: payload.initial_hash || '' };
 global.window = {
   requestAnimationFrame(fn) { if (fn) fn(); },
   addEventListener(ev, fn) { (listeners[ev] = listeners[ev] || []).push(fn); },
   matchMedia() { return { matches: false }; },
-  scrollTo() {}
+  scrollTo() {},
+  fetch() { fetchCalls++; return Promise.reject(new Error('offline mock')); },
+  setTimeout() { timerCalls++; return 1; },
+  clearTimeout() {},
+  setInterval() { timerCalls++; return 1; }
 };
 global.getComputedStyle = () => ({ fontSize: '16px' });
 global.document = {
-  documentElement: mkEl('html'), body: mkEl('body'), title: '',
+  documentElement: mkEl('html'), body: mkEl('body'), title: '', visibilityState: 'visible',
   getElementById(id) { return els[id] || null; },
   createElement(t) { return mkEl(t); },
   createElementNS(ns, t) { return mkEl(t); },
-  createTextNode(t) { return { tagName: '#text', textContent: String(t), children: [] }; }
+  createTextNode(t) { return { tagName: '#text', textContent: String(t), children: [] }; },
+  addEventListener() {}
 };
 new Function(payload.js)();
 if (payload.next_hash) {
@@ -2021,6 +2027,10 @@ function collect(el, pred, out = []) {
   if (pred(el)) out.push(el);
   for (const ch of el.children || []) collect(ch, pred, out);
   return out;
+}
+if (payload.click_track) {
+  const btn = collect(els.app, e => /\btrack-btn\b/.test(e.className) && e.getAttribute('data-track') === payload.click_track)[0];
+  if (btn && btn._ev.click) { for (const fn of btn._ev.click) fn(); }
 }
 const ovPbis = collect(els.ov, e => /\bpbi\b/.test(e.className)).map(b => ({
   id: textOf(b.children.find(c => c.tagName === 'B')),
@@ -2079,8 +2089,19 @@ const cards = collect(els.cards, e => e.className === 'card').map(c => ({
   text: textOf(c),
   links: collect(c, x => x.tagName === 'A').map(a => ({ cls: a.className, href: a.href, text: textOf(a) }))
 }));
+const trackBtns = collect(els.app, e => /\btrack-btn\b/.test(e.className)).map(b => ({
+  track: b.getAttribute('data-track'),
+  cur: /\bcur\b/.test(b.className),
+  pressed: b.getAttribute('aria-pressed'),
+  text: textOf(b)
+}));
+const stalePills = collect(els.app, e => /\bstale-pill\b/.test(e.className)).map(x => ({
+  text: textOf(x),
+  title: x.title
+}));
 process.stdout.write(JSON.stringify({
   view: els.app.dataset.view,
+  fetchCalls, timerCalls, trackBtns, stalePills,
   ovPbis, spNodes, routeItems, stepsLists, waitBoxes, gateStrips, closedText, metroStops,
   prodIdeosCount: prodIdeos.length,
   sprintIdeosCount: sprintIdeos.length,
@@ -2090,7 +2111,11 @@ process.stdout.write(JSON.stringify({
 """
     nr = subprocess.run(
         ["node", "-e", node_driver],
-        input=json.dumps({"json": raw_json, "js": js_m.group(1), "initial_hash": initial_hash, "next_hash": next_hash}),
+        input=json.dumps({
+            "json": raw_json, "js": js_m.group(1),
+            "initial_hash": initial_hash, "next_hash": next_hash,
+            "protocol": protocol, "search": search, "click_track": click_track,
+        }),
         capture_output=True, text=True, encoding="utf-8",
     )
     if nr.returncode != 0:
@@ -3647,6 +3672,166 @@ def selftest():
                 encoding="utf-8",
             )
             check("Sprint 49 negative guard " + neg_id, s49_ref, project=neg_proj, want_ok=False, expect=expect_msg)
+
+        # 8l. Sprint 50 (PBI-149): Dual-mode template offline zero-fetch purity, multi-track coupled pulse bar, track switching, and scrum-board-server.py integration
+        server_py = REPO / "plugins/ideo-scrum/board/scrum-board-server.py"
+        srv_st = subprocess.run(
+            [sys.executable, "-X", "utf8", "-I", "-B", str(server_py), "--selftest"],
+            capture_output=True, text=True, encoding="utf-8", env=_clean_git_env(),
+        )
+        cases += 1
+        if srv_st.returncode != 0:
+            failures.append("Sprint 50 scrum-board-server.py --selftest failed: rc=%d out=%r err=%r" % (srv_st.returncode, srv_st.stdout, srv_st.stderr))
+
+        # Static --write-static output on acme fixture must pass check_page with 0 errors & 0 warnings
+        s50_static_html = pathlib.Path(tmp) / "s50_static_acme.html"
+        srv_ws = subprocess.run(
+            [sys.executable, "-X", "utf8", "-I", "-B", str(server_py), "--project", str(acme), "--write-static", str(s50_static_html)],
+            capture_output=True, text=True, encoding="utf-8", env=_clean_git_env(),
+        )
+        cases += 2
+        if srv_ws.returncode != 0 or not s50_static_html.is_file():
+            failures.append("Sprint 50 --write-static failed: rc=%d out=%r err=%r" % (srv_ws.returncode, srv_ws.stdout, srv_ws.stderr))
+        else:
+            ws_errs, ws_warns = check_page(s50_static_html.read_text(encoding="utf-8"), acme, tpl)
+            if ws_errs or ws_warns:
+                failures.append("Sprint 50 --write-static page failed check_page: errs=%r warns=%r" % (ws_errs, ws_warns))
+
+        # Offline file:// zero-network & zero-timer purity (even if live: true is present on file://) and zero multi-track bar on single-root '.'
+        s50_file_live = copy.deepcopy(zh_ref)
+        s50_file_live["live"] = True
+        s50_file_live["fingerprint"] = "deadbeef12345678"
+        s50_file_live["tracks"] = [{
+            "track": ".",
+            "lang": zh_ref["lang"],
+            "generated": zh_ref["generated"],
+            "product": copy.deepcopy(zh_ref["product"]),
+            "items": copy.deepcopy(zh_ref["items"]),
+            "sprints": copy.deepcopy(zh_ref["sprints"]),
+            "ideos": copy.deepcopy(zh_ref["ideos"]),
+            "stale": False,
+            "staleReason": "",
+        }]
+        dom_file_live, _ = run_node_dom(tpl, s50_file_live, protocol="file:")
+        dom_http_static, _ = run_node_dom(tpl, zh_ref, protocol="http:")
+        dom_http_live, _ = run_node_dom(tpl, s50_file_live, protocol="http:")
+        cases += 3
+        if dom_file_live["fetchCalls"] != 0 or dom_file_live["timerCalls"] != 0 or dom_file_live["trackBtns"] != []:
+            failures.append("Sprint 50 file:// must trigger 0 fetch/timers and 0 trackBtns on single-root: %r" % dom_file_live)
+        if dom_http_static["fetchCalls"] != 0 or dom_http_static["timerCalls"] != 0:
+            failures.append("Sprint 50 static page without live:true over http: must trigger 0 fetch/timers: %r" % dom_http_static)
+        if dom_http_live["timerCalls"] != 1 or dom_http_live["fetchCalls"] != 0 or dom_http_live["trackBtns"] != []:
+            failures.append("Sprint 50 live single-root over http: must schedule 1 poll timer and 0 trackBtns: %r" % dom_http_live)
+
+        # Multi-track coupled pulse bar, stale badge, unpolluted card/pbi/node counts, and click_track switching
+        s50_multi = {
+            "live": True,
+            "fingerprint": "cafe1234beef5678",
+            "generated": "2026-12-24 18:30",
+            "defaultTrack": "apps/web",
+            "lang": "zh",
+            "product": {"name": "WebApp", "statement": "WebApp——前端控制台", "goal": "流畅交互", "source": "working copy", "map": []},
+            "items": [{"id": "PBI-1", "title": "前端看板", "status": "进行中", "size": "M", "group": "sprint"}],
+            "sprints": [{
+                "id": "sprint-01-web",
+                "goal": "前端目标：自适应排版",
+                "now": "施工中",
+                "waiting": "None",
+                "gates": [
+                    {"id": "why-what", "signed": True, "text": "2026-12-24"},
+                    {"id": "what-how", "signed": True, "text": "2026-12-24"},
+                    {"id": "how-increment", "signed": True, "text": "2026-12-24"},
+                    {"id": "increment-test", "signed": False, "text": "Pending"},
+                    {"id": "test-close", "signed": False, "text": "Pending"},
+                ],
+                "items": ["PBI-1"],
+                "blocks": [{"n": "1", "title": "前端切片 (PBI-1)", "done": True}, {"n": "2", "title": "收口 (PBI-1)", "done": False}],
+                "source": "working copy",
+            }],
+            "ideos": [],
+            "tracks": [
+                {
+                    "track": "apps/web",
+                    "lang": "zh",
+                    "generated": "2026-12-24 18:30",
+                    "product": {"name": "WebApp", "statement": "WebApp——前端控制台", "goal": "流畅交互", "source": "working copy", "map": []},
+                    "items": [{"id": "PBI-1", "title": "前端看板", "status": "进行中", "size": "M", "group": "sprint"}],
+                    "sprints": [{
+                        "id": "sprint-01-web",
+                        "goal": "前端目标：自适应排版",
+                        "now": "施工中",
+                        "waiting": "None",
+                        "gates": [
+                            {"id": "why-what", "signed": True, "text": "2026-12-24"},
+                            {"id": "what-how", "signed": True, "text": "2026-12-24"},
+                            {"id": "how-increment", "signed": True, "text": "2026-12-24"},
+                            {"id": "increment-test", "signed": False, "text": "Pending"},
+                            {"id": "test-close", "signed": False, "text": "Pending"},
+                        ],
+                        "items": ["PBI-1"],
+                        "blocks": [{"n": "1", "title": "前端切片 (PBI-1)", "done": True}, {"n": "2", "title": "收口 (PBI-1)", "done": False}],
+                        "source": "working copy",
+                    }],
+                    "ideos": [],
+                    "stale": False,
+                    "staleReason": "",
+                },
+                {
+                    "track": "services/api",
+                    "lang": "zh",
+                    "generated": "2026-12-24 18:30",
+                    "product": {"name": "ApiCore", "statement": "ApiCore——核心网关", "goal": "零越界只读", "source": "working copy", "map": []},
+                    "items": [
+                        {"id": "PBI-9", "title": "只读路由", "status": "进行中", "size": "S", "group": "sprint"},
+                        {"id": "PBI-10", "title": "限流审计", "status": "待选", "size": "M", "group": "next"},
+                    ],
+                    "sprints": [{
+                        "id": "sprint-04-api",
+                        "goal": "网关只读安全：拒绝穿越",
+                        "now": "自检中",
+                        "waiting": "请 PO 确认端口策略",
+                        "gates": [
+                            {"id": "why-what", "signed": True, "text": "2026-12-24"},
+                            {"id": "what-how", "signed": True, "text": "2026-12-24"},
+                            {"id": "how-increment", "signed": True, "text": "2026-12-24"},
+                            {"id": "increment-test", "signed": True, "text": "2026-12-24"},
+                            {"id": "test-close", "signed": False, "text": "Pending"},
+                        ],
+                        "items": ["PBI-9"],
+                        "blocks": [{"n": "1", "title": "路由白名单 (PBI-9)", "done": True}],
+                        "source": "working copy",
+                        "stale": True,
+                        "staleReason": "transient empty file during non-atomic save",
+                    }],
+                    "ideos": [],
+                    "stale": True,
+                    "staleReason": "sprint-04-api: transient empty file during non-atomic save",
+                },
+            ],
+        }
+        dom_m1, _ = run_node_dom(tpl, s50_multi, protocol="http:")
+        dom_m2, _ = run_node_dom(tpl, s50_multi, protocol="http:", click_track="services/api")
+        cases += 3
+        if (
+            len(dom_m1["trackBtns"]) != 2
+            or not dom_m1["trackBtns"][0]["cur"]
+            or "Gate 3/5" not in dom_m1["trackBtns"][0]["text"]
+            or "✓ 1 / 2" not in dom_m1["trackBtns"][0]["text"]
+            or "Gate 4/5" not in dom_m1["trackBtns"][1]["text"]
+            or "等 PO" not in dom_m1["trackBtns"][1]["text"]
+            or "护快照" not in dom_m1["trackBtns"][1]["text"]
+            or len(dom_m1["ovPbis"]) != 1
+            or len(dom_m1["cards"]) != 2
+        ):
+            failures.append("Sprint 50 multi-track pulse bar or isolated track counts mismatch: %r" % dom_m1)
+        api_links = [lnk["href"] for c in dom_m2["cards"] for lnk in c["links"]]
+        if (
+            not dom_m2["trackBtns"][1]["cur"]
+            or [x["id"] for x in dom_m2["ovPbis"]] != ["PBI-9", "PBI-10"]
+            or "/log?track=services%2Fapi&file=ProductBacklog.md" not in api_links
+            or "/log?track=services%2Fapi&file=sprint-04-api%2FSprintBacklog.md" not in api_links
+        ):
+            failures.append("Sprint 50 track switching or live /log?track= link generation failed: %r" % dom_m2)
     finally:
         if os.name == "nt":
             jpath = pathlib.Path(tmp) / "m10link/scrum/ideo-outside"

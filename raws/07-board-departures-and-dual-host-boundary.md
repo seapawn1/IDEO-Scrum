@@ -7,6 +7,7 @@ participants:
   - "Sprint 36 Developer (Claude Code)"
   - "Sprint 44 & Sprint 45 Scrum Master & Developer (Claude Code)"
   - "Sprint 48 Scrum Master & Developer (Claude Code)"
+  - "Sprint 50 Scrum Master & Developer (Claude Code)"
 updated_at: "2026-12-24"
 status: active-raw
 sources:
@@ -15,12 +16,14 @@ sources:
   - "dsh/{index,chunks,commitments}.js & scripts/board_check/check.py"
   - "Sprint 44 (PBI-134, commit c08ac25) plugins/ideo-scrum/hooks/commitments.sh & plugins/ideo-scrum-wiki/hooks/wiki-trigger.sh"
   - "Sprint 48 (PBI-143, fb-038, commit a495fd4) PO 2026-12-24 定调（摘清看板维护职责——剥离 Master 施工期与非看板 Test 刷看板负担并划归 Supporter／按需辅助，清理硬编码 gitignored 表述）"
+  - "Sprint 50 (PBI-149, fb-048 & fb-006) plugins/ideo-scrum/board/{scrum-board-server.py,scrum-board-template.html} & .claude/launch.json（本地 127.0.0.1 常驻只读单/多轨自动刷新看板服务与 WatcherSnapshotState 非原子落盘防闪退）"
 supersedes_or_tensions:
   - "与官方指南的有意偏离表（departures）从旧版 6 条大幅收敛为唯一 1 条真偏离：『只有 Product Owner 必须由人类担任，其余角色均可由 AI 担任』（其余旧项或本就符合原典精神，或归回 AI 会话协作的常规注意事项）"
   - "看板活跃日志发现同步适配全新 scrum/ 目录架构：忽略常驻归档夹 scrum/sprint/（并向后兼容忽略旧项目遗留的 scrum/documents/），仅读取 scrum/sprint-*/SprintBacklog.md 与 scrum/ideo-*/IdeoBacklog.md"
   - "彻底废除旧 roles.md:23 的 IDEO_SCRUM_RULES=off 软跳过旧说明，全面切换为双端物理真开关；将看板流转图解耦归入本篇"
   - "同步 Sprint 44 (c08ac25, PBI-134) SessionStart(compact) transcript_path 双插件条件核对钩子：扫描器仅校验可读非符号链接常规文件 transcript_path（不依赖 .git 或 scrum/，空仓亦生效）；主插件 commitments.sh（唯一维护 .fp 指纹）独立于 .fp 仅在激活过 ideo-scrum 角色命令/Skill 时输出，伴生 wiki-trigger.sh（无 .fp）仅在激活过角色、调用过 scrum-kernel/sprint-kernel/wiki Skill 或通过 Edit/Write/NotebookEdit 写过 scrum/ 时输出，非角色常规会话静默并核对完整正文"
   - "摘清看板维护职责并中性化 Git 追踪态（2026-12-24 PBI-143）：日常刷新 scrum/ScrumBoard.html 从 Master 施工主流程与非看板冲刺 ## 5. Test 中剥离，划归常驻零决策 Supporter（无 Supporter 时仅在用户显式查看看板或收官后按需由轻量辅助生成）；去掉把 ScrumBoard.html 写死为必 gitignored 的表述（保留 .worktreeinclude 排除与 Developer 工作树 0 B 禁改看板）"
+  - "升级为本地常驻单/多轨自刷服务 + 离线静态快照双模看板（2026-12-24 PBI-149，整合 fb-048/fb-006）：新增纯标准库 plugins/ideo-scrum/board/scrum-board-server.py（默认绑定 127.0.0.1，GET/HEAD 只读白名单路由 + no-store/nosniff，100% 对齐 commitments.sh 单/多轨发现并内置按轨道与日志粒度的 WatcherSnapshotState 护快照防 0 B 截断或半截写入闪退），共用双模 scrum-board-template.html（单根舒展双栏、多轨顶部耦合态势总览条、HTTP 按指纹就地无感刷新并保选中轨道/#hash/滚动位置，离线 file:// 保零网络请求零定时器与静态 scrum/ScrumBoard.html 兼容），彻底免除本地实时预览时人工或 AI 刷新看板的介入"
   - "显式优先级保留：本篇 §1.3 与 §2 流图中『忽略常驻归档夹 scrum/sprint/』早期过渡说明仍由 RAW-11（彻底取消 scrum/sprint/ 归档目录与归档总索引，看板仅从活跃日志派生且移除归档组计数）显式优先覆盖"
 ---
 
@@ -49,8 +52,10 @@ supersedes_or_tensions:
   - **Claude Code 端**：启用 `ideo-scrum-wiki` 时，由 `wiki` 的 `description` + 伴生插件自带 `PostToolUse`（`matcher: "Skill"`，仅在调用 `scrum-kernel` 或 `sprint-kernel` 时经 `hookSpecificOutput.additionalContext` 精准提醒加载 `ideo-scrum-wiki:wiki`）+ `SessionStart`（`source == "compact"` 时双插件的两段式 `LC_ALL=C awk` 扫描器均只校验 `transcript_path` 为可读非符号链接常规文件 `[ -f ] && [ ! -L ] && [ -r ]`，不依赖 `.git` 或 `scrum/` 存在、空仓也生效，而 `.git` 边界内的非符号链接 `scrum/ProductBacklog.md` 查根仅在 `commitments.sh` 的 `emit_commitments()` 执行：主插件 `commitments.sh` 作为唯一维护 `.fp` 承诺指纹文件的钩子，其 `SessionStart(compact)` 角色核对独立于 `.fp` 运行，**仅**在会话激活过 `ideo-scrum` 角色命令 `/ideo-scrum:master|developer|supporter` 或对应 `Skill` 时输出，不因 `scrum-kernel` / `sprint-kernel` / `wiki` 或写 `scrum/` 触发；伴生插件 `wiki-trigger.sh` **无** `.fp` 文件，其 `SessionStart(compact)` 仅在会话激活过 `ideo-scrum` 角色命令／`Skill`、调用过 `scrum-kernel` / `sprint-kernel` / `wiki` `Skill`、或通过 `Edit` / `Write` / `NotebookEdit` 写过 `scrum/` 路径时输出；两插件在非角色常规会话中均 100% 静默，且均强调须核对上下文中是否仍保留完整技能正文而非摘要或历史调用记录）零噪声唤起；在 CC `/plugin` 禁用 `ideo-scrum-wiki` 后，技能与钩子被宿主连根卸载，`/` 菜单与技能列表 **100% 零残留**（仅保留 `IDEO_SCRUM_RULES=off` 供无头对照测试静默关闭）。
   - **DSH 端**：`dsh/index.js` 导出非 volatile 的 Schemastery `export const Config`（`rules: 'wiki' | 'memory' | 'off'`，默认 `'wiki'`）：设为 `'off'` 时触发重挂载真卸载，不注册、不预载、不注入 `wiki`；启用时按 `< 8,192` UTF-16 码点安全分片。同时以 `plugins/ideo-scrum/agents/stakeholder.md` 为双端唯一真源挂载硬件级只读 `stakeholder` 工具（`write: false, edit: false, maxDepth: 1`）。
 
-### 1.3 无状态看板（`scrum/ScrumBoard.html`）职责归属与适配新目录／新模板的契约
-- **纯单向无状态视图与职责剥离（`PBI-143`）**：`scrum/ScrumBoard.html` 由零决策 `supporter`（或无 `supporter` 时在用户显式要求查看看板／收官后按需交便宜模型／轻量辅助）复制主插件 `scrum-board-template.html` 到 `scrum/ScrumBoard.html`，仅替换 `<script type="application/json" id="board-data">` 占位行（每个 `<` 转义为 `\u003c`，纯离线无外链）。**Master 专注承诺、门禁与验收编排，不在施工期边改日志边刷看板，非看板冲刺 `## 5. Test` 亦不要求核查 worktree 看板**；看板不存任何状态，无论下游项目将其纳入 Git 跟踪（如本仓 `a495fd4`）还是本地忽略，均排除在 `.worktreeinclude` 外且严禁 Developer 在工作树内暂存或修改，删了随时重算（远期多轨扩容与整体重设计见 `PBI-124`）。
+### 1.3 无状态双模看板（常驻只读自刷服务 `scrum-board-server.py` 与离线快照 `scrum/ScrumBoard.html`）契约
+- **常驻只读单/多轨实时自刷与离线静态快照双轨并存（`PBI-143`、`PBI-149`）**：
+  1. **本地常驻实时模式（零 AI 介入主力形态）**：通过 `.claude/launch.json`（`scrum-board`）或 `python -I -X utf8 plugins/ideo-scrum/board/scrum-board-server.py --project .` 启动纯标准库本地只读服务（默认绑定 `127.0.0.1`、`--port`/`PORT` 默认 `8765`，仅接受 `GET`/`HEAD` 其余返 `405`，带 `Cache-Control: no-store` 与 `X-Content-Type-Options: nosniff`，仅开放 `/`、`/scrum/ScrumBoard.html`、`/api/board?since=<fp>` 与限定已校验轨道活跃日志的 `/log?track=&file=` 只读路由）；服务按与 `commitments.sh` 100% 同构的规则自动识别单根或 Monorepo 多 `<track>/scrum/` 轨道，单根 `.` 保舒展双栏排版，多轨（或单非根子轨）顶部渲染耦合态势总览条（并列各轨切片 `✓ d / t`、`Gate g/5`、`Waiting for PO` 与 `stale` 状态），前端按指纹增量无感就地重绘并完整保留当前选中轨道、`#hash`、`Now` 展开态与滚动位置；服务端内置按 `(track, log)` 粒度的 `WatcherSnapshotState`，遇编辑器 `0 B` 截断、未达 `## 3.` 半截流式落盘、缺 `Gate (How`/`## 4.` 闭合锚点或瞬态语法错误时保留上一有效快照并标 `stale: true`，绝不闪空或报 `500`。
+  2. **离线静态单轨快照模式（`scrum/ScrumBoard.html`）**：共用同一份 `scrum-board-template.html`（纯 `textContent` 零 `innerHTML`，每个 `<` 转义为 `\u003c`），可通过 `--write-static` 或在需要纯离线文件快照时由零决策 `supporter`（无 `supporter` 时按需由轻量辅助，不打断 Master 施工期与非看板 `## 5. Test`）生成单根/`.` 轨道的 `scrum/ScrumBoard.html`；通过 `file://` 打开时**零 `fetch`、零定时器**，纯离线无外链；无论下游项目将其纳入 Git 跟踪还是本地忽略，均排除在 `.worktreeinclude` 外且严禁 Developer 在工作树内暂存或修改（整体视觉模板与图标重设计留 `PBI-124`）。
 - **适配新架构的读取规则**：
   1. **活跃路径**：读取工作区及本地 `refs/heads/` 分支（完整 `%(refname)%09%(objectname)%00` + `ls-tree -z`）中的 `scrum/ProductBacklog.md`、`scrum/sprint-*/SprintBacklog.md`（带横杠的活跃冲刺夹）与 `scrum/ideo-*/IdeoBacklog.md`；**忽略常驻归档夹 `scrum/sprint/`**（同时向后兼容忽略老仓库的 `scrum/documents/`）。
   2. **机械逐字提取**：所有带 `★` 的承诺、PBI 标题／状态／尺寸、冲刺 `Now`、IDEO 顶部 `>` 行的 `Question / For / Now`（仅在顶层反引号外管道符配 ASCII 键名切分）必须脚本逐字提取，禁手打缩写。
@@ -76,3 +81,4 @@ flowchart TD
 | `SessionStart(compact)` 仅核可读非符号链接 `transcript_path`（主插件独立于 `.fp` 仅核角色、伴生插件无 `.fp` 核角色＋`scrum-kernel`/`sprint-kernel`/`wiki`＋`scrum/` 写工具，完整正文判据、非角色静默） | Sprint 44（`2026-12-22`、`PBI-134`、`c08ac25`） |
 | 看板忽略新归档夹 `scrum/sprint/`（兼容旧 `scrum/documents/`），兼容 `## 2. What` 无固定表与轻量 `How` | Sprint 36 PO 原话（`2026-12-12T11:15 & 13:10+08:00`）、`details/board.md` |
 | 剥离 Master 施工期与非看板 `## 5. Test` 刷看板负担收归 `Supporter`／按需查看，去除 `ScrumBoard.html` 必 `gitignored` 硬编码 | Sprint 48 PO 定调（`2026-12-24`、`fb-038`/`PBI-143`、`a495fd4`） |
+| 落地本地 `127.0.0.1` 常驻只读单/多轨自动刷新服务 `scrum-board-server.py`（`WatcherSnapshotState` 防截断闪退）与双模 `scrum-board-template.html`（保离线 `file://` 零请求兼容） | Sprint 50 PO 拍板（`2026-12-24`、`fb-048`/`fb-006`/`PBI-149`） |

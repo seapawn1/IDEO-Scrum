@@ -6,11 +6,13 @@ participants:
   - "Product Owner"
   - "Sprint 40 Scrum Master & Developer (Claude Code)"
   - "Sprint 49 Scrum Master & Developer (Claude Code)"
+  - "Sprint 50 Scrum Master & Developer (Claude Code)"
 updated_at: "2026-12-24"
 status: active-raw
 sources:
   - "Sprint 40 (PBI-129 & PBI-131) PO 拍板决策与 3 项微决策定案 (2026-12-13)"
   - "ideo-how-table 五模式探索收口与 Sprint 49 (PBI-148, 来源 fb-047) PO 拍板定案 (2026-12-24)"
+  - "Sprint 50 (PBI-149, 来源 fb-048 & fb-006) plugins/ideo-scrum/board/scrum-board-server.py & scrum-board-template.html (2026-12-24)"
   - "plugins/ideo-scrum/template/{product-backlog-template,sprint-backlog-template}.md"
   - "plugins/ideo-scrum/board/scrum-board-template.html"
   - "scripts/board_check/check.py"
@@ -49,7 +51,7 @@ supersedes_or_tensions:
   2. **归档组计数（superseded by RAW-11：现行看板已移除归档组计数与 `.closed` 徽章）**：`board_check` 与看板严格与 `ProductBacklog.md` 同源读取 `scrum/sprint/README.md`（同一工作区或同一 git `<sha>`，经路径越界安全校验），合计所有合法 `>= 3` 列表有效非占位数据行，文案标为「已归档 N 组」/ `Archived · N groups`。
   3. **Sprint 5 道 Gate 与 `Waiting for PO`**：机械提取 `why-what`、`what-how`、`how-increment`、`increment-test`、`test-close` 5 道 Gate 状态与正文，以及单行 `Waiting for PO`；同门多次出现取**末次生效**；占位符仅判整值 `^<[^>\n]+>$`（保护含 `<=` / `->` 的真实签字）；ISO 日期开头默认已签（仅决策段首显式拒绝/Pending 判未签，保护 `timed-waiting` / `限时等待`）；`Waiting` 过滤空值、`None`/`无`/`暂无` 及其后缀括号说明与占位符。
   4. **IDEO 5 模式 Gate 与 `Waiting for PO`**：机械提取 `Empathize`、`Define`、`Ideate`、`Prototype`、`Test` 5 模式 Gate（含 `next` 下一跳与末次生效，适配非线性 `Prototype ↔ Test` 回环）及非空 `Waiting for PO`，彻底移除过时的「IDEO 无 Gate」提示。
-  5. **离线与安全红线不变**：看板保持 100% 离线、纯 `textContent`（零 `innerHTML`）、`<` 转义为 `\u003c`、`scrum/ScrumBoard.html` 保持 gitignored 不入库。
+  5. **双模渲染、离线零请求与非原子保存护快照红线**：`scrum-board-template.html` 纯 DOM API（零 `innerHTML`，`<` 转义为 `\u003c`）；静态 `scrum/ScrumBoard.html`（按仓策略选择 gitignored 或在 `main` 追踪，Developer 工作树严守 `0 B` 禁改）在 `file://` 下保持 100% 离线零 `fetch`/零定时器；常驻只读服务 `scrum-board-server.py` 对每条轨道复用完全一致的 `board-data` 提取契约，并通过按 `(track, log)` 粒度的 `WatcherSnapshotState` 在 `0 B` 截断、未达 `## 3.` 半截落盘、缺失 `Gate (How`/`## 4.` 闭合锚点或瞬态半行语法错误时保留最近有效快照并标 `stale: true`。
 
 ### 1.4 直切新格式可操作报错、伴生 Wiki 拆页与跨宿主校验
 - **直切新格式、无静默回退（AI 角色与校验脚本同责）**：无论是 `scripts/board_check/check.py` 还是无校验脚本的下游项目 AI 角色（`Supporter` / `Master`），面对未迁移旧日志（孤立子标题层级、漏升 `####` 卡片、旧 7 列表、残留内联归档节、旧 4 列 `Work item / Done when`、旧 2 列 `| Slice | Actionable Plan |`、非 3 列异常 `Slice` 表或孤立属性行），一律停手并输出可操作迁移指引（指向 `product-backlog-template.md` 与 `sprint-backlog-template.md` 三列表），绝不静默产出空条目、崩溃或越权改写项目日志；同时明确 `board-data` 精确字段契约（`generated: "YYYY-MM-DD HH:MM"`、`sprints[].gates: [{id, signed, text}]` 固定 5 个 `id`：`why-what`/`what-how`/`how-increment`/`increment-test`/`test-close`、`ideos[].gates: [{mode, signed, next, text}]` 固定 5 模式）。
