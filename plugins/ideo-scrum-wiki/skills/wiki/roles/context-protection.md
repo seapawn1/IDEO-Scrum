@@ -2,8 +2,8 @@
 name: context-protection
 description: "Scrum Master context protection, SuperAgent briefs, complexity-tiered Workflow, candor, and multi-modal Test routing."
 aliases: ["master-context-first", "who-gets-which-work", "orchestrator context window", "superagent brief", "artifact-led handoff", "attention by impact", "model-alias readback", "candor-over-sycophancy", "complexity-tiered Workflow"]
-sources: [RAW-01#1.2, RAW-02#1.2, RAW-02#1.3, RAW-04#1.1, RAW-04#1.2, RAW-04#1.3, RAW-05#1.3, RAW-06#1.1, RAW-08#1.2, RAW-08#1.4, RAW-08#1.5, S29, S33, S34, S35, S36]
-updated: "2026-12-22"
+sources: [RAW-01#1.2, RAW-02#1.2, RAW-02#1.3, RAW-04#1.1, RAW-04#1.2, RAW-04#1.3, RAW-05#1.3, RAW-06#1.1, RAW-08#1.2, RAW-08#1.4, RAW-08#1.5, RAW-12#1.2, RAW-12#1.3, S29, S33, S34, S35, S36]
+updated: "2026-12-24"
 ---
 
 # Scrum Master Context Protection and Work Routing
@@ -13,8 +13,8 @@ Protecting SM's context window (`master-context-first`) anchors orchestration: s
 ## Protecting the Orchestrator Window
 
 - Stay on `main` to coordinate roles and logs, never spending SM context on bulk source reads, search chains, or low-level debugging. [RAW-02#1.2]
-- Hold the cross-stage thread actively: steward `scrum/ProductBacklog.md` ([[product-log]]) and `SprintBacklog.md` ([[session-handoff]]) while delegating bulk research, multi-file edits, and blind reviews. [RAW-02#1.2]
-- Save PO attention for value, whole-draft taste, and irreversible bounds (`attention by impact`, letting SM and review subagents audit minor alignments, [[terms-and-templates]]); brief Devs with log anchors, PO quotes, [[stage-gates]] scope, and a `<= 30`-word SuperAgent note without dictating design. [RAW-01#1.2, RAW-02#1.2, RAW-04#1.3, S34]
+- Hold the cross-stage thread actively: steward `<track>/scrum/ProductBacklog.md` (`scrum/...` on single-root/`.` track, [[product-log]]) and `<track>/scrum/sprint-NN-<suffix>/SprintBacklog.md` ([[session-handoff]]) while delegating bulk research, multi-file edits, and blind reviews. [RAW-02#1.2, RAW-12#1.3]
+- Save PO attention for value, whole-draft taste, and irreversible bounds (`attention by impact`, letting SM and review subagents audit minor alignments, [[terms-and-templates]]); brief Devs with log anchors, PO quotes, [[stage-gates]] scope, and a `<= 30`-word SuperAgent note without dictating design — and when locked in a multi-track repo on Claude Code, include `Active Scrum track: <locked_track>` in `start_session` `prompt` or `background` (`Active Scrum track: none` for non-Scrum helpers; empty `offer` cards pass `PreToolUse`). [RAW-01#1.2, RAW-02#1.2, RAW-04#1.3, RAW-12#1.2, S34]
 - Lead via committed logs (`artifact-led handoff`): never write a brief longer than `Why` and `What` to make a Dev ghostwrite chapters 1–3; point to committed `SprintBacklog.md` instead ([[team-and-refinement]]). [RAW-02#1.2, RAW-02#1.3, S34]
 - When reshaping commitments or rules (such as `ProductBacklog.md §1.3` DoD), dispatch a fresh read-only persona subagent to surface blind spots and 2–3 options for PO taste collision ([[ideo-discovery-and-prototypes]]). [RAW-02#1.2, RAW-05#1.3, S29]
 - Attach locked shared-file lists and `0 B` exclusions on parallel streams. Use `complexity-tiered Workflow` pipelines — fast tiers for wide sweeps, strong tiers for `Analyze`, `Organize`, judging, and adversarial critics (never weak judges), with memory-aware waves and write-readback checks — for corpus scans, Wiki builds, migrations, and multi-lens audits (was blanket Workflow ban until 2026-12-12); skip only trivial 1–2 file edits or chat, and keep builder Workflows out of formal `## 5. Test` ([[independent-test]]). [RAW-02#1.2, RAW-04#1.1, RAW-08#1.2, RAW-08#1.4, RAW-08#1.5]
@@ -25,7 +25,7 @@ Protecting SM's context window (`master-context-first`) anchors orchestration: s
 ## Layered Review and Verification Routing (`who-gets-which-work`)
 
 - Orchestrate `## 5. Test` without raw logs or static guesses, synthesizing commitments across five modes ([[independent-test]]): (1) direct SM checks for small diffs, compliance, and commitments; (2) test/validator subagents returning exit codes and key evidence; and (3) fresh zero-bias `review` subagents for large diffs, bug hunts, and every 1–2 file SM edit. [RAW-02#1.2, RAW-04#1.2, RAW-06#1.1, RAW-08#1.4]
-- Pair static checks with (4) live runtime probes (browser, sandboxes, temp profiles) when UI, CLI, or mounting cannot be proven statically, and (5) a fresh read-only `stakeholder` subagent ([[stakeholder-review]]) for usability and satisfaction gaps. [RAW-02#1.2, RAW-04#1.2, RAW-06#1.1, RAW-08#1.4]
+- Pair static checks with (4) live runtime probes (browser, sandboxes, temp profiles) when UI, CLI, or mounting cannot be proven statically, and (5) a fresh read-only `stakeholder` subagent ([[stakeholder-review]]) for usability and satisfaction gaps; in multi-track Claude Code sessions, `SubagentStart` injects parent-track commitments into execution and `ideo-scrum:stakeholder` subagents while skipping external independent advisor subagents, blind-test stranger/reader personas, `Explore`, `claude-code-guide`, and `statusline-setup` (and subagent `Skill` calls never mutate parent `.track`/`.fp`). [RAW-02#1.2, RAW-04#1.2, RAW-06#1.1, RAW-08#1.4, RAW-12#1.2]
 - Pass zero-leaning multi-option briefs with hard constraints and primary sources (see [[second-opinion]] for high-reasoning read-only `stakeholder` second opinions and L1/L2/L3 bounds). If subagent schemas cap `model` to short aliases, report the limit upfront rather than substituting silently, verify runtime models (`model-alias readback`), and leave UI switches to PO. [RAW-02#1.2, S33, S36]
 - On memory-tight hosts, keep Devs single-threaded and queue heavy `## 5. Test` jobs (`--no-daemon` CLI reviewers, headless renders) serially after checking free memory. [RAW-02#1.2, RAW-08#1.2, S33]
 

@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<!--
+  SCRUM BOARD TEMPLATE.
+
+  The page draws itself from one block of data: the JSON in <script id="board-data"> near the end of the file.
+  Copy this file unchanged to scrum/ScrumBoard.html, then replace the one placeholder line inside that block
+  with the board's JSON data object (lang, generated, product, items, sprints, ideos). Change nothing else: not the style, not the code.
+  In the JSON, write every < as \u003c, so that no text can end the script early.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Project board</title>
+<style>
+  /* The page follows the system: light, and the dark palette when the system asks for dark. Only the variables differ. */
+  :root {
+    color-scheme:light dark;
+    --page:#EEF0F3; --bg:#FFFFFF; --panel:#F3F5F8; --edge:#D5DAE1; --edge2:#DCE1E7; --rule:#E3E7EC; --line:#C3CAD3; --node:#7C8793;
+    --text:#1B2027; --dim:#5B6672;
+    --done:#1F8A63; --now:#A86A00; --sprint:#1D5FD1;
+    --ideo:#5C6675; --ideo-bg:rgba(92,102,117,.06); --ideo-edge:#9AA4B2;
+    --ring:rgba(27,32,39,.16); --ring-soft:rgba(27,32,39,.12); --shadow:rgba(20,30,50,.12);
+    --chip:rgba(27,32,39,.06); --chip-done:rgba(31,138,99,.24); --glow:rgba(168,106,0,.45); --node-bg:#F3F6FB; --later:.72;
+    --sans:"PingFang SC","Microsoft YaHei","Noto Sans SC","Segoe UI",system-ui,-apple-system,sans-serif;
+    --mono:"Cascadia Mono",Consolas,"SFMono-Regular",ui-monospace,monospace;
+  }
+  @media (prefers-color-scheme:dark) {
+    :root {
+      --page:#0C0E11; --bg:#14171C; --panel:#1B1F26; --edge:#2A3038; --edge2:#2C333D; --rule:#262C35; --line:#3A414C; --node:#5B6470;
+      --text:#E6E8EB; --dim:#8A93A0;
+      --done:#7BC6A4; --now:#F5B942; --sprint:#6EA8FE;
+      --ideo:#9BA5B4; --ideo-bg:rgba(155,165,180,.08); --ideo-edge:#596372;
+      --ring:rgba(230,232,235,.16); --ring-soft:rgba(230,232,235,.14); --shadow:rgba(0,0,0,.45);
+      --chip:rgba(255,255,255,.06); --chip-done:rgba(123,198,164,.3); --glow:rgba(245,185,66,.7); --node-bg:#171C24; --later:.55;
+    }
+  }
+  * { box-sizing:border-box; }
+  html { font-size:16px; -webkit-text-size-adjust:100%; }
+  body { margin:0; background:var(--page); color:var(--text); font:1rem/1.55 var(--sans); overflow-wrap:anywhere; }
+  a { color:inherit; text-decoration:none; }
+  button { font:inherit; color:inherit; background:none; border:0; padding:0; text-align:left; cursor:pointer; }
+  :focus-visible { outline:2px solid var(--text); outline-offset:2px; border-radius:6px; }
+  .mono { font-family:var(--mono); }
+
+  .app { display:grid; grid-template-columns:minmax(26rem,.9fr) 1.4fr; gap:1.6rem; max-width:1400px; margin:0 auto; padding:1.4rem; align-items:start; }
+  .panel { min-width:0; background:var(--bg); border:1px solid var(--edge); border-radius:14px; padding:1rem 1.2rem 1.3rem; box-shadow:0 10px 30px var(--shadow); }
+  .fail { margin:1.4rem; padding:1rem 1.2rem; color:var(--dim); }
+
+  /* overview */
+  .top { display:flex; justify-content:space-between; gap:1rem; font-size:.72rem; color:var(--dim); }
+  .ov-head { display:flex; align-items:center; gap:.8rem; margin:.9rem 0 .3rem; }
+  .prod-circle { flex:none; width:2.9rem; height:2.9rem; border-radius:50%; border:2.5px solid var(--text); display:grid; place-items:center; font-size:.7rem; font-weight:700; background:var(--bg); position:relative; z-index:2; }
+  .en .prod-circle { font-size:.58rem; letter-spacing:-.01em; white-space:nowrap; }
+  .prod-circle.cur { box-shadow:0 0 0 4px var(--ring); }
+  .prod-name b { display:block; font-size:1.15rem; line-height:1.25; }
+  .prod-name span { font-size:.68rem; color:var(--dim); }
+  .prod-ideos { display:flex; flex-wrap:wrap; gap:.35rem; margin:.15rem 0 .45rem 1.45rem; padding:.1rem 0 .1rem 1.1rem; border-left:1.5px dashed var(--ideo-edge); }
+  .flow { position:relative; display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr); column-gap:2rem; }
+  .trunk { position:absolute; left:1.45rem; top:0; width:2px; margin-left:-1px; background:var(--line); z-index:0; }
+  .items-col { position:relative; margin-left:1.45rem; padding:0 0 .4rem 1.1rem; }
+  .grp-label { font-size:.68rem; color:var(--dim); letter-spacing:.06em; margin:1rem 0 .15rem; }
+  .grp-label:first-child { margin-top:.4rem; }
+  .pbi { position:relative; display:block; width:100%; margin:.4rem 0; padding:.4rem .65rem; background:var(--panel); border:1px solid var(--edge2); border-radius:8px; line-height:1.3; z-index:2; }
+  .pbi::before { content:""; position:absolute; left:-1.1rem; top:50%; width:1.1rem; height:2px; margin-top:-1px; background:var(--line); }
+  .pbi b { font:600 .74rem var(--mono); color:var(--text); }
+  .pbi.g-sprint b { color:var(--sprint); }
+  .pbi .s { display:block; font-size:.72rem; color:var(--dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .pbi.g-later { opacity:var(--later); }
+  .pbi.on { opacity:1; border-color:var(--text); box-shadow:0 0 0 3px var(--ring-soft); }
+  .nodes-col { position:relative; }
+  .node { position:absolute; left:0; right:0; display:block; padding:.6rem .75rem; border:1.5px solid var(--c); border-radius:12px; z-index:2; background:var(--node-bg); background:color-mix(in srgb,var(--c) 9%,var(--bg)); }
+  .node.sprint { --c:var(--sprint); }
+  .node.cur { box-shadow:0 0 0 3px var(--ring); }
+  .node .k { font-size:.68rem; color:var(--dim); }
+  .node b { display:block; font-size:1rem; line-height:1.3; margin:.1rem 0; }
+  .node .g { font-size:.7rem; color:var(--dim); }
+  .node .mt { margin-top:.35rem; }
+  .ov-meta { display:flex; flex-wrap:wrap; align-items:center; gap:.3rem .45rem; }
+  .gate-tag, .wait-tag { display:inline-block; padding:.02rem .35rem; border-radius:4px; font:.64rem var(--mono); }
+  .gate-tag { background:var(--chip); color:var(--dim); }
+  .wait-tag { background:color-mix(in srgb,var(--now) 16%,var(--bg)); color:var(--now); font-weight:600; }
+  .mchain { display:flex; flex-wrap:wrap; align-items:center; gap:.2rem; margin-top:.5rem; font:.66rem var(--mono); color:var(--dim); }
+  .mchain i { font-style:normal; padding:.05rem .3rem; border-radius:4px; background:var(--chip); color:var(--text); }
+  .mchain i.full { background:var(--chip-done); }
+  .sprint-ideos { position:absolute; left:.65rem; right:0; display:flex; flex-direction:column; gap:.28rem; padding-left:.55rem; border-left:1.5px dashed var(--ideo-edge); z-index:2; }
+  .ideo-pill { display:inline-flex; flex-wrap:wrap; align-items:baseline; gap:.15rem .38rem; max-width:100%; min-width:0; padding:.22rem .55rem; border:1px dashed var(--ideo-edge); border-radius:999px; background:var(--ideo-bg); font-size:.7rem; line-height:1.35; color:var(--dim); }
+  .sprint-ideos .ideo-pill { display:flex; border-radius:8px; }
+  .ideo-pill.cur { border-style:solid; border-color:var(--ideo); box-shadow:0 0 0 3px var(--ring-soft); color:var(--text); }
+  .ideo-pill b { flex:0 1 auto; min-width:0; max-width:100%; overflow-wrap:anywhere; font:600 .7rem var(--mono); color:var(--ideo); }
+  .ideo-pill .itag { flex:none; font-size:.64rem; padding:0 .32rem; border-radius:6px; background:var(--chip); color:var(--dim); }
+  .ideo-pill .inow { flex:1 1 8rem; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .ghost { margin:.6rem 0; padding:1.2rem .9rem; border:1.5px dashed var(--node); border-radius:10px; text-align:center; font-size:.78rem; color:var(--dim); }
+  svg.wires { position:absolute; left:0; top:0; width:100%; height:100%; pointer-events:none; z-index:1; overflow:visible; }
+  .wires path { fill:none; stroke-width:2; }
+  .wires .s { stroke:var(--sprint); opacity:.9; }
+  .ov.dim .pbi:not(.on), .ov.dim .node.off, .ov.dim .sprint-ideos.off, .ov.dim .prod-ideos, .ov.dim .prod-circle { opacity:.35; }
+  .ov.dim .wires path { opacity:.15; }
+  .ov.dim .wires path.lit { opacity:1; }
+  @media (prefers-reduced-motion:no-preference) {
+    .pbi, .node, .sprint-ideos, .prod-ideos, .prod-circle, .wires path { transition:opacity .15s; }
+  }
+
+  /* cards */
+  .card[hidden] { display:none; }
+  .bar { display:flex; justify-content:space-between; align-items:center; gap:1rem; font-size:.72rem; color:var(--dim); margin-bottom:.4rem; }
+  .bar .back { display:none; color:var(--text); background:var(--panel); padding:.25rem .8rem; border-radius:12px; }
+  .bar .typ { margin-left:auto; padding:.1rem .6rem; border-radius:10px; border:1px solid var(--c); color:var(--c); }
+  .layer { margin-top:1.2rem; }
+  .lb { display:flex; align-items:center; gap:.5rem; margin-bottom:.55rem; font-size:.68rem; letter-spacing:.08em; color:var(--dim); }
+  .lb::after { content:""; flex:1; height:1px; background:var(--rule); }
+  .commit { padding-left:.8rem; border-left:3px solid var(--c); font-size:1.02rem; font-weight:700; line-height:1.6; }
+  .commit small { display:block; font-size:.68rem; font-weight:400; letter-spacing:.06em; color:var(--dim); }
+  .commit + .commit { margin-top:.8rem; }
+  .prow { display:flex; flex-wrap:wrap; align-items:stretch; gap:.4rem; }
+  .parr { align-self:center; color:var(--node); }
+  .pn { flex:1 1 7.5rem; min-width:6.5rem; padding:.45rem .55rem; background:var(--panel); border:1px solid var(--edge2); border-radius:8px; font-size:.74rem; line-height:1.4; }
+  .pn.done { border-color:var(--done); background:color-mix(in srgb,var(--done) 8%,var(--panel)); }
+  .pn b { display:block; font:600 .74rem var(--mono); color:var(--sprint); }
+  .pn.done b { color:var(--done); }
+  .pn .t { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .pn .bar2 { height:4px; margin:.4rem 0 .25rem; border-radius:2px; background:var(--edge2); overflow:hidden; }
+  .pn .bar2 i { display:block; height:100%; background:var(--done); }
+  .pn small { color:var(--dim); font-size:.68rem; }
+  .gates { display:flex; flex-wrap:wrap; gap:.35rem; margin-top:.65rem; }
+  .gate { display:inline-flex; align-items:center; gap:.3rem; padding:.18rem .5rem; border:1px solid var(--edge2); border-radius:6px; background:var(--panel); font:.7rem var(--mono); color:var(--dim); }
+  .gate::before { content:""; width:.45rem; height:.45rem; border-radius:50%; border:1.5px solid var(--node); background:var(--bg); flex:none; }
+  .gate.ok { border-color:var(--done); color:var(--text); background:color-mix(in srgb,var(--done) 10%,var(--panel)); }
+  .gate.ok::before { border-color:var(--done); background:var(--done); }
+  .wait { margin-top:.65rem; padding:.4rem .65rem; border-left:3px solid var(--now); border-radius:0 8px 8px 0; background:var(--panel); font-size:.78rem; line-height:1.5; color:var(--text); }
+  .wait small { display:block; font-size:.66rem; font-weight:600; color:var(--now); letter-spacing:.04em; }
+  .steps { position:relative; margin:0; padding:0 0 0 .3rem; list-style:none; }
+  .steps::before { content:""; position:absolute; left:.7rem; top:.6rem; bottom:.6rem; width:2px; background:var(--line); }
+  .steps li { position:relative; display:flex; align-items:baseline; gap:.6rem; padding:.12rem 0 .12rem 1.9rem; font-size:.82rem; line-height:1.55; color:var(--dim); }
+  .steps li::before { content:""; position:absolute; left:.2rem; top:.5rem; width:.8rem; height:.8rem; border-radius:50%; border:2px solid var(--node); background:var(--bg); }
+  .steps li.ok { color:var(--text); }
+  .steps li.ok::before { background:var(--done); border-color:var(--done); }
+  .steps li .n { flex:none; min-width:1.3rem; font:.72rem var(--mono); color:var(--dim); }
+  .steps li .t { flex:1; min-width:0; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
+  .metro { position:relative; margin:0; padding:0; list-style:none; }
+  .metro::before { content:""; position:absolute; left:.55rem; top:.7rem; bottom:.7rem; width:3px; border-radius:2px; background:var(--node); }
+  .metro li { position:relative; display:flex; justify-content:space-between; align-items:baseline; gap:.8rem; padding:.2rem 0 .2rem 1.7rem; font-size:.84rem; }
+  .metro li::before { content:""; position:absolute; left:.15rem; top:.55rem; width:.8rem; height:.8rem; border-radius:50%; border:3px solid var(--node); background:var(--bg); }
+  .metro li.here { color:var(--now); font-weight:700; }
+  .metro li.here::before { border-color:var(--now); background:var(--now); box-shadow:0 0 10px var(--glow); }
+  .metro li.br { padding-left:3rem; color:var(--dim); font-size:.78rem; }
+  .metro li.br::before { left:1.5rem; top:.6rem; width:.6rem; height:.6rem; border-color:var(--node); }
+  .metro li.br.here { color:var(--now); font-weight:700; }
+  .metro li.br.here::before { border-color:var(--now); background:var(--now); box-shadow:0 0 10px var(--glow); }
+  .metro li em { flex:none; font-style:normal; font-size:.7rem; font-weight:400; color:var(--dim); }
+  .metro li.here em { color:var(--now); }
+  .grp { margin:.7rem 0 .2rem; font-size:.68rem; color:var(--dim); }
+  .r { display:flex; flex-wrap:wrap; align-items:baseline; gap:.1rem .7rem; font-size:.82rem; line-height:1.7; }
+  .r b { min-width:3.8rem; font:600 .74rem var(--mono); color:var(--text); }
+  .r.g-sprint b { color:var(--sprint); }
+  .r .t { flex:1 1 12rem; }
+  .r em { font-style:normal; font-size:.7rem; color:var(--dim); }
+  .r.g-later { opacity:var(--later); }
+  .ideo-att { margin-top:1rem; padding-top:.65rem; border-top:1px dashed var(--rule); }
+  .ideo-att-hd { font-size:.68rem; letter-spacing:.06em; color:var(--dim); margin-bottom:.35rem; }
+  .ideo-row { display:flex; flex-wrap:wrap; align-items:baseline; gap:.15rem .5rem; padding:.25rem .5rem; margin:.22rem 0; border:1px dashed var(--ideo-edge); border-radius:8px; background:var(--ideo-bg); font-size:.76rem; line-height:1.45; }
+  .ideo-row b { flex:0 1 auto; min-width:0; max-width:100%; overflow-wrap:anywhere; font:600 .72rem var(--mono); color:var(--ideo); }
+  .ideo-row .itag { flex:none; font-size:.64rem; padding:0 .32rem; border-radius:6px; background:var(--chip); color:var(--dim); }
+  .ideo-row .iq { flex:1 1 8rem; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--text); }
+  .ideo-q { padding:.45rem .75rem; border-left:2px dashed var(--ideo-edge); background:var(--ideo-bg); border-radius:0 8px 8px 0; font-size:.92rem; line-height:1.6; }
+  .ideo-box { padding:.45rem .65rem; background:var(--panel); border:1px solid var(--edge2); border-radius:8px; font-size:.82rem; line-height:1.55; }
+  .host-link { display:inline-flex; flex-wrap:wrap; align-items:baseline; gap:.45rem; padding:.3rem .6rem; border:1px solid var(--edge2); border-radius:8px; background:var(--panel); font-size:.8rem; }
+  .host-link b { color:var(--sprint); }
+  .host-link.prod b { color:var(--text); }
+  .host-link.unatt b { color:var(--dim); }
+  .foot { margin-top:1.2rem; padding-top:.7rem; border-top:1px solid var(--rule); font-size:.72rem; color:var(--dim); }
+  .foot p { margin:.35rem 0 0; }
+  .foot details { margin:.2rem 0; }
+  .foot summary { cursor:pointer; }
+  .foot details p { color:var(--text); line-height:1.6; }
+  .foot a { text-decoration:underline; }
+
+  @media (min-width:1700px) { html { font-size:18px; } .app { max-width:1640px; } }
+  @media (max-width:1100px) {
+    html { font-size:clamp(16px,1.75vw,20px); }
+    .app { grid-template-columns:1fr; max-width:none; }
+  }
+  @media (min-width:641px) and (max-width:1100px) {
+    .pbi { display:flex; align-items:baseline; gap:.7rem; padding:.3rem .65rem; }
+    .pbi b { flex:none; min-width:3.6rem; }
+    .pbi .s { flex:1; min-width:0; }
+  }
+  @media (max-width:640px) {
+    html { font-size:15px; }
+    .app { gap:0; padding:0; }
+    .panel { border-radius:0; border-width:0; box-shadow:none; }
+    .app[data-view="card"] .ov { display:none; }
+    .app[data-view="ov"] .cardhost { display:none; }
+    .bar .back { display:inline-block; }
+    .flow { column-gap:1.2rem; }
+  }
+</style>
+</head>
+<body>
+<main class="app" id="app" data-view="ov">
+  <section class="panel ov" id="ov"></section>
+  <section class="panel cardhost" id="cards"></section>
+</main>
+<noscript><p class="fail">This board draws itself with JavaScript. Its data is in the page source: the script with the id board-data.</p></noscript>
+
+<script type="application/json" id="board-data">
+{
+  "lang": "zh",
+  "generated": "2026-12-24 00:08",
+  "product": {
+    "name": "IDEO-Scrum",
+    "statement": "IDEO-Scrum——面向单人与 AI 协同的跨宿主方法论插件，以 Scrum Sprint 为唯一交付主轨、IDEO 五模式为按需探索工具箱，引导人与多 AI 会话把项目从想法推进到可验收增量。",
+    "goal": "实战可用与机制自洽：让插件在多项目、多会话的真实日常使用中（Claude Code 与 DSH）稳定运转——AI 少靠口述也能守住承诺与角色边界、长会话不因篇幅与检索失控，且 IDEO 探索与 Scrum 交付同样成熟顺手。",
+    "source": "working copy",
+    "map": []
+  },
+  "items": [
+    {
+      "id": "PBI-12",
+      "title": "方法论分享——公开系列",
+      "status": "以后",
+      "size": "L",
+      "group": "later"
+    },
+    {
+      "id": "PBI-111",
+      "title": "可选自动做梦／自演化机制",
+      "status": "以后",
+      "size": "L",
+      "group": "later"
+    },
+    {
+      "id": "PBI-124",
+      "title": "看板系统重新设计",
+      "status": "待选",
+      "size": "待估",
+      "group": "next"
+    },
+    {
+      "id": "PBI-100",
+      "title": "DSH 深度原生插件重构",
+      "status": "待选",
+      "size": "L",
+      "group": "next"
+    },
+    {
+      "id": "PBI-133",
+      "title": "修复 DSH 0.3.0-rc.4 Stakeholder 预设因 `baseUrl` 指向 profile 目录报 `ENOENT`",
+      "status": "待选",
+      "size": "S",
+      "group": "next"
+    },
+    {
+      "id": "PBI-135",
+      "title": "真 Monorepo 多独立产品 `scrum/` 的单会话选轨与不串轨机制",
+      "status": "待选",
+      "size": "待估",
+      "group": "next"
+    },
+    {
+      "id": "PBI-141",
+      "title": "为 IDEO-Scrum 仓库建立 GitHub PR 与 CI 自动化维护流程",
+      "status": "待选",
+      "size": "待估",
+      "group": "next"
+    }
+  ],
+  "sprints": [],
+  "ideos": [
+    {
+      "id": "ideo-monorepo-scrum",
+      "question": "在包含多个独立产品的 Monorepo（多套 scrum/）中，从仓根 Worktree 启动的 AI 会话如何准确识别并聚焦单一目标产品轨道、跨包只读不串轨，且 CC 与 DSH 双端一致？",
+      "for": "../ProductBacklog.md",
+      "target": "product",
+      "now": "探索定版留档（分支 ideo-monorepo-scrum）— 5. Test 33/33 回归 + 3/3 真机无头实测全绿，持久设计规格已落盘 docs/monorepo-scrum-design.md，3 条 Retro 教训已入项目记忆；按 PO 拍板暂不删内容、不合 main，完整保留在本分支",
+      "waiting": "None（按 PO 2026-12-23T23:50:20+08:00 拍板，全部探索与原型文件完整保留于分支 ideo-monorepo-scrum，待未来择机开启 PBI-135 交付 Sprint 或再决定合入）",
+      "gates": [
+        {
+          "mode": "Empathize",
+          "signed": true,
+          "next": "Define",
+          "text": "2026-12-23T20:18:40+08:00 — PO 放行进入 Define"
+        },
+        {
+          "mode": "Define",
+          "signed": true,
+          "next": "Ideate",
+          "text": "2026-12-23T20:22:34+08:00 — PO 放行进入 Ideate，先对齐发散计划"
+        },
+        {
+          "mode": "Ideate",
+          "signed": true,
+          "next": "Prototype",
+          "text": "2026-12-23T21:54:00+08:00 — PO 拍板选定方案丁放行进入 4. Prototype（2026-12-23T22:50:33+08:00 PO 最终确认「方案」小节完整定案，并正式签发 Prototype 与 Test 阶段）"
+        },
+        {
+          "mode": "Prototype",
+          "signed": true,
+          "next": "Test",
+          "text": "2026-12-23T22:50:33+08:00 — PO 正式签发 Prototype 与 Test 阶段（授权另开独立会话完成 Prototype 探针原型后，由本主会话承接并严做 5. Test；最终停在 Gate (Test → Close) 待 PO 验收）"
+        },
+        {
+          "mode": "Test",
+          "signed": false,
+          "next": "Close",
+          "text": "Pending"
+        }
+      ],
+      "source": "branch ideo-monorepo-scrum @ a4a7755"
+    }
+  ]
+}
+</script>
+
+<script>
+(function () {
+  'use strict';
+  var NS = 'http://www.w3.org/2000/svg';
+  var $ = function (id) { return document.getElementById(id); };
+  function h(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) { e.className = cls; }
+    if (text !== undefined && text !== null && text !== '') { e.textContent = String(text); }
+    return e;
+  }
+  function add(parent) {
+    for (var i = 1; i < arguments.length; i++) { if (arguments[i]) { parent.appendChild(arguments[i]); } }
+    return parent;
+  }
+  function arr(x) { return Array.isArray(x) ? x : []; }
+  function dict() { return Object.create(null); }
+  function own(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+  function escRe(s) { return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+
+  var STR = {
+    zh: {
+      board: '看板', overview: '总览', back: '← 总览', updated: '更新', circle: '产品', hint: '点圆圈看产品的卡片',
+      sprint: '冲刺', blocks: '切片', here: '在这',
+      ideo: 'IDEO 探索', ideoShort: '探索', ideoForProd: '探索 · 挂产品', ideoUnattached: '探索 · 未挂靠',
+      ideoList: '附着 IDEO 探索', ideoQ: '① 探索问题 · Question',
+      ideoModes: '② 五模式与模式门 · Modes & Gates',
+      ideoNow: '③ 当前进展 · Now', ideoHost: '④ 服务的日志 · For',
+      ideoRawFor: function (v) { return '未挂靠（原 For: ' + (v || '未填') + '）'; },
+      grp: { sprint: '在冲刺里', next: '待选', later: '以后' },
+      l1: '① 承诺与阶段门',
+      productL1: '① 承诺',
+      productL2: '② 路线 · 架构（主干）', productL3: function (n) { return '③ 条目 · 没做完的 ' + n + ' 条'; },
+      sprintL2: '② 路线 · 条目往前走',
+      sprintL3: function (d, t) { return d ? ('③ How · 切片 ✓ ' + d + ' / ' + t) : ('③ How · 切片（计划 ' + t + ' 项）'); },
+      doneOf: function (d, t) { return d ? ('✓ ' + d + ' / ' + t) : ('计划 ' + t + ' 项'); },
+      perItem: function (d, t) { return d ? ('✓ ' + d + ' / ' + t + ' 切片') : ('0 / ' + t + ' 切片'); },
+      gateShort: { 'why-what': 'Why→What', 'what-how': 'What→How', 'how-increment': 'How→Inc', 'increment-test': 'Inc→Test', 'test-close': 'Test→Close' },
+      gateCount: function (d, t) { return 'Gate ' + d + '/' + t; },
+      waiting: '待 PO 拍板 · Waiting for PO', waitBadge: '等 PO',
+      now: '现在 · Now', notHere: '不在这个工作区',
+      emptyItems: '写好产品日志的条目，它们会从这里长出来', emptyNodes: '没有开着的冲刺'
+    },
+    en: {
+      board: 'Board', overview: 'Overview', back: '← Overview', updated: 'Updated', circle: 'Product', hint: 'Open the circle for the product card',
+      sprint: 'Sprint', blocks: 'Slices', here: 'here',
+      ideo: 'IDEO', ideoShort: 'IDEO', ideoForProd: 'IDEO · Product', ideoUnattached: 'IDEO · Unattached',
+      ideoList: 'Attached IDEO discovery', ideoQ: '① Question',
+      ideoModes: '② Modes & Gates',
+      ideoNow: '③ Current progress · Now', ideoHost: '④ Log served · For',
+      ideoRawFor: function (v) { return 'Unattached (raw For: ' + (v || 'missing') + ')'; },
+      grp: { sprint: 'In a Sprint', next: 'Up next', later: 'Later' },
+      l1: '① Commitment & Gates',
+      productL1: '① Commitments',
+      productL2: '② Route · architecture (backbone)', productL3: function (n) { return '③ Items · ' + n + ' not done'; },
+      sprintL2: '② Route · items in order',
+      sprintL3: function (d, t) { return d ? ('③ How · Slices ✓ ' + d + ' / ' + t) : ('③ How · Slices (' + t + ' planned)'); },
+      doneOf: function (d, t) { return d ? ('✓ ' + d + ' / ' + t) : (t + ' planned'); },
+      perItem: function (d, t) { return d ? ('✓ ' + d + ' / ' + t) : ('0 / ' + t); },
+      gateShort: { 'why-what': 'Why→What', 'what-how': 'What→How', 'how-increment': 'How→Inc', 'increment-test': 'Inc→Test', 'test-close': 'Test→Close' },
+      gateCount: function (d, t) { return 'Gate ' + d + '/' + t; },
+      waiting: 'Waiting for PO', waitBadge: 'Waiting',
+      now: 'Now', notHere: 'not in this working copy',
+      emptyItems: 'Write items in the product log; they will grow from here.', emptyNodes: 'No Sprint is open.'
+    }
+  };
+
+  var app = $('app'), ov = $('ov'), cardHost = $('cards');
+  function fail(msg) {
+    app.textContent = '';
+    app.appendChild(h('div', 'fail', msg));
+  }
+
+  var D;
+  try { D = JSON.parse($('board-data').textContent); }
+  catch (e) { fail('The board data could not be read: ' + e.message); return; }
+  if (!D || !D.product) {
+    fail('This page still holds the template placeholder. Replace the data block with the board JSON data object.');
+    return;
+  }
+
+  var zh = D.lang === 'zh';
+  var S = zh ? STR.zh : STR.en;
+  document.documentElement.lang = zh ? 'zh-CN' : 'en';
+  document.body.className = zh ? 'zh' : 'en';
+  var P = D.product;
+  var items = arr(D.items).filter(function (it) { return it && it.id; });
+  var sprints = arr(D.sprints).filter(function (s) { return s && s.id; });
+  var ideos = arr(D.ideos).filter(function (x) { return x && x.id; });
+  var GROUPS = ['sprint', 'next', 'later'];
+  items.forEach(function (it) { it._g = GROUPS.indexOf(it.group) >= 0 ? it.group : 'next'; });
+  var sprintById = dict();
+  sprints.forEach(function (s) { sprintById[s.id] = s; });
+  ideos.forEach(function (x) { x._t = (x.target === 'product' || own(sprintById, x.target)) ? x.target : 'unattached'; });
+  document.title = (P.name ? P.name + ' · ' : '') + S.board;
+
+  /* ---- facts the page works out itself ---- */
+  function hashHref(id) { return '#' + encodeURIComponent(String(id || '')); }
+  function safeFolderLog(id, file) {
+    var s = String(id || '');
+    if (!s || s === '.' || s.indexOf('..') >= 0 || /[\/\\\x00-\x1f\x7f]/.test(s)) { return ''; }
+    return encodeURIComponent(s) + '/' + file;
+  }
+  function findItem(id) {
+    for (var i = 0; i < items.length; i++) { if (items[i].id === id) { return items[i]; } }
+    return null;
+  }
+  function numOf(id) { var m = /(\d+)\s*$/.exec(String(id)); return m ? m[1] : String(id); }
+  function shortOf(t) { t = String(t || ''); var s = t.split(/——| — /)[0].trim(); return s || t; }
+  function sprintName(s) { var m = /^sprint-(\d+)/i.exec(String(s.id)); return m ? 'Sprint ' + m[1] : String(s.id); }
+  function ideoShortName(x) { var s = String(x.id || '').replace(/^ideo-/i, ''); return s || String(x.id || ''); }
+  function goalShort(s) {
+    var g = String(s.goal || ''), i = g.search(/：|: /);
+    return i > 0 && i <= 24 ? g.slice(0, i) : '';
+  }
+  function nameOf(id) {
+    for (var i = 0; i < sprints.length; i++) { if (sprints[i].id === id) { return sprintName(sprints[i]); } }
+    return String(id);
+  }
+  function isWaiting(w) {
+    var s = String(w || '').trim().replace(/^[*_`~\s]+|[*_`~\s]+$/g, '');
+    if (!s || /^<[^>\n]+>$/.test(s) || /^[-—–]+$/.test(s)) { return false; }
+    if (/^(?:none|no|nothing|nil|n\/a|无|暂无|没有|否)[*_`~]*(?:$|[\s.,;:，。；：、!！?？（(—–-])/i.test(s)) { return false; }
+    return true;
+  }
+  /* A slice names a product item when its text holds the item's full id on a token boundary; bare-number fallback applies only to numeric-only ids. */
+  function names(block, item) {
+    var t = String(block.title || ''), id = String(item.id || '');
+    if (id && new RegExp('(^|[^A-Za-z0-9_-])' + escRe(id) + '([^A-Za-z0-9_-]|$)').test(t)) { return true; }
+    if (/[A-Za-z]/.test(id)) { return false; }
+    var m = /(\d+)\s*$/.exec(id);
+    if (!m) { return false; }
+    var stripped = t.replace(/[A-Za-z][A-Za-z0-9_]*(?:-[A-Za-z0-9]+)+/g, ' ');
+    return new RegExp('(^|[^A-Za-z0-9_-])' + m[1] + '([^A-Za-z0-9_-]|$)').test(stripped);
+  }
+  function counts(s) {
+    var blocks = arr(s.blocks), sItems = arr(s.items), out = { total: blocks.length, done: 0, per: dict() };
+    blocks.forEach(function (b) { if (b.done) { out.done++; } });
+    sItems.forEach(function (id) {
+      var it = findItem(id) || { id: id }, t = 0, d = 0;
+      blocks.forEach(function (b) { if (names(b, it)) { t++; if (b.done) { d++; } } });
+      out.per[id] = { t: t, d: d };
+    });
+    if (sItems.length === 1 && out.total > 0) {
+      var soleId = sItems[0], soleIt = findItem(soleId) || { id: soleId };
+      var otherItems = items.filter(function (x) { return x.id !== soleId; });
+      var t1 = 0, d1 = 0;
+      blocks.forEach(function (b) {
+        var namesSole = names(b, soleIt);
+        var namesOther = !namesSole && otherItems.some(function (o) { return names(b, o); });
+        if (namesSole || !namesOther) { t1++; if (b.done) { d1++; } }
+      });
+      out.per[soleId] = { t: t1, d: d1 };
+    }
+    return out;
+  }
+
+  var links = [];
+  sprints.forEach(function (s) { arr(s.items).forEach(function (id) { links.push({ item: id, node: s.id, cls: 's' }); }); });
+
+  /* Items that sit in a Sprint are listed in that Sprint's own order; the rest keep the product log's. */
+  var rank = dict();
+  sprints.forEach(function (s, si) { arr(s.items).forEach(function (id, i) { if (!own(rank, id)) { rank[id] = si * 1000 + i; } }); });
+  items.forEach(function (it, i) { it._o = i; });
+  function inGroup(g) {
+    var list = items.filter(function (it) { return it._g === g; });
+    if (g === 'sprint') {
+      list.sort(function (a, b) {
+        var ra = own(rank, a.id) ? rank[a.id] : 1e9, rb = own(rank, b.id) ? rank[b.id] : 1e9;
+        return (ra - rb) || (a._o - b._o);
+      });
+    }
+    return list;
+  }
+
+  /* ---- overview ---- */
+  var itemEl = dict(), nodeEl = dict(), ideoPillEl = dict(), sprintIdeosEl = dict();
+  var circle = h('a', 'prod-circle', S.circle);
+  circle.href = '#product';
+  var trunk = h('div', 'trunk'), itemsCol = h('div', 'items-col'), nodesCol = h('div', 'nodes-col');
+  var wires = document.createElementNS(NS, 'svg');
+  wires.setAttribute('class', 'wires');
+  wires.setAttribute('aria-hidden', 'true');
+  var flow = h('div', 'flow');
+
+  function makeIdeoPill(x, tagText) {
+    var a = h('a', 'ideo-pill');
+    a.href = hashHref(x.id);
+    a.title = [ideoShortName(x), x.question, x.now].filter(Boolean).join(' · ');
+    add(a, tagText ? h('span', 'itag', tagText) : null, h('b', '', ideoShortName(x)),
+      isWaiting(x.waiting) ? h('span', 'wait-tag', S.waitBadge) : null,
+      x.now ? h('span', 'inow', x.now) : null);
+    ideoPillEl[x.id] = a;
+    return a;
+  }
+
+  function buildOverview() {
+    add(ov, add(h('div', 'top'), h('span', '', S.board + ' · ' + S.overview), h('span', 'mono', S.updated + ' ' + (D.generated || '—'))));
+    add(ov, add(h('div', 'ov-head'), circle, add(h('div', 'prod-name'), h('b', '', P.name || ''), h('span', '', S.hint))));
+    var topIdeos = ideos.filter(function (x) { return x._t === 'product' || x._t === 'unattached'; });
+    if (topIdeos.length) {
+      var pi = h('div', 'prod-ideos');
+      topIdeos.forEach(function (x) {
+        pi.appendChild(makeIdeoPill(x, x._t === 'product' ? S.ideoForProd : S.ideoUnattached));
+      });
+      ov.appendChild(pi);
+    }
+    var any = false;
+    GROUPS.forEach(function (g) {
+      var list = inGroup(g);
+      if (!list.length) { return; }
+      any = true;
+      itemsCol.appendChild(h('div', 'grp-label', S.grp[g]));
+      list.forEach(function (it) {
+        var b = h('button', 'pbi g-' + g);
+        b.type = 'button';
+        b.title = String(it.title || '') + (it.status ? ' · ' + it.status : '');
+        add(b, h('b', '', it.id), h('span', 's', shortOf(it.title)));
+        b.addEventListener('click', function () { light(it.id); });
+        itemEl[it.id] = b;
+        itemsCol.appendChild(b);
+      });
+    });
+    if (!any) { itemsCol.appendChild(h('div', 'ghost', S.emptyItems)); }
+
+    sprints.forEach(function (s) {
+      var a = h('a', 'node sprint'), c = counts(s), chain = h('div', 'mchain'), g = goalShort(s);
+      a.href = hashHref(s.id);
+      arr(s.items).forEach(function (id, i) {
+        var p = c.per[id];
+        if (i) { chain.appendChild(document.createTextNode('›')); }
+        chain.appendChild(h('i', p && p.t && p.d === p.t ? 'full' : '', numOf(id)));
+      });
+      var sg = arr(s.gates), sgDone = sg.filter(function (x) { return x && x.signed; }).length;
+      var meta = h('div', 'g mt ov-meta'), hasMeta = false;
+      if (sg.length) { meta.appendChild(h('span', 'gate-tag', S.gateCount(sgDone, sg.length))); hasMeta = true; }
+      if (c.total) { meta.appendChild(h('span', '', S.blocks + ' ' + S.doneOf(c.done, c.total))); hasMeta = true; }
+      if (isWaiting(s.waiting)) { meta.appendChild(h('span', 'wait-tag', S.waitBadge)); hasMeta = true; }
+      add(a, h('div', 'k', S.sprint), h('b', '', sprintName(s)), g ? h('div', 'g', g) : null,
+        arr(s.items).length ? chain : null, hasMeta ? meta : null);
+      nodeEl[s.id] = a;
+      nodesCol.appendChild(a);
+      var sIdeos = ideos.filter(function (x) { return x._t === s.id; });
+      if (sIdeos.length) {
+        var si = h('div', 'sprint-ideos');
+        sIdeos.forEach(function (x) { si.appendChild(makeIdeoPill(x, S.ideoShort)); });
+        sprintIdeosEl[s.id] = si;
+        nodesCol.appendChild(si);
+      }
+    });
+    if (any && !sprints.length) { nodesCol.appendChild(h('div', 'ghost', S.emptyNodes)); }
+
+    add(flow, wires, trunk, itemsCol, nodesCol);
+    ov.appendChild(flow);
+  }
+
+  function svgPath(d, cls, itemId) {
+    var p = document.createElementNS(NS, 'path');
+    p.setAttribute('d', d);
+    p.setAttribute('class', cls);
+    if (itemId) { p.setAttribute('data-item', itemId); }
+    return p;
+  }
+
+  function layout() {
+    if (!flow.offsetWidth) { return; }
+    var fs = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    var fr = flow.getBoundingClientRect(), gap = fs * 0.7, attachGap = fs * 0.3;
+    var order = sprints.map(function (s) { return s.id; });
+    var prevBottom = -gap, ncTop = nodesCol.getBoundingClientRect().top;
+    order.forEach(function (id) {
+      var n = nodeEl[id], ys = [];
+      links.forEach(function (l) {
+        if (l.node === id && itemEl[l.item]) {
+          var r = itemEl[l.item].getBoundingClientRect();
+          ys.push(r.top + r.height / 2 - ncTop);
+        }
+      });
+      var want = ys.length ? ys.reduce(function (a, b) { return a + b; }, 0) / ys.length - n.offsetHeight / 2 : 0;
+      var top = Math.max(prevBottom + gap, want);
+      n.style.top = top + 'px';
+      prevBottom = top + n.offsetHeight;
+      var si = sprintIdeosEl[id];
+      if (si) {
+        si.style.top = (prevBottom + attachGap) + 'px';
+        prevBottom = prevBottom + attachGap + si.offsetHeight;
+      }
+    });
+    var keys = Object.keys(itemEl);
+    var lastEl = keys.length ? itemEl[keys[keys.length - 1]] : null;
+    nodesCol.style.minHeight = Math.max(prevBottom, 0) + 'px';
+    if (lastEl) {
+      var lr = lastEl.getBoundingClientRect();
+      trunk.style.height = (lr.top + lr.height / 2 - fr.top) + 'px';
+    } else {
+      trunk.style.height = '2.4rem';
+    }
+    fr = flow.getBoundingClientRect();
+    wires.setAttribute('viewBox', '0 0 ' + fr.width + ' ' + fr.height);
+    wires.textContent = '';
+    var seen = dict();
+    links.forEach(function (l) {
+      var ie = own(itemEl, l.item) ? itemEl[l.item] : null, ne = own(nodeEl, l.node) ? nodeEl[l.node] : null;
+      if (!ie || !ne) { return; }
+      var a = ie.getBoundingClientRect(), b = ne.getBoundingClientRect();
+      var k = seen[l.node] = (own(seen, l.node) ? seen[l.node] : 0) + 1;
+      var x1 = a.right - fr.left, y1 = a.top + a.height / 2 - fr.top;
+      var x2 = b.left - fr.left, y2 = b.top + b.height / 2 - fr.top + (k - 1) * 3 - 3;
+      var dx = Math.max(14, (x2 - x1) / 2);
+      wires.appendChild(svgPath('M' + x1 + ' ' + y1 + ' C' + (x1 + dx) + ' ' + y1 + ' ' + (x2 - dx) + ' ' + y2 + ' ' + x2 + ' ' + y2, l.cls, l.item));
+    });
+    light(lit, true);
+  }
+
+  var lit = '';
+  function light(id, keep) {
+    if (!keep) { lit = (lit === id) ? '' : id; }
+    ov.classList.toggle('dim', !!lit);
+    Object.keys(itemEl).forEach(function (k) { itemEl[k].classList.toggle('on', k === lit); });
+    var linked = dict();
+    links.forEach(function (l) { if (l.item === lit) { linked[l.node] = true; } });
+    Object.keys(nodeEl).forEach(function (k) { nodeEl[k].classList.toggle('off', !!lit && !own(linked, k)); });
+    Object.keys(sprintIdeosEl).forEach(function (k) { sprintIdeosEl[k].classList.toggle('off', !!lit && !own(linked, k)); });
+    Array.prototype.forEach.call(wires.querySelectorAll('path'), function (p) {
+      p.classList.toggle('lit', !!lit && p.getAttribute('data-item') === lit);
+    });
+  }
+
+  /* ---- cards ---- */
+  var cardEls = dict();
+  function card(id) { var c = h('div', 'card'); cardEls[id] = c; cardHost.appendChild(c); return c; }
+  function bar(label, color) {
+    var back = h('a', 'back', S.back), typ = h('span', 'typ', label);
+    back.href = '#';
+    typ.style.setProperty('--c', color);
+    return add(h('div', 'bar'), back, typ);
+  }
+  function layer(label) { return add(h('div', 'layer'), add(h('div', 'lb'), h('span', '', label))); }
+  function commit(label, text, color) {
+    var c = h('div', 'commit');
+    c.style.setProperty('--c', color);
+    c.appendChild(h('small', '', label));
+    c.appendChild(document.createTextNode(text || '—'));
+    return c;
+  }
+  function foot(c, parts) {
+    var f = h('div', 'foot');
+    parts.forEach(function (x) { if (x) { f.appendChild(x); } });
+    c.appendChild(f);
+  }
+  function nowBlock(text) {
+    if (!text) { return null; }
+    var d = h('details'), s = h('summary', '', S.now);
+    return add(d, s, h('p', '', text));
+  }
+  function sourceLine(src, path, file, folder) {
+    var p = h('p');
+    p.appendChild(document.createTextNode((folder ? folder + ' · ' : '') + (src || '')));
+    if (path && /^working copy/i.test(src || '')) {
+      p.appendChild(document.createTextNode(' · '));
+      var a = h('a', '', file);
+      a.href = path;
+      p.appendChild(a);
+    } else if (src && !/^working copy/i.test(src || '')) {
+      p.appendChild(document.createTextNode(' · ' + S.notHere));
+    }
+    return p;
+  }
+  function itemRow(it) {
+    var r = h('div', 'r g-' + it._g), meta = [it.size, it.status].filter(Boolean).join(' · ');
+    add(r, h('b', '', it.id), h('span', 't', it.title), meta ? h('em', '', meta) : null);
+    return r;
+  }
+  function ideoListBlock(list) {
+    if (!list.length) { return null; }
+    var box = h('div', 'ideo-att');
+    box.appendChild(h('div', 'ideo-att-hd', S.ideoList));
+    list.forEach(function (x) {
+      var a = h('a', 'ideo-row');
+      a.href = hashHref(x.id);
+      a.title = [ideoShortName(x), x.question, x.now].filter(Boolean).join(' · ');
+      add(a, h('b', '', ideoShortName(x)),
+        x._t === 'unattached' ? h('span', 'itag', S.ideoUnattached) : null,
+        h('span', 'iq', x.question || x.now || '—'));
+      box.appendChild(a);
+    });
+    return box;
+  }
+
+  function waitBox(text) {
+    if (!isWaiting(text)) { return null; }
+    var w = h('div', 'wait');
+    add(w, h('small', '', S.waiting), document.createTextNode(String(text).trim()));
+    return w;
+  }
+  function gateStrip(list, isIdeo) {
+    var gs = arr(list);
+    if (!gs.length) { return null; }
+    var box = h('div', 'gates');
+    gs.forEach(function (g) {
+      if (!g) { return; }
+      var label = isIdeo
+        ? (String(g.mode || '') + (g.signed && g.next ? ' → ' + g.next : ''))
+        : (own(S.gateShort, g.id) ? S.gateShort[g.id] : String(g.id || ''));
+      var el = h('span', 'gate' + (g.signed ? ' ok' : ''), label);
+      el.title = g.text || 'Pending';
+      box.appendChild(el);
+    });
+    return box;
+  }
+
+  function productCard() {
+    var c = card('product'), notDone = items.length;
+    add(c, bar(S.circle + ' · ' + (P.name || ''), 'var(--text)'));
+    add(c, add(layer(S.productL1), commit('Product', P.statement, 'var(--text)'), commit('Product Goal', P.goal, 'var(--text)')));
+    var l2 = layer(S.productL2), ul = h('ul', 'metro');
+    arr(P.map).forEach(function (n) {
+      var hereNames = arr(n.here).map(function (id) { return nameOf(id) + ' ' + S.here; });
+      var note = [n.note].concat(hereNames).filter(Boolean).join(' · ');
+      var cls = [n.branch ? 'br' : '', hereNames.length ? 'here' : ''].filter(Boolean).join(' ');
+      var li = h('li', cls);
+      add(li, h('span', '', n.text), note ? h('em', '', note) : null);
+      ul.appendChild(li);
+    });
+    if (arr(P.map).length) { l2.appendChild(ul); c.appendChild(l2); }
+    var l3 = layer(S.productL3(notDone));
+    GROUPS.forEach(function (g) {
+      var list = inGroup(g);
+      if (!list.length) { return; }
+      l3.appendChild(h('div', 'grp', S.grp[g]));
+      list.forEach(function (it) { l3.appendChild(itemRow(it)); });
+    });
+    if (notDone) { c.appendChild(l3); }
+    var pIdeos = ideos.filter(function (x) { return x._t === 'product' || x._t === 'unattached'; });
+    if (pIdeos.length) { c.appendChild(ideoListBlock(pIdeos)); }
+    foot(c, [sourceLine(P.source, 'ProductBacklog.md', 'ProductBacklog.md')]);
+  }
+
+  function sprintCard(s) {
+    var c = card(s.id), k = counts(s);
+    add(c, bar(S.sprint + ' · ' + sprintName(s), 'var(--sprint)'));
+    add(c, add(layer(S.l1), commit('Sprint Goal', s.goal, 'var(--sprint)'), gateStrip(s.gates, false), waitBox(s.waiting)));
+    var l2 = layer(S.sprintL2), row = h('div', 'prow');
+    arr(s.items).forEach(function (id, i) {
+      var it = findItem(id) || { id: id, title: '' }, p = k.per[id] || { t: 0, d: 0 };
+      var pn = h('div', 'pn' + (p.t && p.d === p.t ? ' done' : '')), bar2 = h('div', 'bar2'), fill = h('i');
+      fill.style.width = (p.t ? Math.round(100 * p.d / p.t) : 0) + '%';
+      bar2.appendChild(fill);
+      if (i) { row.appendChild(h('span', 'parr', '→')); }
+      /* No slice names this item: the route lists it without a bar. */
+      if (p.t) { add(pn, h('b', '', it.id), h('span', 't', shortOf(it.title)), bar2, h('small', '', S.perItem(p.d, p.t))); }
+      else { add(pn, h('b', '', it.id), h('span', 't', shortOf(it.title))); }
+      pn.title = it.title || '';
+      row.appendChild(pn);
+    });
+    if (arr(s.items).length) { l2.appendChild(row); c.appendChild(l2); }
+    var l3 = layer(S.sprintL3(k.done, k.total)), ol = h('ul', 'steps');
+    arr(s.blocks).forEach(function (b) {
+      var li = h('li', b.done ? 'ok' : '');
+      add(li, h('span', 'n', b.n), h('span', 't', b.title));
+      ol.appendChild(li);
+    });
+    if (arr(s.blocks).length) { l3.appendChild(ol); c.appendChild(l3); }
+    var sIdeos = ideos.filter(function (x) { return x._t === s.id; });
+    if (sIdeos.length) { c.appendChild(ideoListBlock(sIdeos)); }
+    foot(c, [nowBlock(s.now), sourceLine(s.source, safeFolderLog(s.id, 'SprintBacklog.md'), 'SprintBacklog.md', s.id)]);
+  }
+
+  function ideoCard(x) {
+    var c = card(x.id);
+    add(c, bar(S.ideo + ' · ' + ideoShortName(x), 'var(--ideo)'));
+    add(c, add(layer(S.ideoQ), h('div', 'ideo-q', x.question || '—'), waitBox(x.waiting)));
+    var ig = gateStrip(x.gates, true);
+    if (ig) { add(c, add(layer(S.ideoModes), ig)); }
+    add(c, add(layer(S.ideoNow), h('div', 'ideo-box', x.now || '—')));
+    var hl, l3 = layer(S.ideoHost);
+    if (x._t === 'product') {
+      hl = h('a', 'host-link prod');
+      hl.href = '#product';
+      add(hl, h('b', '', S.circle + (P.name ? ' · ' + P.name : '')), h('span', 'mono', x['for'] || '../ProductBacklog.md'));
+    } else if (own(sprintById, x._t)) {
+      hl = h('a', 'host-link');
+      hl.href = hashHref(x._t);
+      add(hl, h('b', '', sprintName(sprintById[x._t])), x['for'] ? h('span', 'mono', x['for']) : null);
+    } else {
+      hl = h('a', 'host-link unatt');
+      hl.href = '#product';
+      add(hl, h('b', '', S.ideoRawFor(x['for'])), h('span', '', '→ ' + S.circle));
+    }
+    l3.appendChild(hl);
+    c.appendChild(l3);
+    foot(c, [sourceLine(x.source, safeFolderLog(x.id, 'IdeoBacklog.md'), 'IdeoBacklog.md', x.id)]);
+  }
+
+  /* ---- showing a card ---- */
+  var defaultId = sprints.length ? sprints[0].id : 'product';
+  function show(id) {
+    Object.keys(cardEls).forEach(function (k) { cardEls[k].hidden = (k !== id); });
+    circle.classList.toggle('cur', id === 'product');
+    Object.keys(nodeEl).forEach(function (k) { nodeEl[k].classList.toggle('cur', k === id); });
+    Object.keys(ideoPillEl).forEach(function (k) { ideoPillEl[k].classList.toggle('cur', k === id); });
+  }
+  function route() {
+    var id = '';
+    try { id = decodeURIComponent(location.hash.replace(/^#/, '')); } catch (e) { id = ''; }
+    if (!own(cardEls, id)) { id = ''; }
+    app.dataset.view = id ? 'card' : 'ov';
+    show(id || defaultId);
+    window.requestAnimationFrame(layout);
+  }
+
+  buildOverview();
+  productCard();
+  sprints.forEach(sprintCard);
+  ideos.forEach(ideoCard);
+  window.addEventListener('hashchange', function () {
+    route();
+    if (window.matchMedia('(max-width:640px)').matches) { window.scrollTo(0, 0); }
+  });
+  window.addEventListener('resize', layout);
+  if (document.fonts && document.fonts.ready) { document.fonts.ready.then(layout); }
+  route();
+}());
+</script>
+</body>
+</html>

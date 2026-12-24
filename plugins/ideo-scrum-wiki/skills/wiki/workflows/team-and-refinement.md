@@ -2,8 +2,8 @@
 name: team-and-refinement
 description: "Pre-What team/worktree spin-up by SM, optional §2.1 target Map, and free-form §2.2 Scrum refinement."
 aliases: ["sprint-what", "pre-What worktree setup", "free-form refinement", "acceptance-written-once", "sprint map", "AC What-How boundary", "Outcome Criteria in Refinement", "complexity-based PBI sizing"]
-sources: [RAW-01#1.3, RAW-02#1.2, RAW-02#1.3, RAW-03#1.2, RAW-04#1.1, RAW-04#1.2, RAW-04#1.3, RAW-05#1.2, RAW-06#1.1, RAW-07#1.3, RAW-08#1.3, RAW-08#1.5, SG2020, SGEP-2026.1, Bootleg-2018, S29, S30, S31, S32, S33, S34, S35, S36, S37]
-updated: "2026-12-22"
+sources: [RAW-01#1.3, RAW-02#1.2, RAW-02#1.3, RAW-03#1.2, RAW-04#1.1, RAW-04#1.2, RAW-04#1.3, RAW-05#1.2, RAW-06#1.1, RAW-07#1.3, RAW-08#1.3, RAW-08#1.5, RAW-12#1.2, SG2020, SGEP-2026.1, Bootleg-2018, S29, S30, S31, S32, S33, S34, S35, S36, S37]
+updated: "2026-12-24"
 ---
 
 # Pre-What Team Spin-Up, Map, and Free-Form Refinement
@@ -12,7 +12,7 @@ Before `## 2. What`, SM opens Developer sessions and worktrees for sizing and al
 
 ## Pre-`What` Team and Worktree Setup
 
-- After `Gate (Why -> What)` ([[stage-gates]]), SM stays on `main` (never `EnterWorktree`, which strands `use_worktree: false` children) and spawns `.claude/worktrees/` Devs (`use_worktree: true`, `sprint-NN-<suffix>`, [[sprint-setup-and-splitting]]). [RAW-02#1.2, RAW-02#1.3, RAW-04#1.2, S31, S32, S35, S36]
+- After `Gate (Why -> What)` ([[stage-gates]]), SM stays on `main` (never `EnterWorktree`, which strands `use_worktree: false` children) and spawns `.claude/worktrees/` Devs (`use_worktree: true`, `sprint-NN-<suffix>`, [[sprint-setup-and-splitting]]; in multi-track Claude Code repos, include `Active Scrum track: <locked_track>` in `start_session` so Devs lock `<locked_track>` via `Skill(args="<locked_track>")` from worktree root without `cd`, [[context-protection]]). [RAW-02#1.2, RAW-02#1.3, RAW-04#1.2, RAW-12#1.2, S31, S32, S35, S36]
 - CLI/DSH Devs leave unrelated `main` edits untouched, use `--worktree`/`EnterWorktree` (never `git worktree add`), run `git merge --ff-only main` (native worktrees may cut from `origin/main`), and verify `cwd`/branch/`HEAD` (read-only turn 1 if `change_directory` applies next turn). [RAW-02#1.3, RAW-04#1.2, S32, S33, S34, S35, S36]
 - Split `## 2. What`: PO sets scope, rank, and taste; Devs flag blind spots, own `Size`, and check AC verbally (brief pre-`What` Devs for `Size`/bounds, never a `"Refinement draft"` or `How`); SM writes Chapters 1, 2, 5, and Gates while Devs write Chapters 3–4. [RAW-02#1.2, RAW-02#1.3, RAW-04#1.3, SG2020, S35, S36]
 - Keep `Why`/`What` (~40–60 lines) with PO and SM, never Dev-ghostwritten (two-hop briefs stiffen prose and trim risks); SM commits `Why + What` on the idle worktree (`main` clean, [[session-handoff]]) so Devs check `What` against code and `git diff` flags drift. [RAW-02#1.2, RAW-02#1.3, RAW-04#1.1, RAW-04#1.3, S32, S33, S34]

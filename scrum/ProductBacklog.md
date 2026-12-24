@@ -161,13 +161,13 @@ flowchart TD
 - **用户故事**：作为用 DSH 的熟手，我想在 DSH `0.3.0-rc.4` 中启用 `@seapawn/ideo-scrum` 时 Stakeholder 预设能正常加载而不报 `ENOENT`，以便在 DSH 内顺利召唤只读 Stakeholder 评审
 - **精化**：**2026-12-22 PO 核实后立项（来源：`fb-018`，已核实属实）**：`cordis.patch.yml:17` 使用 `new URL('./plugins/ideo-scrum/agents/stakeholder.md', baseUrl)`，在 `@deepseek-ai/dsh-agent-preset` 子插件上下文中 `baseUrl` 指向用户 profile 目录（`~/.dsh/profiles/web/`）而非 `@seapawn/ideo-scrum` 包根，导致加载即报 `ENOENT` 标红失败。同步核查 `package.json` `exports`（缺 `./package.json` 等导出）及 `scripts/check_dsh.mjs:368` 静态字面量断言，并在隔离 DSH `0.3.0-rc.4` profile 实机验通。
 
-### PBI-135：`hooks` 仿 `CLAUDE.md` 支持 `PostToolUse` 按触摸懒加载子目录 `scrum/` 承诺
+### PBI-135：真 Monorepo 多独立产品 `scrum/` 的单会话选轨与不串轨机制
 
 - **状态**：待选
 - **规模**：待估
-- **位置**：钩子：`plugins/ideo-scrum/hooks/`（`hooks.json`、`commitments.sh`）与 `dsh/commitments.js`
-- **用户故事**：作为在单仓多轨（如根 `scrum/` + `paper/scrum/` 或 `packages/<plugin>/scrum/`）下使用 Worktree 的熟手，我想在读写任意子目录文件时由钩子像 `CLAUDE.md` 一样自动按触摸懒加载该子树最近的 `scrum/` 承诺表，以便从仓根开 Worktree 也能准确拿到子目录的产品/冲刺承诺而不串轨或漏读
-- **精化**：**2026-12-22 PO 分诊立项并进入精化（来源：`fb-031`）**：核心动机为单仓多 `scrum/` 轨道 + Worktree 始终落在仓根 `.claude/worktrees/<name>/`，现行仅靠 `$PWD` 向上查找无法命中子目录 `scrum/`。待精化锁定：触发范围（`PostToolUse(Read|Edit|Write)`）、JSON `additionalContext` 输出与多根签名缓存/压缩清缓存、作用域路径头、同仓防跨仓污染围栏、以及 DSH 端是否同批落地。
+- **位置**：钩子与多轨约定：`plugins/ideo-scrum/hooks/`、`plugins/ideo-scrum/skills/scrum-kernel/SKILL.md`、`plugins/ideo-scrum-wiki/skills/wiki/` 与常驻测试（DSH 多轨同步延后；多轨看板归 `PBI-124`）
+- **用户故事**：作为在同一 Git 仓库内维护多个独立产品（各自拥有独立 `scrum/`）并使用仓根 Worktree 的熟手，我想从仓根启动 AI 会话时能准确识别并锁定当前工作的目标产品轨道，以便拿到对应产品的承诺与风险护栏，同时在跨包只读参考或编辑时不串轨、不漏读
+- **精化**：**2026-12-22 PO 分诊立项（来源：`fb-031`）**；**2026-12-23 完成独立 IDEO 探索（`scrum/ideo-monorepo-scrum/`，5. Test 全绿，PO 拍板不删内容完整保留于分支 `ideo-monorepo-scrum`），持久架构与取舍规格已归档至 `docs/monorepo-scrum-design.md`**。核心结论：① 废止原 `PostToolUse` 按触摸叠加预设并证伪 `cd <子目录>` 方案（CC 滞后易漂，DSH 0.3.0-rc.4 无论一次性或持久化 shell 均改不了 `ctx.workingDirectory`）；② 最终定版为「**零新 Skill + 两类硬切为主（命令必传路径漏参 `UserPromptSubmit` `block`；纯自然语言走角色 `Skill` 传 `args`；`scrum-kernel`/`sprint-kernel` 作防绕过与第三类备选）+ 多轨仓 `SessionStart` 仅出窄解析极简名片（`路径｜Product`，零目标零 DoD）+ 仓外 `$CLAUDE_PLUGIN_DATA` 存 `(common_git_dir, product_root)` 支持跨 Worktree + 三条硬不变量 + 锁子轨零父抬头 + 13 类目录排除配可选 `.ideo-scrum-tracks` + `SubagentStart` 精准注入执行子代理与 `ideo-scrum:stakeholder` 并跳过 `second-opinion`/`Explore`**」；③ 原型与 `5. Test` 已通过 `T-01`–`T-05` 实机探针、33/33 确定性与对抗回归（含 6 项原型期修补 `D-1`–`D-6` 与 4 项宿主踩坑）及 3/3 隔离真机无头实测（动态刷新/`resume`/真实 `/compact`、`off` 总开关、双插件同载零冲突），仅余 2 项桌面专属 UI 细项（接缝 A/C）留待实施 Sprint 桌面目测；④ 实施时须同步治理 `scrum-kernel/SKILL.md:104` 与 12 个伴生 Wiki 高风险字面 `scrum/` 引用（尤以 `product-log.md:36` 查号与 `sprint-close-and-retro.md:26-28` 删夹为最优先），并保 `check_dsh.mjs` 全绿与将 33 项测试纳入常驻 CI（可抛弃原型蓝本见分支 `ideo-monorepo-scrum` 的 `scrum/ideo-monorepo-scrum/prototype/`）。
 
 ### PBI-141：为 IDEO-Scrum 仓库建立 GitHub PR 与 CI 自动化维护流程
 

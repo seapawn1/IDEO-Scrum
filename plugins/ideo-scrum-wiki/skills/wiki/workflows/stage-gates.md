@@ -2,8 +2,8 @@
 name: stage-gates
 description: "Five explicit Sprint Gates, five IDEO mode Gates, Goal reread checks, inline git boundaries, and the gated Increment-to-Test duty handoff."
 aliases: ["Gate", "read-the-goal", "git scope at gate", "stage transition permission", "canonical event full read", "gate scope upgrade", "planning-only zero source diff", "role-neutral gate format"]
-sources: [RAW-01#1.2, RAW-01#1.3, RAW-02#1.3, RAW-02#1.4, RAW-04#1.2, RAW-05#1.2, RAW-06#1.1, RAW-07#1.1, RAW-08#1.1, RAW-08#1.4, SGEP-2026.1, S30, S31, S34, S35, S36, S37]
-updated: "2026-12-22"
+sources: [RAW-01#1.2, RAW-01#1.3, RAW-02#1.3, RAW-02#1.4, RAW-04#1.2, RAW-05#1.2, RAW-06#1.1, RAW-07#1.1, RAW-08#1.1, RAW-08#1.4, RAW-12#1.3, SGEP-2026.1, S30, S31, S34, S35, S36, S37]
+updated: "2026-12-24"
 ---
 
 # Stage Gates and Duty Handoffs
@@ -34,14 +34,14 @@ flowchart TD
 
 - `Gate (Why -> What)` closes `## 1. Why` on an observable `§1.1 Sprint Goal` and 2–5 checkable `§1.2 Risk & Fear Questions`; right after it signs, SM opens team sessions and worktrees ([[team-and-refinement]]). [RAW-04#1.2]
 - `Gate (What -> How)` closes `## 2. What` once scope is clear and `Test` methods plus pass bars are frozen in `§2.2` ([[independent-test]]). [RAW-04#1.2, RAW-06#1.1]
-- Through `## 3. How` (`planning-only zero source diff`), `SprintBacklog.md` is the sole edited file: source, tests, configs, and `scrum/ProductBacklog.md` ([[product-log]]) stay at `0 B` diff with zero product commits, version bumps, `merge`, `tag`, or `push` until `Gate (How -> Increment)` signs. [RAW-04#1.2, S30, S31, S34, S37]
+- Through `## 3. How` (`planning-only zero source diff`), `<track>/scrum/sprint-NN-<suffix>/SprintBacklog.md` (`scrum/...` on single-root/`.` track) is the sole edited file: source, tests, configs, `<track>/scrum/ProductBacklog.md` ([[product-log]]), and all sibling tracks' `scrum/` stay at `0 B` diff with zero product commits, version bumps, `merge`, `tag`, or `push` until `Gate (How -> Increment)` signs. [RAW-04#1.2, RAW-12#1.3, S30, S31, S34, S37]
 - `Gate (How -> Increment)` closes `## 3. How` (was non-delegable `Go-ahead:` until 2026-12-12) and locks inline Git/action bounds plus parallel exclusions; under `po-as-developer` ([[five-roles]]), PO may grant it in-window and sync SM. On mid-Sprint expansions (`gate scope upgrade`), keep the original Gate verbatim and append a dated upgrade line. [RAW-02#1.3, RAW-04#1.2, S31, S36]
 - `Gate (Increment -> Test)` closes `## 4. Increment` (was 4 gates with no gate before Test until 2026-12-12): Developers stop hard leaving it pending and `## 5. Test` blank ([[increment-and-handback]]), while PO, delegated SM (`master-full-delegate`, [[delegation-and-authority]]), or opt-in [[timed-waiting]] signs to open `## 5. Test` ([[independent-test]]). [RAW-04#1.2, RAW-08#1.1, RAW-08#1.4]
 - `Gate (Test -> Close)` closes `## 5. Test` on independent evidence to enter Review, Retro, and closeout ([[sprint-close-and-retro]]), or orders rework. [RAW-04#1.2, RAW-06#1.1]
 
 ## Five Non-Linear IDEO Mode Gates
 
-- In `scrum/ideo-<suffix>/IdeoBacklog.md` ([[ideo-discovery-and-prototypes]]), all five modes (`Empathize`, `Define`, `Ideate`, `Prototype`, `Test`) end with `Gate (<Mode> -> <Next mode or Close>)`, adding `Gate (Prototype -> <Next mode or Close>)` (was 4 mode gates with `4. Prototype <-> 5. Test` ungated until 2026-12-12); delegated SM or [[timed-waiting]] signs at parity while `Prototype` and `Test` iterate tightly on single variables. [RAW-05#1.2, RAW-08#1.1]
+- In `<track>/scrum/ideo-<suffix>/IdeoBacklog.md` ([[ideo-discovery-and-prototypes]]), all five modes (`Empathize`, `Define`, `Ideate`, `Prototype`, `Test`) end with `Gate (<Mode> -> <Next mode or Close>)`, adding `Gate (Prototype -> <Next mode or Close>)` (was 4 mode gates with `4. Prototype <-> 5. Test` ungated until 2026-12-12); delegated SM or [[timed-waiting]] signs at parity while `Prototype` and `Test` iterate tightly on single variables. [RAW-05#1.2, RAW-08#1.1, RAW-12#1.3]
 
 ## Related nodes
 
