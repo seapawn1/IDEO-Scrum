@@ -142,8 +142,8 @@ flowchart TD
 - **状态**：待选
 - **规模**：待估
 - **位置**：插件：`plugins/ideo-scrum/board/`、`plugins/ideo-scrum/icon.png`、看板约定与 `scripts/board_check/`
-- **用户故事**：作为 PO，我想重新设计整个看板系统（包含维护方式与整体 HTML 模板）及插件图标，以便看板与插件在视觉与日常维护体验上统一、简洁顺手
-- **精化**：来源：2026-12-10 PO 提出（2026-12-12 PO 由「以后」调为「待选」）。整体重做看板维护机制与 HTML 模板，届时拟借助 Claude Design 设计；**2026-12-12 PO 补充**：更新看板系统时一并重新设计插件图标 `plugins/ideo-scrum/icon.png`（届时同步检视 DSH 图标导出与伴生插件图标视觉一致性）；**2026-12-22 PO 分诊并入 `fb-006`**：同步评估看板服务端实时扫描自动更新（与简化后的 `scrum/` 结构对接，以及看板整体定位再思考）。**2026-12-23 PO 并入 `fb-030`**：设计时须一并权衡三条边界——(a) CC 端静态 HTML 看板去留（是否直接删掉、专做 DSH 原生交互看板）；(b) 通用插件看板 vs SeaPawn 自用专属看板的拆分（共享底层解析还是彻底分开）；(c) 个人自用工作台（看板、番茄、反馈、日记等）留 `SeaPawn` 私有工作区，不掺入对外通用插件。**2026-12-24 摘录 `fb-038` 扩容要求**：看板重做时须支持扩容并做好单项目多 `scrum/` 轨道适配（看板维护职责剥离另由 `PBI-143` 落地）。
+- **用户故事**：作为 PO，我想重新设计整个看板系统的整体视觉模板与插件图标，并厘清跨宿主与公私工作台的远期架构边界，以便看板与插件在视觉与宿主形态演进上统一简洁
+- **精化**：来源：2026-12-10 PO 提出（2026-12-12 PO 由「以后」调为「待选」）。整体重做看板视觉与 HTML 模板，届时拟借助 Claude Design 设计；**2026-12-12 PO 补充**：更新看板系统时一并重新设计插件图标 `plugins/ideo-scrum/icon.png`（届时同步检视 DSH 图标导出与伴生插件图标视觉一致性）；**2026-12-23 PO 并入 `fb-030`**：设计时须一并权衡三条远期边界——(a) CC 端静态 HTML 看板去留（是否远期精简并专做 DSH 原生交互看板）；(b) 通用插件看板 vs SeaPawn 自用专属看板的拆分（共享底层解析还是彻底分开）；(c) 个人自用工作台（番茄、反馈、日记等）留 `SeaPawn` 私有工作区，不掺入对外通用插件。**2026-12-24 去重分流**：原挂在本条下的「本地常驻服务端实时扫描自动刷新（`fb-006`）」与「单/多 `scrum/` 轨道自动发现及活跃 Sprint 实时监测（`fb-048`、`fb-038` 扩容诉求）」已由 PO 拍板单列为 `PBI-149` 近期优先落地，本条聚焦整体视觉模板重做、图标重设计与 `fb-030` 远期宿主形态重构。
 
 ### PBI-100：DSH 深度原生插件重构
 
@@ -169,5 +169,26 @@ flowchart TD
 - **用户故事**：作为维护 IDEO-Scrum 仓库的 PO，我想把本仓库改造成基于 GitHub PR 与自动化 CI 的维护方式，以便每次改动在合并进 `main` 前由 CI 自动跑全套确定性校验、提升质量防线并减轻本地手动门禁负担
 - **精化**：**2026-12-22 PO 提出并确认入库**：目标是为本仓建立标准的 GitHub PR + CI 维护流程——在 `.github/workflows/` 落地快速确定性 CI（覆盖 `wiki_lint`、`board_check selftest`、`check_docs`、`driver selftest`、`check_dsh.mjs`、`npm pack --dry-run` 及清单校验等），并同步更新本仓 `AGENTS.md` 与合入维护约定。**2026-12-23 PO 并入 `fb-029`**（面向整个 IDEO-Scrum 插件/市场仓补齐 GitHub PR、CI、常驻自动化测试资产与合并冲突角色分工，要点见 `fb-029` 原文）。**2026-12-23 Sprint 46（[PR #1](https://github.com/seapawn1/IDEO-Scrum/pull/1) / `f5898ad`）已完成阶段 1**：落地 `.github/workflows/ci.yml`（5 组 7 入口快速确定性云端 CI，`ubuntu-latest` + `fetch-depth: 0`）、`scripts/check_pack.mjs`（含 27 项 `--selftest`）、受控红灯→修绿自证与首个完整 PR 合并闭环，并沉淀职责边界指南至 `docs/pr-ci-dod-agents-guide.md`。**剩余阶段 2（留待后续冲刺）**：在 `ideo-scrum-wiki` 落地 `fb-029`（含 PR 模式下「开 PR 即通过 `Gate (Increment → Test)`」去重、三类合并冲突分工与收官流程对齐）、更新本仓 `AGENTS.md`、评估 `driver.py selftest` 与是否开启公开仓 `main` 分支保护。
 
+### PBI-147：在伴生 Wiki 明确 IDEO 日志 §2.1 POV「三列表极简、四段式展开」详略分工
 
+- **状态**：待选
+- **规模**：
+- **位置**：独立伴生规约层（`plugins/ideo-scrum-wiki/skills/wiki/` 与 `raws/05-*`）
+- **用户故事**：作为审阅 `IdeoBacklog.md` 的 PO，我想让 `§2.1 Point of View` 上方的 `| User | Need | Insight |` 三列表保持极简短语提炼、而把背景与洞察细节放到下方 `We met ...` 四段式中稍微详细展开，以便一眼扫清问题骨架且避免三窄列塞长句显得臃肿重复
+- **精化**：**2026-12-24 PO 在 `ideo-how-table` 审阅时提出并确认入库（来源：`fb-050`）**：保持主插件 `plugins/ideo-scrum/template/ideo-backlog-template.md` 纯骨架零注释不变；在 `plugins/ideo-scrum-wiki/skills/wiki/workflows/ideo-discovery-and-prototypes.md`（及关联节点、`raws/05-*`）写入明确约定——`§2.1` 三列表力求精简浓缩，下方四段式承载具体细节展开。可随近期 `How` 改版冲刺一并处理。
 
+### PBI-148：将冲刺日志 `## 3. How` 升级为正式 3 列表（`Done | Slice | Actionable Plan`）并加固看板静态提取与归属校验
+
+- **状态**：待选
+- **规模**：
+- **位置**：纯骨架模板、伴生规约层与看板校验器（`plugins/ideo-scrum/template/sprint-backlog-template.md`、`plugins/ideo-scrum-wiki/`、`raws/`、`docs/`、`scripts/{board_check/check.py,wiki_lint.py,check_dsh.mjs}`）
+- **用户故事**：作为高频审阅渲染态冲刺日志的 PO，我想让 `SprintBacklog.md ## 3. How` 采用状态独立成列的正式 3 列表（`| Done | Slice | Actionable Plan |`）并把冗长路径与命令细则下沉到表外列表，以便切片完成标记不再与切片名黏连错位，同时被看板校验器与后续常驻看板服务零 AI 确定性提取
+- **精化**：**2026-12-24 经 `ideo-how-table` 五模式探索、独立第二意见盲审与双角色沙盒实测收口立项（来源：`fb-047`）**：① 主插件 `sprint-backlog-template.md` `## 3. How` 改为 `| Done | Slice | Actionable Plan |` + `| :---: | --- | --- |`（首列 `✓` 表完成、留空表未完，兼容只读 `-`/`—`；表内保持 1–2 句精炼行动计划，微决策与文件读写白名单沉入表外普通列表，`§2.2` 维持纯留白）；② 同步更新 `raws/{09,10}-*.md`（严守零时间倒挂）、伴生 Wiki（`SKILL.md`、`_index.md`、`lightweight-how-and-build.md`、`board-extraction.md`、`terms-and-templates.md`，均 `<= 6,144 B`）、中英 `README`、`docs/quick-start*.md`（写明签完 `Gate (How → Increment)` 后施工期回填首列 `✓`）与 `AGENTS.md`；③ 按原型 `scrum/ideo-how-table/prototype/how_parser_proto.py` 升级 `board_check/check.py`、`wiki_lint.py` 与 `check_dsh.mjs`——含奇偶反斜杠单元格切分、逐行严格 3 列校验（分流 `> 3` 未转义 `|` 与 `< 3` 尾反斜杠吞竖线报错）、表内断行/重复表/损坏分隔行/旧 2 列与 4 列表/第 2 列残留 `✓`（含 `(PBI-xxx)` 后）显式报错、按已知 PBI ID 集合及 `_` 词边界归因（放行 `UTF-8`/`Tier-2`/`fb-*`/`RAW-*` 并拦截 `PBI-10..11` 区间简写）。
+
+### PBI-149：落地本地常驻看板自动刷新与多 `scrum/` 冲刺进度实时监测服务
+
+- **状态**：待选
+- **规模**：
+- **位置**：看板运行态工具链与校验（`plugins/ideo-scrum/board/`、`.claude/launch.json`、伴生 Wiki 看板规约与 `scripts/board_check/`）
+- **用户故事**：作为维护单仓或多 `scrum/` 项目的 PO，我想通过一键启动的本地常驻网页服务自动发现项目内所有 `scrum/` 并实时监测 Sprint 进度刷新看板，以便完全无需 Supporter 或 Master 人工介入更新看板
+- **精化**：**2026-12-24 PO 提出并拍板去重整合立项（主来源：`fb-048`，并入原挂 `PBI-124` 的 `fb-006` 与 `fb-038` 多 `scrum/` 扩容诉求）**：继 `PBI-148` 封死 3 列 `How` 静态提取契约后独立推进——提供零外部依赖、支持 launcher（如 `.claude/launch.json` 或 CLI 一键启动）的本地常驻只读网页服务，自动识别单项目（单 `scrum/` 舒展排版）与多 `scrum/` 轨道拓扑（兼容 `.ideo-scrum-tracks` 声明与目录自动发现、多轨清晰切换/耦合概览），零 AI 介入实时扫描产品日志、活跃 Sprint（3 列 `How` 切片与 5 道 `Gate`）及活跃 IDEO 日志并按指纹无感自动刷新，同时保留离线 `file://` 打开 `scrum/ScrumBoard.html` 的静态内嵌兼容能力；文件监听/扫描状态机须包含非原子保存防抖与完整性锚点保护（参考 `scrum/ideo-how-table/prototype/how_parser_proto.py` 的 `WatcherSnapshotState`：遇编辑器 `0 B` 截断或未写出闭合锚点的半截落盘时保留最近一次有效快照并标 `stale` 待重读，绝不闪退清空看板）。
