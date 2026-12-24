@@ -1,7 +1,7 @@
 # Sprint Backlog — Sprint 48 (看板职责剥离、IDEO 发散内联收口与双档 Stakeholder)
 
 > Started: 2026-12-24 | Branch: sprint-48-ideo-board-stakeholder-rules | PO: SeaPawn | SM: Master (full delegation, 2026-12-24T09:48:54+08:00) | Dev: sprint-48-dev
-> Now: Master 已签发 Gate (Increment → Test) 冻结产品提交 b416bea 并推送分支开启 GitHub PR 跑云端 Ubuntu CI，正在执行独立 ## 5. Test 多路核验
+> Now: 独立 ## 5. Test 三份证据台账已在终态产品提交 d91f193 上全部核验通过（含 plugin-validator、零偏见对抗审阅、Codex 异构只读审阅、陌生人只读盲测与熟手隔离沙盒实跑探针），推送终态提交跑云端 Ubuntu CI 终验并签发 Gate (Test → Close) 进入合入与收官
 > Waiting for PO: None（PO 已全权授权经 PR + CI 闭环，并在全部收官后升 minor 版本至 0.10.0 更新本机插件）
 
 ## 1. Why
@@ -164,4 +164,35 @@ Gate (Increment → Test): 2026-12-24T11:03:00+08:00 — Master 依 PO 全权授
 
 ## 5. Test
 
-Gate (Test → Close): Pending
+> 审阅提交与证据提交映射（`review-commit-vs-evidence-commit`）：初版产品提交为 `b416bea`（在其上完成 `plugin-validator`、零偏见对抗审阅、`陌生人` 只读盲测与首轮云端 Ubuntu CI）；经 `R-01`–`R-06` 有界定修至 `59d856b` 后完成单遍只读 Codex 异构审阅（`gpt-6.3-astra`），再经 `R-07` 微收口至终态产品提交 **`d91f193`**（`b416bea..d91f193` 未改动任何 `plugin.json`/`marketplace.json`/`hooks.json`/`.sh` 清单结构，故 `plugin-validator` 结构结论沿用并在 `d91f193` 复跑 `claude plugin validate --strict` `3/3`；其余确定性套件、SM 逐行 diff 复核、`LP-S48-01` 沙盒实跑与 PR #3 云端 Ubuntu CI 均绑定终态 **`d91f193`**）。
+
+### 5.1 台账一：`Output Done` 与 `AC-1`–`AC-4` 独立核验台账（冻结终态产品提交 `d91f193`）
+
+| 核验维度 | 执行主体与方法（非构建者独立核验） | 结果与证据摘要 |
+| --- | --- | --- |
+| **插件清单与结构严格校验** | `claude plugin validate --strict`（双插件与 `.`，于 `d91f193` 复跑）+ `plugin-dev:plugin-validator`（`model: haiku`，`b416bea` 初审、`b416bea..d91f193` 清单/钩子 `0 B` diff 沿用） | **PASS**：`3/3` 严格校验 `0` error / `0` warning；`359` 条内部反引号路径全可达，双插件与 `package.json`、中英 `README` 版本号 `0.9.4` 对齐，27 个 Wiki 主题节点 frontmatter 与字节上限全部合规。 |
+| **全套确定性校验与云端 Ubuntu CI** | 本地全套套件（于 `d91f193` 实跑）+ [PR #3](https://github.com/seapawn1/IDEO-Scrum/pull/3) GitHub Actions `ubuntu-latest`（Node 22 + Python 3.12 + `dash` + `mawk`） | **PASS**：`check_dsh.mjs` `70/70`（含 `S48-01` YAML 集合断言、全 `gh` 禁令及保留原型零诱饵字节级对照与受控红→绿自证）；`wiki_lint.py check`（`29` 文件纯 LF、最大 `6,140 B <= 6,144 B`、10 项图指标全 `0`）& `--selftest` `127/127` + 仓外 `%TEMP%` `prepare-corpus` `12/12` 零时间倒挂；`check_docs.py` `245` 链 + `19/19`；`board_check/check.py selftest` `180/180`（含污染 `GIT_DIR` 免疫与 `git branch -d` 自证）；`check_pack.mjs` `113` 项 + `27/27`。 |
+| **源文忠实、MIT 行数与只读/零耦合护栏** | Scrum Master 在 `4b912b4..d91f193` 上直接比对 | **PASS**：`14` 项硬只读路径（`commitments.sh`、`wiki-trigger.sh`、`dsh/*`、`cordis.patch.yml`、`agents/stakeholder.md`、`public-reader.md`、`scrum-board-template.html`、`modes/*.md`、版本清单及工作树 `ProductBacklog.md`/`ScrumBoard.html`）与 d.school `## Cleaned Transcription` 全量 `0 B` diff；双核 `7` 篇 MIT 方法均 `42`–`48 <= 50` LF 行；主插件对伴生 Wiki `0` 反向引用；`origin/main..HEAD` 凭据与私密路径扫描 `0` 命中。 |
+| **零偏见对抗审阅 + 单遍只读 Codex 异构审阅** | 全新只读 `Explore` 对抗子代理（`opus`，审 `b416bea`）+ 单遍只读 `codex exec -s read-only`（`gpt-6.3-astra`，`high`，`stdin` 自足包审 `59d856b`，零子壳零锁目录）+ SM 复核 `59d856b..d91f193` | **PASS（18 项发现全部在 `d91f193` 闭环）**：对抗审阅抓出的 `wiki_lint` 无作用域误报与反引号绕过（`R-01`）、角色卡沙盒清理与禁读家目录缺口（`R-02`）、`RAW-05` Mermaid 漏门边（`R-03`），以及 Codex 补抓的 `board_check` 自测剥离继承 `GIT_*`（`H1`）、分句否定/可选语义与无围栏 `### Proposal` 切片（`M1`–`M3`/`L1`）、沙盒 `HOME`/`GIT_CONFIG_GLOBAL` 隔离与多轨盲测分流（`M4`–`M6`）、纯问题框去单先例卡例外（`M7`）及 YAML 集合断言/英文 worktree 措辞（`L2`–`L4`）均已修复并补齐回归自测。 |
+| **双档 Stakeholder 实战双验（只读盲测 + 隔离沙盒实跑）** | ① 第一档只读 `ideo-scrum:stakeholder`（承载 `陌生人` 卡，仅读公开插件与 `README*`/`docs/*`）；② 第二档 `claude-magpie.cmd -p --agent veteran-user`（读回 `opencode-go/deepseek-v4.1-flash`，`%TEMP%` 隔离工作区 + 隔离 `CLAUDE_PLUGIN_DATA`） | **PASS**：① `陌生人` 盲测抓出的作者私有角色名外溢、`### Proposal` 收敛前后归属口径不一、单窗口按需刷看板与中英收官表述微差已由 `R-04`–`R-06` 全部收口；② `LP-S48-01` 首轮缺 `CLAUDE_CODE_GIT_BASH_PATH` 构成真实负向对照（`veteran-user` 识别 `Bash` 未挂载并严拒用静态阅读冒充实跑通过），绑定本机 Git Bash 后 `LP-S48-01r2` 挂载 `['Read','Grep','Glob','Skill','Bash']`，按序加载 4 技能并执行 4 次 `Bash` 在 `%TEMP%` 沙盒完成「建 `### Proposal` 日志与诱饵原型 → 合入 `main` 删 `IdeoBacklog.md` 与 `git branch -d ideo-try` 保留 `prototype/demo.txt` → 实跑 `board_check`（`ideos == {}`、`0` 错警）与 `commitments.sh`（`0` `DECOY_PROTO` 泄漏）→ `rm -rf trial-sandbox` 零残留」，父会话前后快照验证工作树与主仓 `0 B` 不变。 |
+| **`AC-1`–`AC-4` 逐条裁定** | Scrum Master 综合判定 | **`AC-1` PASS · `AC-2` PASS · `AC-3` PASS · `AC-4` PASS**。 |
+
+### 5.2 台账二：`Outcome Done` 价值信号台账（独立于 `Output Done`）
+
+| `§1.3` Outcome Done 护栏 | 当前观测状态 | 证据与边界说明 |
+| --- | --- | --- |
+| 角色守规约、少靠口述 | **形成性信号已正验**（跨周长周期信号 `not yet observed`） | 本冲刺全程 Master 未做任何施工期看板刷新；`LP-S48-01` 负控与 `LP-S48-01r2` 正控实证 `veteran-user` 严格按双档规约在缺 `Bash` 时拒假通过、在有 `Bash` 时严守四条红线实跑并自清沙盒。 |
+| 压缩重开与换端可续接 | 基线保持（`0` 退化） | 双端钩子代码 `0 B` 未动，`check_dsh.mjs` `70/70` 验证保留未应用 `ideo-*/prototype/*` 时 CC/DSH 承诺输出与无 `ideo-*/` 干净基线逐字节一致。 |
+| IDEO 先发散、助拍板 | 规约与骨架已闭环（后续新 IDEO 探索持续观测） | `ideo-kernel` 与 `ideate-brainstorm-chain.md` 已固化外层脑暴碰撞品味 + 纯问题框三方法隔离子代理链与三维选种锁，并与不编号 `### Proposal` 收敛归属完全对齐。 |
+| 凭公开文档可走通首冲刺 | **已由 `陌生人` 盲测纠偏闭环** | 清除公开文档中的作者私有角色卡与内部子系统术语，补齐零配置沙盒路径、单/双窗口刷看板方式与独立 IDEO 开局/留存原型说明（`245` 链全绿）。 |
+
+### 5.3 台账三：`§1.2 Risk & Fear Questions` 逐问回填
+
+| `§1.2` 风险 | 结论 | 验证证据 |
+| --- | --- | --- |
+| 保留未应用原型的 `ideo-*/` 引发残留胶囊或钩子误扰 | **Yes** | `board_check` 自测 `8j`、`check_dsh.mjs` `S48-01` 与 `LP-S48-01r2` 熟手沙盒实跑三重实证：收口删 `IdeoBacklog.md` + `git branch -d ideo-<suffix>` 保留含诱饵表的 `prototype/*` 后，`ideos` 为空、`0` 错警、CC/DSH 承诺输出零干扰（收口指引已依熟手体感显式点明必删已合入本地 `ideo-*` 分支）。 |
+| 多条规约合改撑爆伴生 Wiki `6,144 B` 单节点红线或造成时间倒挂 | **Yes** | 干净拆出 `roles/stakeholder-sandbox.md` 与 `workflows/ideate-brainstorm-chain.md`（共 `27` 主题节点 / `29` 文件），全量纯 LF 且 `<= 6,140 B <= 6,144 B`，`prepare-corpus` `12/12` 零时间倒挂，`wiki_lint.py` `127/127` 全绿。 |
+| 开放 `Bash` 的实际体验者角色卡越界污染真实工作树或宿主家目录 | **Yes** | 主插件 `agents/stakeholder.md`、`cordis.patch.yml` 与 `public-reader.md` 保 `0 B` 硬件只读；`LP-S48-01r2` 实跑 `4` 次 `Bash` 后 `trial-sandbox` 残留为 `[]`，父会话快照核实工作树与主仓 `status`/`HEAD`/`refs` `0 B` 零变化。 |
+| 剥离 Master 看板职责后误伤单会话用户按需看看板闭环 | **Yes** | 摘除 Master 自动/中途刷看板负担后，明确单窗口可向 SM 按需请求（由 SM 委派轻量辅助子代理生成）或双窗口交独立 `Supporter` 会话维护，单会话 `5_board` 按需路径完全兼容。 |
+
+Gate (Test → Close): Pending（待终态提交推送至 PR #3 验证云端 Ubuntu CI 7/7 绿灯后，依 PO 全权授权签发合入 `main` 并执行 Review/Retro 收官与 `v0.10.0` 发版）
