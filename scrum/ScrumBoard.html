@@ -3,9 +3,11 @@
   SCRUM BOARD TEMPLATE.
 
   The page draws itself from one block of data: the JSON in <script id="board-data"> near the end of the file.
-  Copy this file unchanged to scrum/ScrumBoard.html, then replace the one placeholder line inside that block
-  with the board's JSON data object (lang, generated, product, items, sprints, ideos). Change nothing else: not the style, not the code.
-  In the JSON, write every < as \u003c, so that no text can end the script early.
+  For a static offline board, copy this file unchanged to scrum/ScrumBoard.html, then replace the one placeholder
+  line inside that block with the board's JSON data object (lang, generated, product, items, sprints, ideos).
+  Change nothing else: not the style, not the code. In the JSON, write every < as \u003c, so that no text can end
+  the script early. When served by scrum-board-server.py over HTTP with live: true, the same page automatically
+  adapts across single-track and multi-track projects and refreshes in place on log fingerprint changes.
 -->
 <html lang="en">
 <head>
@@ -48,8 +50,34 @@
   .panel { min-width:0; background:var(--bg); border:1px solid var(--edge); border-radius:14px; padding:1rem 1.2rem 1.3rem; box-shadow:0 10px 30px var(--shadow); }
   .fail { margin:1.4rem; padding:1rem 1.2rem; color:var(--dim); }
 
+  /* multi-track coupled pulse bar (hidden on single-root '.' repositories) */
+  .track-host { grid-column:1 / -1; min-width:0; }
+  .track-host[hidden] { display:none; }
+  .track-bar { background:var(--bg); border:1px solid var(--edge); border-radius:14px; padding:.8rem 1rem .95rem; box-shadow:0 8px 24px var(--shadow); }
+  .track-hd { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:.5rem 1rem; font-size:.72rem; color:var(--dim); margin-bottom:.6rem; }
+  .track-hd-r { display:flex; flex-wrap:wrap; align-items:center; gap:.45rem; }
+  .track-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(15.5rem,1fr)); gap:.65rem; }
+  .track-btn { display:flex; flex-direction:column; gap:.28rem; min-width:0; padding:.6rem .75rem; background:var(--panel); border:1.5px solid var(--edge2); border-radius:10px; transition:border-color .15s, box-shadow .15s; }
+  .track-btn:hover { border-color:var(--node); }
+  .track-btn.cur { background:var(--bg); border-color:var(--sprint); box-shadow:0 0 0 3px var(--ring-soft); }
+  .track-top { display:flex; flex-wrap:wrap; align-items:center; gap:.35rem; font-size:.66rem; color:var(--dim); }
+  .track-path { padding:.04rem .38rem; border-radius:4px; background:var(--chip); color:var(--dim); }
+  .track-btn.cur .track-path { color:var(--sprint); font-weight:600; }
+  .track-name { display:block; font-size:.92rem; line-height:1.3; color:var(--text); }
+  .track-sprints { display:flex; flex-direction:column; gap:.24rem; margin-top:.12rem; }
+  .track-sp { display:flex; flex-wrap:wrap; align-items:center; gap:.28rem .42rem; font-size:.7rem; color:var(--text); }
+  .track-sp .sp-id { font:600 .68rem var(--mono); color:var(--sprint); }
+  .track-slice { font:.66rem var(--mono); color:var(--dim); }
+  .track-idle { font-size:.7rem; color:var(--dim); }
+  .track-alert, .track-warn { margin:.45rem 0; padding:.45rem .68rem; border-left:3px solid var(--now); border-radius:0 8px 8px 0; background:var(--panel); font-size:.75rem; line-height:1.45; color:var(--text); }
+  .live-pill, .stale-pill { display:inline-flex; align-items:center; gap:.28rem; padding:.04rem .42rem; border-radius:999px; font:600 .63rem var(--mono); }
+  .live-pill { background:color-mix(in srgb,var(--done) 15%,var(--bg)); color:var(--done); }
+  .live-pill::before { content:""; width:.38rem; height:.38rem; border-radius:50%; background:var(--done); }
+  .stale-pill { background:color-mix(in srgb,var(--now) 18%,var(--bg)); color:var(--now); }
+
   /* overview */
-  .top { display:flex; justify-content:space-between; gap:1rem; font-size:.72rem; color:var(--dim); }
+  .top { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:.4rem 1rem; font-size:.72rem; color:var(--dim); }
+  .top-r { display:inline-flex; flex-wrap:wrap; align-items:center; gap:.4rem; }
   .ov-head { display:flex; align-items:center; gap:.8rem; margin:.9rem 0 .3rem; }
   .prod-circle { flex:none; width:2.9rem; height:2.9rem; border-radius:50%; border:2.5px solid var(--text); display:grid; place-items:center; font-size:.7rem; font-weight:700; background:var(--bg); position:relative; z-index:2; }
   .en .prod-circle { font-size:.58rem; letter-spacing:-.01em; white-space:nowrap; }
@@ -189,7 +217,8 @@
   @media (max-width:640px) {
     html { font-size:15px; }
     .app { gap:0; padding:0; }
-    .panel { border-radius:0; border-width:0; box-shadow:none; }
+    .panel, .track-bar { border-radius:0; border-width:0; box-shadow:none; }
+    .track-bar { border-bottom:1px solid var(--edge); }
     .app[data-view="card"] .ov { display:none; }
     .app[data-view="ov"] .cardhost { display:none; }
     .bar .back { display:inline-block; }
@@ -199,6 +228,7 @@
 </head>
 <body>
 <main class="app" id="app" data-view="ov">
+  <div class="track-host" id="tracks" hidden></div>
   <section class="panel ov" id="ov"></section>
   <section class="panel cardhost" id="cards"></section>
 </main>
@@ -207,13 +237,41 @@
 <script type="application/json" id="board-data">
 {
  "lang": "zh",
- "generated": "2026-12-24 12:41",
+ "generated": "2026-12-24 19:55",
  "product": {
   "name": "IDEO-Scrum",
   "statement": "IDEO-Scrum——面向单人与 AI 协同的跨宿主方法论插件，以 Scrum Sprint 为唯一交付主轨、IDEO 五模式为按需探索工具箱，引导人与多 AI 会话把项目从想法推进到可验收增量。",
   "goal": "实战可用与机制自洽：让插件在多项目、多会话的真实日常使用中（Claude Code 与 DSH）稳定运转——AI 少靠口述也能守住承诺与角色边界、长会话不因篇幅与检索失控，且 IDEO 探索与 Scrum 交付同样成熟顺手。",
   "source": "working copy",
-  "map": []
+  "map": [
+   {
+    "text": "安装与宿主入口"
+   },
+   {
+    "text": "召唤角色加载内核"
+   },
+   {
+    "text": "产品日志"
+   },
+   {
+    "text": "Sprint Planning"
+   },
+   {
+    "text": "阶段门放行"
+   },
+   {
+    "text": "Increment 施工"
+   },
+   {
+    "text": "Test 与独立审阅"
+   },
+   {
+    "text": "Sprint / IDEO Review"
+   },
+   {
+    "text": "Retrospective"
+   }
+  ]
  },
  "items": [
   {
@@ -260,49 +318,7 @@
   }
  ],
  "sprints": [],
- "ideos": [
-  {
-   "id": "ideo-monorepo-scrum",
-   "question": "在包含多个独立产品的 Monorepo（多套 scrum/）中，从仓根 Worktree 启动的 AI 会话如何准确识别并聚焦单一目标产品轨道、跨包只读不串轨，且 CC 与 DSH 双端一致？",
-   "for": "../ProductBacklog.md",
-   "target": "product",
-   "now": "探索定版留档（分支 ideo-monorepo-scrum）— 5. Test 33/33 回归 + 3/3 真机无头实测全绿，持久设计规格已落盘 docs/monorepo-scrum-design.md，3 条 Retro 教训已入项目记忆；按 PO 拍板暂不删内容、不合 main，完整保留在本分支",
-   "waiting": "None（按 PO 2026-12-23T23:50:20+08:00 拍板，全部探索与原型文件完整保留于分支 ideo-monorepo-scrum，待未来择机开启 PBI-135 交付 Sprint 或再决定合入）",
-   "gates": [
-    {
-     "mode": "Empathize",
-     "signed": true,
-     "next": "Define",
-     "text": "2026-12-23T20:18:40+08:00 — PO 放行进入 Define"
-    },
-    {
-     "mode": "Define",
-     "signed": true,
-     "next": "Ideate",
-     "text": "2026-12-23T20:22:34+08:00 — PO 放行进入 Ideate，先对齐发散计划"
-    },
-    {
-     "mode": "Ideate",
-     "signed": true,
-     "next": "Prototype",
-     "text": "2026-12-23T21:54:00+08:00 — PO 拍板选定方案丁放行进入 4. Prototype（2026-12-23T22:50:33+08:00 PO 最终确认「方案」小节完整定案，并正式签发 Prototype 与 Test 阶段）"
-    },
-    {
-     "mode": "Prototype",
-     "signed": true,
-     "next": "Test",
-     "text": "2026-12-23T22:50:33+08:00 — PO 正式签发 Prototype 与 Test 阶段（授权另开独立会话完成 Prototype 探针原型后，由本主会话承接并严做 5. Test；最终停在 Gate (Test → Close) 待 PO 验收）"
-    },
-    {
-     "mode": "Test",
-     "signed": false,
-     "next": "Close",
-     "text": "Pending"
-    }
-   ],
-   "source": "branch ideo-monorepo-scrum @ a4a7755"
-  }
- ]
+ "ideos": []
 }
 </script>
 
@@ -310,6 +326,7 @@
 (function () {
   'use strict';
   var NS = 'http://www.w3.org/2000/svg';
+  var GROUPS = ['sprint', 'next', 'later'];
   var $ = function (id) { return document.getElementById(id); };
   function h(tag, cls, text) {
     var e = document.createElement(tag);
@@ -320,6 +337,12 @@
   function add(parent) {
     for (var i = 1; i < arguments.length; i++) { if (arguments[i]) { parent.appendChild(arguments[i]); } }
     return parent;
+  }
+  function clearEl(el) {
+    if (!el) { return; }
+    while (el.firstChild && el.removeChild) { el.removeChild(el.firstChild); }
+    el.textContent = '';
+    if (Array.isArray(el.children)) { el.children.length = 0; }
   }
   function arr(x) { return Array.isArray(x) ? x : []; }
   function dict() { return Object.create(null); }
@@ -347,7 +370,11 @@
       gateCount: function (d, t) { return 'Gate ' + d + '/' + t; },
       waiting: '待 PO 拍板 · Waiting for PO', waitBadge: '等 PO',
       now: '现在 · Now', notHere: '不在这个工作区',
-      emptyItems: '写好产品日志的条目，它们会从这里长出来', emptyNodes: '没有开着的冲刺'
+      emptyItems: '写好产品日志的条目，它们会从这里长出来', emptyNodes: '没有开着的冲刺',
+      tracksHd: function (n) { return '多轨冲刺总览 · ' + n + ' 条轨道'; },
+      tracksInvalid: '轨道清单异常 · .ideo-scrum-tracks',
+      scanWarn: '目录扫描触及层深、目录数或权限上限；若有更深轨道请配置 .ideo-scrum-tracks',
+      liveBadge: '实时', staleBadge: '护快照'
     },
     en: {
       board: 'Board', overview: 'Overview', back: '← Overview', updated: 'Updated', circle: 'Product', hint: 'Open the circle for the product card',
@@ -369,13 +396,17 @@
       gateCount: function (d, t) { return 'Gate ' + d + '/' + t; },
       waiting: 'Waiting for PO', waitBadge: 'Waiting',
       now: 'Now', notHere: 'not in this working copy',
-      emptyItems: 'Write items in the product log; they will grow from here.', emptyNodes: 'No Sprint is open.'
+      emptyItems: 'Write items in the product log; they will grow from here.', emptyNodes: 'No Sprint is open.',
+      tracksHd: function (n) { return 'Multi-track pulse · ' + n + ' tracks'; },
+      tracksInvalid: 'Track manifest invalid · .ideo-scrum-tracks',
+      scanWarn: 'Directory scan hit depth, entry, or permission bounds; configure .ideo-scrum-tracks if deeper tracks exist.',
+      liveBadge: 'LIVE', staleBadge: 'STALE'
     }
   };
 
-  var app = $('app'), ov = $('ov'), cardHost = $('cards');
+  var app = $('app'), ov = $('ov'), cardHost = $('cards'), trackHost = $('tracks');
   function fail(msg) {
-    app.textContent = '';
+    clearEl(app);
     app.appendChild(h('div', 'fail', msg));
   }
 
@@ -387,31 +418,14 @@
     return;
   }
 
-  var zh = D.lang === 'zh';
-  var S = zh ? STR.zh : STR.en;
-  document.documentElement.lang = zh ? 'zh-CN' : 'en';
-  document.body.className = zh ? 'zh' : 'en';
-  var P = D.product;
-  var items = arr(D.items).filter(function (it) { return it && it.id; });
-  var sprints = arr(D.sprints).filter(function (s) { return s && s.id; });
-  var ideos = arr(D.ideos).filter(function (x) { return x && x.id; });
-  var GROUPS = ['sprint', 'next', 'later'];
-  items.forEach(function (it) { it._g = GROUPS.indexOf(it.group) >= 0 ? it.group : 'next'; });
-  var sprintById = dict();
-  sprints.forEach(function (s) { sprintById[s.id] = s; });
-  ideos.forEach(function (x) { x._t = (x.target === 'product' || own(sprintById, x.target)) ? x.target : 'unattached'; });
-  document.title = (P.name ? P.name + ' · ' : '') + S.board;
-
-  /* ---- facts the page works out itself ---- */
+  /* ---- pure helpers ---- */
   function hashHref(id) { return '#' + encodeURIComponent(String(id || '')); }
-  function safeFolderLog(id, file) {
+  function isSafeFolder(id) {
     var s = String(id || '');
-    if (!s || s === '.' || s.indexOf('..') >= 0 || /[\/\\\x00-\x1f\x7f]/.test(s)) { return ''; }
-    return encodeURIComponent(s) + '/' + file;
+    return Boolean(s && s !== '.' && s.indexOf('..') < 0 && !/[\/\\\x00-\x1f\x7f]/.test(s));
   }
-  function findItem(id) {
-    for (var i = 0; i < items.length; i++) { if (items[i].id === id) { return items[i]; } }
-    return null;
+  function safeFolderLog(id, file) {
+    return isSafeFolder(id) ? (encodeURIComponent(String(id)) + '/' + file) : '';
   }
   function numOf(id) { var m = /(\d+)\s*$/.exec(String(id)); return m ? m[1] : String(id); }
   function shortOf(t) { t = String(t || ''); var s = t.split(/——| — /)[0].trim(); return s || t; }
@@ -421,39 +435,83 @@
     var g = String(s.goal || ''), i = g.search(/：|: /);
     return i > 0 && i <= 24 ? g.slice(0, i) : '';
   }
-  function nameOf(id) {
-    for (var i = 0; i < sprints.length; i++) { if (sprints[i].id === id) { return sprintName(sprints[i]); } }
-    return String(id);
-  }
   function isWaiting(w) {
     var s = String(w || '').trim().replace(/^[*_`~\s]+|[*_`~\s]+$/g, '');
     if (!s || /^<[^>\n]+>$/.test(s) || /^[-—–]+$/.test(s)) { return false; }
     if (/^(?:none|no|nothing|nil|n\/a|无|暂无|没有|否)[*_`~]*(?:$|[\s.,;:，。；：、!！?？（(—–-])/i.test(s)) { return false; }
     return true;
   }
-  /* A slice names a product item when its text holds the item's full id on a token boundary; bare-number fallback applies only to numeric-only ids. */
+  /* A slice names a product item when its text holds the item's full id on a token boundary (case-insensitively); numeric-only ids match standalone parenthesized numeric groups, 1-to-1 with server attribution. */
+  var NUM_PAREN_RE = /(?:^|[^A-Za-z0-9_])\(\s*(\d+(?:[ \t]*[,\/，、;；][ \t]*\d+)*)\s*\)/g;
   function names(block, item) {
     var t = String(block.title || ''), id = String(item.id || '');
-    if (id && new RegExp('(^|[^A-Za-z0-9_-])' + escRe(id) + '([^A-Za-z0-9_-]|$)').test(t)) { return true; }
-    if (/[A-Za-z]/.test(id)) { return false; }
-    var m = /(\d+)\s*$/.exec(id);
-    if (!m) { return false; }
-    var stripped = t.replace(/[A-Za-z][A-Za-z0-9_]*(?:-[A-Za-z0-9]+)+/g, ' ');
-    return new RegExp('(^|[^A-Za-z0-9_-])' + m[1] + '([^A-Za-z0-9_-]|$)').test(stripped);
+    if (!id) { return false; }
+    if (!/^\d+$/.test(id)) {
+      return new RegExp('(^|[^A-Za-z0-9_-])' + escRe(id) + '([^A-Za-z0-9_-]|$)', 'i').test(t);
+    }
+    NUM_PAREN_RE.lastIndex = 0;
+    var gm;
+    while ((gm = NUM_PAREN_RE.exec(t)) !== null) {
+      var nums = gm[1].match(/\d+/g) || [];
+      for (var ni = 0; ni < nums.length; ni++) {
+        if (nums[ni] === id) { return true; }
+      }
+    }
+    return false;
   }
-  function counts(s) {
+
+  function initialTrackFromUrl() {
+    if (typeof location === 'undefined' || typeof location.search !== 'string' || !location.search) { return ''; }
+    var m = /(?:^\?|&)track=([^&]*)/.exec(location.search);
+    if (!m) { return ''; }
+    try { return decodeURIComponent(m[1].replace(/\+/g, ' ')); } catch (e) { return ''; }
+  }
+
+  /* ---- mutable view state across track switches & live refreshes ---- */
+  var isHttpLive = Boolean(
+    D && D.live === true &&
+    typeof location !== 'undefined' && /^https?:$/i.test(String(location.protocol || ''))
+  );
+  var requestedTrackKey = initialTrackFromUrl() || String(D.defaultTrack || '.');
+  var resolvedTrackKey = requestedTrackKey;
+  var currentFp = String(D.fingerprint || '');
+  var zh = D.lang === 'zh';
+  var S = zh ? STR.zh : STR.en;
+  var P = D.product;
+  var curTrack = null;
+  var items = [], sprints = [], ideos = [], links = [];
+  var sprintById = dict(), rank = dict();
+  var itemEl = dict(), nodeEl = dict(), ideoPillEl = dict(), sprintIdeosEl = dict(), cardEls = dict(), nowDetailsEl = dict();
+  var circle = null, trunk = null, itemsCol = null, nodesCol = null, wires = null, flow = null;
+  var defaultId = 'product';
+  var lit = '';
+
+  function findItem(id) {
+    for (var i = 0; i < items.length; i++) { if (items[i].id === id) { return items[i]; } }
+    return null;
+  }
+  function nameOf(id) {
+    for (var i = 0; i < sprints.length; i++) { if (sprints[i].id === id) { return sprintName(sprints[i]); } }
+    return String(id);
+  }
+  function countsForTrack(s, trackItems) {
     var blocks = arr(s.blocks), sItems = arr(s.items), out = { total: blocks.length, done: 0, per: dict() };
-    blocks.forEach(function (b) { if (b.done) { out.done++; } });
+    function lookup(id) {
+      for (var i = 0; i < trackItems.length; i++) { if (trackItems[i].id === id) { return trackItems[i]; } }
+      return null;
+    }
+    blocks.forEach(function (b) { if (b && b.done) { out.done++; } });
     sItems.forEach(function (id) {
-      var it = findItem(id) || { id: id }, t = 0, d = 0;
-      blocks.forEach(function (b) { if (names(b, it)) { t++; if (b.done) { d++; } } });
+      var it = lookup(id) || { id: id }, t = 0, d = 0;
+      blocks.forEach(function (b) { if (b && names(b, it)) { t++; if (b.done) { d++; } } });
       out.per[id] = { t: t, d: d };
     });
     if (sItems.length === 1 && out.total > 0) {
-      var soleId = sItems[0], soleIt = findItem(soleId) || { id: soleId };
-      var otherItems = items.filter(function (x) { return x.id !== soleId; });
+      var soleId = sItems[0], soleIt = lookup(soleId) || { id: soleId };
+      var otherItems = trackItems.filter(function (x) { return x.id !== soleId; });
       var t1 = 0, d1 = 0;
       blocks.forEach(function (b) {
+        if (!b) { return; }
         var namesSole = names(b, soleIt);
         var namesOther = !namesSole && otherItems.some(function (o) { return names(b, o); });
         if (namesSole || !namesOther) { t1++; if (b.done) { d1++; } }
@@ -462,14 +520,8 @@
     }
     return out;
   }
+  function counts(s) { return countsForTrack(s, items); }
 
-  var links = [];
-  sprints.forEach(function (s) { arr(s.items).forEach(function (id) { links.push({ item: id, node: s.id, cls: 's' }); }); });
-
-  /* Items that sit in a Sprint are listed in that Sprint's own order; the rest keep the product log's. */
-  var rank = dict();
-  sprints.forEach(function (s, si) { arr(s.items).forEach(function (id, i) { if (!own(rank, id)) { rank[id] = si * 1000 + i; } }); });
-  items.forEach(function (it, i) { it._o = i; });
   function inGroup(g) {
     var list = items.filter(function (it) { return it._g === g; });
     if (g === 'sprint') {
@@ -481,15 +533,29 @@
     return list;
   }
 
-  /* ---- overview ---- */
-  var itemEl = dict(), nodeEl = dict(), ideoPillEl = dict(), sprintIdeosEl = dict();
-  var circle = h('a', 'prod-circle', S.circle);
-  circle.href = '#product';
-  var trunk = h('div', 'trunk'), itemsCol = h('div', 'items-col'), nodesCol = h('div', 'nodes-col');
-  var wires = document.createElementNS(NS, 'svg');
-  wires.setAttribute('class', 'wires');
-  wires.setAttribute('aria-hidden', 'true');
-  var flow = h('div', 'flow');
+  function logHrefFor(folderId, leafFile) {
+    if (isHttpLive) {
+      var rel = '';
+      if (!folderId) { rel = leafFile; }
+      else if (isSafeFolder(folderId)) { rel = String(folderId) + '/' + leafFile; }
+      if (!rel) { return ''; }
+      return '/log?track=' + encodeURIComponent(resolvedTrackKey || '.') + '&file=' + encodeURIComponent(rel);
+    }
+    return folderId ? safeFolderLog(folderId, leafFile) : leafFile;
+  }
+
+  function topWarningsList() {
+    var out = [], seen = dict();
+    if (curTrack) {
+      arr(curTrack.errors).forEach(function (e) { if (e) { seen[String(e)] = true; } });
+    }
+    arr(D.warnings).forEach(function (w) {
+      var s = String(w || '');
+      if (s && !own(seen, s)) { seen[s] = true; out.push(s); }
+    });
+    if (!out.length && D.scanComplete === false) { out.push(S.scanWarn); }
+    return out;
+  }
 
   function makeIdeoPill(x, tagText) {
     var a = h('a', 'ideo-pill');
@@ -502,8 +568,120 @@
     return a;
   }
 
+  function buildTrackBar(rawTracks) {
+    var manifestInvalid = Boolean(D.manifest && D.manifest.state === 'invalid');
+    var showBar = (Array.isArray(D.tracks) && (rawTracks.length > 1 || (rawTracks.length === 1 && rawTracks[0].track !== '.'))) || manifestInvalid;
+    if (!showBar) {
+      if (trackHost) { trackHost.hidden = true; clearEl(trackHost); }
+      return;
+    }
+    if (!trackHost) {
+      trackHost = h('div', 'track-host');
+      app.appendChild(trackHost);
+    }
+    trackHost.hidden = false;
+    clearEl(trackHost);
+
+    var box = h('div', 'track-bar');
+    var hd = h('div', 'track-hd'), hdR = h('div', 'track-hd-r');
+    hd.appendChild(h('span', '', manifestInvalid ? S.tracksInvalid : S.tracksHd(rawTracks.length)));
+    if (isHttpLive) { hdR.appendChild(h('span', 'live-pill', S.liveBadge)); }
+    hdR.appendChild(h('span', 'mono', S.updated + ' ' + (D.generated || '—')));
+    hd.appendChild(hdR);
+    box.appendChild(hd);
+
+    topWarningsList().forEach(function (w) {
+      box.appendChild(h('div', 'track-warn', w));
+    });
+
+    if (rawTracks.length) {
+      var grid = h('div', 'track-grid');
+      rawTracks.forEach(function (t) {
+        var tKey = String(t.track || '.');
+        var isCur = (tKey === resolvedTrackKey);
+        var btn = h('button', 'track-btn' + (isCur ? ' cur' : ''));
+        btn.type = 'button';
+        btn.setAttribute('data-track', tKey);
+        btn.setAttribute('aria-pressed', isCur ? 'true' : 'false');
+
+        var tSprints = arr(t.sprints).filter(function (s) { return s && s.id; });
+        var tIdeos = arr(t.ideos).filter(function (x) { return x && x.id; });
+        var tItems = arr(t.items).filter(function (it) { return it && it.id; });
+        var anyWait = tSprints.some(function (s) { return isWaiting(s.waiting); }) ||
+          tIdeos.some(function (x) { return isWaiting(x.waiting); });
+
+        var topRow = h('div', 'track-top');
+        topRow.appendChild(h('span', 'track-path mono', tKey === '.' ? './scrum' : (tKey + '/scrum')));
+        if (t.stale) {
+          var sp = h('span', 'stale-pill', S.staleBadge);
+          sp.title = String(t.staleReason || '');
+          topRow.appendChild(sp);
+        }
+        if (anyWait) { topRow.appendChild(h('span', 'wait-tag', S.waitBadge)); }
+        btn.appendChild(topRow);
+
+        var tProd = t.product || {};
+        btn.appendChild(h('b', 'track-name', tProd.name || tKey));
+
+        var spBox = h('div', 'track-sprints');
+        if (!tSprints.length) {
+          var idleTxt = S.emptyNodes + (tIdeos.length ? (' · ' + S.ideoShort + ' ' + tIdeos.length) : '');
+          spBox.appendChild(h('div', 'track-idle', idleTxt));
+        } else {
+          tSprints.forEach(function (s) {
+            var sc = countsForTrack(s, tItems);
+            var sg = arr(s.gates), sgDone = sg.filter(function (g) { return g && g.signed; }).length;
+            var row = h('div', 'track-sp');
+            row.appendChild(h('span', 'sp-id', sprintName(s)));
+            if (sg.length) { row.appendChild(h('span', 'gate-tag', S.gateCount(sgDone, sg.length))); }
+            if (sc.total) { row.appendChild(h('span', 'track-slice', S.blocks + ' ' + S.doneOf(sc.done, sc.total))); }
+            if (isWaiting(s.waiting)) { row.appendChild(h('span', 'wait-tag', S.waitBadge)); }
+            spBox.appendChild(row);
+          });
+        }
+        btn.appendChild(spBox);
+
+        btn.addEventListener('click', function () {
+          if (requestedTrackKey === tKey && resolvedTrackKey === tKey) { return; }
+          requestedTrackKey = tKey;
+          resolvedTrackKey = tKey;
+          lit = '';
+          if (isHttpLive && typeof history !== 'undefined' && history && typeof history.replaceState === 'function') {
+            var base = location.pathname + (tKey === '.' ? '' : ('?track=' + encodeURIComponent(tKey)));
+            try { history.replaceState(null, '', base + (location.hash === '#product' ? '#product' : '')); } catch (e) {}
+          }
+          mountBoard(false);
+        });
+        grid.appendChild(btn);
+      });
+      box.appendChild(grid);
+    }
+    trackHost.appendChild(box);
+  }
+
   function buildOverview() {
-    add(ov, add(h('div', 'top'), h('span', '', S.board + ' · ' + S.overview), h('span', 'mono', S.updated + ' ' + (D.generated || '—'))));
+    var topR = h('span', 'top-r');
+    if (curTrack && curTrack.stale) {
+      var st = h('span', 'stale-pill', S.staleBadge);
+      st.title = String(curTrack.staleReason || '');
+      topR.appendChild(st);
+    } else if (isHttpLive && (!trackHost || trackHost.hidden)) {
+      topR.appendChild(h('span', 'live-pill', S.liveBadge));
+    }
+    topR.appendChild(h('span', 'mono', S.updated + ' ' + ((curTrack && curTrack.generated) || D.generated || '—')));
+    add(ov, add(h('div', 'top'), h('span', '', S.board + ' · ' + S.overview), topR));
+
+    if (curTrack && arr(curTrack.errors).length) {
+      arr(curTrack.errors).forEach(function (err) {
+        if (err) { ov.appendChild(h('div', 'track-alert', err)); }
+      });
+    }
+    if (!trackHost || trackHost.hidden) {
+      topWarningsList().forEach(function (w) {
+        ov.appendChild(h('div', 'track-warn', w));
+      });
+    }
+
     add(ov, add(h('div', 'ov-head'), circle, add(h('div', 'prod-name'), h('b', '', P.name || ''), h('span', '', S.hint))));
     var topIdeos = ideos.filter(function (x) { return x._t === 'product' || x._t === 'unattached'; });
     if (topIdeos.length) {
@@ -544,6 +722,12 @@
       if (sg.length) { meta.appendChild(h('span', 'gate-tag', S.gateCount(sgDone, sg.length))); hasMeta = true; }
       if (c.total) { meta.appendChild(h('span', '', S.blocks + ' ' + S.doneOf(c.done, c.total))); hasMeta = true; }
       if (isWaiting(s.waiting)) { meta.appendChild(h('span', 'wait-tag', S.waitBadge)); hasMeta = true; }
+      if (s.stale) {
+        var spStale = h('span', 'stale-pill', S.staleBadge);
+        spStale.title = String(s.staleReason || '');
+        meta.appendChild(spStale);
+        hasMeta = true;
+      }
       add(a, h('div', 'k', S.sprint), h('b', '', sprintName(s)), g ? h('div', 'g', g) : null,
         arr(s.items).length ? chain : null, hasMeta ? meta : null);
       nodeEl[s.id] = a;
@@ -571,13 +755,14 @@
   }
 
   function layout() {
-    if (!flow.offsetWidth) { return; }
+    if (!flow || !flow.offsetWidth) { return; }
     var fs = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
     var fr = flow.getBoundingClientRect(), gap = fs * 0.7, attachGap = fs * 0.3;
     var order = sprints.map(function (s) { return s.id; });
     var prevBottom = -gap, ncTop = nodesCol.getBoundingClientRect().top;
     order.forEach(function (id) {
       var n = nodeEl[id], ys = [];
+      if (!n) { return; }
       links.forEach(function (l) {
         if (l.node === id && itemEl[l.item]) {
           var r = itemEl[l.item].getBoundingClientRect();
@@ -605,7 +790,7 @@
     }
     fr = flow.getBoundingClientRect();
     wires.setAttribute('viewBox', '0 0 ' + fr.width + ' ' + fr.height);
-    wires.textContent = '';
+    clearEl(wires);
     var seen = dict();
     links.forEach(function (l) {
       var ie = own(itemEl, l.item) ? itemEl[l.item] : null, ne = own(nodeEl, l.node) ? nodeEl[l.node] : null;
@@ -620,7 +805,6 @@
     light(lit, true);
   }
 
-  var lit = '';
   function light(id, keep) {
     if (!keep) { lit = (lit === id) ? '' : id; }
     ov.classList.toggle('dim', !!lit);
@@ -629,13 +813,14 @@
     links.forEach(function (l) { if (l.item === lit) { linked[l.node] = true; } });
     Object.keys(nodeEl).forEach(function (k) { nodeEl[k].classList.toggle('off', !!lit && !own(linked, k)); });
     Object.keys(sprintIdeosEl).forEach(function (k) { sprintIdeosEl[k].classList.toggle('off', !!lit && !own(linked, k)); });
-    Array.prototype.forEach.call(wires.querySelectorAll('path'), function (p) {
-      p.classList.toggle('lit', !!lit && p.getAttribute('data-item') === lit);
-    });
+    if (wires) {
+      Array.prototype.forEach.call(wires.querySelectorAll('path'), function (p) {
+        p.classList.toggle('lit', !!lit && p.getAttribute('data-item') === lit);
+      });
+    }
   }
 
   /* ---- cards ---- */
-  var cardEls = dict();
   function card(id) { var c = h('div', 'card'); cardEls[id] = c; cardHost.appendChild(c); return c; }
   function bar(label, color) {
     var back = h('a', 'back', S.back), typ = h('span', 'typ', label);
@@ -656,9 +841,10 @@
     parts.forEach(function (x) { if (x) { f.appendChild(x); } });
     c.appendChild(f);
   }
-  function nowBlock(text) {
+  function nowBlock(text, ownerId) {
     if (!text) { return null; }
     var d = h('details'), s = h('summary', '', S.now);
+    if (ownerId) { nowDetailsEl[ownerId] = d; }
     return add(d, s, h('p', '', text));
   }
   function sourceLine(src, path, file, folder) {
@@ -694,7 +880,6 @@
     });
     return box;
   }
-
   function waitBox(text) {
     if (!isWaiting(text)) { return null; }
     var w = h('div', 'wait');
@@ -741,7 +926,7 @@
     if (notDone) { c.appendChild(l3); }
     var pIdeos = ideos.filter(function (x) { return x._t === 'product' || x._t === 'unattached'; });
     if (pIdeos.length) { c.appendChild(ideoListBlock(pIdeos)); }
-    foot(c, [sourceLine(P.source, 'ProductBacklog.md', 'ProductBacklog.md')]);
+    foot(c, [sourceLine(P.source, logHrefFor('', 'ProductBacklog.md'), 'ProductBacklog.md')]);
   }
 
   function sprintCard(s) {
@@ -771,7 +956,7 @@
     if (arr(s.blocks).length) { l3.appendChild(ol); c.appendChild(l3); }
     var sIdeos = ideos.filter(function (x) { return x._t === s.id; });
     if (sIdeos.length) { c.appendChild(ideoListBlock(sIdeos)); }
-    foot(c, [nowBlock(s.now), sourceLine(s.source, safeFolderLog(s.id, 'SprintBacklog.md'), 'SprintBacklog.md', s.id)]);
+    foot(c, [nowBlock(s.now, s.id), sourceLine(s.source, logHrefFor(s.id, 'SprintBacklog.md'), 'SprintBacklog.md', s.id)]);
   }
 
   function ideoCard(x) {
@@ -797,37 +982,189 @@
     }
     l3.appendChild(hl);
     c.appendChild(l3);
-    foot(c, [sourceLine(x.source, safeFolderLog(x.id, 'IdeoBacklog.md'), 'IdeoBacklog.md', x.id)]);
+    foot(c, [sourceLine(x.source, logHrefFor(x.id, 'IdeoBacklog.md'), 'IdeoBacklog.md', x.id)]);
   }
 
   /* ---- showing a card ---- */
-  var defaultId = sprints.length ? sprints[0].id : 'product';
   function show(id) {
     Object.keys(cardEls).forEach(function (k) { cardEls[k].hidden = (k !== id); });
-    circle.classList.toggle('cur', id === 'product');
+    if (circle) { circle.classList.toggle('cur', id === 'product'); }
     Object.keys(nodeEl).forEach(function (k) { nodeEl[k].classList.toggle('cur', k === id); });
     Object.keys(ideoPillEl).forEach(function (k) { ideoPillEl[k].classList.toggle('cur', k === id); });
   }
   function route() {
     var id = '';
-    try { id = decodeURIComponent(location.hash.replace(/^#/, '')); } catch (e) { id = ''; }
+    try { id = decodeURIComponent(String(location.hash || '').replace(/^#/, '')); } catch (e) { id = ''; }
     if (!own(cardEls, id)) { id = ''; }
     app.dataset.view = id ? 'card' : 'ov';
     show(id || defaultId);
     window.requestAnimationFrame(layout);
   }
 
-  buildOverview();
-  productCard();
-  sprints.forEach(sprintCard);
-  ideos.forEach(ideoCard);
+  function resolveTracks(data) {
+    if (Array.isArray(data.tracks) && data.tracks.length) {
+      return data.tracks.filter(function (t) { return t && t.product; });
+    }
+    return [{
+      track: String(data.defaultTrack || '.'),
+      lang: data.lang,
+      generated: data.generated,
+      product: data.product,
+      items: arr(data.items),
+      sprints: arr(data.sprints),
+      ideos: arr(data.ideos),
+      stale: Boolean(data.stale),
+      staleReason: String(data.staleReason || ''),
+      errors: arr(data.errors),
+      warnings: arr(data.warnings)
+    }];
+  }
+
+  function mountBoard(preserveUi) {
+    var openNow = dict();
+    var prevLit = preserveUi ? lit : '';
+    var sx = 0, sy = 0;
+    if (preserveUi) {
+      Object.keys(nowDetailsEl).forEach(function (k) {
+        if (nowDetailsEl[k] && nowDetailsEl[k].open) { openNow[k] = true; }
+      });
+      sx = typeof window.scrollX === 'number' ? window.scrollX : (window.pageXOffset || 0);
+      sy = typeof window.scrollY === 'number' ? window.scrollY : (window.pageYOffset || 0);
+    }
+
+    var rawTracks = Array.isArray(D.tracks) ? D.tracks.filter(function (t) { return t && t.product; }) : [];
+    var usableTracks = resolveTracks(D);
+    var chosen = null;
+    for (var i = 0; i < usableTracks.length; i++) {
+      if (String(usableTracks[i].track || '.') === requestedTrackKey) { chosen = usableTracks[i]; break; }
+    }
+    if (!chosen) {
+      chosen = usableTracks[0];
+    }
+    resolvedTrackKey = String(chosen.track || '.');
+    curTrack = chosen;
+
+    zh = (chosen.lang || D.lang) === 'zh';
+    S = zh ? STR.zh : STR.en;
+    document.documentElement.lang = zh ? 'zh-CN' : 'en';
+    document.body.className = zh ? 'zh' : 'en';
+    P = chosen.product || {};
+    items = arr(chosen.items).filter(function (it) { return it && it.id; }).map(function (it, idx) {
+      var copy = dict();
+      copy.id = it.id; copy.title = it.title; copy.status = it.status; copy.size = it.size; copy.group = it.group;
+      copy._g = GROUPS.indexOf(it.group) >= 0 ? it.group : 'next';
+      copy._o = idx;
+      return copy;
+    });
+    sprints = arr(chosen.sprints).filter(function (s) { return s && s.id; });
+    sprintById = dict();
+    sprints.forEach(function (s) { sprintById[s.id] = s; });
+    ideos = arr(chosen.ideos).filter(function (x) { return x && x.id; }).map(function (x) {
+      var copy = dict();
+      copy.id = x.id; copy.question = x.question; copy['for'] = x['for']; copy.target = x.target;
+      copy.now = x.now; copy.waiting = x.waiting; copy.gates = x.gates; copy.source = x.source;
+      copy._t = (x.target === 'product' || own(sprintById, x.target)) ? x.target : 'unattached';
+      return copy;
+    });
+    document.title = (P.name ? P.name + ' · ' : '') + S.board;
+
+    links = [];
+    sprints.forEach(function (s) { arr(s.items).forEach(function (id) { links.push({ item: id, node: s.id, cls: 's' }); }); });
+    rank = dict();
+    sprints.forEach(function (s, si) { arr(s.items).forEach(function (id, idx) { if (!own(rank, id)) { rank[id] = si * 1000 + idx; } }); });
+
+    itemEl = dict(); nodeEl = dict(); ideoPillEl = dict(); sprintIdeosEl = dict(); cardEls = dict(); nowDetailsEl = dict();
+    clearEl(ov);
+    clearEl(cardHost);
+
+    circle = h('a', 'prod-circle', S.circle);
+    circle.href = '#product';
+    trunk = h('div', 'trunk');
+    itemsCol = h('div', 'items-col');
+    nodesCol = h('div', 'nodes-col');
+    wires = document.createElementNS(NS, 'svg');
+    wires.setAttribute('class', 'wires');
+    wires.setAttribute('aria-hidden', 'true');
+    flow = h('div', 'flow');
+    defaultId = sprints.length ? sprints[0].id : 'product';
+    lit = (prevLit && findItem(prevLit)) ? prevLit : '';
+
+    buildTrackBar(rawTracks);
+    buildOverview();
+    productCard();
+    sprints.forEach(sprintCard);
+    ideos.forEach(ideoCard);
+
+    if (preserveUi) {
+      Object.keys(openNow).forEach(function (k) {
+        if (nowDetailsEl[k]) { nowDetailsEl[k].open = true; }
+      });
+    }
+    route();
+    if (preserveUi) {
+      layout();
+      if (typeof window.scrollTo === 'function') {
+        window.scrollTo(sx, sy);
+        window.requestAnimationFrame(function () { window.scrollTo(sx, sy); });
+      }
+    }
+  }
+
+  mountBoard(false);
   window.addEventListener('hashchange', function () {
     route();
     if (window.matchMedia('(max-width:640px)').matches) { window.scrollTo(0, 0); }
   });
   window.addEventListener('resize', layout);
   if (document.fonts && document.fonts.ready) { document.fonts.ready.then(layout); }
-  route();
+
+  /* ---- optional HTTP live fingerprint polling (strictly inert on file:// and offline static snapshots) ---- */
+  var canLivePoll = Boolean(
+    isHttpLive &&
+    typeof window !== 'undefined' && typeof window.fetch === 'function' &&
+    typeof window.setTimeout === 'function'
+  );
+  if (canLivePoll) {
+    var pollTimer = null;
+    var inFlight = false;
+    var pollDelay = 1200;
+    var schedulePoll = function (ms) {
+      if (pollTimer !== null && typeof window.clearTimeout === 'function') { window.clearTimeout(pollTimer); }
+      pollTimer = window.setTimeout(pollOnce, ms);
+    };
+    var pollOnce = function () {
+      if (inFlight) { return; }
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+        schedulePoll(3000);
+        return;
+      }
+      inFlight = true;
+      var url = '/api/board' + (currentFp ? ('?since=' + encodeURIComponent(currentFp)) : '');
+      window.fetch(url, { cache: 'no-store' }).then(function (resp) {
+        if (!resp || !resp.ok) { throw new Error('HTTP ' + (resp ? resp.status : 0)); }
+        return resp.json();
+      }).then(function (next) {
+        inFlight = false;
+        pollDelay = 1200;
+        if (next && !next.unchanged && next.product && next.fingerprint && next.fingerprint !== currentFp) {
+          D = next;
+          currentFp = String(next.fingerprint);
+          mountBoard(true);
+        }
+        schedulePoll(pollDelay);
+      }).catch(function () {
+        inFlight = false;
+        pollDelay = Math.min(pollDelay * 2, 5000);
+        schedulePoll(pollDelay);
+      });
+    };
+    if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible') { schedulePoll(120); }
+      });
+    }
+    schedulePoll(pollDelay);
+  }
 }());
 </script>
 </body>
