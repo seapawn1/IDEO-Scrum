@@ -10,7 +10,7 @@
 | 伴生 Wiki 插件 | `plugins/ideo-scrum-wiki/` | 可选独立伴生插件。承载工作约定 `wiki` 技能与 `wiki-trigger.sh`（关闭后零残留） |
 | 方法论原料库 | `raws/` | PO 拍板的活跃原料层（按主题就地修订、Git 留史，供 LLM-Wiki 编译，排除在 `docs/` 与双端发布包外） |
 | DSH 分发包 | `dsh/`、`package.json`、`cordis.patch.yml` | 从仓库根目录安装的 bundle；与 Claude 版共用方法论正文 |
-| 工作记录 | `scrum/` | `ProductBacklog.md`、派生 `ScrumBoard.html` 及活跃 `sprint-*/`、`ideo-*/`（收官即删活跃夹，不留归档文件与归档总索引） |
+| 工作记录 | `scrum/` | `ProductBacklog.md`、派生 `ScrumBoard.html` 及活跃 `sprint-*/`、`ideo-*/`（收官删活跃冲刺夹或已收口 `IdeoBacklog.md` 与已合入分支，未应用的 `ideo-*/` 原型可保留，不留归档文件与归档总索引） |
 
 现状看 `scrum/ProductBacklog.md` 与 `git log`；开着的冲刺与 IDEO 研究看 `scrum/sprint-*/`、`scrum/ideo-*/`；历史冲刺回溯靠 `git` 提交历史与永久保留的既有／PO 显式指定 `sprint-*` annotated tag（绝不删 tag），持久架构／规格入 `docs/`，跨期教训与被否决／做废项负结果入项目记忆。
 
@@ -39,7 +39,7 @@
 - 插件无 build/test。收官改完版本号跑 `claude plugin validate --strict`（主插件 `plugins/ideo-scrum`、伴生插件 `plugins/ideo-scrum-wiki` 与市场根 `.`）；只改文字、它没报问题就够了。
 - 它报问题，或改了结构、清单、frontmatter，才派 `plugin-dev:plugin-validator`，显式写 `model`（Haiku）；skill 质量用 `plugin-dev:skill-reviewer`。
 - hook 用 shell 形式 `sh "${CLAUDE_PLUGIN_ROOT}/hooks/<脚本>"; exit 0`，不靠可执行位；`.gitattributes` 让 `*.sh` 保 LF；脚本别用 `find`（Windows 有同名程序）。改了 `hooks/` 是结构变化，跑完 `--strict` 再派 validator。
-- 默认轻测跑 `claude plugin validate --strict`（双插件与 `.`）与 `node --test scripts/check_dsh.mjs`；改动钩子、压缩、挂载或 UI 行为时，Master 在 `## 5. Test` 应自动跑隔离定向无头／实机探针（如 `claude-magpie` 实测 `/compact` 或 DSH 运行态日志）；仅重型整套无头回归／全量触发／陌生人体验套件默认不跑、由 PO 按需点名。跑无头 CLI 时用 `claude-magpie`（非 Haiku），子进程用最小白名单环境变量、禁 PowerShell 与写工具，超时用 `taskkill /T /F` 杀整棵进程树（更细参数见 git 历史）。
+- 默认轻测跑 `claude plugin validate --strict`（双插件与 `.`）与 `node --test scripts/check_dsh.mjs`；改动钩子、命令／技能触发、压缩续接、多轨选轨、挂载或看板／UI／CLI／安装迁移等交互体感行为时，Master 在 `## 5. Test` 应自动跑隔离定向无头／实机探针，并在 `§2.2` 冻结至少一路第二档「实际体验者」Stakeholder（如 `.claude/agents/{veteran-user,first-time-user}.md`，主插件 `stakeholder.md` 与 `public-reader.md` 保第一档硬件只读；本批改过 `.claude/agents/` 时以全新子会话调起）在 `%TEMP%`／`$TMPDIR`／`/tmp` 一次性目录配隔离配置亲手实跑（严守真实工作树 `0 B` diff、禁外部写与禁碰真实家目录）；仅重型整套无头回归／全量触发／陌生人全套体验套件默认不跑、由 PO 按需点名。跑无头 CLI 时用 `claude-magpie`（非 Haiku），子进程用最小白名单环境变量、禁 PowerShell 与写工具，超时用 `taskkill /T /F` 杀整棵进程树（更细参数见 git 历史）。
 - DSH 打包核验可用 `npm pack --dry-run --json --ignore-scripts`；若实测 DSH 角色或承诺注入，以会话日志（`skill-invocation` / `runtime-context`）为准，不以模型复述为准。
 - 脱敏底线：测试原始输出放仓库外，仓库只留结论汇总；提交前扫一遍提供方地址、凭据与令牌。
 
@@ -58,9 +58,9 @@
 
 - 按 Sprint Goal 收官；冲刺日志不写截止日；发版照常记进当期日志。
 - 计划外工作先登记 PBI，再由 PO 定进不进当前 Sprint；没做完的回产品日志。
-- Review 与 Retro 是 Sprint 与独立 IDEO 统一的收官动作，日志里不设章：Review 直接删除活跃 `sprint-*/` 或 `ideo-*/` 夹（含外置子目录与一次性原型，不生成归档文件）、刷新产品日志并将持久规格归入 `docs/`，Retro 将跨期教训与被否决／做废项负结果单条写入项目记忆；流程见伴生插件 Wiki 的 `review-at-close`、`retro-in-memory`（细则在 `plugins/ideo-scrum-wiki/skills/wiki/workflows/sprint-close-and-retro.md`）。
+- Review 与 Retro 是 Sprint 与独立 IDEO 统一的收官动作，日志里不设章：Review 直接整夹删除活跃 `sprint-*/`（含冲刺内临时探路原型），或删除已收口 `ideo-*/IdeoBacklog.md` 与已合入 `ideo-*` 分支而允许未应用的 `ideo-*/` 原型保留在夹内（不生成归档文件；`IdeoBacklog.md` 内联记录发散要点与 `## 3. Ideate` 下的不编号 `### Proposal` 方案小节，撤回强制外置 `sketches/`）、刷新产品日志并将持久规格归入 `docs/`，Retro 将跨期教训与被否决／做废项负结果单条写入项目记忆；流程见伴生插件 Wiki 的 `review-at-close`、`retro-in-memory`（细则在 `plugins/ideo-scrum-wiki/skills/wiki/workflows/sprint-close-and-retro.md`）。
 - Retro 与负结果只写记忆：`S:\SeaPawn-Memory\memory\IDEO-Scrum\`，Master 列候选、PO 挑要点，一条一个记忆文件；不写按冲刺打包的记忆档。
-- 收官：删活跃 `sprint-*/` 或 `ideo-*/` 夹、合入 `main`（默认不自动打 `sprint-*` tag，仅按 PO 显式指定打 tag；既有 tag 绝不删）、关分支与 worktree 并刷新 `ScrumBoard.html`；Review 与 Retro 仓内改动只出一个提交。
+- 收官：删活跃 `sprint-*/` 夹（或已收口 `IdeoBacklog.md` 与已合入分支，可保留未应用 `ideo-*/` 原型）、合入 `main`（默认不自动打 `sprint-*` tag，仅按 PO 显式指定打 tag；既有 tag 绝不删）、关分支与 worktree（日常 `ScrumBoard.html` 维护归零决策 `Supporter` 或在用户显式要求查看看板／收官后按需由轻量辅助刷新，不再打断 Master 施工期与非看板 `## 5. Test`，且不把 `ScrumBoard.html` 写死为必 `gitignored`，Developer 工作树内仍严守 `0 B` 禁改看板）；Review 与 Retro 仓内改动只出一个提交。
 - worktree 用原生方式建（`--worktree` 或 Claude 建，落在 `.claude/worktrees/`），不裸跑 `git worktree add`；`.worktreeinclude` 决定带过去的文件。
 - 两条线并行：按「改已有内核」和「加新东西」分线；共用接口由改约定那条先交，Master 审过转给另一条；后收官的先合 main。
 - 大改约定：Developer 起草 → Master 审 → 对抗审查（全新子代理）→ PO 强审 → 收官（重型整套流程／陌生人无头套件仅在 PO 点名时加跑）。

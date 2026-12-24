@@ -4,9 +4,9 @@ Complete catalog of `ideo-scrum-wiki` conventions. Read the matching `<domain>/<
 
 ## Where to start
 
-- **Roles** — [[five-roles]], [[context-protection]], [[delegation-and-authority]], [[second-opinion]].
+- **Roles** — [[five-roles]], [[context-protection]], [[delegation-and-authority]], [[second-opinion]], [[stakeholder-review]], [[stakeholder-sandbox]].
 - **Artifacts** — [[scrum-workspace]], [[commitments-and-dod]], [[product-log]], [[stateless-board]], [[board-extraction]].
-- **Workflows** — [[stage-gates]], [[timed-waiting]], [[team-and-refinement]], [[lightweight-how-and-build]], [[increment-and-handback]], [[independent-test]], [[sprint-close-and-retro]], [[ideo-discovery-and-prototypes]].
+- **Workflows** — [[stage-gates]], [[timed-waiting]], [[team-and-refinement]], [[lightweight-how-and-build]], [[increment-and-handback]], [[independent-test]], [[sprint-close-and-retro]], [[ideo-discovery-and-prototypes]], [[ideate-brainstorm-chain]].
 - **Architecture** — [[dual-host-architecture]], [[dsh-runtime]], [[departures]].
 
 ## Roles & Authority
@@ -15,8 +15,9 @@ Complete catalog of `ideo-scrum-wiki` conventions. Read the matching `<domain>/<
 - [[context-protection]] (`roles/context-protection.md`) — SM context guard, `<= 30`-word briefs, tiered `Workflow`, candor, and review routing.
 - [[delegation-and-authority]] (`roles/delegation-and-authority.md`) — 100% SM delegable parity ceiling with PO, written handovers, and outward guards.
 - [[second-opinion]] (`roles/second-opinion.md`) — Self-contained bias-free `stakeholder` second opinions, SGEP personas, strong reasoning tiers, and L1/L2/L3 escalation bounds.
-- [[supporter-relay]] (`roles/supporter-relay.md`) — Zero-decision PO's secretary for non-source chores, question routing, and verbatim relay.
-- [[stakeholder-review]] (`roles/stakeholder-review.md`) — Read-only Stakeholder isolation, `§2.1` role cards, and Review summoning.
+- [[supporter-relay]] (`roles/supporter-relay.md`) — Zero-decision PO's secretary for routine board refreshes, non-source chores, question routing, and verbatim relay.
+- [[stakeholder-review]] (`roles/stakeholder-review.md`) — Tier-1 read-only Stakeholder isolation, `§2.1` role cards, visibility bounds, and summoning rules.
+- [[stakeholder-sandbox]] (`roles/stakeholder-sandbox.md`) — Tier-2 Hands-on Experiencer Stakeholders, mode switching, interactive `Test` bar, and 4 temp-sandbox redlines.
 
 ## Artifacts & Workspace
 
@@ -37,8 +38,9 @@ Complete catalog of `ideo-scrum-wiki` conventions. Read the matching `<domain>/<
 - [[increment-and-handback]] (`workflows/increment-and-handback.md`) — Scoped `## 4. Increment`, per-file staging, handback, hard stop (`blank` Ch 5), and remediation (`untouched` Ch 5).
 - [[session-handoff]] (`workflows/session-handoff.md`) — Disk logs as handoff ledger, `Now`/`Waiting`, staggered writes, `/compact`, and ad-hoc Daily Scrums.
 - [[independent-test]] (`workflows/independent-test.md`) — Non-builder `## 5. Test`, shrink-not-skip probes, red-light gates, beyond-literal AC, and 3 ledgers.
-- [[sprint-close-and-retro]] (`workflows/sprint-close-and-retro.md`) — Unified Sprint/IDEO Review folder deletion, PB refresh, `docs/` & Retro memory, and single commit to `main` (optional tag).
-- [[ideo-discovery-and-prototypes]] (`workflows/ideo-discovery-and-prototypes.md`) — Inline vs `scrum/ideo-*/` concise `IdeoBacklog.md` + subfolders, 5 mode Gates, isolated `Ideate`, and disposable prototypes.
+- [[sprint-close-and-retro]] (`workflows/sprint-close-and-retro.md`) — Unified Sprint/IDEO Review closeout (retaining unapplied `ideo-*/` prototypes), PB refresh, `docs/` & Retro memory, and single `main` commit.
+- [[ideo-discovery-and-prototypes]] (`workflows/ideo-discovery-and-prototypes.md`) — Inline vs `scrum/ideo-*/` `IdeoBacklog.md` (`### Proposal`), 5 mode Gates, and prototype-retaining closeout.
+- [[ideate-brainstorm-chain]] (`workflows/ideate-brainstorm-chain.md`) — Outer taste-collision brainstorming, pure-problem-frame 3-method subagents, and 3-lens staggering.
 
 ## Architecture & Departures
 

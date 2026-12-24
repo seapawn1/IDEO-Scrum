@@ -2,8 +2,8 @@
 name: board-extraction
 description: "Exact board-data JSON schema, flat ## 3 PBIs, 2-col How ticks, 5 Sprint/IDEO Gates, and strict legacy-halt rules for AI roles and board_check."
 aliases: ["board-data JSON", "mechanical board extraction", "2-col How slice ticks", "board 5-Gate parsing", "strict legacy log errors"]
-sources: [RAW-07#1.3, RAW-10#1.1, RAW-10#1.2, RAW-10#1.3, RAW-10#1.4, RAW-11#1.3, S29, S30, S33, S34, S36]
-updated: "2026-12-22"
+sources: [RAW-05#1.2, RAW-05#1.3, RAW-07#1.3, RAW-10#1.1, RAW-10#1.2, RAW-10#1.3, RAW-10#1.4, RAW-11#1.3, S29, S30, S33, S34, S36]
+updated: "2026-12-24"
 ---
 
 # Board Extraction Contract (`board-data` JSON)
@@ -25,7 +25,7 @@ updated: "2026-12-22"
 ## Headers, 5-Gate JSON Schema, and Legacy-Halt Rule
 
 - Split top `>` header `|` outside escapes/backticks only on whitelisted ASCII keys with `:` (warning on full-width `：` in Sprint/IDEO headers), extracting `Now` and `Waiting for PO` (`isWaiting()` strips outer `[*_`~]` and filters empty, `None`/`无`/`暂无` + notes, and `<...>`). [RAW-07#1.3, RAW-10#1.3, S30, S33]
-- Emit 5-element arrays `sprints[].gates: [{id, signed, text}]` (`id`: `"why-what"`, `"what-how"`, `"how-increment"`, `"increment-test"`, `"test-close"`) and `ideos[].gates: [{mode, signed, next, text}]` (`mode`: `"Empathize"`, `"Define"`, `"Ideate"`, `"Prototype"`, `"Test"`): last occurrence wins, whole-value placeholder `^<[^>\n]+>$`, ISO-dated lines default to signed unless decision lead (optional `PO`/`Master`/`SM` subject) signals refusal/Pending/rework ([[timed-waiting]], [[stage-gates]]). [RAW-10#1.3, RAW-10#1.4]
+- Emit 5-element arrays `sprints[].gates: [{id, signed, text}]` (`id`: `"why-what"`, `"what-how"`, `"how-increment"`, `"increment-test"`, `"test-close"`) and `ideos[].gates: [{mode, signed, next, text}]` (`mode`: `"Empathize"`, `"Define"`, `"Ideate"`, `"Prototype"`, `"Test"`): last occurrence wins, whole-value placeholder `^<[^>\n]+>$`, ISO-dated lines default to signed unless decision lead (optional `PO`/`Master`/`SM` subject) signals refusal/Pending/rework, and unnumbered `### Proposal` (`### 方案`/`### 原型方案`) under `## 3. Ideate` stays optional in `board_check` so early or pre-existing `IdeoBacklog.md` logs stay valid ([[timed-waiting]], [[stage-gates]], [[ideo-discovery-and-prototypes]]). [RAW-05#1.2, RAW-05#1.3, RAW-10#1.3, RAW-10#1.4]
 - Enforce zero silent fallback (`strict legacy log errors`): `Supporter`, `Master` (even in script-less repos), and `board_check` must never output empty items or rewrite logs on a retired multi-col PBI table, orphan `3.1`/unnumbered subheading, unpromoted `####` card (was `### 3.1`/`####` until 2026-12-22), residual inline archive (was `### 3.2` until 2026-12-13), 4-col `Work item / Done when` table, 3+ col `Slice` table, malformed heading, or orphan fields. [RAW-10#1.4, RAW-11#1.3]
 - On any legacy match above, **halt and print migration steps** to `product-backlog-template.md`: delete `3.1`/orphan subheadings, promote `####` cards to `###` (keeping `Refinement` `####` sub-notes), and delete inline archives (history stays in Git commits and any retained `sprint-*` tags, specs in `docs/`, lessons in memory). [RAW-10#1.4, RAW-11#1.3]
 

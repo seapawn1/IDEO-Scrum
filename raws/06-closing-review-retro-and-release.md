@@ -13,6 +13,7 @@ sources:
 supersedes_or_tensions:
   - "冲刺收官归档目标从旧 scrum/documents/（或 scrum/documents/sprint/）统一改为直接落入 scrum/sprint/sprint-NN-<suffix>.md"
   - "将『有独立审阅者（reviewer-required）』从官方指南偏离表移回常规质量保障规约（与遵守 DoD 相辅相成不矛盾）"
+  - "显式优先级保留：本篇 §1.2 与 §2.2 中『归档入 scrum/sprint/ 与收官自动打 sprint-* tag』早期条文均由 RAW-11（统一收官即删活跃日志、默认不自动打 tag、保留既有历史 tag）与 RAW-05 §1.3（独立 ideo-*/ 收口删 IdeoBacklog.md 与已合入分支、未应用原型可留存不删）显式优先覆盖；Stakeholder 双档分流与交互体感改动冻结 Test 实跑门槛同步对齐 RAW-02 §1.2/§2"
 ---
 
 # 06 · 独立 `Test` 分层核验、归档入 `scrum/sprint/`、Retro 单条记忆与单提交收官
@@ -20,7 +21,7 @@ supersedes_or_tensions:
 ## 1. PO 核心判断与原话理由
 
 ### 1.1 正式 `## 5. Test`：施工者禁自审、Master 分层调度审阅、三账实证
-- **独立审阅与 DoD 相辅相成（`reviewer-required`）**：有独立审阅者与遵守 DoD 毫不矛盾（已从偏离表移归常规规约）。施工者绝不自审正式 `## 5. Test`；默认由 **Master 统筹审阅**，且 Master 须视体量与性质主动分辨是亲自核验，还是调遣干净上下文的 **`review` / 对抗找茬子代理**（尤其大 diff 或 Master 自己动过手的小活）及只读 **`stakeholder` Agent**（产品体验与外部落差），既防盲区又护住 Master 上下文。
+- **独立审阅与 DoD 相辅相成（`reviewer-required`）**：有独立审阅者与遵守 DoD 毫不矛盾（已从偏离表移归常规规约）。施工者绝不自审正式 `## 5. Test`；默认由 **Master 统筹审阅**，且 Master 须视体量与性质主动分辨是亲自核验，还是调遣干净上下文的 **`review` / 对抗找茬子代理**（尤其大 diff 或 Master 自己动过手的小活）及双档 **`Stakeholder`**（纯文档／规约走第一档硬件只读 `ideo-scrum:stakeholder` 或 `public-reader`，凡触及钩子、命令、`/compact`、选轨、看板／UI、CLI 或安装迁移等交互体感改动必在 `§2.2` 冻结并调度至少一路第二档隔离沙盒实际体验者亲手实跑，详见 `RAW-02 §1.2/§2`），既防盲区又护住 Master 上下文。
 - **冻结通过线与脚本误判复盘（`tests-criteria-first`、`check-script-misses`）**：核验方法与通过线须在跑 `Test` 前于 `§2.2` 提交锁死，严禁看结果后改判据；检查脚本不得严于规约自造枷锁，一旦出现误报或漏报须逐案查明原因记录并修准脚本。
 - **第 5 章三类证据分明（`record-the-tests`）**：
   1. **`Output Done` 与条目级 AC**：逐项挂可验证的新鲜证据（或说明仍有效的既有证据，精确绑定取证 commit SHA；取证后若有微调提交须注明行级差异与复验情况），缺实证绝不算过；
@@ -33,7 +34,7 @@ supersedes_or_tensions:
 - **外部视角把关**：Sprint Review 如需外部视角看增量，仅由 PO 或 Master 唤起只读 `stakeholder` Agent（优先项目专用卡，次选通用 Agent 喂 `ProductBacklog.md §2.1` 角色卡），施工者禁自唤。
 - **直接归档至 `scrum/sprint/` 并清场（`review-at-close`）**（PO `2026-12-12 13:10+08:00` 新目录定案）：
   1. 将 `scrum/sprint-NN-<suffix>/SprintBacklog.md` 压缩提炼为关键决策、认知转折与测试证据摘要（保留历史承诺表与门禁快照原字不动），保存为 **`scrum/sprint/sprint-NN-<suffix>.md`**，随即删除活跃文件夹 `scrum/sprint-NN-<suffix>/` 及本期附属临时草稿／探路原型；
-  2. 若本期顺带触发某个已落地独立 `scrum/ideo-<suffix>/` 的收口，按 `RAW-05` 执行 Review 动作 + Retro 记忆后将该 `ideo-<suffix>/` 整夹删净（不留归档 `.md`）；
+  2. 若本期顺带触发某个独立 `scrum/ideo-<suffix>/` 的收口，按 `RAW-05 §1.3` 与 `RAW-11 §1.1` 执行 Review 动作 + Retro 记忆后删除已收口 `IdeoBacklog.md`、已合入本地 `ideo-<suffix>` 分支及已应用／废弃临时物（不留归档 `.md`；未应用的原型可保留在 `ideo-<suffix>/` 下不删）；
   3. **刷新 `scrum/ProductBacklog.md`（`fresh-at-review`）**：完工条目从 `## 3` 移出（历史交由 Git 提交与 `sprint-*` tag），未完保留在 `## 3`，删净过时描述。
 
 ## 2. Retro 独立单条记忆与单提交收官六步曲

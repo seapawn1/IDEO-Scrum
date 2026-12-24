@@ -3,7 +3,7 @@ name: increment-and-handback
 description: "Scoped ## 4. Increment build, Git staging/handback, hard stop before Gate (Increment -> Test) with blank Ch 5, and bounded remediation leaving Ch 5 untouched."
 aliases: ["handback out-of-scope", "stop before chapter 5", "per-file git staging", "separate log and product commits", "bounded Test remediation"]
 sources: [RAW-01#1.1, RAW-01#1.3, RAW-02#1.1, RAW-02#1.2, RAW-02#1.3, RAW-02#2, RAW-04#1.1, RAW-04#1.2, RAW-04#1.3, RAW-04#2, RAW-05#1.1, RAW-05#1.3, RAW-06#1.1, RAW-08#1.1, RAW-08#1.4, RAW-08#1.5, S29, S30, S31, S32, S33, S34, S35]
-updated: "2026-12-22"
+updated: "2026-12-24"
 ---
 
 # Scoped `## 4. Increment` Execution, Handback, and Pre-`Test` Hard Stop
@@ -16,7 +16,7 @@ After `Gate (How -> Increment)` signs ([[lightweight-how-and-build]]), Developer
 - Honor `§2.2` scope, `Gate (How -> Increment)` Git bounds ([[stage-gates]]), and [[sprint-setup-and-splitting]] shared-file barriers (merge `main` and re-locate targets by ID/heading); stage files explicitly by path (`per-file git staging`, `git add <file>`, never `ScrumBoard.html`), and spawn zero mid-build verifier subagents ([[context-protection]]). [RAW-02#1.2, RAW-02#2, RAW-04#1.1, RAW-04#1.2, S29, S30, S31]
 - Under a fixed `Sprint Goal`, absorb tiny in-scope tweaks while handing newly surfaced out-of-scope items to SM/PO for `ProductBacklog.md` ([[product-log]]) before re-scoping (`0 B` out-of-bounds diff). [RAW-02#2, RAW-04#1.1, RAW-04#2, S32]
 - On template, hook, or board schema cutover Sprints, keep `SprintBacklog.md` on the installed schema through `How` and migrate it atomically during `## 4. Increment`, holding all other `ProductBacklog.md` rows at `0 B` diff. [RAW-01#1.3, RAW-04#1.2, S34]
-- Probe risky assumptions via rough, disposable `Prototype <-> Test` artifacts kept strictly outside formal Increments, deleting Sprint prototypes at closeout ([[ideo-discovery-and-prototypes]], [[sprint-close-and-retro]]). [RAW-02#2, RAW-05#1.1, RAW-05#1.3]
+- Probe risky assumptions via rough, disposable `Prototype <-> Test` artifacts kept strictly outside formal Increments, deleting Sprint-internal temporary prototypes at Sprint closeout while standalone `scrum/ideo-*/` folders may retain unapplied prototypes after deleting closed `IdeoBacklog.md` and merged branches ([[ideo-discovery-and-prototypes]], [[sprint-close-and-retro]]). [RAW-02#2, RAW-05#1.1, RAW-05#1.3]
 - Record edits, developer self-checks, empirical pivots, and intentional convention deviations in `## 4. Increment` ([[session-handoff]], [[terms-and-templates]]), keeping `scrum/` log commits separate from product commits (`separate log and product commits`). [RAW-01#1.1, RAW-04#1.2, RAW-04#1.3, RAW-08#1.5]
 - In `po-as-developer` runs, fork a worktree worker on a settled slice (`0 B` outside the slice or in `SprintBacklog.md`) while the lead preserves main context and merges afterward ([[context-protection]]). [RAW-02#1.2, RAW-04#1.3, S35]
 

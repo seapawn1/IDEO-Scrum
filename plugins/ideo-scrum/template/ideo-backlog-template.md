@@ -26,6 +26,8 @@ Gate (Define → <Next mode or Close>): <Pending, or timestamp — decision>
 
 ## 3. Ideate
 
+### Proposal
+
 Gate (Ideate → <Next mode or Close>): <Pending, or timestamp — decision>
 
 ## 4. Prototype
