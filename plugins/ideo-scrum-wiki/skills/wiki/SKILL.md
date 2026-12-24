@@ -18,7 +18,7 @@ Shared working conventions for IDEO-Scrum roles (`master`, `developer`, `support
 flowchart TD
     PO(["Product Owner (only required human)"])
     SM["Master (main orchestration, context guard, 100% delegable parity, Test routing)"]
-    DEV["Developer (worktree sizing, 2-col Slice How, prototypes, Increment)"]
+    DEV["Developer (worktree sizing, 3-col Done | Slice How, prototypes, Increment)"]
     SH["Stakeholder (Tier-1 read-only reviewer or Tier-2 temp-sandbox experiencer, one 2.1 card)"]
     SU["Supporter (PO's secretary, 0-decision verbatim relay & routine board/log chores)"]
     IDEO["Shared toolbox: IDEO 5 modes & 5 mode Gates (1-2 inline, multi-step in <track>/scrum/ideo-*/)"]
@@ -28,7 +28,7 @@ flowchart TD
     SM --> PB["<track>/scrum/ProductBacklog.md (scrum/ on single-root/.; Product, Goal, 1.3 DoD, 2.1 cards, 2.2 map, ## 3 PBIs)"]
     PB -- "1:1 branch & sprint-NN-*/" --> S1["1. Why: Sprint Goal & 2-5 Risk | Question"]
     S1 -- "Gate (Why -> What) + team/worktrees" --> S2["2. What: optional 2.1 Map + free-form 2.2 Refinement"]
-    S2 -- "Gate (What -> How)" --> S3["3. How: minimal 2-col | Slice | Actionable Plan |"]
+    S2 -- "Gate (What -> How)" --> S3["3. How: minimal 3-col | Done | Slice | Actionable Plan |"]
     S3 -- "Gate (How -> Increment, git reach)" --> S4["4. Increment: build, Ch 4 notes, Dev stops hard"]
     DEV --> S2 & S3 & S4
     S4 -- "Gate (Increment -> Test)" --> S5["5. Test: Master routes independent checks & 3 ledgers"]
@@ -44,5 +44,5 @@ Read `_index.md` for the complete topical-node index and `## Where to start` rou
 
 - **Roles & Authority (`roles/`)**: five-role loading & two-lane Monorepo track entry, SM context guard & tiered Workflows, 100% PO delegation ceiling, bias-free `stakeholder` second opinions & L1/L2/L3 escalation bounds, PO's secretary Supporter relay (routine board owner), two-tier Stakeholder review (read-only reviewer vs isolated sandbox experiencer).
 - **Artifacts & Workspace (`artifacts/`)**: clean `<track>/scrum/` layout (zero Sprint archive files, `.ideo-scrum-tracks`), hook commitment/DoD/risk tables & out-of-repo `.track`/`.fp` lock, flat `## 3` `ProductBacklog.md`, offline single-track `ScrumBoard.html` & extraction rules, pure-skeleton templates.
-- **Workflows & Gates (`workflows/`)**: 5 Sprint Gates & 5 IDEO mode Gates, timed waiting, setup/splitting, pre-`What` refinement, minimal 2-col `How`, Ch 4 build/handback & hard stop, log handoff, independent `Test`, Review/Retro closeout, IDEO discovery.
+- **Workflows & Gates (`workflows/`)**: 5 Sprint Gates & 5 IDEO mode Gates, timed waiting, setup/splitting, pre-`What` refinement, minimal 3-col `How`, Ch 4 build/handback & hard stop, log handoff, independent `Test`, Review/Retro closeout, IDEO discovery.
 - **Architecture & Departures (`architecture/`)**: dual-plugin zero-coupling toggles, DSH runtime/chunking, and our single SGEP departure.

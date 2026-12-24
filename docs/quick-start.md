@@ -51,7 +51,7 @@ Ask the Scrum Master to open a Sprint and start Why. It gets a 1-to-1 branch and
 | --- | --- | --- |
 | Why | The Sprint Goal (`1.1`) and `Risk \| Question` pairs (`1.2`) are framed; the product log's `1.3` DoD applies | `Gate (Why → What)` (Master then spins up needed team sessions & worktrees) |
 | What | An on-demand pure experience Map (`2.1`, zero HMW) and free-form Scrum Refinement (`2.2`, with frozen Test pass lines) settle scope | `Gate (What → How)` |
-| How | The Developer shapes a lightweight 2-column `\| Slice \| Actionable Plan \|` plan sufficient to start building (pulling brainstorm-first IDEO Ideate on multi-route tradeoffs; prefixing completed slices with `✓ ` during Increment) | `Gate (How → Increment)` (records go-ahead and granted git reach) |
+| How | The Developer shapes a lightweight 3-column `\| Done \| Slice \| Actionable Plan \|` plan sufficient to start building (1–2 crisp sentences per cell, sinking micro-decisions and file/pipe details to bullets below, pulling brainstorm-first IDEO Ideate on multi-route tradeoffs, and marking column 1 `Done` with `✓` during Increment after `Gate (How → Increment)` is signed while leaving pending rows blank) | `Gate (How → Increment)` (records go-ahead and granted git reach) |
 | Increment | The work is built (keeping disposable prototypes outside the Increment) with chapter 4 self-checks and handoff notes; Developer stops here | `Gate (Increment → Test)` (hands off to non-builder verification) |
 | Test | A non-builder reviews Output Done, ACs, Outcome signals, and `1.2` risk answers | `Gate (Test → Close)` (close, or return to rework) |
 

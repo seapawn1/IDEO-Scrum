@@ -397,6 +397,16 @@ test('the log templates and the board files sit in template/ and board/, are pur
         const tplText = readFileSync(join(root, rel), 'utf8').replaceAll('\r\n', '\n')
         assert.doesNotMatch(tplText, /<!--/, `${rel} must carry zero HTML guidance comments`)
         if (name === 'sprint-backlog-template.md') {
+          const howSkeletonRe = /^\|\s*Done\s*\|\s*Slice\s*\|\s*Actionable Plan\s*\|[ \t]*\n\|\s*:---:\s*\|\s*---\s*\|\s*---\s*\|[ \t]*\n\nGate \(How (?:→|->) Increment\):/m
+          const mHowSec = tplText.match(/^## 3\. How\b[^\n]*\n([\s\S]*?)(?=^## 4\. Increment\b)/m)
+          assert.ok(
+            mHowSec && howSkeletonRe.test(mHowSec[1]),
+            'sprint-backlog-template.md ## 3. How must carry pure 2-line 3-column | Done | Slice | Actionable Plan | skeleton directly above Gate (How → Increment)',
+          )
+          const legacy2ColSample = '| ' + 'Slice | Actionable Plan |\n| --- | --- |\n\nGate (How → Increment): <Pending>'
+          const placeholderRowSample = '| Done | Slice | Actionable Plan |\n| :---: | --- | --- |\n| | <Slice> | <Plan> |\n\nGate (How → Increment): <Pending>'
+          assert.equal(howSkeletonRe.test(legacy2ColSample), false, '3-column How skeleton guard must reject legacy 2-column table')
+          assert.equal(howSkeletonRe.test(placeholderRowSample), false, '3-column How skeleton guard must reject placeholder rows')
           assert.match(
             tplText,
             /^## 4\. Increment\b[\s\S]*?^Gate \(Increment (?:→|->) Test\):[\s\S]*?^## 5\. Test\b/m,
@@ -978,9 +988,9 @@ test('PBI-113 & PBI-125: commitments.sh and dsh/commitments.js extract §1.3 DoD
     '| 产品日志重排波及双端承诺注入 | 双端输出是否逐字节一致？ |',
     'Gate (Why → What): 2026-12-13 — PO',
     '## 3. How',
-    '| Slice | Actionable Plan |',
-    '| --- | --- |',
-    '| ✓ 分块产品日志 (PBI-129) | 迁出归档索引 |',
+    '| Done | Slice | Actionable Plan |',
+    '| :---: | --- | --- |',
+    '| ✓ | 分块产品日志 (PBI-129) | 迁出归档索引 |',
   ].join('\n'))
   const chunkJs = readCommitments(chunkFix.dir)
   const chunkSh = runHook(chunkFix.dir, 'SessionStart', { CLAUDE_PLUGIN_DATA: stateBase }, 'chunk-s40')

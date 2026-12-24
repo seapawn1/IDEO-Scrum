@@ -7,6 +7,7 @@ participants:
   - "Sprint 36 Developer (Claude Code)"
   - "Sprint 45 Scrum Master & Developer (Claude Code)"
   - "Sprint 48 Scrum Master & Developer (Claude Code)"
+  - "Sprint 49 Scrum Master & Developer (Claude Code)"
 updated_at: "2026-12-24"
 status: active-raw
 sources:
@@ -16,6 +17,7 @@ sources:
   - "plugins/ideo-scrum/skills/memory/SKILL.md & details/{ideo-ending,flow-maps}.md @ 0.8.2"
   - "Sprint 45 (PBI-140) PO 2026-12-22 定调（Sprint 与 IDEO 统一轻快收官）"
   - "Sprint 48 (PBI-144 fb-039, PBI-145 fb-040/042, PBI-143 fb-038) PO 2026-12-24 定调（固化外层头脑风暴与隔离子代理内嵌 Brainstorming→Selection→Sketch 三维选种防撞脸链；ideo-backlog-template.md ## 3. Ideate 末增设不编号 ### Proposal，撤回 PBI-138 强制外置 sketches/ 口径，突出 Prototype 与日志并重且收口时未应用的原型可保留在 ideo-*/ 下不删）"
+  - "Sprint 49 (PBI-147 fb-050) PO 2026-12-24 定调（保持 ideo-backlog-template.md 纯骨架零注释不变，明确 IdeoBacklog.md §2.1 Point of View 上方 User | Need | Insight 三列表极简短语提炼骨架、下方 We met ... 四段式承载背景与洞察细节展开的详略分工）"
 supersedes_or_tensions:
   - "确立 scrum/ideo-<suffix>/ 与 scrum/sprint-NN-<suffix>/ 在 scrum/ 顶层地位完全并列：原型未落地前在 scrum/ideo-<suffix>/ 长期留存，绝不把原型塞入任何归档夹"
   - "撤回并覆盖 2026-12-22 PBI-138『IdeoBacklog.md 仅留精简摘要、发散池与方案强制外置同夹 sketches/ 子目录』过渡口径（2026-12-24 PBI-145）：ideo-backlog-template.md 在 ## 3. Ideate 下、Gate (Ideate → <Next mode or Close>) 前预置纯骨架不编号三级子标题 ### Proposal（中文日志对应 ### 方案 或 ### 原型方案，零 HTML 注释）；主日志 IdeoBacklog.md 照常内联记录关键脑暴/发散要点、独立定版方案小节与 ## 5. Test 证据（可链向同夹原型，不再要求建 sketches/ 或外置文档索引）"
@@ -40,7 +42,7 @@ supersedes_or_tensions:
 
 ### 1.2 `## 2. Define` 双轨产出定型与 4 道非线性模式 `Gate`
 - **`## 2. Define` 固化 `2.1 Point of View` + `2.2 How Might We`**：
-  1. `### 2.1 Point of View` 同时提供 d.school 三要素表（`| User | Need | Insight |`）与 *Bootleg* 四段加粗填空段（`**We met** <user>. **We were surprised to notice** <observation>. **We wonder if this means** <insight>. **It would be game-changing to** <direction>.`）；
+  1. `### 2.1 Point of View` 同时提供 d.school 三要素表（`| User | Need | Insight |`）与 *Bootleg* 四段加粗填空段（`**We met** <user>. **We were surprised to notice** <observation>. **We wonder if this means** <insight>. **It would be game-changing to** <direction>.`）——**详略分工（`2026-12-24` `PBI-147` / `fb-050`，保持 `ideo-backlog-template.md` 纯骨架 `0 B` 零注释不变）：上方 `| User | Need | Insight |` 三列表仅用极简浓缩短语提炼问题骨架（绝不把长难句塞满三窄列），具体场景背景、反差现象与意外洞察细节统一放入下方 `**We met** ...` 四段式中稍微详细展开，避免表与段内容臃肿重复**；
   2. `### 2.2 How Might We`（`| # | How Might We |` 表）：承接 POV 拆解发散切入角（`HMW` 脱离冲刺常驻模板后在此正宗归位）。
 - **4 道非线性模式 `Gate`（唯独 `Prototype ↔ Test` 连体不设门）**：
   - `1. Empathize`、`2. Define`、`3. Ideate`、`5. Test` 四章末尾均设 `Gate (<Mode> → <Next mode or Close>)`（更新了旧 `gates.md`「IDEO 不设阶段门」的过时规定；同样支持 PO、获权 Master 或 5 分钟限时等待推进）；
@@ -70,7 +72,7 @@ flowchart TD
 
     OPEN --> M1["1. Empathize（捕现象，盲点直问 PO）"]
     M1 --> G1{"Gate (Empathize → Next/Close)"}
-    G1 --> M2["2. Define（2.1 POV 表+四段句 & 2.2 HMW 表）"]
+    G1 --> M2["2. Define（2.1 POV 极简三列表+四段展开 & 2.2 HMW 表）"]
     M2 --> G2{"Gate (Define → Next/Close)"}
     G2 --> M3["3. Ideate（外层脑暴碰品味 + 隔离子代理 Brainstorming→Selection→Sketch<br/>三维选种防撞脸 → 收口 ### Proposal，不诱导投票）"]
     M3 --> G3{"Gate (Ideate → Next/Close)"}
@@ -89,3 +91,4 @@ flowchart TD
 | `## 2. Define` 双轨 `2.1 POV`（表 + 四段填空）与 `2.2 HMW` 表（模式 `Gate` 已由 `RAW-08 §1.1` 升级为 5 道） | Sprint 36 PO 原话（`2026-12-12T11:11–11:19+08:00`）、`RAW-08 §1.1` |
 | `diverge-first` 外层头脑风暴碰撞品味 + 隔离子代理纯问题框内嵌 `Brainstorming → Brainstorm selection → Independent Solution Sketches` 三维选种防撞脸链（不诱导投票） | Sprint 36 PO 原话（`2026-12-12T13:00+08:00`）与 Sprint 48 PO 定调（`2026-12-24`、`fb-039`/`PBI-144`） |
 | `ideo-backlog-template.md` `## 3. Ideate` 增设不编号 `### Proposal`、撤回 `PBI-138` 强制外置 `sketches/`、收口删 `IdeoBacklog.md` 但允许保留未应用 `ideo-*/` 原型 | Sprint 48 PO 定调（`2026-12-24`、`fb-040` & `fb-042` / `PBI-145`） |
+| `IdeoBacklog.md` `§2.1 Point of View`「上方 `User \| Need \| Insight` 三列表极简短语提炼、下方 `We met ...` 四段式展开细节」详略分工（模板保纯骨架 `0 B` 不动） | `ideo-how-table` 审阅期 PO 定调与 Sprint 49 落盘（`2026-12-24`、`fb-050` / `PBI-147`） |

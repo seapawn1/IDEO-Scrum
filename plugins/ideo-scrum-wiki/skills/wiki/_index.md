@@ -25,7 +25,7 @@ Complete catalog of `ideo-scrum-wiki` conventions. Read the matching `<domain>/<
 - [[commitments-and-dod]] (`artifacts/commitments-and-dod.md`) — Fixed `Commitment`, dual `Guardrail` DoD, `Risk` hook tables, Monorepo `.track`/`.fp` lock, and canonical reading.
 - [[product-log]] (`artifacts/product-log.md`) — `ProductBacklog.md`: listen-first, `no-tbd`, `§2.2` map, flat `## 3` cards, and status/ID truth.
 - [[stateless-board]] (`artifacts/stateless-board.md`) — Offline `ScrumBoard.html` template copy, JSON injection, active discovery, and DOM safety.
-- [[board-extraction]] (`artifacts/board-extraction.md`) — `board-data` schema: short name, flat `## 3`, 2-col `How` ticks, 5 Gates, and legacy-halt errors.
+- [[board-extraction]] (`artifacts/board-extraction.md`) — `board-data` schema: short name, flat `## 3`, 3-col `How` `Done` ticks & attribution, 5 Gates, and legacy-halt errors.
 - [[terms-and-templates]] (`artifacts/terms-and-templates.md`) — Pure 5-Gate skeletons, plain log names, 7 MIT methods, deviations, and frozen quotes.
 
 ## Workflows & Gates
@@ -34,7 +34,7 @@ Complete catalog of `ideo-scrum-wiki` conventions. Read the matching `<domain>/<
 - [[timed-waiting]] (`workflows/timed-waiting.md`) — Opt-in 5-min `CronCreate` soft-gate mode, `+1m` jitter shift, `CronDelete`, and hard circuit-breaker.
 - [[sprint-setup-and-splitting]] (`workflows/sprint-setup-and-splitting.md`) — 1:1 branch binding, compact small Sprints, no end date, and empirical splitting.
 - [[team-and-refinement]] (`workflows/team-and-refinement.md`) — Pre-`What` team/worktrees, optional `§2.1 Map`, free-form `§2.2`, and complexity `Size`.
-- [[lightweight-how-and-build]] (`workflows/lightweight-how-and-build.md`) — Minimal 2-col `| Slice | Actionable Plan |` `## 3. How` (`✓ ` ticks) and on-demand `Ideate`.
+- [[lightweight-how-and-build]] (`workflows/lightweight-how-and-build.md`) — Minimal 3-col `| Done | Slice | Actionable Plan |` `## 3. How` (col-1 `✓`, below-table notes) and on-demand `Ideate`.
 - [[increment-and-handback]] (`workflows/increment-and-handback.md`) — Scoped `## 4. Increment`, per-file staging, handback, hard stop (`blank` Ch 5), and remediation (`untouched` Ch 5).
 - [[session-handoff]] (`workflows/session-handoff.md`) — Disk logs as handoff ledger, `Now`/`Waiting`, staggered writes, `/compact`, and ad-hoc Daily Scrums.
 - [[independent-test]] (`workflows/independent-test.md`) — Non-builder `## 5. Test`, shrink-not-skip probes, red-light gates, beyond-literal AC, and 3 ledgers.

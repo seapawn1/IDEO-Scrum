@@ -1,23 +1,25 @@
 ---
 id: RAW-10
-title: "产品日志 ## 3 扁平卡片分块、2 列 How 完成标记、5 道 Gate 及现行看板全面对齐"
+title: "产品日志 ## 3 扁平卡片分块、3 列 How 确定性提取与归属加固、5 道 Gate 及现行看板全面对齐"
 captured_at: "2026-12-13T18:15:00+08:00[Asia/Shanghai]"
 participants:
   - "Product Owner"
   - "Sprint 40 Scrum Master & Developer (Claude Code)"
-updated_at: "2026-12-22"
+  - "Sprint 49 Scrum Master & Developer (Claude Code)"
+updated_at: "2026-12-24"
 status: active-raw
 sources:
   - "Sprint 40 (PBI-129 & PBI-131) PO 拍板决策与 3 项微决策定案 (2026-12-13)"
-  - "plugins/ideo-scrum/template/product-backlog-template.md"
+  - "ideo-how-table 五模式探索收口与 Sprint 49 (PBI-148, 来源 fb-047) PO 拍板定案 (2026-12-24)"
+  - "plugins/ideo-scrum/template/{product-backlog-template,sprint-backlog-template}.md"
   - "plugins/ideo-scrum/board/scrum-board-template.html"
   - "scripts/board_check/check.py"
   - "plugins/ideo-scrum-wiki/skills/wiki/{SKILL.md,_index.md,artifacts/board-extraction.md}"
 supersedes_or_tensions:
-  - "覆盖 RAW-03 §1.1、RAW-03 §1.2 与 RAW-06 §1.2 中的旧宽表与内联归档节：ProductBacklog.md 第 3 章直挂统一卡片分块（### <ID>: <Title> + 5 项粗体属性列表），移除孤立子标题层级并彻底删除内联归档节；所有历史归档与非冲刺关闭项统一迁出至 scrum/sprint/README.md 两节分表唯一总索引"
-  - "覆盖 RAW-07 §1.3 与 RAW-09 §1.1 中『2 列 | Slice | Actionable Plan | 严禁打勾且看板输出 blocks: []』：2 列 How 允许在第 1 列 Slice 行首使用 ✓ 空格（^✓[ \\t]+）标记已完成切片（绝不扫描第 2 列 Actionable Plan），多 PBI 在 Slice 注明 (PBI-xxx) 归因，看板机械提取 blocks 渲染切片进度并在 0 完成时优雅降级为纯计划态"
-  - "覆盖 RAW-07 §1.3 中『看板忽略整个 scrum/sprint/ 且不展示 5 道 Gate / IDEO 模式门禁 / Waiting for PO』：双端承诺 hook 继续忽略全部 scrum/sprint/，而离线看板机械读取同源 scrum/sprint/README.md 统计已归档总数（缺失按 0 通过），并如实提取展示 Sprint 5 道 Gate、IDEO 5 模式 Gate、非空 Waiting for PO 及按分隔符提取的短产品名；移除过时的 ideoNoGate 文案"
-  - "补充 RAW-09 §1.3 的 LLM-Wiki 单节点 <= 6,144 B 防过压原则：从仅余 +9 B 的 artifacts/stateless-board.md 拆分出独立原子节点 artifacts/board-extraction.md（全库 21 → 22 节点，全员 <= 6,144 B 纯 LF，SKILL.md 维持单分片 < 7,200 cp）"
+  - "覆盖 RAW-03 §1.1、RAW-03 §1.2 与 RAW-06 §1.2 中的旧宽表与内联归档节：ProductBacklog.md 第 3 章直挂统一卡片分块（### <ID>: <Title> + 5 项粗体属性列表），移除孤立子标题层级并彻底删除内联归档节（原 scrum/sprint/README.md 归档总索引已由 RAW-11 废止）"
+  - "覆盖 RAW-07 §1.3、RAW-09 §1.1 初版与本篇 2026-12-13 初版中『2 列 | Slice | Actionable Plan | 第 1 列行首加 ✓ 空格』：2026-12-24 PBI-148 正式升级为 3 列 | Done | Slice | Actionable Plan |（首列独立仅认 ✓ 为完成、空白及只读 -/— 为未完，严拦 [x]/[ ]/Yes/Done/✔/✅ 及第 2 列行首或 (PBI-xxx) 后残留勾号），采用奇偶反斜杠切分单元格、严格 CommonMark 围栏、无外框 GFM 表兼容与 < 3 / > 3 列差异化自愈报错，并按已知 ProductBacklog.md ## 3 PBI ID 集合与 _ 词边界精准归因（放行 UTF-8/Tier-2/fb-*/RAW-*，支持专用纯数字括号 ID，显式报错拦截 PBI-10..11 简写）"
+  - "覆盖 RAW-07 §1.3 中『看板不展示 5 道 Gate / IDEO 模式门禁 / Waiting for PO』：离线看板如实提取展示 Sprint 5 道 Gate、IDEO 5 模式 Gate、非空 Waiting for PO 及按分隔符提取的短产品名；移除过时的 ideoNoGate 文案（归档组计数已由 RAW-11 移除）"
+  - "补充 RAW-09 §1.3 的 LLM-Wiki 单节点 <= 6,144 B 防过压原则：从仅余 +9 B 的 artifacts/stateless-board.md 拆分出独立原子节点 artifacts/board-extraction.md，全员 <= 6,144 B 纯 LF，SKILL.md 维持单分片 < 7,200 cp"
 ---
 
 # 10 · 产品日志 `## 3` 扁平卡片分块、唯一归档总索引与现行看板全面对齐
@@ -36,11 +38,12 @@ supersedes_or_tensions:
   2. **Review 与日常闭项回写口径**：Sprint Review 压缩归档入 `scrum/sprint/sprint-NN-<suffix>.md` 后，将已完成条目追加到 `scrum/sprint/README.md` 第 1 节并从 `ProductBacklog.md` 第 3 章移除；不经冲刺直接关闭或满足的条目记入 `scrum/sprint/README.md` 第 2 节并从 `## 3` 移除。
   3. **跨工具安全隔离**：双端承诺 hook 继续忽略整个 `scrum/sprint/` 目录（`README.md` 绝不触发承诺或风险注入）；活跃冲刺扫描器与验证脚本跳过 `README.md`（不误收为冲刺归档文件）；无 `scrum/sprint/README.md` 的全新或空白项目按 `closed = 0` 正常通过。
 
-### 1.3 2 列 `How` 完成标记、5 道 Gate 与现行看板全面对齐
-- **2 列 `How` 轻量完成标记（零复杂表回流）**：
-  1. `SprintBacklog.md ## 3. How` 继续保持极简 2 列 `| Slice | Actionable Plan |`（中英表头），不做 4 列追踪表；开发完成某条切片时，仅在第 1 列 `Slice` 行首加 `✓ `（`^✓[ \t]+`）标记完成，绝不扫描第 2 列 `Actionable Plan`（避免正文里提到 `✓` 引发误报）；详细施工记录、提交 SHA 与自检结果继续留在 `## 4. Increment`。
-  2. 多 PBI 冲刺在 `Slice` 文本注明 `(PBI-xxx)` 供看板精确归因（带字母前缀的 ID 如 `PBI-5` 禁止退化为裸数字匹配，防 `5-Gate` 等数字误伤）；单 PBI 冲刺的切片未写 ID 时自动归因给该唯一 PBI。
-  3. 看板 `blocks` 输出 `{n: "1".."k", title: cleanSlice, done}`；当全部切片 `done == false`（刚开冲刺或尚未完成任何切片）时优雅降级为纯计划展示（如「切片（计划 N 项）」/ `Slices (N planned)`，不渲染空进度条完成态与 `✓`）。
+### 1.3 3 列 `How` 确定性提取与归属加固、5 道 Gate 及现行看板全面对齐
+- **3 列 `How` 状态独立提取与五重防呆加固（`2026-12-24` `PBI-148` / `fb-047`，淘汰旧 2 列行首 `✓ `）**：
+  1. `SprintBacklog.md ## 3. How` 采用正式 3 列 `| Done | Slice | Actionable Plan |`（兼容中英表头 `Done/完成 | Slice/切片 | Actionable Plan/Plan/行动计划/可执行计划`、任意合法 `:?-+:?` 分隔行及无外框 GFM 表）；采用严格 CommonMark 围栏判定（反引号 info string 不得含反引号，防前文行内 ```` ```foo``` ```` 吞表）与奇偶反斜杠 `(?<!\\)(?:\\\\)*\|` 切分单元格，逐行严格要求 3 列并分流 `< 3` 列（行未写完或尾 `\` 吞竖线）与 `> 3` 列（未转义 `|`）可自愈报错。
+  2. 首列 `Done` 仅认 `✓` 为 `done: true`、留空（及只读兼容 `-`/`—`）为 `done: false`；对首列误填 `[x]`/`[ ]`/`Yes`/`Done`/`✔`/`✅` 等词以及第 2 列 `Slice` 留空、行首或 `(PBI-xxx)` 标签后残留 `✓`/`[x]` 一律报精确行号与“首列填 `✓` 或留空”指引（绝不扫描第 3 列 `Actionable Plan`，详细施工记录留在 `## 4. Increment`）；同时拦截表内空行断表孤儿块、重复 `How` 表、缺分隔行、旧 2 列表与旧 4+ 列表，并在 `Gate (How → Increment)` 已签但提取到 `0` 条切片时发告警。
+  3. 多 PBI 冲刺在第 2 列 `Slice` 写明完整 `(PBI-xxx)` 归属，按 `ProductBacklog.md ## 3` 已知 PBI ID 集合、同前缀族及与 `scrum-board-template.html:339` 同构的 `_` 词边界 `(?<![A-Za-z0-9_-])...(?![A-Za-z0-9_-])` 精确归因（零误报放行 `UTF-8`/`Tier-2`/`fb-*`/`RAW-*`/`test_PBI-1_lock` 与散文括号，支持专用纯数字括号 ID 如 `(10)` / `(10, 11)`，显式报错拦截 `(PBI-10..11)` / `(PBI-10/11)` / `(PBI-10, 11)` 简写及未入选 PBI ID，对多 PBI 下 `0` 切片覆盖的入选 PBI 发告警）；单 PBI 冲刺未写 ID 的切片自动归入该唯一 PBI。
+  4. 看板 `blocks` 输出 `{n: "1".."k", title: cleanSlice, done}`；当全部切片 `done == false` 时继续优雅降级为纯计划展示（`Slices (N planned)` / `切片（计划 N 项）`，不渲染空完成态与 `✓`）。
 - **现行看板 5 项忠实对齐**：
   1. **产品短名**：`product.name` 从 `§1.1 Product` 原文按最早出现的 `——` / ` — ` / `：` / `: ` 切分取前段短名，不再整句溢出标题栏。
   2. **归档组计数**：`board_check` 与看板严格与 `ProductBacklog.md` 同源读取 `scrum/sprint/README.md`（同一工作区或同一 git `<sha>`，经路径越界安全校验），合计所有合法 `>= 3` 列表有效非占位数据行，文案标为「已归档 N 组」/ `Archived · N groups`。
@@ -49,25 +52,23 @@ supersedes_or_tensions:
   5. **离线与安全红线不变**：看板保持 100% 离线、纯 `textContent`（零 `innerHTML`）、`<` 转义为 `\u003c`、`scrum/ScrumBoard.html` 保持 gitignored 不入库。
 
 ### 1.4 直切新格式可操作报错、伴生 Wiki 拆页与跨宿主校验
-- **直切新格式、无静默回退（AI 角色与校验脚本同责）**：无论是 `scripts/board_check/check.py` 还是无校验脚本的下游项目 AI 角色（`Supporter` / `Master`），面对未迁移旧日志（孤立子标题层级、漏升 `####` 卡片、旧 7 列表、残留内联归档节、旧 4 列 `Work item / Done when`、3+ 列 `Slice` 表、孤立属性行、或非空却无任何合法 `>= 3` 列归档表的 `scrum/sprint/README.md`），一律停手并输出可操作迁移指引（指向目标模板与 `scrum/sprint/README.md`），绝不静默产出空条目、崩溃或越权改写项目日志；同时明确 `board-data` 精确字段契约（`generated: "YYYY-MM-DD HH:MM"`、`sprints[].gates: [{id, signed, text}]` 固定 5 个 `id`：`why-what`/`what-how`/`how-increment`/`increment-test`/`test-close`、`ideos[].gates: [{mode, signed, next, text}]` 固定 5 模式、`scrum/sprint/README.md` 归档表须 `>= 3` 列且含归档语义表头）。
-- **伴生 Wiki 拆页保 `<= 6,144 B`**：从贴顶的 `artifacts/stateless-board.md` 拆出独立原子节点 `artifacts/board-extraction.md` 承接 `board-data` 契约、2 列 `How`/5-Gate/IDEO/归档提取与旧格式报错规约（全库 21 → 22 节点），全员严格维持 `<= 6,144 B` 纯 LF 且 `SKILL.md` 保 `< 7,200 cp` 单分片，不以电报压缩牺牲规则完整性。
-- **校验体系同步升级**：`scripts/wiki_lint.py` 新增 `has_raw10` 防回归规则（检验 `product-backlog-template.md` 扁平 `## 3` → `### <ID>` 结构与零孤立子标题/内联归档节、全库 Mermaid 与活跃正文防回归）；`scripts/check_dsh.mjs` 增补分块产品日志 + `scrum/sprint/README.md` 双端承诺逐字节一致回归。
+- **直切新格式、无静默回退（AI 角色与校验脚本同责）**：无论是 `scripts/board_check/check.py` 还是无校验脚本的下游项目 AI 角色（`Supporter` / `Master`），面对未迁移旧日志（孤立子标题层级、漏升 `####` 卡片、旧 7 列表、残留内联归档节、旧 4 列 `Work item / Done when`、旧 2 列 `| Slice | Actionable Plan |`、非 3 列异常 `Slice` 表或孤立属性行），一律停手并输出可操作迁移指引（指向 `product-backlog-template.md` 与 `sprint-backlog-template.md` 三列表），绝不静默产出空条目、崩溃或越权改写项目日志；同时明确 `board-data` 精确字段契约（`generated: "YYYY-MM-DD HH:MM"`、`sprints[].gates: [{id, signed, text}]` 固定 5 个 `id`：`why-what`/`what-how`/`how-increment`/`increment-test`/`test-close`、`ideos[].gates: [{mode, signed, next, text}]` 固定 5 模式）。
+- **伴生 Wiki 拆页保 `<= 6,144 B`**：从贴顶的 `artifacts/stateless-board.md` 拆出独立原子节点 `artifacts/board-extraction.md` 承接 `board-data` 契约、3 列 `How`/5-Gate/IDEO 提取与旧格式报错规约，全员严格维持 `<= 6,144 B` 纯 LF 且 `SKILL.md` 保 `< 7,200 cp` 单分片，不以电报压缩牺牲规则完整性。
+- **校验体系同步升级**：`scripts/wiki_lint.py` 新增 `has_raw10` 防回归规则（检验 `product-backlog-template.md` 扁平 `## 3` → `### <ID>` 结构与零孤立子标题/内联归档节、全库 Mermaid 与活跃正文防回归）；`scripts/check_dsh.mjs` 增补分块产品日志双端承诺逐字节一致回归。
 
-## 2. 校准流图（分块产品日志、唯一归档总索引与忠实看板提取）
+## 2. 校准流图（分块产品日志与忠实看板提取）
 
 ```mermaid
 flowchart TD
     PB["scrum/ProductBacklog.md<br/>1.1-1.3 Commitments/DoD + 2.x Context + Ch 3 Chunked Cards"]
-    AR["scrum/sprint/README.md<br/>1. Archived Sprints + 2. Non-Sprint Closed (sole index)"]
-    SP["scrum/sprint-NN-*/SprintBacklog.md<br/>5 Gates + Waiting + 2-col How (leading tick in col 1)"]
+    SP["scrum/sprint-NN-*/SprintBacklog.md<br/>5 Gates + Waiting + 3-col How (Done | Slice | Actionable Plan)"]
     ID["scrum/ideo-*/IdeoBacklog.md<br/>5 Mode Gates + Waiting"]
-    HK["Dual-host Commitments Hooks<br/>(Ch 1 of PB + active Sprint only; ignores all scrum/sprint/)"]
-    BD["scrum/ScrumBoard.html<br/>(offline board-data: short name, Ch 3 cards, README groups, 2-col How ticks, 5 Sprint & 5 IDEO Gates)"]
+    HK["Dual-host Commitments Hooks<br/>(Ch 1 of PB + active Sprint only)"]
+    BD["scrum/ScrumBoard.html<br/>(offline board-data: short name, Ch 3 cards, 3-col How Done ticks, 5 Sprint & 5 IDEO Gates)"]
 
     PB --> HK
     SP --> HK
     PB --> BD
-    AR -- "same-source group count" --> BD
     SP --> BD
     ID --> BD
 ```

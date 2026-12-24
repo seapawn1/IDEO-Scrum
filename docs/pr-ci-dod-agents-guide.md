@@ -42,7 +42,7 @@ flowchart TD
 | **`release.yml`（CD，按需）** | **自动装车发货**：打包、建 Release、发布到包源或上线 | 发布流水线 | 仅显式推送发版 tag（如 `v1.0.0`）时 | 极低（自用仓可不配） |
 | **`ProductBacklog.md §1.3`（DoD）** | **出厂合格证**：单产品级的 `Output Done`（压薄 2–3 行）+ `Outcome Done` | PO、Stakeholder、验货人 | 钩子抽薄锚点注入；验收/评审对照 | 低（Retro 校准） |
 | **项目记忆（Auto Memory）** | **情境经验库**：跨期教训、踩坑、负结果、阶段真值 | 新开 AI 会话 | 仅索引常驻，命中情境再按需读取 | 中（Retro 按条沉淀） |
-| **`SprintBacklog.md`** | **单次交付账本**：Goal、风险验证、Map/AC、2 列 How、Test 证据 | 当期 SM / Dev / PO | 冲刺期间活跃，收官即删活跃夹 | 高（仅冲刺内存在） |
+| **`SprintBacklog.md`** | **单次交付账本**：Goal、风险验证、Map/AC、3 列 How、Test 证据 | 当期 SM / Dev / PO | 冲刺期间活跃，收官即删活跃夹 | 高（仅冲刺内存在） |
 
 ---
 

@@ -66,7 +66,7 @@ supersedes_or_tensions:
 ```mermaid
 flowchart TD
     PB["scrum/ProductBacklog.md<br/>1.1-1.3 Commitments/DoD + 2.x Context + Ch 3 Chunked Cards"]
-    SP["scrum/sprint-NN-*/SprintBacklog.md<br/>5 Gates + Waiting + 2-col How"]
+    SP["scrum/sprint-NN-*/SprintBacklog.md<br/>5 Gates + Waiting + 3-col How"]
     ID["scrum/ideo-*/IdeoBacklog.md (inline notes + ### Proposal)<br/>+ co-equal prototype/ + 5 Mode Gates"]
     CL["Unified Closeout: Review & Retro<br/>Delete active sprint-NN-*/ or closed IdeoBacklog.md & merged branch (unapplied ideo-*/ prototypes may stay; no archive file)"]
     DOCS["docs/ (durable architecture, specs & rejection ADRs)"]

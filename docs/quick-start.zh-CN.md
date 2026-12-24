@@ -51,7 +51,7 @@ Scrum Master 和你一起写 `scrum/ProductBacklog.md`：产品、Product Goal�
 | --- | --- | --- |
 | Why | 定下 Sprint Goal（`1.1`）与风险验证问题对（`1.2`），产品日志 `1.3` DoD 全程生效 | `Gate (Why → What)`（通过后 Master 先拉齐所需团队会话与各 worktree） |
 | What | 按需画纯目标态体验图（`2.1`，零 HMW），在 `2.2` 自由完成 Scrum 精化并冻结 Test 通过线 | `Gate (What → How)` |
-| How | Developer 拟定够开工即止的极简 2 列 `\| Slice \| Actionable Plan \|` 方案（存在多路线取舍时拉入头脑风暴优先的 IDEO Ideate；施工完成后在首列行首标 `✓ `） | `Gate (How → Increment)`（一并记下施工放行与 git 授权边界） |
+| How | Developer 拟定够开工即止的极简 3 列 `\| Done \| Slice \| Actionable Plan \|` 方案（表内每格 1–2 句精炼计划，微决策与文件／管道细则下沉表外列表；多路线取舍时拉入头脑风暴优先的 IDEO Ideate；签过 `Gate (How → Increment)` 进入施工期后，已完成切片在首列 `Done` 填 `✓`、未完留空） | `Gate (How → Increment)`（一并记下施工放行与 git 授权边界） |
 | Increment | 施工构建（一次性探路原型严禁混入增量），在第 4 章记下自检与续接笔记后停手 | `Gate (Increment → Test)`（交接进入非施工方独立核验） |
 | Test | 非施工方独立核验 Output Done、条目 AC、Outcome 信号与 `1.2` 风险回答 | `Gate (Test → Close)`（收官，或退回返工） |
 

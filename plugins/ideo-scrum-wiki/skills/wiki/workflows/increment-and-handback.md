@@ -27,7 +27,7 @@ After `Gate (How -> Increment)` signs ([[lightweight-how-and-build]]), Developer
 
 ## Related nodes
 
-- [[lightweight-how-and-build]] (`workflows/lightweight-how-and-build.md`) — 2-col `## 3. How` planning
+- [[lightweight-how-and-build]] (`workflows/lightweight-how-and-build.md`) — 3-col `## 3. How` planning
 - [[stage-gates]] (`workflows/stage-gates.md`) — `How -> Increment -> Test` Gates
 - [[sprint-setup-and-splitting]] (`workflows/sprint-setup-and-splitting.md`) — shared-file barriers
 - [[five-roles]] (`roles/five-roles.md`) — Dev execution bounds

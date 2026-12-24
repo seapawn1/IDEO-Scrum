@@ -8,7 +8,7 @@ updated: "2026-12-24"
 
 # Stateless Scrum Board (`scrum/ScrumBoard.html`)
 
-`scrum/ScrumBoard.html` is an offline, stateless HTML overview derived mechanically from active Markdown logs (`ProductBacklog.md`, `sprint-NN-*/`, `ideo-*/`) by injecting escaped `board-data` JSON into `ideo-scrum`'s `scrum-board-template.html` (see [[board-extraction]] for exact field, 2-column `How`, 5-Gate, and legacy-error contracts).
+`scrum/ScrumBoard.html` is an offline, stateless HTML overview derived mechanically from active Markdown logs (`ProductBacklog.md`, `sprint-NN-*/`, `ideo-*/`) by injecting escaped `board-data` JSON into `ideo-scrum`'s `scrum-board-template.html` (see [[board-extraction]] for exact field, 3-column `How`, 5-Gate, and legacy-error contracts).
 
 ```mermaid
 flowchart TD
@@ -26,7 +26,7 @@ flowchart TD
 ## Active-Path Discovery and Zero Archive Reading
 
 - Discover `scrum/ProductBacklog.md`, `scrum/sprint-*/SprintBacklog.md`, and `scrum/ideo-*/IdeoBacklog.md` from the working tree first (`"working copy"`), then local `refs/heads/` using full refnames and 40-char SHAs (avoiding tag clashes) plus NUL-delimited trees (preserving non-ASCII paths); latest commit timestamp then sorted branch name wins. [RAW-07#1.3, S30, S33]
-- Render the Product card (short name and flat `## 3` PBIs, zero archived group badge), active Sprint cards (5 Gates, `Waiting for PO`, 2-column `How` slice progress), and `ideos` capsules (5 mode Gates and `Waiting for PO`). [RAW-07#1.3, RAW-10#1.3, RAW-11#1.3]
+- Render the Product card (short name and flat `## 3` PBIs, zero archived group badge), active Sprint cards (5 Gates, `Waiting for PO`, 3-column `How` slice progress), and `ideos` capsules (5 mode Gates and `Waiting for PO`). [RAW-07#1.3, RAW-10#1.3, RAW-11#1.3]
 - Read only active log paths (`ProductBacklog.md`, `sprint-*/SprintBacklog.md`, `ideo-*/IdeoBacklog.md`) and ignore legacy uncleaned archive, `scrum/documents/`, or `scrum/design-*/` folders plus prototype-only `ideo-*/` folders (once closed `IdeoBacklog.md` and merged local `ideo-<suffix>` branches are deleted, emitting `0` ghost `ideos` capsules or warnings; was reading `scrum/sprint/README.md` until 2026-12-14; [[scrum-workspace]]). [RAW-05#1.3, RAW-07#1.3, RAW-10#1.2, RAW-10#1.3, RAW-11#1.3, S28, S30]
 - List each active `scrum/ideo-*/` ([[ideo-discovery-and-prototypes]]) once in top-level `ideos` (`[]` when none; `{id, question, for, target, now, waiting, gates, source}`) rendered as cold-gray dashed `ideos board capsules` vs solid-blue Sprints, keeping PBI groups to `sprint`, `next`, `later`, with percent-encoded links and safe `decodeURIComponent` hash routing. [RAW-05#1.1, RAW-07#1.3, RAW-10#1.3, S30, S33]
 - Attach each `ideo-*/` capsule via bare `For: ../ProductBacklog.md` (`"product"`) or `For: ../sprint-NN-<suffix>/SprintBacklog.md` (open `"<sprint-id>"`), warning and falling back to `"unattached"` on closed Sprints or Markdown links. [RAW-05#1.1, RAW-07#1.3, S30, S33]
@@ -37,7 +37,7 @@ flowchart TD
 
 ## Related nodes
 
-- [[board-extraction]] (`artifacts/board-extraction.md`) — `board-data` extraction, 2-col `How`, 5 Gates & strict errors
+- [[board-extraction]] (`artifacts/board-extraction.md`) — `board-data` extraction, 3-col `How`, 5 Gates & strict errors
 - [[scrum-workspace]] (`artifacts/scrum-workspace.md`) — clean `scrum/` layout
 - [[supporter-relay]] (`roles/supporter-relay.md`) — Supporter board refreshes
 - [[product-log]] (`artifacts/product-log.md`) — `ProductBacklog.md` flat `## 3`

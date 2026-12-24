@@ -38,10 +38,10 @@ Gate (What → How): 2026-11-13T11:20:00+08:00 — Scope locked
 
 ## 3. How
 
-| Slice | Actionable Plan |
-| --- | --- |
-| ✓ Packing slip template (PBI-2) | Build single-page A4 packing slip template |
-| Print button (PBI-2) | Wire two-click Print action from any fulfilled order |
+| Done | Slice | Actionable Plan |
+| :---: | --- | --- |
+| ✓ | Packing slip template (PBI-2) | Build single-page A4 packing slip template |
+| | Print button (PBI-2) | Wire two-click Print action from any fulfilled order |
 
 Gate (How → Increment): 2026-11-13T11:40:00+08:00 — Master approved (local commits)
 
