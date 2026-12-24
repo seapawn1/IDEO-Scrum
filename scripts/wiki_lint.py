@@ -29,7 +29,7 @@ DSH_PRUNER_CP = 8192
 BATCH_CHARS = 120_000
 TURN_CHUNK_CHARS = 3200
 SPRINT_28_CUTOFF_UTC = datetime.datetime(2026, 11, 23, 12, 0, 0, tzinfo=datetime.timezone.utc)
-EXPECTED_SELFTEST_CASES = 110
+EXPECTED_SELFTEST_CASES = 117
 
 ALLOWED_DOMAINS = {"roles", "artifacts", "workflows", "architecture", "concepts", "guides"}
 DOMAIN_SECTION_KEYWORDS = {
@@ -140,6 +140,50 @@ def write_lf(path: Path, content: str) -> None:
 def strip_temporal_was(text: str) -> str:
     """Strip only `(was ... until YYYY-MM-DD [, [source: ...]])` clauses without swallowing `;` tails."""
     return PAREN_SPAN_RE.sub(lambda m: TEMPORAL_WAS_CLAUSE_RE.sub("", m.group(0)), text)
+
+
+def normalize_active_prose_units(no_fence_lines: list[tuple[int, str]]) -> list[tuple[str, str]]:
+    """Collapse single-newline intra-bullet/paragraph wraps, strip `(was ... until YYYY-MM-DD)`,
+    and return `(raw_unit, backtick_unwrapped_unit)` pairs so inline backticks never bypass checks."""
+    raw_blocks: list[str] = []
+    cur: list[str] = []
+    in_frontmatter = False
+
+    def flush() -> None:
+        if cur:
+            raw_blocks.append(" ".join(cur))
+            cur.clear()
+
+    for idx, (_, line) in enumerate(no_fence_lines):
+        stripped = line.strip()
+        if idx == 0 and stripped == "---":
+            in_frontmatter = True
+            continue
+        if in_frontmatter:
+            if stripped == "---":
+                in_frontmatter = False
+            elif stripped:
+                raw_blocks.append(stripped)
+            continue
+        if not stripped:
+            flush()
+            continue
+        if re.match(r"^(?:#{1,6}\s|(?:[-*+]|\d+\.)\s|\||---+\s*$)", stripped):
+            flush()
+            if stripped.startswith("|") or re.match(r"^---+\s*$", stripped):
+                raw_blocks.append(stripped)
+            else:
+                cur.append(stripped)
+        else:
+            cur.append(stripped)
+    flush()
+
+    units: list[tuple[str, str]] = []
+    for block in raw_blocks:
+        cleaned = strip_temporal_was(block)
+        unwrapped = re.sub(r"\s+", " ", re.sub(r"`([^`\n]*)`", r"\1", cleaned)).strip()
+        units.append((cleaned, unwrapped))
+    return units
 
 
 def strip_host_xml_blocks(text: str) -> str:
@@ -1087,17 +1131,27 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
             (
                 "superseded mandatory sketches/ offloading or concise-only IdeoBacklog claim (PBI-145)",
                 re.compile(
-                    r"offload(?:ing)?\s+(?:raw\s+pools|divergent\s+pools|scan\s+cards|full\s+proposals)[^\n]*\bsketches/|"
-                    r"put\s+scan\s+cards,\s*brainstorm\s+pools,\s*full\s+proposals[^\n]*\bsketches/|"
-                    r"\bIdeoBacklog\s+concise\s+summary\b",
+                    r"\b(?:offload(?:ing)?|put(?:ting)?|move|moving|split(?:ting)?|externaliz(?:e|ing))\b"
+                    r"[^;\n]{0,140}?\b(?:raw\s+pools?|brainstorm\s+pools?|divergent\s+pools?|scan\s+cards?|(?:full\s+)?proposals?)\b"
+                    r"[^;\n]{0,140}?\bsketches/|"
+                    r"\bIdeoBacklog(?:\.md)?\s+concise(?:-only)?\s+summar(?:y|ies)\b|"
+                    r"\bconcise(?:-only)?\s+IdeoBacklog(?:\.md)?\s+summar(?:y|ies)\b|"
+                    r"\bconcise-only\s+IdeoBacklog(?:\.md)?\b|"
+                    r"\bconcise(?:-only)?\s+IdeoBacklog(?:\.md)?\s*(?:\+|plus|and|with)\s*(?:subfolders?|sketches/)",
                     re.I,
                 ),
             ),
             (
                 "superseded hardcoded always-gitignored ScrumBoard.html claim (PBI-143)",
                 re.compile(
-                    r"\bstays\s+gitignored\b|\bmust\s+stay\s+gitignored\b|\balways\s+gitignored\b|"
-                    r"\bgitignored\s+root\s+`?scrum/ScrumBoard\.html`?",
+                    r"\b(?:always[-\s]+)?gitignored\s+(?:(?:root|derived|stateless|standing|single-track|local)\s+)*"
+                    r"(?:(?:[<\w./-]+/)?ScrumBoard(?:\.html)?|scrum-board)\b|"
+                    r"(?:(?:[<\w./-]+/)?ScrumBoard(?:\.html)?|scrum-board)\b[^;\n]{0,120}?"
+                    r"\b(?:(?:must\s+)?(?:stay|stays|remain|remains)\s+(?:always\s+)?gitignored|"
+                    r"(?:is|are|must\s+be)\s+(?:always\s+)?gitignored(?!\s+or\s+(?:track|commit|version))|"
+                    r"always\s+gitignored)\b|"
+                    r"\b(?:(?:must\s+)?(?:stay|stays|remain|remains)\s+(?:always\s+)?gitignored|always[-\s]+gitignored)\b"
+                    r"[^;\n]{0,120}?(?:(?:[<\w./-]+/)?ScrumBoard(?:\.html)?|scrum-board)\b",
                     re.I,
                 ),
             ),
@@ -1161,14 +1215,17 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
             hit = private_re.search(text).group(0)
             errors.append(f"skills/wiki/{rel}: private username or sibling repository name leaked ('{hit}')")
 
-        # Anti-regression check on active prose (excluding `(was ... until YYYY-MM-DD)` history clauses)
-        active_prose = strip_temporal_was(no_fence_text)
+        # Anti-regression check on active prose (collapsing intra-bullet wraps, stripping `(was ... until YYYY-MM-DD)`, and unwrapping inline backticks)
+        active_units = normalize_active_prose_units(no_fence_lines)
         for label, pat in retired_checks:
-            for line in active_prose.splitlines():
-                if label == "retired active scrum/documents path" and re.search(r"ignor(?:e|ing)\s+legacy", line, re.I):
+            for raw_unit, unwrapped_unit in active_units:
+                if label == "retired active scrum/documents path" and (
+                    re.search(r"ignor(?:e|ing)\s+legacy", raw_unit, re.I)
+                    or re.search(r"ignor(?:e|ing)\s+legacy", unwrapped_unit, re.I)
+                ):
                     continue
-                if pat.search(line):
-                    errors.append(f"skills/wiki/{rel}: {label} matched in '{line[:110]}'")
+                if pat.search(raw_unit) or pat.search(unwrapped_unit):
+                    errors.append(f"skills/wiki/{rel}: {label} matched in '{unwrapped_unit[:110]}'")
                     break
 
         if is_root:
@@ -3577,7 +3634,7 @@ def run_selftest() -> int:
             ),
             "superseded mandatory sketches/ offloading",
         )
-        # 86. PBI-143 active Wiki prose re-introducing hardcoded gitignored ScrumBoard.html rejected, while neutral near-miss passes
+        # 86. PBI-143 active Wiki prose re-introducing hardcoded gitignored ScrumBoard.html rejected (including backticked, bare prefix, 'is gitignored', and wrapped), while neutral & unrelated .env.local near-misses pass
         expect_fail(
             "pbi143_wiki_hardcoded_gitignored_board",
             lambda d: write_lf(
@@ -3589,19 +3646,98 @@ def run_selftest() -> int:
             ),
             "superseded hardcoded always-gitignored ScrumBoard.html claim",
         )
+        expect_fail(
+            "pbi143_wiki_backticked_stays_gitignored_wrapped",
+            lambda d: write_lf(
+                w(d) / "artifacts" / "stateless-board.md",
+                read_lf(w(d) / "artifacts" / "stateless-board.md").replace(
+                    "## Related nodes",
+                    "- Ensure `scrum/ScrumBoard.html`\n  stays `gitignored` on `main`. [RAW-01#1.1]\n\n## Related nodes",
+                ),
+            ),
+            "superseded hardcoded always-gitignored ScrumBoard.html claim",
+        )
+        expect_fail(
+            "pbi143_wiki_is_gitignored_claim",
+            lambda d: write_lf(
+                w(d) / "artifacts" / "stateless-board.md",
+                read_lf(w(d) / "artifacts" / "stateless-board.md").replace(
+                    "## Related nodes",
+                    "- Derived `scrum/ScrumBoard.html` is gitignored in git. [RAW-01#1.1]\n\n## Related nodes",
+                ),
+            ),
+            "superseded hardcoded always-gitignored ScrumBoard.html claim",
+        )
+        expect_fail(
+            "pbi143_wiki_bare_gitignored_board_prefix",
+            lambda d: write_lf(
+                w(d) / "artifacts" / "stateless-board.md",
+                read_lf(w(d) / "artifacts" / "stateless-board.md").replace(
+                    "## Related nodes",
+                    "- Never stage gitignored `scrum/ScrumBoard.html` in commits. [RAW-01#1.1]\n\n## Related nodes",
+                ),
+            ),
+            "superseded hardcoded always-gitignored ScrumBoard.html claim",
+        )
+        expect_fail(
+            "pbi145_wiki_backticked_brainstorm_pools_proposals_wrapped",
+            lambda d: write_lf(
+                w(d) / "artifacts" / "scrum-workspace.md",
+                read_lf(w(d) / "artifacts" / "scrum-workspace.md").replace(
+                    "## Related nodes",
+                    "- Keep logs tidy by offloading `raw pools` / `brainstorm pools` / `proposals`\n  to `sketches/`. [RAW-01#1.1]\n\n## Related nodes",
+                ),
+            ),
+            "superseded mandatory sketches/ offloading",
+        )
+        expect_fail(
+            "pbi145_wiki_ideobacklog_md_concise_summary",
+            lambda d: write_lf(
+                w(d) / "artifacts" / "scrum-workspace.md",
+                read_lf(w(d) / "artifacts" / "scrum-workspace.md").replace(
+                    "## Related nodes",
+                    "- Write an `IdeoBacklog.md` concise summary only. [RAW-01#1.1]\n\n## Related nodes",
+                ),
+            ),
+            "superseded mandatory sketches/ offloading",
+        )
+        expect_fail(
+            "pbi145_wiki_concise_ideobacklog_plus_subfolders",
+            lambda d: write_lf(
+                w(d) / "artifacts" / "scrum-workspace.md",
+                read_lf(w(d) / "artifacts" / "scrum-workspace.md").replace(
+                    "## Related nodes",
+                    "- Use concise `IdeoBacklog.md` + subfolders for multi-step runs. [RAW-01#1.1]\n\n## Related nodes",
+                ),
+            ),
+            "superseded mandatory sketches/ offloading",
+        )
         d_pbi143_nm = Path(tmp) / "pbi143_neutral_board_nearmiss_ok"
         build_synthetic_fixture(d_pbi143_nm)
         write_lf(
             w(d_pbi143_nm) / "artifacts" / "stateless-board.md",
             read_lf(w(d_pbi143_nm) / "artifacts" / "stateless-board.md").replace(
                 "## Related nodes",
-                "- Keep `scrum/ScrumBoard.html` gitignored or tracked per repo policy (was always gitignored until 2026-12-12); utility subagents (sketches) skip kernels. [RAW-01#1.1]\n\n## Related nodes",
+                "- Ensure `.env.local` stays gitignored; keep `scrum/ScrumBoard.html` gitignored or tracked per repo policy (was always gitignored until 2026-12-12); utility subagents (sketches) skip kernels. [RAW-01#1.1]\n\n## Related nodes",
             ),
         )
         cases_run += 1
         rep_pbi143_nm = check_wiki_repo(d_pbi143_nm)
         if not rep_pbi143_nm["ok"]:
             failures.append(f"pbi143_neutral_board_nearmiss_ok: expected ok, got {rep_pbi143_nm['errors']}")
+        d_pbi143_env = Path(tmp) / "pbi143_unrelated_env_stays_gitignored_ok"
+        build_synthetic_fixture(d_pbi143_env)
+        write_lf(
+            w(d_pbi143_env) / "artifacts" / "scrum-workspace.md",
+            read_lf(w(d_pbi143_env) / "artifacts" / "scrum-workspace.md").replace(
+                "## Related nodes",
+                "- Ensure `.env.local` stays gitignored across worktrees (was mandatory concise-only `IdeoBacklog.md` + `sketches/` offloading until 2026-12-12). [RAW-01#1.1]\n\n## Related nodes",
+            ),
+        )
+        cases_run += 1
+        rep_pbi143_env = check_wiki_repo(d_pbi143_env)
+        if not rep_pbi143_env["ok"]:
+            failures.append(f"pbi143_unrelated_env_stays_gitignored_ok: expected ok, got {rep_pbi143_env['errors']}")
 
     if cases_run != EXPECTED_SELFTEST_CASES:
         failures.append(f"EXPECTED_SELFTEST_CASES={EXPECTED_SELFTEST_CASES} drifted from actual cases_run={cases_run}")

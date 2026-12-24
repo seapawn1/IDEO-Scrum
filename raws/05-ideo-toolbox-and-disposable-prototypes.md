@@ -35,8 +35,8 @@ supersedes_or_tensions:
 - **两种承载粒度**：
   - **单次会话 1–2 个方法（或附属于某期 Sprint 内部顺手探路）**：直接内联记入所服务的 `ProductBacklog.md` 或 `SprintBacklog.md`；凡非独立立项、附属于当期 Sprint 的临时原型，在该 Sprint 收官时一律全部删净。
   - **独立多步／跨会话探索（`<track>/scrum/ideo-<suffix>/IdeoBacklog.md`）**（PO `2026-12-12 13:06–13:10+08:00` 定案，`2026-12-24` `PBI-145` 撤回强制外置 `sketches/` 并增设 `### Proposal`）：使用 `ideo-backlog-template.md` 在 `<track>/scrum/`（单根或锁根 `.` 即 `scrum/`）顶层建立 `ideo-<suffix>/`（可绑定独立探索分支，也可共用当前分支或 `main`），**与 `sprint-NN-<suffix>/` 地位完全平等并列**；顶部 `For:` 指明服务对象（`../ProductBacklog.md` 或活跃冲刺日志）。
-    - **`## 3. Ideate` 独立不编号 `### Proposal` 小节与主日志自然内联（`PBI-145`，撤回 `PBI-138` 强制外置 `sketches/`）**：`ideo-backlog-template.md` 在 `## 3. Ideate` 下、`Gate (Ideate → <Next mode or Close>)` 前预置纯骨架不编号三级标题 `### Proposal`（对标 Sprint `How`，中文日志对应 `### 方案` 或 `### 原型方案`，零 HTML 注释；`board_check` 对旧日志／早期阶段日志向后兼容不报错）。主日志 `IdeoBacklog.md` 照常内联记录关键发散／脑暴摘要、收敛定版方案小节（`### Proposal`）、`## 5. Test` 实测证据与 5 道模式 `Gate`（可按相对路径链向同夹原型，**不再要求拆出 `sketches/` 外置文件或维护外置草稿索引**）。
-    - **`Prototype` 与日志同等重要，未应用原型合法长驻乃至收口保留**：`<track>/scrum/ideo-<suffix>/` 下的原型（如 `prototype/`，对标 Sprint `Increment`，但严禁混入正式产品增量）与 `IdeoBacklog.md` 同等重要；探索进行中整个 `ideo-<suffix>/` 合法长驻，探索收口删除 `IdeoBacklog.md` 时，**尚未落地应用的原型资产同样可保留在 `ideo-<suffix>/` 下不删**！
+    - **`## 3. Ideate` 独立不编号 `### Proposal` 小节与主日志自然内联（`PBI-145`，撤回 `PBI-138` 强制外置 `sketches/`）**：`ideo-backlog-template.md` 在 `## 3. Ideate` 下、`Gate (Ideate → <Next mode or Close>)` 前预置纯骨架不编号三级标题 `### Proposal`（对标 Sprint `How`，中文日志对应 `### 方案` 或 `### 原型方案`，零 HTML 注释；`board_check` 对旧日志／早期阶段日志向后兼容不报错）。在 `## 3. Ideate` 正文（`### Proposal` 之上）内联记录精炼的外层脑暴要点、隔离子代理竞争方案对比摘要与 PO 品味碰撞记录（不把各子代理 ~45 条原始脑暴点子整坨贴入主日志），在 `### Proposal` 内收口写入拍板进入 `Prototype`／`Close` 的选定方案（或走 `prototype-to-decide.md` 时的 2–3 个入围待测方案），并照常内联记录 `## 5. Test` 实测证据与 5 道模式 `Gate`（可按相对路径链向同夹 `prototype/`，**不再要求拆出 `sketches/` 外置文件或维护外置草稿索引**）。
+    - **`Prototype` 与日志同等重要，未应用原型合法长驻乃至收口保留**：`<track>/scrum/ideo-<suffix>/` 下的原型（如 `prototype/`，对标 Sprint `Increment`，但严禁混入正式产品增量）与 `IdeoBacklog.md` 同等重要；探索进行中整个 `ideo-<suffix>/` 合法长驻，探索收口删除 `IdeoBacklog.md` 与已合入 `ideo-<suffix>` 分支时，**尚未采纳落地或暂缓跟进的未应用原型（`prototype/*`）同样可保留在 `ideo-<suffix>/` 下不删，直至后续冲刺采纳转化或决定淘汰**！
 
 ### 1.2 `## 2. Define` 双轨产出定型与 4 道非线性模式 `Gate`
 - **`## 2. Define` 固化 `2.1 Point of View` + `2.2 How Might We`**：
@@ -70,7 +70,7 @@ flowchart TD
 
     OPEN --> M1["1. Empathize（捕现象，盲点直问 PO）"]
     M1 --> G1{"Gate (Empathize → Next/Close)"}
-    M1 & G1 --> M2["2. Define（2.1 POV 表+四段句 & 2.2 HMW 表）"]
+    G1 --> M2["2. Define（2.1 POV 表+四段句 & 2.2 HMW 表）"]
     M2 --> G2{"Gate (Define → Next/Close)"}
     G2 --> M3["3. Ideate（外层脑暴碰品味 + 隔离子代理 Brainstorming→Selection→Sketch<br/>三维选种防撞脸 → 收口 ### Proposal，不诱导投票）"]
     M3 --> G3{"Gate (Ideate → Next/Close)"}

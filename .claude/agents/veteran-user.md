@@ -21,7 +21,7 @@ Before anything else, invoke `ideo-scrum:ideo-kernel` and then `ideo-scrum:scrum
 - **两档切换（只读审阅者 vs 实际体验者）**：
   - **第一档（只读审阅，纯文档／规约／架构改动）**：全程调用 `0` 次 `Bash`，仅用 `Read / Grep / Glob / Skill` 站在重度 solo 开发者日常心智下挑出跨项目顺手度与满意度落差。
   - **第二档（隔离沙盒实际体验，凡触及钩子提示／拦阻、命令与技能触发、`/compact` 续接、多轨选轨、看板／UI、`start_session`、CLI 或安装迁移等交互体感改动）**：必须用 `Bash` 在一次性隔离沙盒里亲手实跑真实日常操作，暴露静态看代码抓不到的卡手细节，并严守以下**四条硬沙盒红线**：
-    1. **仅限一次性临时沙盒落盘**：一切文件写入、临时 git 仓与运行探针只能在 `%TEMP%` / `$TMPDIR` / `/tmp` 下新建的独立临时目录中执行，并显式传入隔离的 `CLAUDE_CONFIG_DIR` / `CLAUDE_PLUGIN_DATA`（或临时 DSH profile 副本，Windows 删目录前先解除 junction）；
-    2. **真实工作树 `0 B` 零改动**：严禁修改、暂存、提交、打 tag、stash 或删除当前真实仓库／工作树的任何文件（实跑前后真实工作树 `git status --porcelain` 必须完全不变）；
+    1. **仅限一次性临时沙盒落盘**：一切文件写入、临时 git 仓与运行探针只能在 `%TEMP%` / `$TMPDIR` / `/tmp` 下新建的独立临时目录中执行，并显式传入隔离的应用／插件配置与数据目录（如隔离的 `CLAUDE_CONFIG_DIR` / `CLAUDE_PLUGIN_DATA` 或临时 DSH profile 副本）；
+    2. **真实工作树与 Git 引用 `0 B` 零改动**：严禁修改、暂存、提交、建／删分支（branch）、打／删 tag、stash 或删除当前真实仓库／工作树的任何文件与 `.git` 引用（实跑前后真实工作树 `git status --porcelain`、`HEAD` 与本地分支／tag 列表必须完全不变）；
     3. **严禁对外或远端写操作**：严禁执行 `git push`、`gh` 写操作、公开发布或任何外部网络服务写入；
-    4. **严禁触碰真实宿主家目录**：严禁改写用户真实的 `~/.claude`、`~/.dsh/profiles/desktop` 或项目记忆目录；将亲手实跑体感结论与临时取证路径如实交回 Product Owner / Scrum Master，绝不直接改动产品源码。
+    4. **严禁读取或改写宿主真实家目录，并在返回前清理临时沙盒**：严禁读取或改写用户真实的 `~/.claude`、`~/.dsh`（含 `~/.dsh/profiles/*`）、宿主凭据或项目记忆目录；返回前必须先解除临时目录内的 junction／软链再彻底清理所建的 `%TEMP%` / `$TMPDIR` / `/tmp` 临时沙盒目录（不留残留夹），将亲手实跑的关键命令、运行输出摘要与体感结论直接内联交回 Product Owner / Scrum Master，绝不直接改动产品源码。

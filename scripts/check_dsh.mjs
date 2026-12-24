@@ -3810,6 +3810,9 @@ test('Sprint 47 (PBI-135): Monorepo single-session track locking, 5-event hook g
       assert.match(txt, /^disallowedTools:\s*Write,\s*Edit,\s*NotebookEdit,\s*Agent\s*$/m, `${relPath} must bar Write/Edit/NotebookEdit/Agent`)
       assert.doesNotMatch(txt, /^disallowedTools:.*\bBash\b/m)
       assert.match(txt, /%TEMP%[\s\S]*\/tmp/)
+      assert.match(txt, /隔离的应用／插件配置与数据目录/)
+      assert.match(txt, /建／删分支[\s\S]*\.git[\s\S]*git status --porcelain[\s\S]*HEAD/)
+      assert.match(txt, /严禁读取或改写[\s\S]*`~\/\.claude`[\s\S]*`~\/\.dsh`[\s\S]*junction[\s\S]*清理所建的 `%TEMP%` \/ `\$TMPDIR` \/ `\/tmp` 临时沙盒目录/)
       assert.match(txt, /0 B/)
     }
   })
