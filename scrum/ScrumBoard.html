@@ -206,103 +206,103 @@
 
 <script type="application/json" id="board-data">
 {
-  "lang": "zh",
-  "generated": "2026-12-24 09:40",
-  "product": {
-    "name": "IDEO-Scrum",
-    "statement": "IDEO-Scrum——面向单人与 AI 协同的跨宿主方法论插件，以 Scrum Sprint 为唯一交付主轨、IDEO 五模式为按需探索工具箱，引导人与多 AI 会话把项目从想法推进到可验收增量。",
-    "goal": "实战可用与机制自洽：让插件在多项目、多会话的真实日常使用中（Claude Code 与 DSH）稳定运转——AI 少靠口述也能守住承诺与角色边界、长会话不因篇幅与检索失控，且 IDEO 探索与 Scrum 交付同样成熟顺手。",
-    "source": "working copy",
-    "map": []
+ "lang": "zh",
+ "generated": "2026-12-24 12:41",
+ "product": {
+  "name": "IDEO-Scrum",
+  "statement": "IDEO-Scrum——面向单人与 AI 协同的跨宿主方法论插件，以 Scrum Sprint 为唯一交付主轨、IDEO 五模式为按需探索工具箱，引导人与多 AI 会话把项目从想法推进到可验收增量。",
+  "goal": "实战可用与机制自洽：让插件在多项目、多会话的真实日常使用中（Claude Code 与 DSH）稳定运转——AI 少靠口述也能守住承诺与角色边界、长会话不因篇幅与检索失控，且 IDEO 探索与 Scrum 交付同样成熟顺手。",
+  "source": "working copy",
+  "map": []
+ },
+ "items": [
+  {
+   "id": "PBI-12",
+   "title": "方法论分享——公开系列",
+   "status": "以后",
+   "size": "L",
+   "group": "later"
   },
-  "items": [
+  {
+   "id": "PBI-111",
+   "title": "可选自动做梦／自演化机制",
+   "status": "以后",
+   "size": "L",
+   "group": "later"
+  },
+  {
+   "id": "PBI-124",
+   "title": "看板系统重新设计",
+   "status": "待选",
+   "size": "待估",
+   "group": "next"
+  },
+  {
+   "id": "PBI-100",
+   "title": "DSH 深度原生插件重构",
+   "status": "待选",
+   "size": "L",
+   "group": "next"
+  },
+  {
+   "id": "PBI-133",
+   "title": "修复 DSH 0.3.0-rc.4 Stakeholder 预设因 `baseUrl` 指向 profile 目录报 `ENOENT`",
+   "status": "待选",
+   "size": "S",
+   "group": "next"
+  },
+  {
+   "id": "PBI-141",
+   "title": "为 IDEO-Scrum 仓库建立 GitHub PR 与 CI 自动化维护流程",
+   "status": "待选",
+   "size": "待估",
+   "group": "next"
+  }
+ ],
+ "sprints": [],
+ "ideos": [
+  {
+   "id": "ideo-monorepo-scrum",
+   "question": "在包含多个独立产品的 Monorepo（多套 scrum/）中，从仓根 Worktree 启动的 AI 会话如何准确识别并聚焦单一目标产品轨道、跨包只读不串轨，且 CC 与 DSH 双端一致？",
+   "for": "../ProductBacklog.md",
+   "target": "product",
+   "now": "探索定版留档（分支 ideo-monorepo-scrum）— 5. Test 33/33 回归 + 3/3 真机无头实测全绿，持久设计规格已落盘 docs/monorepo-scrum-design.md，3 条 Retro 教训已入项目记忆；按 PO 拍板暂不删内容、不合 main，完整保留在本分支",
+   "waiting": "None（按 PO 2026-12-23T23:50:20+08:00 拍板，全部探索与原型文件完整保留于分支 ideo-monorepo-scrum，待未来择机开启 PBI-135 交付 Sprint 或再决定合入）",
+   "gates": [
     {
-      "id": "PBI-12",
-      "title": "方法论分享——公开系列",
-      "status": "以后",
-      "size": "L",
-      "group": "later"
+     "mode": "Empathize",
+     "signed": true,
+     "next": "Define",
+     "text": "2026-12-23T20:18:40+08:00 — PO 放行进入 Define"
     },
     {
-      "id": "PBI-111",
-      "title": "可选自动做梦／自演化机制",
-      "status": "以后",
-      "size": "L",
-      "group": "later"
+     "mode": "Define",
+     "signed": true,
+     "next": "Ideate",
+     "text": "2026-12-23T20:22:34+08:00 — PO 放行进入 Ideate，先对齐发散计划"
     },
     {
-      "id": "PBI-124",
-      "title": "看板系统重新设计",
-      "status": "待选",
-      "size": "待估",
-      "group": "next"
+     "mode": "Ideate",
+     "signed": true,
+     "next": "Prototype",
+     "text": "2026-12-23T21:54:00+08:00 — PO 拍板选定方案丁放行进入 4. Prototype（2026-12-23T22:50:33+08:00 PO 最终确认「方案」小节完整定案，并正式签发 Prototype 与 Test 阶段）"
     },
     {
-      "id": "PBI-100",
-      "title": "DSH 深度原生插件重构",
-      "status": "待选",
-      "size": "L",
-      "group": "next"
+     "mode": "Prototype",
+     "signed": true,
+     "next": "Test",
+     "text": "2026-12-23T22:50:33+08:00 — PO 正式签发 Prototype 与 Test 阶段（授权另开独立会话完成 Prototype 探针原型后，由本主会话承接并严做 5. Test；最终停在 Gate (Test → Close) 待 PO 验收）"
     },
     {
-      "id": "PBI-133",
-      "title": "修复 DSH 0.3.0-rc.4 Stakeholder 预设因 `baseUrl` 指向 profile 目录报 `ENOENT`",
-      "status": "待选",
-      "size": "S",
-      "group": "next"
-    },
-    {
-      "id": "PBI-141",
-      "title": "为 IDEO-Scrum 仓库建立 GitHub PR 与 CI 自动化维护流程",
-      "status": "待选",
-      "size": "待估",
-      "group": "next"
+     "mode": "Test",
+     "signed": false,
+     "next": "Close",
+     "text": "Pending"
     }
-  ],
-  "sprints": [],
-  "ideos": [
-    {
-      "id": "ideo-monorepo-scrum",
-      "question": "在包含多个独立产品的 Monorepo（多套 scrum/）中，从仓根 Worktree 启动的 AI 会话如何准确识别并聚焦单一目标产品轨道、跨包只读不串轨，且 CC 与 DSH 双端一致？",
-      "for": "../ProductBacklog.md",
-      "target": "product",
-      "now": "探索定版留档（分支 ideo-monorepo-scrum）— 5. Test 33/33 回归 + 3/3 真机无头实测全绿，持久设计规格已落盘 docs/monorepo-scrum-design.md，3 条 Retro 教训已入项目记忆；按 PO 拍板暂不删内容、不合 main，完整保留在本分支",
-      "waiting": "None（按 PO 2026-12-23T23:50:20+08:00 拍板，全部探索与原型文件完整保留于分支 ideo-monorepo-scrum，待未来择机开启 PBI-135 交付 Sprint 或再决定合入）",
-      "gates": [
-        {
-          "mode": "Empathize",
-          "signed": true,
-          "next": "Define",
-          "text": "2026-12-23T20:18:40+08:00 — PO 放行进入 Define"
-        },
-        {
-          "mode": "Define",
-          "signed": true,
-          "next": "Ideate",
-          "text": "2026-12-23T20:22:34+08:00 — PO 放行进入 Ideate，先对齐发散计划"
-        },
-        {
-          "mode": "Ideate",
-          "signed": true,
-          "next": "Prototype",
-          "text": "2026-12-23T21:54:00+08:00 — PO 拍板选定方案丁放行进入 4. Prototype（2026-12-23T22:50:33+08:00 PO 最终确认「方案」小节完整定案，并正式签发 Prototype 与 Test 阶段）"
-        },
-        {
-          "mode": "Prototype",
-          "signed": true,
-          "next": "Test",
-          "text": "2026-12-23T22:50:33+08:00 — PO 正式签发 Prototype 与 Test 阶段（授权另开独立会话完成 Prototype 探针原型后，由本主会话承接并严做 5. Test；最终停在 Gate (Test → Close) 待 PO 验收）"
-        },
-        {
-          "mode": "Test",
-          "signed": false,
-          "next": "Close",
-          "text": "Pending"
-        }
-      ],
-      "source": "branch ideo-monorepo-scrum @ a4a7755"
-    }
-  ]
+   ],
+   "source": "branch ideo-monorepo-scrum @ a4a7755"
+  }
+ ]
 }
 </script>
 
