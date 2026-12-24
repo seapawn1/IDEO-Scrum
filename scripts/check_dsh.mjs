@@ -404,14 +404,18 @@ test('the log templates and the board files sit in template/ and board/, are pur
           )
         }
         if (name === 'ideo-backlog-template.md') {
-          assert.match(
-            tplText,
-            /^## 3\. Ideate\b[\s\S]*?^### Proposal[ \t]*\n[\s\S]*?^Gate \(Ideate (?:→|->) <Next mode or Close>\):[\s\S]*?^## 4\. Prototype\b/m,
-            'ideo-backlog-template.md must carry unnumbered ### Proposal under ## 3. Ideate before Gate (Ideate → <Next mode or Close>)',
+          const mIdeateSec = tplText.match(/^## 3\. Ideate\b[^\n]*\n([\s\S]*?)(?=^##? |(?![\s\S]))/m)
+          assert.ok(mIdeateSec, 'ideo-backlog-template.md must carry ## 3. Ideate')
+          const ideateUnfenced = mIdeateSec[1].replace(/^ {0,3}(`{3,}|~{3,})[^\n]*\n[\s\S]*?^ {0,3}\1[ \t]*$/gm, '')
+          const propMatches = [...ideateUnfenced.matchAll(/^### Proposal$/gm)]
+          const mIdeateGate = /^Gate \(Ideate (?:→|->) <Next mode or Close>\):/m.exec(ideateUnfenced)
+          assert.ok(
+            propMatches.length === 1 && mIdeateGate && propMatches[0].index < mIdeateGate.index,
+            'ideo-backlog-template.md must carry standalone unnumbered ### Proposal under ## 3. Ideate before Gate (Ideate → <Next mode or Close>)',
           )
-          assert.match(
-            tplText,
-            /^## 4\. Prototype\b[\s\S]*?^Gate \(Prototype (?:→|->) <Next mode or Close>\):[\s\S]*?^## 5\. Test\b/m,
+          const mProtoSec = tplText.match(/^## 4\. Prototype\b[^\n]*\n([\s\S]*?)(?=^##? |(?![\s\S]))/m)
+          assert.ok(
+            mProtoSec && /^Gate \(Prototype (?:→|->) <Next mode or Close>\):/m.test(mProtoSec[1]),
             'ideo-backlog-template.md must close ## 4. Prototype with Gate (Prototype → <Next mode or Close>) before ## 5. Test',
           )
         }
@@ -2054,6 +2058,7 @@ test('Sprint 47 (PBI-135): Monorepo single-session track locking, 5-event hook g
     assert.equal(res.status, 0, `commitments.sh must always exit 0 (stderr: ${res.stderr})`)
     return {
       rawStdout: res.stdout,
+      stderr: res.stderr,
       out: res.stdout.replace(/\r\n/g, '\n').replace(/\n$/, ''),
       dtMs,
     }
@@ -3755,9 +3760,15 @@ test('Sprint 47 (PBI-135): Monorepo single-session track locking, 5-event hook g
   })
 
   await t.test('S48-01 (PBI-144..146): retained prototype-only scrum/ideo-*/ emits zero commitment noise across CC & DSH, MIT methods stay <= 50 LF lines, and two-tier Stakeholder cards preserve tool/name bounds', () => {
+    const cleanRepo = nextDir('r48_clean')
+    const cleanPd = nextDir('pd48_clean')
+    const pbContent = makePb('ProtoKeepApp', 'PROTO_KEEP_GOAL_48', 'PK_OUT', 'PK_STD')
+    wf(cleanRepo, 'scrum/ProductBacklog.md', pbContent)
+    gitInit(cleanRepo)
+
     const repo = nextDir('r48_proto')
     const pd = nextDir('pd48_proto')
-    wf(repo, 'scrum/ProductBacklog.md', makePb('ProtoKeepApp', 'PROTO_KEEP_GOAL_48', 'PK_OUT', 'PK_STD'))
+    wf(repo, 'scrum/ProductBacklog.md', pbContent)
     // Retained unapplied prototype after IdeoBacklog.md was deleted at closeout (containing commitment-shaped decoys)
     wf(repo, 'scrum/ideo-unapplied-ui/prototype/demo.md', [
       '# Retained Unapplied Prototype',
@@ -3771,16 +3782,24 @@ test('Sprint 47 (PBI-135): Monorepo single-session track locking, 5-event hook g
     wf(repo, 'scrum/ideo-unapplied-ui/prototype/app.js', 'console.log("retained prototype")\n')
     gitInit(repo)
 
-    // DSH commitments reader ignores prototype-only scrum/ideo-*/ cleanly
+    // DSH commitments reader ignores prototype-only scrum/ideo-*/ cleanly and matches clean baseline byte-for-byte
+    const cleanDshSnap = readCommitments(cleanRepo)
     const dshSnap = readCommitments(repo)
     assert.match(dshSnap, /PROTO_KEEP_GOAL_48/)
     assert.doesNotMatch(dshSnap, /FAKE_PROTOTYPE_|ideo-unapplied-ui/)
+    assert.equal(dshSnap, cleanDshSnap, 'DSH commitments must match clean baseline byte-for-byte when prototype-only scrum/ideo-*/ exists')
 
-    // CC commitments.sh single-root SessionStart & UserPromptSubmit ignore prototype-only scrum/ideo-*/ with 0 errors/warnings
-    const { out: ccSs } = callHook(repo, { hook_event_name: 'SessionStart', session_id: 's48-proto', source: 'startup' }, pd)
-    assert.match(ccSs, /PROTO_KEEP_GOAL_48/)
-    assert.doesNotMatch(ccSs, /FAKE_PROTOTYPE_|ideo-unapplied-ui/)
-    assert.equal(callHook(repo, { hook_event_name: 'UserPromptSubmit', session_id: 's48-proto', prompt: 'status check' }, pd).out, '')
+    // CC commitments.sh single-root SessionStart & UserPromptSubmit match clean baseline byte-for-byte with empty stderr
+    const cleanSs = callHook(cleanRepo, { hook_event_name: 'SessionStart', session_id: 's48-clean', source: 'startup' }, cleanPd)
+    const protoSs = callHook(repo, { hook_event_name: 'SessionStart', session_id: 's48-proto', source: 'startup' }, pd)
+    assert.match(protoSs.out, /PROTO_KEEP_GOAL_48/)
+    assert.doesNotMatch(protoSs.out, /FAKE_PROTOTYPE_|ideo-unapplied-ui/)
+    assert.equal(protoSs.rawStdout, cleanSs.rawStdout, 'CC commitments.sh stdout must match clean baseline byte-for-byte')
+    assert.equal(protoSs.stderr, '')
+    assert.equal(cleanSs.stderr, '')
+    const protoUps = callHook(repo, { hook_event_name: 'UserPromptSubmit', session_id: 's48-proto', prompt: 'status check' }, pd)
+    assert.equal(protoUps.rawStdout, '')
+    assert.equal(protoUps.stderr, '')
 
     // MIT methods in ideo-kernel stay <= 50 LF lines
     for (const mitMethod of ['independent-solution-sketches.md', 'cross-domain-reference-scan.md', 'interaction-storyboard.md', 'scope-the-challenge.md']) {
@@ -3789,31 +3808,55 @@ test('Sprint 47 (PBI-135): Monorepo single-session track locking, 5-event hook g
       assert.ok(lineCount <= 50, `${mitMethod} must stay <= 50 LF lines, got ${lineCount}`)
     }
 
-    // Two-tier Stakeholder hardware boundaries: Tier-1 shipped stakeholder.md & public-reader.md bar Bash;
-    // Tier-2 veteran-user.md & first-time-user.md keep exact names, enable Bash, bar Write/Edit/NotebookEdit/Agent, and mandate %TEMP%//tmp sandbox
+    const parseAgentCard = relPath => {
+      const txt = readFileSync(join(root, relPath), 'utf8').replaceAll('\r\n', '\n')
+      const fmMatch = txt.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/)
+      assert.ok(fmMatch, `${relPath} must start with YAML frontmatter`)
+      const fm = {}
+      for (const line of fmMatch[1].split('\n')) {
+        const idx = line.indexOf(':')
+        assert.ok(idx > 0, `${relPath} frontmatter line missing ':': ${line}`)
+        fm[line.slice(0, idx).trim()] = line.slice(idx + 1).trim()
+      }
+      const splitSet = raw => {
+        const items = (raw || '').split(',').map(s => s.trim()).filter(Boolean)
+        const set = new Set(items)
+        assert.equal(set.size, items.length, `${relPath} has duplicate tool entries in '${raw}'`)
+        return [...set].sort()
+      }
+      return {
+        name: fm.name,
+        tools: splitSet(fm.tools),
+        disallowedTools: splitSet(fm.disallowedTools),
+        body: fmMatch[2],
+      }
+    }
+
+    // Two-tier Stakeholder hardware boundaries: parse frontmatter sets (order-independent, immune to body examples)
     for (const [relPath, expectedName] of [
       ['plugins/ideo-scrum/agents/stakeholder.md', 'stakeholder'],
       ['.claude/agents/public-reader.md', 'public-reader'],
     ]) {
-      const txt = readFileSync(join(root, relPath), 'utf8').replaceAll('\r\n', '\n')
-      assert.match(txt, new RegExp(`^name:\\s*${expectedName}\\s*$`, 'm'))
-      assert.match(txt, /^tools:\s*Read,\s*Grep,\s*Glob,\s*Skill\s*$/m, `${relPath} must stay Tier-1 read-only without Bash`)
-      assert.match(txt, /^disallowedTools:.*\bBash\b/m, `${relPath} must explicitly disallow Bash`)
+      const card = parseAgentCard(relPath)
+      assert.equal(card.name, expectedName)
+      assert.deepEqual(card.tools, ['Glob', 'Grep', 'Read', 'Skill'], `${relPath} must stay Tier-1 read-only without Bash`)
+      assert.deepEqual(card.disallowedTools, ['Agent', 'Bash', 'Edit', 'NotebookEdit', 'Write'], `${relPath} must explicitly disallow Bash & write/spawn tools`)
     }
     for (const [relPath, expectedName] of [
       ['.claude/agents/veteran-user.md', 'veteran-user'],
       ['.claude/agents/first-time-user.md', 'first-time-user'],
     ]) {
-      const txt = readFileSync(join(root, relPath), 'utf8').replaceAll('\r\n', '\n')
-      assert.match(txt, new RegExp(`^name:\\s*${expectedName}\\s*$`, 'm'))
-      assert.match(txt, /^tools:\s*Read,\s*Grep,\s*Glob,\s*Skill,\s*Bash\s*$/m, `${relPath} must enable Tier-2 Bash`)
-      assert.match(txt, /^disallowedTools:\s*Write,\s*Edit,\s*NotebookEdit,\s*Agent\s*$/m, `${relPath} must bar Write/Edit/NotebookEdit/Agent`)
-      assert.doesNotMatch(txt, /^disallowedTools:.*\bBash\b/m)
-      assert.match(txt, /%TEMP%[\s\S]*\/tmp/)
-      assert.match(txt, /隔离的应用／插件配置与数据目录/)
-      assert.match(txt, /建／删分支[\s\S]*\.git[\s\S]*git status --porcelain[\s\S]*HEAD/)
-      assert.match(txt, /严禁读取或改写[\s\S]*`~\/\.claude`[\s\S]*`~\/\.dsh`[\s\S]*junction[\s\S]*清理所建的 `%TEMP%` \/ `\$TMPDIR` \/ `\/tmp` 临时沙盒目录/)
-      assert.match(txt, /0 B/)
+      const card = parseAgentCard(relPath)
+      assert.equal(card.name, expectedName)
+      assert.deepEqual(card.tools, ['Bash', 'Glob', 'Grep', 'Read', 'Skill'], `${relPath} must enable Tier-2 Bash`)
+      assert.deepEqual(card.disallowedTools, ['Agent', 'Edit', 'NotebookEdit', 'Write'], `${relPath} must bar Write/Edit/NotebookEdit/Agent`)
+      assert.match(card.body, /第一档（只读审阅[\s\S]*?全程调用 `0` 次 `Bash`/)
+      assert.match(card.body, /%TEMP%[\s\S]*\/tmp/)
+      assert.match(card.body, /HOME`?\s*\/\s*`?USERPROFILE[\s\S]*GIT_CONFIG_GLOBAL[\s\S]*GIT_CONFIG_NOSYSTEM=1[\s\S]*隔离的应用／插件配置与数据目录/)
+      assert.match(card.body, /建／删分支[\s\S]*\.git[\s\S]*(?:父会话|协调方|SM|Scrum Master)[\s\S]*git status --porcelain[\s\S]*HEAD/)
+      assert.match(card.body, /严禁执行任何 `git push` 或 `gh` 命令/)
+      assert.match(card.body, /严禁读取或改写[\s\S]*`~\/\.claude`[\s\S]*`~\/\.dsh`[\s\S]*junction[\s\S]*清理所建的 `%TEMP%` \/ `\$TMPDIR` \/ `\/tmp` 临时沙盒目录/)
+      assert.match(card.body, /0 B/)
     }
   })
 })

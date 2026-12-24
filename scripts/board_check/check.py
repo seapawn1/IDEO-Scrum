@@ -169,13 +169,25 @@ BROWSERS = [r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
 
 # ---------------------------------------------------------------- reading the logs
 
+def _clean_git_env(home_dir=None):
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    if home_dir is not None:
+        h = str(home_dir)
+        env["HOME"] = h
+        env["USERPROFILE"] = h
+        env["XDG_CONFIG_HOME"] = h
+        env["GIT_CONFIG_NOSYSTEM"] = "1"
+        env["GIT_CONFIG_GLOBAL"] = os.devnull
+    return env
+
+
 def git(root, *args):
-    r = subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, encoding="utf-8")
+    r = subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, encoding="utf-8", env=_clean_git_env())
     return r.stdout if r.returncode == 0 else None
 
 
 def git_raw(root, *args):
-    r = subprocess.run(["git", "-C", str(root), *args], capture_output=True)
+    r = subprocess.run(["git", "-C", str(root), *args], capture_output=True, env=_clean_git_env())
     return r.stdout if r.returncode == 0 else None
 
 
@@ -3059,8 +3071,12 @@ def selftest():
         prop_ref = reference_data(prop_proj, ACME_SUMM, generated="2026-12-24 10:40")
         check("Sprint 48 IdeoBacklog.md with unnumbered ### Proposal passes cleanly", prop_ref, project=prop_proj, forbid_warning=True)
 
+        p145_home = pathlib.Path(tmp) / "p145_home"
+        p145_home.mkdir(parents=True, exist_ok=True)
+        p145_env = _clean_git_env(p145_home)
+
         def git_p145(*a):
-            subprocess.run(["git", "-C", str(prop_proj), *a], check=True, capture_output=True)
+            subprocess.run(["git", "-C", str(prop_proj), *a], check=True, capture_output=True, env=p145_env)
 
         git_p145("init", "-q", "-b", "main")
         git_p145("config", "user.email", "t@t")
@@ -3102,9 +3118,17 @@ def selftest():
         if not any(x["id"] == "ideo-retained-proto" and x["source"].startswith("branch ideo-retained-proto @ ") for x in pre_branch_del_ref["ideos"]):
             failures.append("Sprint 48 negative control expected leftover local ideo branch to surface before git branch -d: %r" % pre_branch_del_ref["ideos"])
 
-        # Delete merged local branch ideo-retained-proto -> retained prototype/* on main produces 0 ghost ideos capsules, 0 errors, 0 warnings!
-        git_p145("branch", "-D", "ideo-retained-proto")
-        post_close_ref = reference_data(prop_proj, ACME_SUMM, generated="2026-12-24 10:42")
+        # Delete merged local branch ideo-retained-proto with -d (proving merged-branch precondition) -> retained prototype/* on main produces 0 ghost ideos capsules, 0 errors, 0 warnings!
+        git_p145("branch", "-d", "ideo-retained-proto")
+        prev_git_dir = os.environ.get("GIT_DIR")
+        os.environ["GIT_DIR"] = str(pathlib.Path(tmp) / "poisoned_caller_git_dir")
+        try:
+            post_close_ref = reference_data(prop_proj, ACME_SUMM, generated="2026-12-24 10:42")
+        finally:
+            if prev_git_dir is None:
+                os.environ.pop("GIT_DIR", None)
+            else:
+                os.environ["GIT_DIR"] = prev_git_dir
         cases += 1
         if post_close_ref["ideos"] != [] or not (prop_proj / "scrum/ideo-retained-proto/prototype/experiment.html").is_file():
             failures.append("Sprint 48 retained prototype-only ideo-*/ emitted ghost ideos capsule or lost prototype: %r" % post_close_ref["ideos"])

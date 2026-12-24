@@ -50,7 +50,7 @@ supersedes_or_tensions:
 1. **共情先捕现象，盲点直问 PO**：先记具体场景、绕路土办法、言行落差与原话（人类与 AI 交互者并重观察），遇盲点直接以搭档口吻问 PO，不猜不演戏。
 2. **外层头脑风暴碰撞品味 + 空白子代理内嵌 `Brainstorming → Selection → Sketch` 三维选种发散链（`diverge-first`，PO `2026-12-12` 校准，`2026-12-24` `PBI-144` 固化）**：
    - **① 外层先用 `brainstorming.md` 炸开视野**：收敛前至少用两种方法发散（含一项 `ideo-kernel` Ideate 方法）；外层先按需跑 `brainstorming.md`（配故事化 `cross-domain-reference-scan.md` 先例扫描）碰撞并确认 PO 品味底线与非目标；
-   - **② 隔离子代理只收纯问题框并内嵌三方法链**：派发干净上下文只读方案子代理时，**严禁投喂 Master 预过滤脑暴池或合并先例摘要**，仅传入纯问题框（`POV` + `HMW` + `Design Guidelines` + 已确认品味底线 + 客观宿主物理边界），由各子代理自主跑完 `brainstorming.md`（12–15 条零评判点子）→ `brainstorm-selection.md` → `independent-solution-sketches.md`（完整可冷读方案卡，附内部 12–15 条风暴清单与选种理由）；
+   - **② 隔离子代理只收纯问题框并内嵌三方法链**：派发干净上下文只读方案子代理时，**严禁投喂 Master 预过滤脑暴池、合并先例摘要或任何单张先例卡**（如需针对某项单一外部机制做专项实验，须待独立方案全部返回后再另行开展），100% 仅传入纯问题框（`POV` + `HMW` + `Design Guidelines` + 已确认品味底线 + 客观宿主物理边界），由各子代理自主跑完 `brainstorming.md`（12–15 条零评判点子）→ `brainstorm-selection.md` → `independent-solution-sketches.md`（完整可冷读方案卡，附内部 12–15 条风暴清单与选种理由）；
    - **③ 同模型三维选种错开极点防撞脸**：多路同模型并行借 `brainstorm-selection.md` 原典选种视角（`Rational choice`、`Most likely to delight`、`Long shot`）错开极点（可配 1 路无限制高推理对照），再端回主会话碰撞 PO 品味（自然碰撞品味、不主动诱导搞投票），选定或收敛方向写入 `### Proposal`；
    - **④ 禁读／抄现行实现源码**：明令各子代理禁读或照搬仓内既有实现代码（宿主自动注入的 `AGENTS.md`/`CLAUDE.md` 仅作外壳背景，d.school `Cleaned Transcription` 严守 `0 B` diff）。
 3. **原型禁入正式代码增量，与 Sprint 统一走轻快 Review + Retro 收官闭环（允许保留未应用 `ideo-*/` 原型）**（PO `2026-12-12` 拍板，`2026-12-22` `PBI-140` & `2026-12-24` `PBI-143/145` 校准）：

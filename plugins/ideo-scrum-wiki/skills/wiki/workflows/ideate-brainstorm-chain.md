@@ -23,7 +23,7 @@ flowchart TD
 ## Outer Taste-Collision Brainstorming and Precedent Scan
 
 - Start `Ideate` on the outer PO/SM thread with on-demand `brainstorming.md` (paired with story-grounded `cross-domain-reference-scan.md` turning 3–5 concrete precedents into `Borrow`/`Leave behind` mechanism cards — never replacing user empathy, vs `analogous-empathy.md`) to expose hidden assumptions and lock PO taste baselines early. [RAW-04#1.3, RAW-05#1.1, RAW-05#1.3, Bootleg-2018, S31]
-- Keep outer brainstorming strictly away from subagent prompts: never feed Master's pre-filtered brainstorm pool or a combined multi-precedent digest into proposal subagents (pass at most one raw precedent card in a single-lane control experiment when testing one mechanism in isolation). [RAW-04#1.3, RAW-05#1.3, Bootleg-2018, S31, S35]
+- Keep outer brainstorming and precedent scans strictly away from subagent prompts: never feed Master's pre-filtered brainstorm pool, precedent digest, or raw precedent cards into proposal subagents so every subagent receives 100% only the pure problem frame (run any targeted single-mechanism experiments separately *after* independent proposals return). [RAW-04#1.3, RAW-05#1.3, Bootleg-2018, S31, S35]
 
 ## Pure-Problem-Frame Subagents, Three-Lens Staggering, and `### Proposal` Split
 

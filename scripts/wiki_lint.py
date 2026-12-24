@@ -29,7 +29,7 @@ DSH_PRUNER_CP = 8192
 BATCH_CHARS = 120_000
 TURN_CHUNK_CHARS = 3200
 SPRINT_28_CUTOFF_UTC = datetime.datetime(2026, 11, 23, 12, 0, 0, tzinfo=datetime.timezone.utc)
-EXPECTED_SELFTEST_CASES = 117
+EXPECTED_SELFTEST_CASES = 127
 
 ALLOWED_DOMAINS = {"roles", "artifacts", "workflows", "architecture", "concepts", "guides"}
 DOMAIN_SECTION_KEYWORDS = {
@@ -142,9 +142,81 @@ def strip_temporal_was(text: str) -> str:
     return PAREN_SPAN_RE.sub(lambda m: TEMPORAL_WAS_CLAUSE_RE.sub("", m.group(0)), text)
 
 
-def normalize_active_prose_units(no_fence_lines: list[tuple[int, str]]) -> list[tuple[str, str]]:
+CLAUSE_SPLIT_RE = re.compile(
+    r"[;!?。；]+|(?<!\be\.g)(?<!\bi\.e)(?<!\bvs)(?<!\bincl)(?<!\betc)(?<!\bcf)"
+    r"\.(?!\s*(?:Why|What|How|Increment|Test|Empathize|Define|Ideate|Prototype)\b)(?=\s+|$)",
+    re.I,
+)
+BOARD_TOKEN_RE = re.compile(r"\b(?:(?:[<\w./-]+/)?ScrumBoard(?:\.html)?|scrum-board)\b", re.I)
+BOARD_HARD_FORCE_RE = re.compile(
+    r"\b(?:always[-\s]+gitignored|must\s+(?:stay|remain|be)\s+(?:always\s+)?gitignored)\b",
+    re.I,
+)
+BOARD_ALT_POLICY_RE = re.compile(
+    r"\b(?:gitignored?\s+or\s+(?:track(?:ed|ing)?|commit(?:ted|ting)?|version(?:ed|ing)?)|"
+    r"(?:track(?:ed|ing)?|commit(?:ted|ting)?|version(?:ed|ing)?)\s+or\s+gitignored?|"
+    r"whether\b.*\bgitignored?|\bgitignored?\b.*\bwhether\b|"
+    r"optional(?:ly)?\b.*\bgitignored?|\bgitignored?\b.*\boptional(?:ly)?\b|"
+    r"may\s+(?:be\s+)?gitignored?\b|\bneutral\s+on\s+git\s+tracking\b)",
+    re.I,
+)
+BOARD_HARDCODED_GITIGNORED_RE = re.compile(
+    r"\b(?:always[-\s]+)?gitignored\s+(?:(?:root|derived|stateless|standing|single-track|local)\s+)*"
+    r"(?:(?:[<\w./-]+/)?ScrumBoard(?:\.html)?|scrum-board)\b|"
+    r"(?:(?:[<\w./-]+/)?ScrumBoard(?:\.html)?|scrum-board)\b.*?"
+    r"\b(?:(?:must\s+)?(?:stay|stays|remain|remains|is|are|be|kept|left)\s+(?:always\s+)?gitignored|always\s+gitignored)\b|"
+    r"\b(?:keep|keeping|leave|leaving|make|making|ensure|ensuring|hold|holding|mark|marking|treat|treating)\b"
+    r".*?(?:(?:[<\w./-]+/)?ScrumBoard(?:\.html)?|scrum-board)\b.*?\bgitignored\b|"
+    r"\b(?:(?:must\s+)?(?:stay|stays|remain|remains)\s+(?:always\s+)?gitignored|always[-\s]+gitignored)\b"
+    r".*?(?:(?:[<\w./-]+/)?ScrumBoard(?:\.html)?|scrum-board)\b",
+    re.I,
+)
+PBI145_AFFIRMATIVE_RE = re.compile(
+    r"\b(?:offload(?:s|ed|ing)?|put(?:s|ting)?|store(?:s|d)?|storing|move(?:s|d)?|moving|split(?:s|ting)?|externaliz(?:e|es|ed|ing))\b"
+    r".*?\b(?:raw\s+pools?|brainstorm\s+pools?|divergent\s+pools?|scan\s+cards?|(?:full\s+)?proposals?)\b.*?\bsketches/|"
+    r"\b(?:raw\s+pools?|brainstorm\s+pools?|divergent\s+pools?|scan\s+cards?|(?:full\s+)?proposals?)\b"
+    r".*?\b(?:must\b|should\b|shall\b|need(?:s)?\s+to\b|have\s+to\b|belong(?:s)?\s+in\b|go(?:es)?\s+(?:in|into|to)\b|"
+    r"(?:is|are)\s+(?:stored|placed|kept|put|offloaded|moved|split|externalized)\b).*?\bsketches/|"
+    r"\bmust\b.*?\bsketches/|"
+    r"\bIdeoBacklog(?:\.md)?\s+concise(?:-only)?\s+summar(?:y|ies)\b|"
+    r"\bconcise(?:-only)?\s+IdeoBacklog(?:\.md)?\s+summar(?:y|ies)\b|"
+    r"\bconcise-only\s+IdeoBacklog(?:\.md)?\b|"
+    r"\bconcise(?:-only)?\s+IdeoBacklog(?:\.md)?\s*(?:\+|plus|and|with)\s*(?:subfolders?|sketches/)|"
+    r"\b(?:keep|keeping|limit|limiting|restrict|restricting)\s+IdeoBacklog(?:\.md)?\s+to\s+(?:a\s+)?concise\s+summar(?:y|ies)(?:\s+only)?\b|"
+    r"\bIdeoBacklog(?:\.md)?\s+(?:holds|keeps|contains|has)\s+only\s+(?:a\s+)?concise\s+summar(?:y|ies)\b",
+    re.I,
+)
+PBI145_NEGATION_PREFIX_RE = re.compile(
+    r"\b(?:do\s+not|don't|never|no\s+longer|not|without|instead\s+of|rather\s+than|avoid(?:ing)?)\b[^,]*$",
+    re.I,
+)
+
+
+def is_hardcoded_gitignored_board_clause(clause: str) -> bool:
+    """Detect affirmative/imperative hardcoded-gitignored ScrumBoard claims while allowing neutral policies (`M1`)."""
+    if not BOARD_TOKEN_RE.search(clause):
+        return False
+    if BOARD_ALT_POLICY_RE.search(clause) and not BOARD_HARD_FORCE_RE.search(clause):
+        return False
+    return bool(BOARD_HARDCODED_GITIGNORED_RE.search(clause))
+
+
+def is_mandatory_sketches_or_summary_only_clause(clause: str) -> bool:
+    """Detect affirmative/imperative `sketches/` offloading or summary-only `IdeoBacklog` claims while allowing negations/optionality (`M2`)."""
+    if re.search(r"\boptional(?:ly)?\b", clause, re.I) and not re.search(
+        r"\b(?:must|mandatory|required|always|only)\b", clause, re.I
+    ):
+        return False
+    for m in PBI145_AFFIRMATIVE_RE.finditer(clause):
+        if PBI145_NEGATION_PREFIX_RE.search(clause[: m.start()]):
+            continue
+        return True
+    return False
+
+
+def normalize_active_prose_clauses(no_fence_lines: list[tuple[int, str]]) -> list[str]:
     """Collapse single-newline intra-bullet/paragraph wraps, strip `(was ... until YYYY-MM-DD)`,
-    and return `(raw_unit, backtick_unwrapped_unit)` pairs so inline backticks never bypass checks."""
+    unwrap inline backticks (`token`), and split on sentence/clause boundaries (`M1`, `L1`)."""
     raw_blocks: list[str] = []
     cur: list[str] = []
     in_frontmatter = False
@@ -178,12 +250,15 @@ def normalize_active_prose_units(no_fence_lines: list[tuple[int, str]]) -> list[
             cur.append(stripped)
     flush()
 
-    units: list[tuple[str, str]] = []
+    clauses: list[str] = []
     for block in raw_blocks:
         cleaned = strip_temporal_was(block)
         unwrapped = re.sub(r"\s+", " ", re.sub(r"`([^`\n]*)`", r"\1", cleaned)).strip()
-        units.append((cleaned, unwrapped))
-    return units
+        for part in CLAUSE_SPLIT_RE.split(unwrapped):
+            part_clean = part.strip()
+            if part_clean:
+                clauses.append(part_clean)
+    return clauses
 
 
 def strip_host_xml_blocks(text: str) -> str:
@@ -774,16 +849,16 @@ def check_pre_test_gates_contract(repo_root: Path, files: dict[str, str], errors
     ideo_tpl = repo_root / "plugins" / "ideo-scrum" / "template" / "ideo-backlog-template.md"
     if ideo_tpl.is_file():
         ideo_txt = read_lf(ideo_tpl)
-        ideo_ideate_gate_re = re.compile(r"Gate\s*\(\s*Ideate\s*(?:->|→)\s*<Next mode or Close>\s*\)", re.I)
-        m_m3 = re.search(r"^## 3\. Ideate\b([\s\S]*?)(?=^## 4\. Prototype\b)", ideo_txt, flags=re.M)
-        m_prop = re.search(r"^### Proposal[ \t]*$", m_m3.group(1), flags=re.M) if m_m3 else None
-        m_ig = ideo_ideate_gate_re.search(m_m3.group(1)) if m_m3 else None
-        if not m_m3 or not m_prop or not m_ig or m_prop.start() > m_ig.start():
+        m_m3 = re.search(r"^## 3\. Ideate\b[^\n]*\n([\s\S]*?)(?=^##? |\Z)", ideo_txt, flags=re.M)
+        m3_unfenced = "\n".join(ln for _, ln in strip_fences(m_m3.group(1))) if m_m3 else ""
+        prop_hits = list(re.finditer(r"^### Proposal$", m3_unfenced, flags=re.M))
+        m_ig = re.search(r"^Gate \(Ideate (?:→|->) <Next mode or Close>\):", m3_unfenced, flags=re.M)
+        if not m_m3 or len(prop_hits) != 1 or not m_ig or prop_hits[0].start() >= m_ig.start():
             errors.append(
                 "plugins/ideo-scrum/template/ideo-backlog-template.md: missing unnumbered '### Proposal' before 'Gate (Ideate → <Next mode or Close>)' in ## 3. Ideate (PBI-145)"
             )
         ideo_gate_re = re.compile(r"Gate\s*\(\s*Prototype\s*(?:->|→)\s*<Next mode or Close>\s*\)", re.I)
-        m_m4 = re.search(r"^## 4\. Prototype\b([\s\S]*?)(?=^## 5\. Test\b)", ideo_txt, flags=re.M)
+        m_m4 = re.search(r"^## 4\. Prototype\b[^\n]*\n([\s\S]*?)(?=^##? |\Z)", ideo_txt, flags=re.M)
         if not m_m4 or not ideo_gate_re.search(m_m4.group(1)):
             errors.append(
                 "plugins/ideo-scrum/template/ideo-backlog-template.md: missing 'Gate (Prototype → <Next mode or Close>)' closing ## 4. Prototype"
@@ -1130,30 +1205,11 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
             ),
             (
                 "superseded mandatory sketches/ offloading or concise-only IdeoBacklog claim (PBI-145)",
-                re.compile(
-                    r"\b(?:offload(?:ing)?|put(?:ting)?|move|moving|split(?:ting)?|externaliz(?:e|ing))\b"
-                    r"[^;\n]{0,140}?\b(?:raw\s+pools?|brainstorm\s+pools?|divergent\s+pools?|scan\s+cards?|(?:full\s+)?proposals?)\b"
-                    r"[^;\n]{0,140}?\bsketches/|"
-                    r"\bIdeoBacklog(?:\.md)?\s+concise(?:-only)?\s+summar(?:y|ies)\b|"
-                    r"\bconcise(?:-only)?\s+IdeoBacklog(?:\.md)?\s+summar(?:y|ies)\b|"
-                    r"\bconcise-only\s+IdeoBacklog(?:\.md)?\b|"
-                    r"\bconcise(?:-only)?\s+IdeoBacklog(?:\.md)?\s*(?:\+|plus|and|with)\s*(?:subfolders?|sketches/)",
-                    re.I,
-                ),
+                is_mandatory_sketches_or_summary_only_clause,
             ),
             (
                 "superseded hardcoded always-gitignored ScrumBoard.html claim (PBI-143)",
-                re.compile(
-                    r"\b(?:always[-\s]+)?gitignored\s+(?:(?:root|derived|stateless|standing|single-track|local)\s+)*"
-                    r"(?:(?:[<\w./-]+/)?ScrumBoard(?:\.html)?|scrum-board)\b|"
-                    r"(?:(?:[<\w./-]+/)?ScrumBoard(?:\.html)?|scrum-board)\b[^;\n]{0,120}?"
-                    r"\b(?:(?:must\s+)?(?:stay|stays|remain|remains)\s+(?:always\s+)?gitignored|"
-                    r"(?:is|are|must\s+be)\s+(?:always\s+)?gitignored(?!\s+or\s+(?:track|commit|version))|"
-                    r"always\s+gitignored)\b|"
-                    r"\b(?:(?:must\s+)?(?:stay|stays|remain|remains)\s+(?:always\s+)?gitignored|always[-\s]+gitignored)\b"
-                    r"[^;\n]{0,120}?(?:(?:[<\w./-]+/)?ScrumBoard(?:\.html)?|scrum-board)\b",
-                    re.I,
-                ),
+                is_hardcoded_gitignored_board_clause,
             ),
         ])
 
@@ -1215,17 +1271,15 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
             hit = private_re.search(text).group(0)
             errors.append(f"skills/wiki/{rel}: private username or sibling repository name leaked ('{hit}')")
 
-        # Anti-regression check on active prose (collapsing intra-bullet wraps, stripping `(was ... until YYYY-MM-DD)`, and unwrapping inline backticks)
-        active_units = normalize_active_prose_units(no_fence_lines)
-        for label, pat in retired_checks:
-            for raw_unit, unwrapped_unit in active_units:
-                if label == "retired active scrum/documents path" and (
-                    re.search(r"ignor(?:e|ing)\s+legacy", raw_unit, re.I)
-                    or re.search(r"ignor(?:e|ing)\s+legacy", unwrapped_unit, re.I)
-                ):
+        # Anti-regression check on active prose clauses (collapsing intra-bullet wraps, stripping `(was ... until YYYY-MM-DD)`, unwrapping backticks, and scoping `ignore legacy` per clause)
+        active_clauses = normalize_active_prose_clauses(no_fence_lines)
+        for label, checker in retired_checks:
+            for clause in active_clauses:
+                if label == "retired active scrum/documents path" and re.search(r"ignor(?:e|ing)\s+legacy", clause, re.I):
                     continue
-                if pat.search(raw_unit) or pat.search(unwrapped_unit):
-                    errors.append(f"skills/wiki/{rel}: {label} matched in '{unwrapped_unit[:110]}'")
+                matched = checker(clause) if callable(checker) else bool(checker.search(clause))
+                if matched:
+                    errors.append(f"skills/wiki/{rel}: {label} matched in '{clause[:110]}'")
                     break
 
         if is_root:
@@ -3738,6 +3792,110 @@ def run_selftest() -> int:
         rep_pbi143_env = check_wiki_repo(d_pbi143_env)
         if not rep_pbi143_env["ok"]:
             failures.append(f"pbi143_unrelated_env_stays_gitignored_ok: expected ok, got {rep_pbi143_env['errors']}")
+
+        # 87. R-07 M3: misplaced post-Gate or fenced ### Proposal in ideo-backlog-template.md rejected
+        expect_fail(
+            "pbi145_ideo_template_post_gate_proposal",
+            lambda d: write_lf(
+                d / "plugins" / "ideo-scrum" / "template" / "ideo-backlog-template.md",
+                read_lf(d / "plugins" / "ideo-scrum" / "template" / "ideo-backlog-template.md")
+                .replace("### Proposal\n\n", "")
+                .replace(
+                    "Gate (Ideate → <Next mode or Close>): <Pending>",
+                    "Gate (Ideate → <Next mode or Close>): <Pending>\n\n### Proposal",
+                ),
+            ),
+            "missing unnumbered '### Proposal'",
+        )
+        expect_fail(
+            "pbi145_ideo_template_fenced_proposal_spoof",
+            lambda d: write_lf(
+                d / "plugins" / "ideo-scrum" / "template" / "ideo-backlog-template.md",
+                read_lf(d / "plugins" / "ideo-scrum" / "template" / "ideo-backlog-template.md").replace(
+                    "### Proposal",
+                    "```markdown\n### Proposal\n```",
+                ),
+            ),
+            "missing unnumbered '### Proposal'",
+        )
+
+        # 88. R-07 M1: sentence splitting + alternative-policy (`or tracked`) passes, imperative `Keep ScrumBoard.html gitignored.` rejected
+        for case_name, bullet in [
+            ("pbi143_two_sentence_board_then_env_ok", "- `ScrumBoard.html` is derived. `.env.local` stays gitignored. [RAW-01#1.1]"),
+            ("pbi143_stays_gitignored_or_tracked_ok", "- `ScrumBoard.html` stays gitignored or tracked per repo policy. [RAW-01#1.1]"),
+            ("pbi143_is_gitignored_or_backticked_tracked_ok", "- `ScrumBoard.html` is gitignored or `tracked` per repo policy. [RAW-01#1.1]"),
+        ]:
+            d_m1 = Path(tmp) / case_name
+            build_synthetic_fixture(d_m1)
+            write_lf(
+                w(d_m1) / "artifacts" / "stateless-board.md",
+                read_lf(w(d_m1) / "artifacts" / "stateless-board.md").replace("## Related nodes", bullet + "\n\n## Related nodes"),
+            )
+            cases_run += 1
+            rep_m1 = check_wiki_repo(d_m1)
+            if not rep_m1["ok"]:
+                failures.append(f"{case_name}: expected ok, got {rep_m1['errors']}")
+        expect_fail(
+            "pbi143_imperative_keep_board_gitignored",
+            lambda d: write_lf(
+                w(d) / "artifacts" / "stateless-board.md",
+                read_lf(w(d) / "artifacts" / "stateless-board.md").replace(
+                    "## Related nodes",
+                    "- Keep `ScrumBoard.html` gitignored. [RAW-01#1.1]\n\n## Related nodes",
+                ),
+            ),
+            "superseded hardcoded always-gitignored ScrumBoard.html claim",
+        )
+
+        # 89. R-07 M2: negated `Do not offload raw pools to sketches/.` passes, passive `must be stored in sketches/` & `concise summaries only` rejected
+        d_m2_neg = Path(tmp) / "pbi145_negated_do_not_offload_sketches_ok"
+        build_synthetic_fixture(d_m2_neg)
+        write_lf(
+            w(d_m2_neg) / "artifacts" / "scrum-workspace.md",
+            read_lf(w(d_m2_neg) / "artifacts" / "scrum-workspace.md").replace(
+                "## Related nodes",
+                "- Do not offload raw pools to `sketches/`. [RAW-01#1.1]\n\n## Related nodes",
+            ),
+        )
+        cases_run += 1
+        rep_m2_neg = check_wiki_repo(d_m2_neg)
+        if not rep_m2_neg["ok"]:
+            failures.append(f"pbi145_negated_do_not_offload_sketches_ok: expected ok, got {rep_m2_neg['errors']}")
+        expect_fail(
+            "pbi145_passive_must_be_stored_in_sketches",
+            lambda d: write_lf(
+                w(d) / "artifacts" / "scrum-workspace.md",
+                read_lf(w(d) / "artifacts" / "scrum-workspace.md").replace(
+                    "## Related nodes",
+                    "- Full proposals must be stored in `sketches/`. [RAW-01#1.1]\n\n## Related nodes",
+                ),
+            ),
+            "superseded mandatory sketches/ offloading",
+        )
+        expect_fail(
+            "pbi145_keep_ideobacklog_to_concise_summaries_only",
+            lambda d: write_lf(
+                w(d) / "artifacts" / "scrum-workspace.md",
+                read_lf(w(d) / "artifacts" / "scrum-workspace.md").replace(
+                    "## Related nodes",
+                    "- Keep `IdeoBacklog.md` to concise summaries only. [RAW-01#1.1]\n\n## Related nodes",
+                ),
+            ),
+            "superseded mandatory sketches/ offloading",
+        )
+
+        # 90. R-07 L1: `ignore legacy` exemption scoped per clause, rejecting active `scrum/documents` in sibling clause
+        expect_fail(
+            "l1_mixed_clause_ignore_legacy_then_active_scrum_documents",
+            lambda d: write_lf(
+                w(d) / "artifacts" / "stateless-board.md",
+                read_lf(w(d) / "artifacts" / "stateless-board.md").replace(
+                    "## Related nodes",
+                    f"- Ignore legacy `{TOK_DOCS_OLD}/` folders; store active specs in `{TOK_DOCS_OLD}/plan.md`. [RAW-01#1.1]\n\n## Related nodes",
+                ),
+            ),
+            "retired active scrum/documents path",
+        )
 
     if cases_run != EXPECTED_SELFTEST_CASES:
         failures.append(f"EXPECTED_SELFTEST_CASES={EXPECTED_SELFTEST_CASES} drifted from actual cases_run={cases_run}")
