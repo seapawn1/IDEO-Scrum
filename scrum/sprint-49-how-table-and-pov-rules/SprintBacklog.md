@@ -1,7 +1,7 @@
 # Sprint Backlog — Sprint 49 (三列 How 状态独立契约、解析加固与 IDEO POV 详略规约)
 
 > Started: 2026-12-24 | Branch: sprint-49-how-table-and-pov-rules | PO: SeaPawn | SM: Master (full delegation, 2026-12-24T16:13:03+08:00) | Dev: sprint-49-dev
-> Now: 已签发 Gate (How → Increment) 锁定读写白名单与 Git 边界，Developer 进入 ## 4. Increment 执行施工
+> Now: 已完成 ## 4. Increment 全部 4 个切片交付、开发者自检与本日志 ## 3. How 三列表打勾迁移（产品提交 a09c112 与日志提交分离），硬停等待 SM 审阅签发 Gate (Increment → Test)
 > Waiting for PO: None（PO 已全权书面授权串联完成 Sprint 49、Sprint 50、发布 v0.10.1、清理分支推送远端并更新本机插件）
 
 ## 1. Why
@@ -71,12 +71,12 @@ Gate (What → How): 2026-12-24T16:25:00+08:00 — Master 依 PO 全权书面授
 
 ## 3. How
 
-| Slice | Actionable Plan |
-| --- | --- |
-| (PBI-148) L0 冲刺纯骨架模板与本冲刺日志三列表原子切换 | 将 `sprint-backlog-template.md` 的 `## 3. How` 升级为 2 行纯骨架三列表（首列 `Done` 居中，零注释与零占位行）。签过 `Gate (How → Increment)` 进入第 4 章后，同步将本冲刺 `SprintBacklog.md ## 3. How` 原子迁移为三列表。 |
-| (PBI-147, PBI-148) 原料库 `raws/` 就地演进与零时间倒挂留痕 | 就地修订 `raws/05-*`（补 `§2.1 POV` 三列表极简短语提炼与下方四段式细节展开分工）及 `raws/{09,10}-*.md`（升级三列 `How` 状态独立首列、表外细则下沉与严校验报错，同步清理 `raws/11-*` 流图标签）。保持 `RAW-04` `0 B` 不动并将 `RAW-05/09/10` 统一对齐 `updated_at: "2026-12-24"`，刷新 `raws/{README,_log}.md`。 |
-| (PBI-147, PBI-148) 伴生 Wiki 节点无损控容与公开双语文档同步 | 更新 `ideo-scrum-wiki` 的 `SKILL.md`、`_index.md` 及 6 个专题节点（`ideo-discovery-and-prototypes.md` 无损去冗保 `<= 6,144 B` 落地 `§2.1 POV` 分工；`lightweight-how-and-build.md` 等 5 篇切换三列 `How` 契约与退休日标记）。成对更新中英 `README*.md`、`docs/quick-start*.md`、`docs/glossary.md` 与 `docs/pr-ci-dod-agents-guide.md`。 |
-| (PBI-148) `board_check` 解析归属加固及 `wiki_lint` / `check_dsh` 门禁自测同步 | 按 `how_parser_proto.py` v2 升级 `scripts/board_check/check.py`（中英三列表与无外框表、奇偶反斜杠切分、`< 3`/`> 3` 列分流提示、首列 `✓`/空值与第 2 列残留勾号拦截、严格围栏/断行/重复表/旧表报错及已知 PBI ID + `_` 边界归属）并迁移 `fixtures/acme/` 与内联夹具。同步升级 `scripts/wiki_lint.py`（3 列模板契约与活跃正文旧 2 列表防回归及红灯自测）与 `scripts/check_dsh.mjs`（3 列模板断言与夹具）。 |
+| Done | Slice | Actionable Plan |
+| :---: | --- | --- |
+| ✓ | (PBI-148) L0 冲刺纯骨架模板与本冲刺日志三列表原子切换 | 将 `sprint-backlog-template.md` 的 `## 3. How` 升级为 2 行纯骨架三列表（首列 `Done` 居中，零注释与零占位行）。签过 `Gate (How → Increment)` 进入第 4 章后，同步将本冲刺 `SprintBacklog.md ## 3. How` 原子迁移为三列表。 |
+| ✓ | (PBI-147, PBI-148) 原料库 `raws/` 就地演进与零时间倒挂留痕 | 就地修订 `raws/05-*`（补 `§2.1 POV` 三列表极简短语提炼与下方四段式细节展开分工）及 `raws/{09,10}-*.md`（升级三列 `How` 状态独立首列、表外细则下沉与严校验报错，同步清理 `raws/11-*` 流图标签）。保持 `RAW-04` `0 B` 不动并将 `RAW-05/09/10` 统一对齐 `updated_at: "2026-12-24"`，刷新 `raws/{README,_log}.md`。 |
+| ✓ | (PBI-147, PBI-148) 伴生 Wiki 节点无损控容与公开双语文档同步 | 更新 `ideo-scrum-wiki` 的 `SKILL.md`、`_index.md` 及 6 个专题节点（`ideo-discovery-and-prototypes.md` 无损去冗保 `<= 6,144 B` 落地 `§2.1 POV` 分工；`lightweight-how-and-build.md` 等 5 篇切换三列 `How` 契约与退休日标记）。成对更新中英 `README*.md`、`docs/quick-start*.md`、`docs/glossary.md` 与 `docs/pr-ci-dod-agents-guide.md`。 |
+| ✓ | (PBI-148) `board_check` 解析归属加固及 `wiki_lint` / `check_dsh` 门禁自测同步 | 按 `how_parser_proto.py` v2 升级 `scripts/board_check/check.py`（中英三列表与无外框表、奇偶反斜杠切分、`< 3`/`> 3` 列分流提示、首列 `✓`/空值与第 2 列残留勾号拦截、严格围栏/断行/重复表/旧表报错及已知 PBI ID + `_` 边界归属）并迁移 `fixtures/acme/` 与内联夹具。同步升级 `scripts/wiki_lint.py`（3 列模板契约与活跃正文旧 2 列表防回归及红灯自测）与 `scripts/check_dsh.mjs`（3 列模板断言与夹具）。 |
 
 - **关键技术微决策（Key Micro-Decisions）**：
   1. **契约切换期两步走（Schema-Cutover Atomic Migration）**：`How` 规划期保持本冲刺 `SprintBacklog.md ## 3. How` 为现行已安装的 2 列 `| Slice | Actionable Plan |` 表；待 `Gate (How → Increment)` 签发进入 `## 4. Increment` 后，与 `sprint-backlog-template.md`、`scripts/board_check/fixtures/acme/scrum/sprint-{01-alpha,02-beta}/SprintBacklog.md` 及 `check.py` / `wiki_lint.py` / `check_dsh.mjs` 内联测试夹具同批原子切换为 3 列 `| Done | Slice | Actionable Plan |` + `| :---: | --- | --- |`，杜绝过渡期门禁自锁。
@@ -101,6 +101,40 @@ Gate (What → How): 2026-12-24T16:25:00+08:00 — Master 依 PO 全权书面授
 Gate (How → Increment): 2026-12-24T16:35:00+08:00 — Master 依 PO 全权书面授权重读 `§1.1 Sprint Goal` 后签发放行施工；Git 与文件边界锁：仅限在分支 `sprint-49-how-table-and-pov-rules` 按路径逐文件 `git add` 提交上方可写白名单内的 26 个产品/原料/规约/文档/校验文件（产品提交与 `SprintBacklog.md` 日志提交严格分离，并在第 4 章将本日志 `## 3. How` 原子迁移为三列表打勾），硬只读列表（含 `ideo-backlog-template.md`、`scrum-board-template.html`、`commitments.sh`、`wiki-trigger.sh`、`dsh/*`、`cordis.patch.yml`、d.school `## Cleaned Transcription`、版本号清单、`AGENTS.md`、`scrum/ideo-how-table/prototype/*` 及工作树内 `scrum/ProductBacklog.md`、`scrum/ScrumBoard.html`）严守 `0 B` diff；严禁 Developer 执行 `git push`、`git tag`、`merge` 或派 `Test` 子代理，完工提交后硬停在 `Gate (Increment → Test): Pending` 且保持 `## 5. Test` 完全留空
 
 ## 4. Increment
+
+### 4.1 PO 全权书面交接原话留痕（`written handover`）
+
+- **`2026-12-24T16:09+08:00`（PO 原话）**：`"合回 main 开冲刺 / 而且，我发现fb06和48有点像，可能我们之前已经有类似的PBI了，那你就看着弄好吧。反正这回你要解决两个冲刺，一个how这一个，另一个就是48这个线，两个冲刺。"`
+- **`2026-12-24T16:13:03+08:00`（PO 原话）**：`"现在我全权授权给你，你帮我处理掉所有内容，最后升级一个版本号，0.10.1吧。然后注意，全部做完时候，应该处理掉所有分支，历史的旧分支也应该删除，只留main分支即可，远端也是一样，最后全部做完应该推送到远端，并且更新本机插件。"`
+
+### 4.2 产品交付摘要（提交 `a09c112`）
+
+- **产品提交 SHA**：`a09c112`（`a09c1125d92749e9b14053e8eb688566ad3fc158`，严格按单文件路径逐个 `git add` 暂存白名单内 26 个文件，与本日志提交物理分离；全部硬只读保护文件如 `ideo-backlog-template.md`、`scrum-board-template.html`、`commitments.sh`、`wiki-trigger.sh`、`dsh/*`、`cordis.patch.yml`、`RAW-01..04/06..08/12`、`scrum/ideo-how-table/prototype/*`、`scrum/ProductBacklog.md`、`scrum/ScrumBoard.html`、`AGENTS.md` 与版本号清单均保持 `0 B` diff）。
+- **切片 1（`PBI-148` · L0 纯骨架模板与本冲刺日志原子切换）**：将 `plugins/ideo-scrum/template/sprint-backlog-template.md` `## 3. How` 升级为 2 行纯骨架三列表 `| Done | Slice | Actionable Plan |` + `| :---: | --- | --- |`（零注释、零占位行），并在本节同步完成本冲刺 `SprintBacklog.md ## 3. How` 三列表与首列 `✓` 原子迁移。
+- **切片 2（`PBI-147`, `PBI-148` · 原料库 `raws/` 就地演进与零时间倒挂）**：就地修订 `raws/05-ideo-toolbox-and-disposable-prototypes.md`（保持 `updated_at: "2026-12-24"`，写入 `§2.1 Point of View` 三列表极简短语提炼骨架 + 下方 `We met ...` 四段式展开背景与洞察细节分工）、`raws/09-template-role-wiki-entry-polish.md`（补 `updated_at: "2026-12-24"`）与 `raws/10-product-log-chunking-and-board-sync.md`（推进 `updated_at: "2026-12-24"`），同步 `raws/11-retire-sprint-archives-keep-tags.md:69` 流图节点标签（`3-col How`）、`raws/README.md` 与 `raws/_log.md`（保持 `RAW-04` `0 B` 无 `updated_at`，确保 `prepare-corpus` 零时间倒挂）。
+- **切片 3（`PBI-147`, `PBI-148` · 伴生 Wiki 无损控容与公开双语文档同步）**：同步更新 8 份伴生 Wiki 文件（纯 LF、零规则删减、零 `[RAW-*]` 溯源尾标丢失，`lightweight-how-and-build.md` 写入 `(was 2-column | Slice | Actionable Plan | with column-1 ✓ prefix until 2026-12-24)` 退休日标记）及 `README.md`、`README.zh-CN.md`、`docs/quick-start.md`、`docs/quick-start.zh-CN.md`、`docs/glossary.md`、`docs/pr-ci-dod-agents-guide.md`。8 份触及的伴生 Wiki 文件体积与码点数如下：
+
+| 伴生 Wiki 文件 | 字节数（上限 `6,144 B`） | 码点数（`SKILL.md < 7,200 cp`） | 行尾 |
+| --- | :---: | :---: | :---: |
+| `plugins/ideo-scrum-wiki/skills/wiki/SKILL.md` | `4,674 B` | `4,672 cp`（单分片） | LF |
+| `plugins/ideo-scrum-wiki/skills/wiki/_index.md` | `5,462 B` | `5,394 cp` | LF |
+| `plugins/ideo-scrum-wiki/skills/wiki/workflows/ideo-discovery-and-prototypes.md` | `6,125 B` | `6,080 cp` | LF |
+| `plugins/ideo-scrum-wiki/skills/wiki/workflows/lightweight-how-and-build.md` | `4,743 B` | `4,705 cp` | LF |
+| `plugins/ideo-scrum-wiki/skills/wiki/workflows/increment-and-handback.md` | `4,895 B` | `4,876 cp` | LF |
+| `plugins/ideo-scrum-wiki/skills/wiki/artifacts/board-extraction.md` | `6,125 B` | `5,993 cp` | LF |
+| `plugins/ideo-scrum-wiki/skills/wiki/artifacts/stateless-board.md` | `5,980 B` | `5,968 cp` | LF |
+| `plugins/ideo-scrum-wiki/skills/wiki/artifacts/terms-and-templates.md` | `5,662 B` | `5,631 cp` | LF |
+
+- **切片 4（`PBI-148` · `board_check` 解析归属加固及 `wiki_lint` / `check_dsh` 门禁自测同步）**：在 `scripts/board_check/check.py` 落地中英三列表与无外框 GFM 表提取、奇偶反斜杠 `(?<!\\)(?:\\\\)*\|` 切分、表外列表与行内反引号管道豁免（防表外微决策提及 `` `| Slice | Actionable Plan |` `` 误触无外框伪表）、`< 3` / `> 3` 列分流自愈提示、首列 `✓`/空值（只读兼容 `-`/`—`）与非法词及第 2 列行首/标签后勾号报错、严格 CommonMark 围栏/表内断行孤儿块/重复表/缺分隔行/旧 2 列与 4+ 列表拦截、已签 `Gate (How → Increment)` 下 `0` 切片告警，以及接入 `read_project` 已知 `ProductBacklog.md ## 3` PBI ID 集合与 `_` 边界的多 PBI 归属、纯数字括号 ID 与 `(PBI-1..3)` / `(PBI-1/3)` / `(PBI-1, 3)` / `(PBI-1–3)` 简写报错（`WatcherSnapshotState` 按约留归 Sprint 50），同步迁移 `fixtures/acme/scrum/sprint-{01-alpha,02-beta}/SprintBacklog.md` 与内联夹具；在 `scripts/wiki_lint.py` 升级 `check_raw09_contract` 三列骨架与 Mermaid 检查，并新增剥离 frontmatter、代码围栏与 `was ... until` 从句后的分句级旧 2 列 `How` 防回归谓词（豁免 `How Might We` 与显式退休日/否定迁移从句）及 10 项正反变异自测（`EXPECTED_SELFTEST_CASES: 127 → 137`）；在 `scripts/check_dsh.mjs` 增补 `sprint-backlog-template.md` 三列纯骨架红绿断言并迁移内联夹具。
+
+### 4.3 开发者施工期自检记录（注：仅属第 4 章开发者自检，不替代第 5 章非构建者独立验收）
+
+- `node --test scripts/check_dsh.mjs`：`70 / 70` 通过（`0` 失败）。
+- `python -X utf8 -I scripts/wiki_lint.py check` & `--selftest`：`ok: true`（`topic_nodes: 27`，10 项图谱指标全 `0`），自测 `PASSED`（`137 / 137` 用例通过）；外部一次性临时目录 `prepare-corpus` 暂存 `44` 份文档（`12 / 12` 份 `01_l1_*` RAW 原料零时间倒挂，测试后已删净临时目录）。
+- `python -X utf8 -I scripts/check_docs.py` & `--selftest`：`248` 条链接、`0` 错误，自测 `19 / 19` 通过。
+- `python -X utf8 -I scripts/board_check/check.py selftest`：`ok`（`208 / 208` 用例通过，较基线 `180` 净增 `+28` 项正反覆盖）；实时 `board_check.read_project(Path('.'))` 解析本迁移后 `SprintBacklog.md`：`format_errors == []`、`warnings == []`、提取 `4` 条 `done == True` 切片。
+- `node scripts/check_pack.mjs` & `--selftest`：`ok: true`（`113` 打包条目，`wikiTopicNodes: 27`），自测 `27 / 27` 通过。
+- `claude plugin validate --strict`（`plugins/ideo-scrum`、`plugins/ideo-scrum-wiki`、`.`）：`3 / 3` 全部 `Validation passed`。
 
 Gate (Increment → Test): Pending
 
