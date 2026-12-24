@@ -1,7 +1,7 @@
 # Sprint Backlog — Sprint 48 (看板职责剥离、IDEO 发散内联收口与双档 Stakeholder)
 
 > Started: 2026-12-24 | Branch: sprint-48-ideo-board-stakeholder-rules | PO: SeaPawn | SM: Master (full delegation, 2026-12-24T09:48:54+08:00) | Dev: sprint-48-dev
-> Now: ## 3. How 极简 2 列切片计划与读写边界已提交，等待 Master 审阅签发 Gate (How → Increment)
+> Now: Master 已签发 Gate (How → Increment) 锁定读写与 Git 边界，交 Developer 执行 ## 4. Increment 并在 Gate (Increment → Test) 前硬停手
 > Waiting for PO: None（PO 已全权授权经 PR + CI 闭环，并在全部收官后升 minor 版本至 0.10.0 更新本机插件）
 
 ## 1. Why
@@ -79,7 +79,7 @@ Gate (What → How): 2026-12-24T10:14:00+08:00 — Master 依 PO 全权授权重
   - **可写白名单（Writable）**：`plugins/ideo-scrum/template/ideo-backlog-template.md`、`plugins/ideo-scrum/skills/ideo-kernel/SKILL.md`、`plugins/ideo-scrum/skills/ideo-kernel/methods/{brainstorming,brainstorm-selection,independent-solution-sketches,cross-domain-reference-scan}.md`、`.claude/agents/{veteran-user,first-time-user}.md`、`raws/{02,04,05,06,07,11}-*.md`、`raws/{README,_log}.md`、`plugins/ideo-scrum-wiki/skills/wiki/{SKILL,_index}.md` 及关联 `roles/`、`artifacts/`、`workflows/` 节点、`README.md`、`README.zh-CN.md`、`docs/{quick-start,quick-start.zh-CN,maintaining,maintaining.zh-CN,glossary}.md`（`maintaining*.md` 仅在需同步双档/自测口径时成对微调，否则保 `0 B`）、`AGENTS.md`、`scripts/{check_dsh.mjs,wiki_lint.py}`、`scripts/board_check/check.py`、以及本日志 `scrum/sprint-48-ideo-board-stakeholder-rules/SprintBacklog.md`（日志提交与产品提交严格分离）。
   - **硬只读保护（Read-Only `0 B`）**：`plugins/ideo-scrum/hooks/commitments.sh`、`plugins/ideo-scrum-wiki/hooks/wiki-trigger.sh`、`dsh/*`、`cordis.patch.yml`、`plugins/ideo-scrum/agents/stakeholder.md`、`.claude/agents/public-reader.md`、`plugins/ideo-scrum/board/scrum-board-template.html`、`plugins/ideo-scrum/skills/ideo-kernel/modes/*.md`、`brainstorming.md` 与 `brainstorm-selection.md` 的 `## Cleaned Transcription` 原典段落、版本号清单文件（`plugin.json` / `marketplace.json` / `package.json`），以及工作树内 `scrum/ProductBacklog.md` 与 `scrum/ScrumBoard.html`。
 
-Gate (How → Increment): Pending
+Gate (How → Increment): 2026-12-24T10:20:00+08:00 — Master 依 PO 全权授权重读 `§1.1 Sprint Goal` 后签发放行施工；Git 与文件边界锁：仅限在工作树分支 `sprint-48-ideo-board-stakeholder-rules` 按文件逐个 `git add` 提交可写白名单文件（产品提交与 `SprintBacklog.md` 日志提交严格分离），硬只读列表（含 `commitments.sh`、`wiki-trigger.sh`、`dsh/*`、`cordis.patch.yml`、`plugins/ideo-scrum/agents/stakeholder.md`、`.claude/agents/public-reader.md`、`scrum-board-template.html`、`modes/*.md`、d.school `## Cleaned Transcription`、版本号清单及工作树内 `scrum/ProductBacklog.md`、`scrum/ScrumBoard.html`）严守 `0 B` diff，严禁 Developer 执行 `git push`、`git tag`、`merge` 或开启 PR，完工后停在 `Gate (Increment → Test): Pending` 且 `## 5. Test` 完全留空
 
 ## 4. Increment
 
