@@ -19,10 +19,12 @@ Runs with the Python 3 standard library alone (`python -I -X utf8`):
 from __future__ import annotations
 
 import argparse
+import contextlib
 import copy
 import datetime
 import hashlib
 import http.server
+import io
 import json
 import os
 import pathlib
@@ -190,26 +192,36 @@ def _clean_git_env() -> dict[str, str]:
     return {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
 
 
-def git_text(root: pathlib.Path, *args: str) -> str | None:
+def git_text_checked(root: pathlib.Path, *args: str) -> tuple[bool, str]:
     try:
         r = subprocess.run(
             ["git", "-C", str(root), *args],
             capture_output=True, text=True, encoding="utf-8", env=_clean_git_env(),
         )
     except OSError:
-        return None
-    return r.stdout if r.returncode == 0 else None
+        return False, ""
+    return (True, r.stdout) if r.returncode == 0 else (False, "")
 
 
-def git_raw(root: pathlib.Path, *args: str) -> bytes | None:
+def git_raw_checked(root: pathlib.Path, *args: str) -> tuple[bool, bytes]:
     try:
         r = subprocess.run(
             ["git", "-C", str(root), *args],
             capture_output=True, env=_clean_git_env(),
         )
     except OSError:
-        return None
-    return r.stdout if r.returncode == 0 else None
+        return False, b""
+    return (True, r.stdout) if r.returncode == 0 else (False, b"")
+
+
+def git_text(root: pathlib.Path, *args: str) -> str | None:
+    ok, out = git_text_checked(root, *args)
+    return out if ok else None
+
+
+def git_raw(root: pathlib.Path, *args: str) -> bytes | None:
+    ok, out = git_raw_checked(root, *args)
+    return out if ok else None
 
 
 def norm_nl(text: str) -> str:
@@ -1518,7 +1530,7 @@ def attribute_slices_to_pbis(
 
     prefixes: set[str] = set()
     has_numeric_ids = False
-    for pid in id_universe:
+    for pid in (id_universe | selected_set):
         m = re.match(r"^([A-Za-z][A-Za-z0-9]*-)\d+$", pid)
         if m:
             prefixes.add(m.group(1))
@@ -1641,7 +1653,7 @@ def attribute_slices_to_pbis(
             else:
                 errors.append(
                     "%s%s (%r) cannot be attributed because Sprint selected PBIs set is empty"
-                    % (prefix, slice_loc)
+                    % (prefix, slice_loc, title)
                 )
         else:
             for pid in mentioned:
@@ -1748,6 +1760,38 @@ def extract_backbone_map(text: str) -> list[dict]:
 
 # ---------------------------------------------------------------- WatcherSnapshotState
 
+def _has_closed_1row_table_under(unfenced_lines: list[str], heading_re: str) -> tuple[bool, bool]:
+    """Return `(found_heading, has_closed_table)` for a 1-row `Commitment` table under `heading_re`."""
+    in_sec = False
+    prev_row_cols = 0
+    for ln in unfenced_lines:
+        s = ln.strip()
+        if not in_sec:
+            if re.match(heading_re, s):
+                in_sec = True
+                prev_row_cols = 0
+            continue
+        if s.startswith("#"):
+            break
+        if not s:
+            prev_row_cols = 0
+            continue
+        if s.startswith("|") and TRAILING_OUTER_PIPE_RE.search(s):
+            cells = split_gfm_table_row(s)
+            if prev_row_cols >= 2 and len(cells) >= 2 and all(SEP_CELL_RE.match(c) for c in cells):
+                return True, True
+            prev_row_cols = len(cells) if len(cells) >= 2 else 0
+        else:
+            prev_row_cols = 0
+    return in_sec, False
+
+
+_EXPLICIT_EMPTY_CH3_RE = re.compile(
+    r"^(?:[-*>]\s*)?[*_(~`]*(?:none|no\s+items|empty|无|暂无|已清空)\b",
+    re.I,
+)
+
+
 class WatcherSnapshotState:
     """Protects live log snapshots against `0 B` truncations, unclosed `## 3. How` writes, and mid-save glitches."""
 
@@ -1772,25 +1816,121 @@ class WatcherSnapshotState:
         except UnicodeDecodeError:
             return self._hold_or_empty("transient incomplete UTF-8 byte sequence during save", empty_errors=[])
 
+        unfenced_lines = [ln for ln in iter_unfenced(text) if ln is not None]
+        pb_ch3_body: list[str] = []
+
         if self.kind == "sprint":
-            has_how = bool(HOW_SECTION_RE.search(text))
-            has_close = bool(HOW_CLOSE_ANCHOR_RE.search(text))
-            if has_how and not has_close:
+            how_idx = next((i for i, ln in enumerate(unfenced_lines) if HOW_SECTION_RE.match(ln.strip())), None)
+            has_how = how_idx is not None
+            has_close_after_how = (
+                any(HOW_CLOSE_ANCHOR_RE.match(ln.strip()) for ln in unfenced_lines[how_idx + 1 :])
+                if how_idx is not None
+                else False
+            )
+            any_unfenced_close = any(HOW_CLOSE_ANCHOR_RE.match(ln.strip()) for ln in unfenced_lines)
+            if has_how and not has_close_after_how:
                 return self._hold_or_empty(
                     "transient partial write (closing Gate (How -> Increment) / ## 4. anchor missing)",
                     empty_errors=[],
                 )
-            if self.last_good is not None and self.last_good.get("blocks") and not has_how and not has_close:
+            if self.last_good is not None and self.last_good.get("blocks") and not has_how and not any_unfenced_close:
                 return self._hold_or_empty(
                     "transient partial write (stream truncated before ## 3. How)",
                     empty_errors=[],
                 )
-        elif self.kind == "product" and self.last_good is not None and self.last_good.get("raw_items"):
-            if not any(ln is not None and CHAPTER3_HEADING_RE.match(ln) for ln in iter_unfenced(text)):
+        elif self.kind == "product":
+            has_legacy_31_32 = any(re.match(r"^#{2,4}\s*3\.[12]\b", ln) for ln in unfenced_lines)
+            if not has_legacy_31_32:
+                h11_found, h11_closed = _has_closed_1row_table_under(unfenced_lines, r"^#{2,3}\s*1\.1\b")
+                h12_found, h12_closed = _has_closed_1row_table_under(unfenced_lines, r"^#{2,3}\s*1\.2\b")
+                if (h11_found and not h11_closed) or (h12_found and not h12_closed):
+                    return self._hold_or_empty(
+                        "transient partial write (unclosed 1.1/1.2 commitment table in ProductBacklog.md)",
+                        empty_errors=[],
+                    )
+                if self.last_good is not None:
+                    if (self.last_good.get("statement") and not h11_closed) or (
+                        self.last_good.get("goal") and not h12_closed
+                    ):
+                        return self._hold_or_empty(
+                            "transient partial write (missing 1.1/1.2 commitment table in ProductBacklog.md)",
+                            empty_errors=[],
+                        )
+                ch3_idx = next((i for i, ln in enumerate(unfenced_lines) if CHAPTER3_HEADING_RE.match(ln)), None)
+                if ch3_idx is None:
+                    return self._hold_or_empty(
+                        "transient partial write (missing unfenced ## 3. Product Backlog Items heading)",
+                        empty_errors=[],
+                    )
+                ch3_hm = CHAPTER3_HEADING_RE.match(unfenced_lines[ch3_idx])
+                ch3_lvl = len(ch3_hm.group(1)) if ch3_hm else 2
+                stop_ch3_re = re.compile(r"^#{1,%d}\s+" % ch3_lvl)
+                for ln in unfenced_lines[ch3_idx + 1 :]:
+                    if stop_ch3_re.match(ln):
+                        break
+                    if ln.strip():
+                        pb_ch3_body.append(ln.strip())
+                if self.last_good is not None and self.last_good.get("raw_items"):
+                    if not pb_ch3_body:
+                        return self._hold_or_empty(
+                            "transient partial write (ProductBacklog.md ## 3 truncated immediately after heading)",
+                            empty_errors=[],
+                        )
+                    last_ch3 = pb_ch3_body[-1]
+                    item_hdr_prefix = "#" * (ch3_lvl + 1)
+                    if re.match(r"^" + re.escape(item_hdr_prefix) + r"(?:$|\s+.*$)", last_ch3):
+                        tail_hdr = last_ch3[len(item_hdr_prefix) :].strip()
+                        if not PBI_PLACEHOLDER_HEADING_RE.match(tail_hdr):
+                            return self._hold_or_empty(
+                                "transient partial write (incomplete trailing PBI card heading in ProductBacklog.md ## 3)",
+                                empty_errors=[],
+                            )
+        elif self.kind == "ideo" and self.last_good is not None:
+            mode_idxs = [i for i, ln in enumerate(unfenced_lines) if re.match(r"^##\s+\S", ln)]
+            if not mode_idxs:
                 return self._hold_or_empty(
-                    "transient partial write (stream truncated before ## 3. Product Backlog Items)",
+                    "transient partial write (header-only IdeoBacklog.md missing unfenced ## mode sections)",
                     empty_errors=[],
                 )
+            after_last_mode = [ln.strip() for ln in unfenced_lines[mode_idxs[-1] + 1 :] if ln.strip()]
+            if not after_last_mode:
+                return self._hold_or_empty(
+                    "transient partial write (IdeoBacklog.md truncated immediately after ## mode heading)",
+                    empty_errors=[],
+                )
+            last_ideo_ln = after_last_mode[-1]
+            if re.match(r"^(?:[-*>][ \t]*)?\*{0,2}(?:Gate|阶段门)\b", last_ideo_ln, re.I) and not re.search(
+                r"[:：]", last_ideo_ln
+            ):
+                return self._hold_or_empty(
+                    "transient partial write (incomplete trailing mode Gate line in IdeoBacklog.md)",
+                    empty_errors=[],
+                )
+            if self.last_good.get("_has_final_gate"):
+                has_final_now = False
+                for ln in unfenced_lines:
+                    s_ln = ln.strip()
+                    for pat in IDEO_GATE_LINE_RES:
+                        gm = pat.match(s_ln)
+                        if gm and gm.group(1).lower() in ("test", "测试"):
+                            has_final_now = True
+                            break
+                    if has_final_now:
+                        break
+                if not has_final_now:
+                    return self._hold_or_empty(
+                        "transient partial write (closing Test mode Gate line missing in IdeoBacklog.md)",
+                        empty_errors=[],
+                    )
+            elif self.last_good.get("_present_gate_count", 0) > 0:
+                any_gate_now = any(
+                    any(pat.match(ln.strip()) for pat in IDEO_GATE_LINE_RES) for ln in unfenced_lines
+                )
+                if not any_gate_now:
+                    return self._hold_or_empty(
+                        "transient partial write (closing mode Gate line missing in IdeoBacklog.md)",
+                        empty_errors=[],
+                    )
 
         parsed, errs = parse_fn(text)
         if errs:
@@ -1801,6 +1941,27 @@ class WatcherSnapshotState:
             out["staleReason"] = ""
             out["errors"] = list(errs)
             return out
+
+        if self.kind == "product" and self.last_good is not None and self.last_good.get("raw_items") and not parsed.get("raw_items"):
+            has_explicit_empty = any(
+                _EXPLICIT_EMPTY_CH3_RE.match(ln)
+                or (
+                    re.match(r"^#{2,4}\s+", ln)
+                    and PBI_PLACEHOLDER_HEADING_RE.match(re.sub(r"^#{2,4}\s+", "", ln).strip())
+                )
+                for ln in pb_ch3_body
+            )
+            if not has_explicit_empty:
+                return self._hold_or_empty(
+                    "transient partial write (ProductBacklog.md ## 3 yielded 0 items without placeholder or explicit empty marker)",
+                    empty_errors=[],
+                )
+        if self.kind == "ideo" and self.last_good is not None:
+            if self.last_good.get("question") and not parsed.get("question"):
+                return self._hold_or_empty(
+                    "transient partial write (incomplete IdeoBacklog.md header Question)",
+                    empty_errors=[],
+                )
 
         good = copy.deepcopy(parsed)
         good["stale"] = False
@@ -1890,16 +2051,21 @@ def _git_refs_stat_token(root: pathlib.Path) -> tuple:
     return tuple(acc)
 
 
-def _query_git_branches(root: pathlib.Path) -> list[tuple[str, str, int]]:
-    raw = git_raw(
+def _query_git_branches(root: pathlib.Path) -> tuple[bool, list[tuple[str, str, int]]]:
+    gdir, cdir = _resolve_git_dirs(root)
+    if gdir is None or cdir is None:
+        return True, []
+    ok, raw = git_raw_checked(
         root,
         "for-each-ref",
         "--sort=refname",
         "--format=%(refname)%09%(objectname)%09%(committerdate:unix)%00",
         "refs/heads",
     )
+    if not ok:
+        return False, []
     if not raw:
-        return []
+        return True, []
     out: list[tuple[str, str, int]] = []
     for rec in raw.split(b"\0"):
         rec = rec.lstrip(b"\r\n")
@@ -1922,9 +2088,26 @@ def _query_git_branches(root: pathlib.Path) -> list[tuple[str, str, int]]:
         if stamp_raw.isdigit():
             stamp = int(stamp_raw)
         else:
-            stamp = int((git_text(root, "log", "-1", "--format=%ct", sha) or "0").strip() or 0)
+            ok_ct, ct_txt = git_text_checked(root, "log", "-1", "--format=%ct", sha)
+            if not ok_ct:
+                return False, []
+            stamp = int((ct_txt or "0").strip() or 0)
         out.append((branch, sha, stamp))
-    return out
+    return True, out
+
+
+def _file_stat_digest(path: pathlib.Path) -> tuple:
+    try:
+        st = os.lstat(path)
+    except OSError:
+        return (None,)
+    if _is_link_or_junction(path, st) or not stat.S_ISREG(st.st_mode):
+        return ("nonreg", st.st_mode, st.st_mtime_ns, st.st_size)
+    try:
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    except OSError as e:
+        return ("err", st.st_mode, st.st_mtime_ns, st.st_size, type(e).__name__)
+    return (st.st_mode, st.st_mtime_ns, st.st_size, digest)
 
 
 def escape_html_script_json(data: dict, indent: int | None = None) -> str:
@@ -1956,48 +2139,63 @@ class BoardMonitorEngine:
         self._git_token: tuple | None = None
         self._git_branches_cache: list[tuple[str, str, int]] = []
         self._git_trees_cache: dict[tuple[str, str], list[str]] = {}
-        self._git_blob_cache: dict[tuple[str, str], bytes | None] = {}
+        self._git_blob_cache: dict[tuple[str, str], bytes] = {}
+        self._prev_tracks_by_key: dict[str, dict] = {}
         self._eligible_tracks: set[str] = set()
 
-    def _get_git_branches(self, git_tok: tuple) -> list[tuple[str, str, int]]:
+    def _get_git_branches(self, git_tok: tuple) -> tuple[bool, list[tuple[str, str, int]]]:
         if git_tok == ("no-git",):
-            return []
-        if git_tok != self._git_token:
             self._git_token = git_tok
-            self._git_branches_cache = _query_git_branches(self.project_root)
+            self._git_branches_cache = []
             self._git_trees_cache = {}
             self._git_blob_cache = {}
-        return self._git_branches_cache
+            return True, []
+        if git_tok != self._git_token:
+            ok, branches = _query_git_branches(self.project_root)
+            if not ok:
+                return False, list(self._git_branches_cache)
+            self._git_token = git_tok
+            self._git_branches_cache = branches
+            self._git_trees_cache = {}
+            self._git_blob_cache = {}
+        return True, self._git_branches_cache
 
-    def _git_tree_paths(self, sha: str, prefix: str) -> list[str]:
+    def _git_tree_paths(self, sha: str, prefix: str) -> tuple[bool, list[str]]:
         key = (sha, prefix)
-        if key not in self._git_trees_cache:
-            raw = git_raw(self.project_root, "ls-tree", "-r", "--name-only", "-z", sha, "--", prefix)
-            entries: list[str] = []
-            for item in (raw or b"").split(b"\0"):
-                if not item:
-                    continue
-                try:
-                    entries.append(item.decode("utf-8"))
-                except UnicodeDecodeError:
-                    continue
-            self._git_trees_cache[key] = entries
-        return self._git_trees_cache[key]
+        if key in self._git_trees_cache:
+            return True, self._git_trees_cache[key]
+        ok, raw = git_raw_checked(self.project_root, "ls-tree", "-r", "--name-only", "-z", sha, "--", prefix)
+        if not ok:
+            return False, []
+        entries: list[str] = []
+        for item in raw.split(b"\0"):
+            if not item:
+                continue
+            try:
+                entries.append(item.decode("utf-8"))
+            except UnicodeDecodeError:
+                continue
+        self._git_trees_cache[key] = entries
+        return True, entries
 
-    def _git_blob(self, sha: str, rel_path: str) -> bytes | None:
+    def _git_blob(self, sha: str, rel_path: str) -> tuple[bytes | None, str | None]:
         key = (sha, rel_path)
-        if key not in self._git_blob_cache:
-            self._git_blob_cache[key] = git_raw(self.project_root, "show", "%s:%s" % (sha, rel_path))
-        return self._git_blob_cache[key]
+        if key in self._git_blob_cache:
+            return self._git_blob_cache[key], None
+        ok, raw = git_raw_checked(self.project_root, "show", "%s:%s" % (sha, rel_path))
+        if not ok:
+            return None, "transient git show failure for %s:%s" % (sha[:7], rel_path)
+        self._git_blob_cache[key] = raw
+        return raw, None
 
-    def _workspace_fs_token(self, topo: dict, git_tok: tuple) -> tuple:
+    def _workspace_fs_token(self, topo: dict, tracks_list: list[str], git_tok: tuple) -> tuple:
         parts: list[tuple] = [
-            ("tracks", tuple(topo["tracks"])),
+            ("tracks", tuple(tracks_list)),
             ("m_state", topo["manifest"]["state"], topo["manifest"]["invalidCount"], topo["manifest"]["reason"]),
             ("scan", topo["scan_complete"]),
             ("git", git_tok),
         ]
-        for trk in topo["tracks"]:
+        for trk in tracks_list:
             scrum_dir = self.project_root / "scrum" if trk == "." else self.project_root / trk / "scrum"
             try:
                 st_sd = os.lstat(scrum_dir)
@@ -2006,14 +2204,11 @@ class BoardMonitorEngine:
                 parts.append((trk, "dir", None))
                 continue
             pb = scrum_dir / "ProductBacklog.md"
-            try:
-                st_pb = os.lstat(pb)
-                parts.append((trk, "pb", st_pb.st_mode, st_pb.st_mtime_ns, st_pb.st_size))
-            except OSError:
-                parts.append((trk, "pb", None))
+            parts.append((trk, "pb", *_file_stat_digest(pb)))
             try:
                 entries = sorted(os.listdir(scrum_dir))
-            except OSError:
+            except OSError as e:
+                parts.append((trk, "listdir_err", type(e).__name__))
                 entries = []
             for ent in entries:
                 kind = "sprint" if ent.startswith("sprint-") else ("ideo" if ent.startswith("ideo-") else "")
@@ -2022,8 +2217,7 @@ class BoardMonitorEngine:
                 lf = scrum_dir / ent / LOG_FILES[kind]
                 try:
                     st_d = os.lstat(scrum_dir / ent)
-                    st_f = os.lstat(lf)
-                    parts.append((trk, ent, st_d.st_mode, st_f.st_mode, st_f.st_mtime_ns, st_f.st_size))
+                    parts.append((trk, ent, st_d.st_mode, *_file_stat_digest(lf)))
                 except OSError:
                     parts.append((trk, ent, None))
         return tuple(parts)
@@ -2074,15 +2268,23 @@ class BoardMonitorEngine:
             elif pb_bytes is not None or pb_read_err is not None:
                 pb_source = "working copy"
 
+        pb_tree_err: str | None = None
         if not pb_source and not pb_sec_err and branches:
             best_pb = None
             for bname, sha, stamp in branches:
-                if pb_git_path in self._git_tree_paths(sha, pb_git_path):
+                ok_tree, tree_paths = self._git_tree_paths(sha, pb_git_path)
+                if not ok_tree:
+                    pb_tree_err = "transient git ls-tree failure for %s" % sha[:7]
+                    continue
+                if pb_git_path in tree_paths:
                     if best_pb is None or stamp > best_pb[0] or (stamp == best_pb[0] and bname < best_pb[1]):
                         best_pb = (stamp, bname, sha)
             if best_pb is not None:
                 pb_source = "branch %s @ %s" % (best_pb[1], best_pb[2][:7])
-                pb_bytes = self._git_blob(best_pb[2], pb_git_path)
+                pb_bytes, pb_read_err = self._git_blob(best_pb[2], pb_git_path)
+            elif pb_tree_err and pb_watcher.last_good is not None:
+                pb_source = "working copy"
+                pb_read_err = pb_tree_err
 
         def parse_pb(text: str) -> tuple[dict, list[str]]:
             c = commitments(text)
@@ -2109,16 +2311,19 @@ class BoardMonitorEngine:
         fmt_errors.extend(pb_snap.get("errors", []))
         raw_pb_items: list[tuple[str, str, str, str]] = pb_snap.get("raw_items", [])
         known_pbi_ids = {it[0] for it in raw_pb_items}
+        pb_authoritative = bool(pb_source) and not pb_snap.get("emptyPlaceholder") and not pb_snap.get("errors")
 
         # 2. Discover active Sprint & IDEO logs for this track (workspace first, then local refs/heads/)
         found: dict[tuple[str, str], dict] = {}
         blocked: set[tuple[str, str]] = set()
+        dir_list_err: str | None = None
         scrum_dir, _ = inspect_workspace_path(self.project_root, scrum_parts, expect_dir=True)
         if scrum_dir is not None and not scrum_err:
             try:
                 entries = sorted(os.listdir(scrum_dir))
-            except OSError:
+            except OSError as e:
                 entries = []
+                dir_list_err = str(e)
             for entry in entries:
                 kind = "sprint" if entry.startswith("sprint-") else ("ideo" if entry.startswith("ideo-") else "")
                 if not kind or not is_safe_folder_id(entry, kind + "-"):
@@ -2145,6 +2350,7 @@ class BoardMonitorEngine:
                         "sha": "",
                     }
 
+        branch_tree_err: str | None = None
         if branches:
             pat_map = {
                 k: re.compile(r"^%s/(%s-[^/]+)/%s$" % (re.escape(scrum_prefix), k, re.escape(v)))
@@ -2152,7 +2358,11 @@ class BoardMonitorEngine:
             }
             best_logs: dict[tuple[str, str], tuple[int, str, str, str]] = {}
             for bname, sha, stamp in branches:
-                for rel_entry in self._git_tree_paths(sha, scrum_prefix):
+                ok_tree, tree_paths = self._git_tree_paths(sha, scrum_prefix)
+                if not ok_tree:
+                    branch_tree_err = "transient git ls-tree failure for %s" % sha[:7]
+                    continue
+                for rel_entry in tree_paths:
                     for kind, pat in pat_map.items():
                         m = pat.match(rel_entry)
                         if m and is_safe_folder_id(m.group(1), kind + "-"):
@@ -2173,6 +2383,30 @@ class BoardMonitorEngine:
                     "sha": sha,
                 }
 
+        # Preserve prior active watchers as stale if os.listdir or git ls-tree hit a transient error
+        transient_disc_err = dir_list_err or branch_tree_err
+        if transient_disc_err:
+            prev_pat = re.compile(
+                r"^%s/(?:(sprint-[^/]+)/SprintBacklog\.md|(ideo-[^/]+)/IdeoBacklog\.md)$"
+                % re.escape(scrum_prefix)
+            )
+            for (w_trk, w_gpath), prev_w in list(self._watchers.items()):
+                if w_trk != trk or prev_w.last_good is None:
+                    continue
+                pm = prev_pat.match(w_gpath)
+                if not pm:
+                    continue
+                p_kind = "sprint" if pm.group(1) else "ideo"
+                p_ident = pm.group(1) or pm.group(2)
+                if (p_kind, p_ident) not in found and (p_kind, p_ident) not in blocked:
+                    found[(p_kind, p_ident)] = {
+                        "git_path": w_gpath,
+                        "parts": tuple(w_gpath.split("/")),
+                        "source": "working copy",
+                        "sha": "",
+                        "transient_err": "transient directory/git scan error (%s)" % transient_disc_err,
+                    }
+
         # 3. Parse Sprints with WatcherSnapshotState
         sprints_out: list[dict] = []
         for (kind, ident) in sorted(found):
@@ -2183,13 +2417,15 @@ class BoardMonitorEngine:
             active_watcher_keys.add(w_key)
             sp_watcher = self._watchers.setdefault(w_key, WatcherSnapshotState(kind="sprint"))
 
-            if info["source"] == "working copy":
+            if info.get("transient_err"):
+                sp_bytes, sp_rerr = None, info["transient_err"]
+            elif info["source"] == "working copy":
                 sp_bytes, sp_sec, sp_rerr = self._read_working_bytes(info["parts"])
                 if sp_sec:
                     sec_errors.append(sp_sec)
                     continue
             else:
-                sp_bytes, sp_rerr = self._git_blob(info["sha"], info["git_path"]), None
+                sp_bytes, sp_rerr = self._git_blob(info["sha"], info["git_path"])
 
             def parse_sp(text: str, _id: str = ident) -> tuple[dict, list[str]]:
                 shdr = sprint_header(text)
@@ -2205,7 +2441,10 @@ class BoardMonitorEngine:
                 attr_warns: list[str] = []
                 if (raw_blocks or sel_items) and not how_errs:
                     _, attr_errs, attr_warns = attribute_slices_to_pbis(
-                        raw_blocks, sel_items, known_pbi_ids if raw_pb_items else None, ident=_id
+                        raw_blocks,
+                        sel_items,
+                        known_pbi_ids if pb_authoritative else None,
+                        ident=_id,
                     )
                 return {
                     "id": _id,
@@ -2263,19 +2502,28 @@ class BoardMonitorEngine:
             active_watcher_keys.add(w_key)
             id_watcher = self._watchers.setdefault(w_key, WatcherSnapshotState(kind="ideo"))
 
-            if info["source"] == "working copy":
+            if info.get("transient_err"):
+                id_bytes, id_rerr = None, info["transient_err"]
+            elif info["source"] == "working copy":
                 id_bytes, id_sec, id_rerr = self._read_working_bytes(info["parts"])
                 if id_sec:
                     sec_errors.append(id_sec)
                     continue
             else:
-                id_bytes, id_rerr = self._git_blob(info["sha"], info["git_path"]), None
+                id_bytes, id_rerr = self._git_blob(info["sha"], info["git_path"])
 
             def parse_id(text: str, _id: str = ident) -> tuple[dict, list[str]]:
                 hdr = ideo_header(text)
                 h_warns = ["ideo %s: %s" % (_id, w) for w in hdr["warnings"]]
                 if not hdr["question"]:
                     h_warns.append("ideo %s: header Question is empty or missing" % _id)
+                unf_ideo = [ln.strip() for ln in iter_unfenced(text) if ln is not None and ln.strip()]
+                gate_modes_seen = [
+                    pat.match(ln).group(1).lower()
+                    for ln in unf_ideo
+                    for pat in IDEO_GATE_LINE_RES
+                    if pat.match(ln)
+                ]
                 return {
                     "id": _id,
                     "question": hdr["question"],
@@ -2284,6 +2532,8 @@ class BoardMonitorEngine:
                     "waiting": hdr["waiting"],
                     "gates": ideo_gates(text),
                     "warnings": h_warns,
+                    "_has_final_gate": any(m in ("test", "测试") for m in gate_modes_seen),
+                    "_present_gate_count": len(gate_modes_seen),
                 }, []
 
             id_snap = id_watcher.ingest_raw(id_bytes, parse_id, read_error=id_rerr)
@@ -2351,32 +2601,69 @@ class BoardMonitorEngine:
         with self._lock:
             topo = discover_tracks(self.project_root)
             git_tok = _git_refs_stat_token(self.project_root)
-            fs_tok = self._workspace_fs_token(topo, git_tok)
-            if (
-                self._last_payload is not None
-                and not self._last_any_stale
-                and fs_tok == self._last_fs_token
-            ):
-                return self._last_payload
-
-            branches = self._get_git_branches(git_tok)
+            git_branches_ok, branches = self._get_git_branches(git_tok)
             tracks_list = list(topo["tracks"])
+            branch_pb_check_ok = True
             # Support single-root branch-only ProductBacklog.md when no working-tree tracks exist and manifest is absent
             if not tracks_list and topo["manifest"]["state"] == "absent" and branches:
                 _, root_scrum_err = inspect_workspace_path(self.project_root, ("scrum",), expect_dir=True)
                 if not root_scrum_err and not _has_nested_git(self.project_root / "scrum"):
                     for _b, sha, _st in branches:
-                        if "scrum/ProductBacklog.md" in self._git_tree_paths(sha, "scrum/ProductBacklog.md"):
+                        ok_t, t_paths = self._git_tree_paths(sha, "scrum/ProductBacklog.md")
+                        if not ok_t:
+                            branch_pb_check_ok = False
+                            continue
+                        if "scrum/ProductBacklog.md" in t_paths:
                             tracks_list = ["."]
                             break
+                    if not tracks_list and not branch_pb_check_ok and "." in self._prev_tracks_by_key:
+                        tracks_list = ["."]
+
+            fs_tok = self._workspace_fs_token(topo, tracks_list, git_tok)
+            if (
+                self._last_payload is not None
+                and not self._last_any_stale
+                and git_branches_ok
+                and branch_pb_check_ok
+                and fs_tok == self._last_fs_token
+            ):
+                return self._last_payload
 
             self._eligible_tracks = set(tracks_list)
             active_keys: set[tuple[str, str]] = set()
             built_tracks = [self._build_track_snapshot(t, branches, active_keys) for t in tracks_list]
 
+            # If a previously discovered track temporarily failed directory/git scan while its scrum/ dir still exists,
+            # retain its prior snapshot & watchers as stale instead of pruning last_good.
+            if (not topo["scan_complete"] or not git_branches_ok) and topo["manifest"]["state"] != "invalid":
+                built_set = {bt["track"] for bt in built_tracks}
+                for prev_trk, prev_bt in list(self._prev_tracks_by_key.items()):
+                    if prev_trk in built_set:
+                        continue
+                    if topo["manifest"]["state"] == "valid":
+                        continue
+                    scrum_parts = ("scrum",) if prev_trk == "." else (*prev_trk.split("/"), "scrum")
+                    cand_dir = self.project_root.joinpath(*scrum_parts)
+                    if not os.path.lexists(cand_dir):
+                        continue
+                    _, sec_e = inspect_workspace_path(self.project_root, scrum_parts, expect_dir=True)
+                    if sec_e:
+                        continue
+                    held_bt = copy.deepcopy(prev_bt)
+                    held_bt["stale"] = True
+                    held_bt["staleReason"] = "transient directory or git scan failure"
+                    built_tracks.append(held_bt)
+                    for (w_trk, w_gp), w_obj in self._watchers.items():
+                        if w_trk == prev_trk:
+                            w_obj.stale = True
+                            w_obj.stale_reason = held_bt["staleReason"]
+                            active_keys.add((w_trk, w_gp))
+
             # Prune watchers for closed/deleted logs
             for stale_key in [k for k in self._watchers if k not in active_keys]:
                 del self._watchers[stale_key]
+
+            self._prev_tracks_by_key = {bt["track"]: copy.deepcopy(bt) for bt in built_tracks}
 
             now_str = datetime.datetime.now().astimezone().strftime("%Y-%m-%d %H:%M")
             for bt in built_tracks:
@@ -2410,10 +2697,13 @@ class BoardMonitorEngine:
                     "warnings": [],
                 }
 
+            err_set = set(primary["errors"])
+            top_warnings = [w for w in topo["warnings"] if w and w not in err_set]
+
             fp_basis = {
                 "manifest": topo["manifest"],
                 "scanComplete": topo["scan_complete"],
-                "warnings": topo["warnings"],
+                "warnings": top_warnings,
                 "tracks": [
                     {k: v for k, v in bt.items() if k != "generated"}
                     for bt in built_tracks
@@ -2423,7 +2713,11 @@ class BoardMonitorEngine:
                 json.dumps(fp_basis, ensure_ascii=False, sort_keys=True).encode("utf-8")
             ).hexdigest()[:16]
 
-            any_stale = any(bt.get("stale") for bt in built_tracks)
+            any_stale = (
+                any(bt.get("stale") for bt in built_tracks)
+                or not git_branches_ok
+                or not branch_pb_check_ok
+            )
             payload = {
                 "live": True,
                 "fingerprint": fp,
@@ -2431,7 +2725,7 @@ class BoardMonitorEngine:
                 "defaultTrack": built_tracks[0]["track"] if built_tracks else ".",
                 "manifest": topo["manifest"],
                 "scanComplete": topo["scan_complete"],
-                "warnings": list(topo["warnings"]),
+                "warnings": top_warnings,
                 "tracks": built_tracks,
                 "lang": primary["lang"],
                 "product": primary["product"],
@@ -2450,13 +2744,32 @@ class BoardMonitorEngine:
     def build_static_data(self, track: str = ".") -> dict:
         """Build pure single-track offline `board-data` JSON matching board_check schema."""
         snap = self.get_live_snapshot()
+        if snap["manifest"]["state"] == "invalid":
+            raise ValueError(
+                "cannot export static board: invalid .ideo-scrum-tracks (%s)"
+                % (snap["manifest"]["reason"] or "no valid tracks")
+            )
         chosen = next((t for t in snap["tracks"] if t["track"] == track), None)
-        if chosen is None and snap["tracks"] and track == ".":
-            chosen = snap["tracks"][0]
         if chosen is None:
-            raise ValueError("track %r not found among eligible tracks %r" % (track, [t["track"] for t in snap["tracks"]]))
+            avail = [t["track"] for t in snap["tracks"]]
+            if track == "." and avail:
+                raise ValueError(
+                    "root track '.' is not an eligible Scrum track in this repository (discovered tracks: %r); "
+                    "pass --track <subpath> and --write-static <out.html> explicitly so root scrum/ScrumBoard.html is not overwritten"
+                    % (avail,)
+                )
+            raise ValueError("track %r not found among eligible tracks %r" % (track, avail))
         if chosen.get("errors"):
             raise ValueError("; ".join(chosen["errors"]))
+        if (
+            chosen.get("stale")
+            or any(s.get("stale") for s in chosen.get("sprints", []))
+            or any(x.get("stale") for x in chosen.get("ideos", []))
+        ):
+            raise ValueError(
+                "cannot export static board while track %r holds a stale/partial-write snapshot (%s); finish saving logs first"
+                % (track, chosen.get("staleReason") or "stale log")
+            )
 
         def clean_sprint(s: dict) -> dict:
             return {
@@ -2592,13 +2905,27 @@ class BoardRequestHandler(http.server.BaseHTTPRequestHandler):
             if not self.parse_request():
                 return
             if self.command not in ("GET", "HEAD"):
+                try:
+                    clen = int(self.headers.get("Content-Length") or "0")
+                except ValueError:
+                    clen = 0
+                if 0 < clen <= 65536:
+                    try:
+                        _ = self.rfile.read(clen)
+                    except OSError:
+                        pass
                 self._send_bytes(
                     405,
                     "text/plain; charset=utf-8",
                     b"Method Not Allowed: read-only service accepts GET and HEAD only\n",
-                    head_only=(self.command == "HEAD"),
+                    head_only=False,
                     extra_headers={"Allow": "GET, HEAD"},
                 )
+                try:
+                    self.wfile.flush()
+                except OSError:
+                    pass
+                self.close_connection = True
                 return
             self._serve_read_only(head_only=(self.command == "HEAD"))
         except TimeoutError:
@@ -3049,6 +3376,248 @@ def selftest() -> int:
             if is_win_junction and link_track.exists():
                 subprocess.run(["cmd", "/c", "rmdir", str(link_track)], capture_output=True)
 
+        # 6. Sprint 50 Test remediation regressions (H1..H4, M1..M6, L1, veteran-user #2)
+        # H1: untagged slice with empty selected PBIs formats error cleanly without TypeError
+        _, h1_errs, _ = attribute_slices_to_pbis([("1", "孤立切片", False, 12)], [], set(), ident="sprint-01-h1")
+        check(
+            "h1_empty_selected_pbis_format_safe",
+            len(h1_errs) == 1 and "孤立切片" in h1_errs[0] and "selected PBIs set is empty" in h1_errs[0],
+            str(h1_errs),
+        )
+
+        # M5: clean 0-item ProductBacklog.md passes empty authoritative set() and rejects phantom selected/cited PBIs
+        empty_pb_proj = tmp / "empty_pb_proj"
+        (empty_pb_proj / "scrum" / "sprint-01-ghost").mkdir(parents=True)
+        (empty_pb_proj / "scrum" / "ProductBacklog.md").write_text(
+            "# Product Backlog\n\n### 1.1 Product\n| 承诺 | EmptyPB——零条目产品。 |\n| --- | --- |\n\n"
+            "### 1.2 Product Goal\n| 承诺 | 验证空产品日志权威集合。 |\n| --- | --- |\n\n"
+            "## 3. Product Backlog Items\n\n### <ID>: <Title>\n",
+            encoding="utf-8",
+        )
+        (empty_pb_proj / "scrum" / "sprint-01-ghost" / "SprintBacklog.md").write_text(
+            _sample_sprint("PBI-999"),
+            encoding="utf-8",
+        )
+        eng_empty_pb = BoardMonitorEngine(empty_pb_proj)
+        snap_empty_pb = eng_empty_pb.get_live_snapshot()
+        check(
+            "m5_empty_pb_rejects_nonexistent_pbi",
+            any("do not exist in ProductBacklog.md ## 3" in e for e in snap_empty_pb["errors"]),
+            str(snap_empty_pb["errors"]),
+        )
+
+        # H3: fenced `## 4.` earlier in SprintBacklog.md must NOT spoof closing anchor after unfenced `## 3. How`
+        sp_file.write_text(_sample_sprint("PBI-1", done1=False), encoding="utf-8")
+        eng_h3 = BoardMonitorEngine(single)
+        _ = eng_h3.get_live_snapshot()
+        sp_file.write_text(
+            "# Sprint 01\n\n## 2. What\nSelected PBIs: PBI-1\n\n"
+            "```markdown\nGate (How → Increment): 2026-12-24 — Fenced example\n## 4. Increment\n```\n\n"
+            "## 3. How\n\n| Done | Slice | Actionable Plan |\n| :---: | --- | --- |\n| ✓ | 半截无真锚点 (PBI-1) | 仍在流式写出 |\n",
+            encoding="utf-8",
+        )
+        snap_h3 = eng_h3.get_live_snapshot()
+        check(
+            "h3_fenced_anchor_before_how_never_spoofs_close",
+            snap_h3["stale"] is True
+            and snap_h3["sprints"][0]["blocks"][0]["done"] is False
+            and "anchor missing" in snap_h3["staleReason"],
+            str(snap_h3),
+        )
+        sp_file.write_text(_sample_sprint("PBI-1", done1=True), encoding="utf-8")
+        _ = eng_h3.get_live_snapshot()
+
+        # M3: ProductBacklog.md & IdeoBacklog.md partial-write guards (unclosed 1.1/1.2 table, ## 3 trailing blank/header, header-only IDEO)
+        pb_file = single / "scrum" / "ProductBacklog.md"
+        orig_pb = pb_file.read_text(encoding="utf-8")
+        ideo_dir = single / "scrum" / "ideo-ux-flow"
+        ideo_dir.mkdir(parents=True, exist_ok=True)
+        ideo_file = ideo_dir / "IdeoBacklog.md"
+        full_ideo = (
+            "# IDEO Backlog — ux-flow\n\n"
+            "> Opened: 2026-12-24 | Question: 如何消除半截落盘闪屏？ | For: ../ProductBacklog.md | Owner: Dev\n"
+            "> Now: Ideate | Waiting for PO: None\n\n"
+            "## 1. Empathize\n已访谈单人开发者。\n\nGate (Empathize → Define): 2026-12-24 — Signed\n\n"
+            "## 2. Define\n\nGate (Define → Ideate): 2026-12-24 — Signed\n\n"
+            "## 3. Ideate\n\n### Proposal\n快照状态机。\n\nGate (Ideate → Prototype): Pending\n\n"
+            "## 4. Prototype\n\nGate (Prototype → Test): Pending\n\n"
+            "## 5. Test\n\nGate (Test → Close): Pending\n"
+        )
+        ideo_file.write_text(full_ideo, encoding="utf-8")
+        s_m3_base = eng_h3.get_live_snapshot()
+        check(
+            "m3_baseline_clean",
+            s_m3_base["stale"] is False and len(s_m3_base["items"]) == 1 and s_m3_base["ideos"][0]["gates"][0]["signed"] is True,
+            str(s_m3_base),
+        )
+        # M3a: PB truncated right after `## 3.` heading with 0 items
+        pb_file.write_text(
+            "# Product Backlog\n\n### 1.1 Product\n| 承诺 | SoloApp——面向本地开发的轻量产品。 |\n| --- | --- |\n\n"
+            "### 1.2 Product Goal\n| 承诺 | 稳定交付：零人工刷新看清冲刺进度。 |\n| --- | --- |\n\n"
+            "## 3. Product Backlog Items\n\n",
+            encoding="utf-8",
+        )
+        s_m3_pb_ch3 = eng_h3.get_live_snapshot()
+        check(
+            "m3_pb_truncated_at_ch3_holds_items",
+            s_m3_pb_ch3["stale"] is True and len(s_m3_pb_ch3["items"]) == 1,
+            str(s_m3_pb_ch3),
+        )
+        # M3b: PB unclosed 1.2 commitment table
+        pb_file.write_text(
+            "# Product Backlog\n\n### 1.1 Product\n| 承诺 | SoloApp——面向本地开发的轻量产品。 |\n| --- | --- |\n\n"
+            "### 1.2 Product Goal\n| 承诺 | 半截未写分隔行 |\n\n## 3. Product Backlog Items\n\n### PBI-1: X\n- **Status**: next\n",
+            encoding="utf-8",
+        )
+        s_m3_pb_tbl = eng_h3.get_live_snapshot()
+        check(
+            "m3_pb_unclosed_1_2_table_holds_snapshot",
+            s_m3_pb_tbl["stale"] is True and "1.1/1.2" in s_m3_pb_tbl["staleReason"],
+            str(s_m3_pb_tbl),
+        )
+        pb_file.write_text(orig_pb, encoding="utf-8")
+        # M3c: IDEO header-only mid-save without closing Test Gate holds signed Gates
+        ideo_file.write_text(
+            "# IDEO Backlog — ux-flow\n\n> Opened: 2026-12-24 | Question: 如何消除半截落盘闪屏？ | For: ../ProductBacklog.md\n> Now: Define\n",
+            encoding="utf-8",
+        )
+        s_m3_ideo = eng_h3.get_live_snapshot()
+        check(
+            "m3_ideo_header_only_mid_save_holds_gates",
+            s_m3_ideo["stale"] is True and s_m3_ideo["ideos"][0]["gates"][0]["signed"] is True,
+            str(s_m3_ideo),
+        )
+        ideo_file.write_text(full_ideo, encoding="utf-8")
+        s_m3_rec = eng_h3.get_live_snapshot()
+        check("m3_pb_and_ideo_recover_clean", s_m3_rec["stale"] is False, str(s_m3_rec))
+
+        # M1: same-size + preserved-mtime edit MUST still invalidate fs_tok via content sha256 digest
+        st_before = os.stat(sp_file)
+        txt_a = _sample_sprint("PBI-1", done1=True, waiting="WaitA")
+        txt_b = _sample_sprint("PBI-1", done1=True, waiting="WaitB")
+        assert len(txt_a.encode("utf-8")) == len(txt_b.encode("utf-8"))
+        sp_file.write_text(txt_a, encoding="utf-8")
+        os.utime(sp_file, ns=(st_before.st_atime_ns, st_before.st_mtime_ns))
+        snap_m1_a = eng_h3.get_live_snapshot()
+        sp_file.write_text(txt_b, encoding="utf-8")
+        os.utime(sp_file, ns=(st_before.st_atime_ns, st_before.st_mtime_ns))
+        snap_m1_b = eng_h3.get_live_snapshot()
+        check(
+            "m1_same_size_same_mtime_detected_via_digest",
+            snap_m1_a["sprints"][0]["waiting"] == "WaitA"
+            and snap_m1_b["sprints"][0]["waiting"] == "WaitB"
+            and snap_m1_a["fingerprint"] != snap_m1_b["fingerprint"],
+            "%r vs %r" % (snap_m1_a["fingerprint"], snap_m1_b["fingerprint"]),
+        )
+
+        # H2: branch-only root ProductBacklog.md still detects working-tree SprintBacklog.md edits immediately
+        h2_repo = tmp / "h2_branch_only_pb"
+        (h2_repo / "scrum" / "sprint-01-live").mkdir(parents=True)
+        subprocess.run(["git", "init", "-q", "-b", "main", str(h2_repo)], check=True, env=_clean_git_env())
+        subprocess.run(["git", "-C", str(h2_repo), "config", "user.email", "t@example.com"], check=True, env=_clean_git_env())
+        subprocess.run(["git", "-C", str(h2_repo), "config", "user.name", "Tester"], check=True, env=_clean_git_env())
+        (h2_repo / ".keep").write_text("base\n", encoding="utf-8")
+        subprocess.run(["git", "-C", str(h2_repo), "add", ".keep"], check=True, env=_clean_git_env())
+        subprocess.run(["git", "-C", str(h2_repo), "commit", "-qm", "base"], check=True, env=_clean_git_env())
+        subprocess.run(["git", "-C", str(h2_repo), "checkout", "-qb", "pb-branch"], check=True, env=_clean_git_env())
+        (h2_repo / "scrum" / "ProductBacklog.md").write_text(_sample_pb("BranchRootPB"), encoding="utf-8")
+        subprocess.run(["git", "-C", str(h2_repo), "add", "scrum/ProductBacklog.md"], check=True, env=_clean_git_env())
+        subprocess.run(["git", "-C", str(h2_repo), "commit", "-qm", "pb on branch"], check=True, env=_clean_git_env())
+        subprocess.run(["git", "-C", str(h2_repo), "checkout", "-q", "main"], check=True, env=_clean_git_env())
+        h2_sp = h2_repo / "scrum" / "sprint-01-live" / "SprintBacklog.md"
+        h2_sp.write_text(_sample_sprint("PBI-1", done1=False), encoding="utf-8")
+        eng_h2 = BoardMonitorEngine(h2_repo)
+        s_h2_1 = eng_h2.get_live_snapshot()
+        h2_sp.write_text(_sample_sprint("PBI-1", done1=True), encoding="utf-8")
+        s_h2_2 = eng_h2.get_live_snapshot()
+        check(
+            "h2_branch_only_root_pb_detects_working_sprint_edit",
+            s_h2_1["product"]["source"].startswith("branch pb-branch @ ")
+            and s_h2_1["sprints"][0]["blocks"][0]["done"] is False
+            and s_h2_2["sprints"][0]["blocks"][0]["done"] is True
+            and s_h2_1["fingerprint"] != s_h2_2["fingerprint"],
+            "%r -> %r" % (s_h2_1["sprints"], s_h2_2["sprints"]),
+        )
+
+        # M2 & M4: transient git failure not cached & transient listdir OSError keeps prior watcher stale without pruning
+        orig_git_raw_checked = globals()["git_raw_checked"]
+        try:
+            globals()["git_raw_checked"] = lambda *a, **kw: (False, b"")
+            eng_m2 = BoardMonitorEngine(h2_repo)
+            ok_br, _ = eng_m2._get_git_branches(("tok1",))
+            check("m2_failed_git_not_cached_token", ok_br is False and eng_m2._git_token is None, str(eng_m2._git_token))
+        finally:
+            globals()["git_raw_checked"] = orig_git_raw_checked
+        s_m2_recovered = eng_m2.get_live_snapshot()
+        check(
+            "m2_recovers_after_transient_git_failure",
+            s_m2_recovered["product"]["name"] == "BranchRootPB" and len(s_m2_recovered["sprints"]) == 1,
+            str(s_m2_recovered["product"]),
+        )
+
+        orig_listdir = os.listdir
+        scrum_single_str = str(single / "scrum")
+        try:
+            def flaky_listdir(p):
+                if str(p) == scrum_single_str:
+                    raise OSError("simulated transient directory lock")
+                return orig_listdir(p)
+            os.listdir = flaky_listdir  # type: ignore[assignment]
+            s_m4_flaky = eng_h3.get_live_snapshot()
+            check(
+                "m4_listdir_oserror_keeps_watchers_stale",
+                s_m4_flaky["stale"] is True
+                and len(s_m4_flaky["sprints"]) == 1
+                and len(s_m4_flaky["ideos"]) == 1,
+                str(s_m4_flaky),
+            )
+        finally:
+            os.listdir = orig_listdir  # type: ignore[assignment]
+        s_m4_back = eng_h3.get_live_snapshot()
+        check("m4_recovers_clean_after_listdir_oserror", s_m4_back["stale"] is False, str(s_m4_back))
+
+        def run_cli_quiet(cli_args: list[str]) -> tuple[int, str, str]:
+            buf_out, buf_err = io.StringIO(), io.StringIO()
+            with contextlib.redirect_stdout(buf_out), contextlib.redirect_stderr(buf_err):
+                rc = main(cli_args)
+            return rc, buf_out.getvalue(), buf_err.getvalue()
+
+        # H4, M6, L1 & veteran-user #2: --write-static default path, child-only Monorepo refusal, stale refusal, and invalid-manifest dedup
+        rc_l1, _, _ = run_cli_quiet(["--project", str(single), "--write-static"])
+        default_board_html = single / "scrum" / "ScrumBoard.html"
+        check("l1_write_static_default_path", rc_l1 == 0 and default_board_html.is_file(), "rc=%d" % rc_l1)
+        if default_board_html.is_file():
+            default_board_html.unlink()
+
+        rc_h4, _, err_h4 = run_cli_quiet(["--project", str(mono), "--write-static"])
+        check(
+            "h4_write_static_refuses_child_only_monorepo_without_track",
+            rc_h4 != 0 and "--track" in err_h4 and not (mono / "scrum" / "ScrumBoard.html").exists(),
+            "rc=%d err=%r" % (rc_h4, err_h4),
+        )
+        rc_h4_explicit, _, _ = run_cli_quiet(["--project", str(mono), "--track", "apps/web", "--write-static"])
+        web_board_html = mono / "apps" / "web" / "scrum" / "ScrumBoard.html"
+        check("l1_write_static_explicit_subtrack_default_out", rc_h4_explicit == 0 and web_board_html.is_file(), "rc=%d" % rc_h4_explicit)
+        if web_board_html.is_file():
+            web_board_html.unlink()
+
+        # M6: --write-static rejects stale/0B log snapshot
+        sp_file.write_text("", encoding="utf-8")
+        stale_out = tmp / "should_not_exist_stale.html"
+        rc_m6, _, err_m6 = run_cli_quiet(["--project", str(single), "--write-static", str(stale_out)])
+        check("m6_write_static_rejects_stale_snapshot", rc_m6 != 0 and "stale" in err_m6 and not stale_out.exists(), "rc=%d err=%r" % (rc_m6, err_m6))
+        sp_file.write_text(orig_sp, encoding="utf-8")
+
+        # veteran-user #2: invalid .ideo-scrum-tracks deduplicates top-level warnings vs errors
+        (mono / ".ideo-scrum-tracks").write_text("# empty\n", encoding="utf-8")
+        snap_inv_man = BoardMonitorEngine(mono).get_live_snapshot()
+        check(
+            "dedup_invalid_manifest_warnings_vs_errors",
+            len(snap_inv_man["errors"]) == 1 and snap_inv_man["warnings"] == [],
+            "errors=%r warnings=%r" % (snap_inv_man["errors"], snap_inv_man["warnings"]),
+        )
+        (mono / ".ideo-scrum-tracks").unlink()
+
     print(
         json.dumps(
             {"selftest": "ok" if not failures else "FAILED", "cases": cases, "failures": failures},
@@ -3088,9 +3657,16 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--host", default="127.0.0.1", help="Bind address (default: 127.0.0.1)")
     ap.add_argument("--port", type=int, default=None, help="Bind port (default: $PORT or 8765; 0 for ephemeral)")
     ap.add_argument("--template", default=str(DEFAULT_TEMPLATE), help="Path to scrum-board-template.html")
-    ap.add_argument("--track", default=".", help="Target track for --write-static (default: .)")
+    ap.add_argument("--track", default=None, help="Target track for --write-static (default: .)")
     ap.add_argument("--dump-json", "--once", action="store_true", dest="dump_json", help="Print live board JSON and exit")
-    ap.add_argument("--write-static", metavar="OUT_HTML", default="", help="Write static offline ScrumBoard.html to OUT_HTML and exit")
+    ap.add_argument(
+        "--write-static",
+        nargs="?",
+        const="",
+        default=None,
+        metavar="OUT_HTML",
+        help="Write static offline ScrumBoard.html (default: <project>[/<track>]/scrum/ScrumBoard.html) and exit",
+    )
     ap.add_argument("--selftest", action="store_true", help="Run deterministic self-tests and exit")
     a = ap.parse_args(args_list)
 
@@ -3106,13 +3682,34 @@ def main(argv: list[str] | None = None) -> int:
         sys.stdout.write(json.dumps(snap, ensure_ascii=False, indent=1) + "\n")
         return 0
 
-    if a.write_static:
-        out_path = pathlib.Path(a.write_static)
-        tpl_text = template_path.read_text(encoding="utf-8")
-        static_data = engine.build_static_data(track=a.track)
-        html = inject_template(static_data, tpl_text, indent=1)
-        out_path.parent.mkdir(parents=True, exist_ok=True)
-        out_path.write_bytes(html.encode("utf-8"))
+    if a.write_static is not None:
+        if a.track is None:
+            req_track = "."
+        else:
+            norm_t = normalize_track_arg(a.track)
+            if norm_t is None:
+                sys.stderr.write("error: invalid --track path %r\n" % (a.track,))
+                return 1
+            req_track = norm_t
+        try:
+            tpl_text = template_path.read_text(encoding="utf-8")
+            static_data = engine.build_static_data(track=req_track)
+            html = inject_template(static_data, tpl_text, indent=1)
+            if a.write_static:
+                out_path = pathlib.Path(a.write_static)
+            else:
+                scrum_parts = ("scrum",) if req_track == "." else (*req_track.split("/"), "scrum")
+                _, sec_err = inspect_workspace_path(project_root, scrum_parts, expect_dir=True)
+                if sec_err:
+                    raise ValueError(sec_err)
+                out_path = project_root.joinpath(*scrum_parts, "ScrumBoard.html")
+                if os.path.lexists(out_path) and _is_link_or_junction(out_path, os.lstat(out_path)):
+                    raise ValueError("refusing to overwrite symlinked ScrumBoard.html: %s" % out_path)
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+            out_path.write_bytes(html.encode("utf-8"))
+        except (ValueError, OSError) as e:
+            sys.stderr.write("error: %s\n" % e)
+            return 1
         sys.stdout.write("wrote %s\n" % out_path)
         return 0
 

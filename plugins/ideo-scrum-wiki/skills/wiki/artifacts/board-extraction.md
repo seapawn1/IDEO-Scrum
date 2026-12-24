@@ -25,17 +25,17 @@ updated: "2026-12-24"
 ## Headers, 5-Gate JSON Schema, and Legacy-Halt Rule
 
 - Split top `>` header `|` outside escapes/backticks only on whitelisted ASCII keys with `:` (warning on full-width `：` in Sprint/IDEO headers), extracting `Now` and `Waiting for PO` (`isWaiting()` strips outer `[*_`~]` and filters empty, `None`/`无`/`暂无` + notes, and `<...>`). [RAW-07#1.3, RAW-10#1.3, S30, S33]
-- Emit 5-item `sprints[].gates: [{id, signed, text}]` (`"why-what"`, `"what-how"`, `"how-increment"`, `"increment-test"`, `"test-close"`) and `ideos[].gates: [{mode, signed, next, text}]` (`"Empathize"`, `"Define"`, `"Ideate"`, `"Prototype"`, `"Test"`): last match wins, whole placeholder `^<[^>\n]+>$`, ISO-dated lines default signed unless decision lead (optional `PO`/`Master`/`SM`) signals refusal/Pending/rework; unnumbered `### Proposal` (`### 方案`/`### 原型方案`) under `## 3. Ideate` is optional in `board_check` ([[timed-waiting]], [[stage-gates]], [[ideo-discovery-and-prototypes]]). [RAW-05#1.2, RAW-05#1.3, RAW-10#1.3, RAW-10#1.4]
+- Emit 5-item `sprints[].gates: [{id, signed, text}]` (`"why-what"`, `"what-how"`, `"how-increment"`, `"increment-test"`, `"test-close"`) and `ideos[].gates: [{mode, signed, next, text}]` (`"Empathize"`, `"Define"`, `"Ideate"`, `"Prototype"`, `"Test"`): last match wins, whole placeholder `^<[^>\n]+>$`, ISO-dated lines default signed unless decision lead (optional `PO`/`Master`/`SM`) signals refusal/Pending/rework; unnumbered `### Proposal` (`### 方案`/`### 原型方案`) under `## 3. Ideate` is optional in `board_check` so early/pre-existing `IdeoBacklog.md` logs stay valid ([[timed-waiting]], [[stage-gates]], [[ideo-discovery-and-prototypes]]). [RAW-05#1.2, RAW-05#1.3, RAW-10#1.3, RAW-10#1.4]
 - Enforce zero silent fallback (`strict legacy log errors`): `Supporter`, `Master` (incl. script-less repos), and `board_check` never output empty items or rewrite logs on a retired multi-col PBI table, orphan `3.1`/unnumbered subheading, unpromoted `####` card (was `### 3.1`/`####` until 2026-12-22), residual inline archive (was `### 3.2` until 2026-12-13), legacy 4-col `Work item / Done when` or retired 2-col `Slice` table (was 2-col `| Slice | Actionable Plan |` until 2026-12-24), non-3-col `Slice` table, malformed heading, or orphan fields. [RAW-10#1.4, RAW-11#1.3]
 - On any match above, **halt and print migration steps** to `product-backlog-template.md` and `sprint-backlog-template.md` (3-col `| Done | Slice | Actionable Plan |`, col-1 `✓`): delete `3.1`/orphan subheadings, promote `####` cards to `###` (keeping `Refinement` `####` notes), and delete inline archives (history in Git commits/retained `sprint-*` tags, specs in `docs/`, lessons in memory). [RAW-09#1.1, RAW-10#1.4, RAW-11#1.3]
 
 ## Related nodes
 
-- [[stateless-board]] (`artifacts/stateless-board.md`) — template
-- [[product-log]] (`artifacts/product-log.md`) — `## 3` cards
-- [[scrum-workspace]] (`artifacts/scrum-workspace.md`) — layout
-- [[lightweight-how-and-build]] (`workflows/lightweight-how-and-build.md`) — `How`
-- [[stage-gates]] (`workflows/stage-gates.md`) — 5 Gates
-- [[team-and-refinement]] (`workflows/team-and-refinement.md`) — `What`
-- [[supporter-relay]] (`roles/supporter-relay.md`) — refresh
-- [[timed-waiting]] (`workflows/timed-waiting.md`) — timers
+- [[stateless-board]] (`artifacts/stateless-board.md`)
+- [[product-log]] (`artifacts/product-log.md`)
+- [[scrum-workspace]] (`artifacts/scrum-workspace.md`)
+- [[lightweight-how-and-build]] (`workflows/lightweight-how-and-build.md`)
+- [[stage-gates]] (`workflows/stage-gates.md`)
+- [[team-and-refinement]] (`workflows/team-and-refinement.md`)
+- [[supporter-relay]] (`roles/supporter-relay.md`)
+- [[timed-waiting]] (`workflows/timed-waiting.md`)

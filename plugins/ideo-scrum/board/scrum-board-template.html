@@ -69,7 +69,7 @@
   .track-sp .sp-id { font:600 .68rem var(--mono); color:var(--sprint); }
   .track-slice { font:.66rem var(--mono); color:var(--dim); }
   .track-idle { font-size:.7rem; color:var(--dim); }
-  .track-alert { margin:.45rem 0; padding:.45rem .68rem; border-left:3px solid var(--now); border-radius:0 8px 8px 0; background:var(--panel); font-size:.75rem; line-height:1.45; color:var(--text); }
+  .track-alert, .track-warn { margin:.45rem 0; padding:.45rem .68rem; border-left:3px solid var(--now); border-radius:0 8px 8px 0; background:var(--panel); font-size:.75rem; line-height:1.45; color:var(--text); }
   .live-pill, .stale-pill { display:inline-flex; align-items:center; gap:.28rem; padding:.04rem .42rem; border-radius:999px; font:600 .63rem var(--mono); }
   .live-pill { background:color-mix(in srgb,var(--done) 15%,var(--bg)); color:var(--done); }
   .live-pill::before { content:""; width:.38rem; height:.38rem; border-radius:50%; background:var(--done); }
@@ -289,6 +289,7 @@
       emptyItems: '写好产品日志的条目，它们会从这里长出来', emptyNodes: '没有开着的冲刺',
       tracksHd: function (n) { return '多轨冲刺总览 · ' + n + ' 条轨道'; },
       tracksInvalid: '轨道清单异常 · .ideo-scrum-tracks',
+      scanWarn: '目录扫描触及层深、目录数或权限上限；若有更深轨道请配置 .ideo-scrum-tracks',
       liveBadge: '实时', staleBadge: '护快照'
     },
     en: {
@@ -314,6 +315,7 @@
       emptyItems: 'Write items in the product log; they will grow from here.', emptyNodes: 'No Sprint is open.',
       tracksHd: function (n) { return 'Multi-track pulse · ' + n + ' tracks'; },
       tracksInvalid: 'Track manifest invalid · .ideo-scrum-tracks',
+      scanWarn: 'Directory scan hit depth, entry, or permission bounds; configure .ideo-scrum-tracks if deeper tracks exist.',
       liveBadge: 'LIVE', staleBadge: 'STALE'
     }
   };
@@ -355,15 +357,23 @@
     if (/^(?:none|no|nothing|nil|n\/a|无|暂无|没有|否)[*_`~]*(?:$|[\s.,;:，。；：、!！?？（(—–-])/i.test(s)) { return false; }
     return true;
   }
-  /* A slice names a product item when its text holds the item's full id on a token boundary; bare-number fallback applies only to numeric-only ids. */
+  /* A slice names a product item when its text holds the item's full id on a token boundary (case-insensitively); numeric-only ids match standalone parenthesized numeric groups, 1-to-1 with server attribution. */
+  var NUM_PAREN_RE = /(?:^|[^A-Za-z0-9_])\(\s*(\d+(?:[ \t]*[,\/，、;；][ \t]*\d+)*)\s*\)/g;
   function names(block, item) {
     var t = String(block.title || ''), id = String(item.id || '');
-    if (id && new RegExp('(^|[^A-Za-z0-9_-])' + escRe(id) + '([^A-Za-z0-9_-]|$)').test(t)) { return true; }
-    if (/[A-Za-z]/.test(id)) { return false; }
-    var m = /(\d+)\s*$/.exec(id);
-    if (!m) { return false; }
-    var stripped = t.replace(/[A-Za-z][A-Za-z0-9_]*(?:-[A-Za-z0-9]+)+/g, ' ');
-    return new RegExp('(^|[^A-Za-z0-9_-])' + m[1] + '([^A-Za-z0-9_-]|$)').test(stripped);
+    if (!id) { return false; }
+    if (!/^\d+$/.test(id)) {
+      return new RegExp('(^|[^A-Za-z0-9_-])' + escRe(id) + '([^A-Za-z0-9_-]|$)', 'i').test(t);
+    }
+    NUM_PAREN_RE.lastIndex = 0;
+    var gm;
+    while ((gm = NUM_PAREN_RE.exec(t)) !== null) {
+      var nums = gm[1].match(/\d+/g) || [];
+      for (var ni = 0; ni < nums.length; ni++) {
+        if (nums[ni] === id) { return true; }
+      }
+    }
+    return false;
   }
 
   function initialTrackFromUrl() {
@@ -374,7 +384,12 @@
   }
 
   /* ---- mutable view state across track switches & live refreshes ---- */
-  var activeTrackKey = initialTrackFromUrl() || String(D.defaultTrack || '.');
+  var isHttpLive = Boolean(
+    D && D.live === true &&
+    typeof location !== 'undefined' && /^https?:$/i.test(String(location.protocol || ''))
+  );
+  var requestedTrackKey = initialTrackFromUrl() || String(D.defaultTrack || '.');
+  var resolvedTrackKey = requestedTrackKey;
   var currentFp = String(D.fingerprint || '');
   var zh = D.lang === 'zh';
   var S = zh ? STR.zh : STR.en;
@@ -435,14 +450,27 @@
   }
 
   function logHrefFor(folderId, leafFile) {
-    if (D && D.live === true) {
+    if (isHttpLive) {
       var rel = '';
       if (!folderId) { rel = leafFile; }
       else if (isSafeFolder(folderId)) { rel = String(folderId) + '/' + leafFile; }
       if (!rel) { return ''; }
-      return '/log?track=' + encodeURIComponent(activeTrackKey || '.') + '&file=' + encodeURIComponent(rel);
+      return '/log?track=' + encodeURIComponent(resolvedTrackKey || '.') + '&file=' + encodeURIComponent(rel);
     }
     return folderId ? safeFolderLog(folderId, leafFile) : leafFile;
+  }
+
+  function topWarningsList() {
+    var out = [], seen = dict();
+    if (curTrack) {
+      arr(curTrack.errors).forEach(function (e) { if (e) { seen[String(e)] = true; } });
+    }
+    arr(D.warnings).forEach(function (w) {
+      var s = String(w || '');
+      if (s && !own(seen, s)) { seen[s] = true; out.push(s); }
+    });
+    if (!out.length && D.scanComplete === false) { out.push(S.scanWarn); }
+    return out;
   }
 
   function makeIdeoPill(x, tagText) {
@@ -473,20 +501,20 @@
     var box = h('div', 'track-bar');
     var hd = h('div', 'track-hd'), hdR = h('div', 'track-hd-r');
     hd.appendChild(h('span', '', manifestInvalid ? S.tracksInvalid : S.tracksHd(rawTracks.length)));
-    if (D.live === true) { hdR.appendChild(h('span', 'live-pill', S.liveBadge)); }
+    if (isHttpLive) { hdR.appendChild(h('span', 'live-pill', S.liveBadge)); }
     hdR.appendChild(h('span', 'mono', S.updated + ' ' + (D.generated || '—')));
     hd.appendChild(hdR);
     box.appendChild(hd);
 
-    arr(D.warnings).forEach(function (w) {
-      if (w) { box.appendChild(h('div', 'track-alert', w)); }
+    topWarningsList().forEach(function (w) {
+      box.appendChild(h('div', 'track-warn', w));
     });
 
     if (rawTracks.length) {
       var grid = h('div', 'track-grid');
       rawTracks.forEach(function (t) {
         var tKey = String(t.track || '.');
-        var isCur = (tKey === activeTrackKey);
+        var isCur = (tKey === resolvedTrackKey);
         var btn = h('button', 'track-btn' + (isCur ? ' cur' : ''));
         btn.type = 'button';
         btn.setAttribute('data-track', tKey);
@@ -530,10 +558,11 @@
         btn.appendChild(spBox);
 
         btn.addEventListener('click', function () {
-          if (activeTrackKey === tKey) { return; }
-          activeTrackKey = tKey;
+          if (requestedTrackKey === tKey && resolvedTrackKey === tKey) { return; }
+          requestedTrackKey = tKey;
+          resolvedTrackKey = tKey;
           lit = '';
-          if (typeof history !== 'undefined' && history && typeof history.replaceState === 'function' && typeof location !== 'undefined' && /^https?:$/i.test(String(location.protocol || ''))) {
+          if (isHttpLive && typeof history !== 'undefined' && history && typeof history.replaceState === 'function') {
             var base = location.pathname + (tKey === '.' ? '' : ('?track=' + encodeURIComponent(tKey)));
             try { history.replaceState(null, '', base + (location.hash === '#product' ? '#product' : '')); } catch (e) {}
           }
@@ -552,7 +581,7 @@
       var st = h('span', 'stale-pill', S.staleBadge);
       st.title = String(curTrack.staleReason || '');
       topR.appendChild(st);
-    } else if (D.live === true && (!trackHost || trackHost.hidden)) {
+    } else if (isHttpLive && (!trackHost || trackHost.hidden)) {
       topR.appendChild(h('span', 'live-pill', S.liveBadge));
     }
     topR.appendChild(h('span', 'mono', S.updated + ' ' + ((curTrack && curTrack.generated) || D.generated || '—')));
@@ -561,6 +590,11 @@
     if (curTrack && arr(curTrack.errors).length) {
       arr(curTrack.errors).forEach(function (err) {
         if (err) { ov.appendChild(h('div', 'track-alert', err)); }
+      });
+    }
+    if (!trackHost || trackHost.hidden) {
+      topWarningsList().forEach(function (w) {
+        ov.appendChild(h('div', 'track-warn', w));
       });
     }
 
@@ -918,12 +952,12 @@
     var usableTracks = resolveTracks(D);
     var chosen = null;
     for (var i = 0; i < usableTracks.length; i++) {
-      if (String(usableTracks[i].track || '.') === activeTrackKey) { chosen = usableTracks[i]; break; }
+      if (String(usableTracks[i].track || '.') === requestedTrackKey) { chosen = usableTracks[i]; break; }
     }
     if (!chosen) {
       chosen = usableTracks[0];
-      activeTrackKey = String(chosen.track || '.');
     }
+    resolvedTrackKey = String(chosen.track || '.');
     curTrack = chosen;
 
     zh = (chosen.lang || D.lang) === 'zh';
@@ -1002,8 +1036,7 @@
 
   /* ---- optional HTTP live fingerprint polling (strictly inert on file:// and offline static snapshots) ---- */
   var canLivePoll = Boolean(
-    D && D.live === true &&
-    typeof location !== 'undefined' && /^https?:$/i.test(String(location.protocol || '')) &&
+    isHttpLive &&
     typeof window !== 'undefined' && typeof window.fetch === 'function' &&
     typeof window.setTimeout === 'function'
   );

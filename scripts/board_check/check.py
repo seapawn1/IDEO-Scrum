@@ -1292,7 +1292,7 @@ def attribute_slices_to_pbis(blocks, selected_pbis, known_pbi_ids=None, ident=""
 
     prefixes = set()
     has_numeric_ids = False
-    for pid in id_universe:
+    for pid in (id_universe | selected_set):
         m = re.match(r"^([A-Za-z][A-Za-z0-9]*-)\d+$", pid)
         if m:
             prefixes.add(m.group(1))
@@ -1960,7 +1960,18 @@ def build_fixture(name, dst, branch=False, product_branches=()):
     return dst
 
 
-def run_node_dom(tpl, data, initial_hash="", next_hash="", protocol="file:", search="", click_track=""):
+def run_node_dom(
+    tpl,
+    data,
+    initial_hash="",
+    next_hash="",
+    protocol="file:",
+    search="",
+    click_track="",
+    open_details=False,
+    scroll_pos=None,
+    poll_responses=None,
+):
     page = make_page(data, tpl)
     js_m = re.search(r"<script>\s*(\(function[\s\S]*?)\s*</script>", page)
     raw_json, _ = split_page(page)
@@ -1970,10 +1981,12 @@ def run_node_dom(tpl, data, initial_hash="", next_hash="", protocol="file:", sea
 const fs = require('fs');
 const payload = JSON.parse(fs.readFileSync(0, 'utf8'));
 const listeners = {};
-let fetchCalls = 0, timerCalls = 0;
+let fetchCalls = 0, timerCalls = 0, scrollX = 0, scrollY = 0;
+let lastTimeoutFn = null, lastFetchUrl = '';
+const pollQueue = Array.isArray(payload.poll_responses) ? payload.poll_responses.slice() : [];
 function mkEl(tag) {
   return {
-    tagName: String(tag).toUpperCase(), className: '', textContent: '', title: '', href: '', id: '', type: '', hidden: false,
+    tagName: String(tag).toUpperCase(), className: '', textContent: '', title: '', href: '', id: '', type: '', hidden: false, open: false,
     dataset: {}, attributes: {}, children: [], _ev: {}, offsetWidth: 480, offsetHeight: 40,
     style: { setProperty(k, v) { this[k] = v; } },
     classList: {
@@ -1990,17 +2003,36 @@ function mkEl(tag) {
     getBoundingClientRect() { return { top: 0, left: 0, width: 120, height: 40 }; }
   };
 }
-const els = { app: mkEl('div'), ov: mkEl('section'), cards: mkEl('section'), 'board-data': Object.assign(mkEl('script'), { textContent: payload.json }) };
+const els = {
+  app: mkEl('main'),
+  tracks: Object.assign(mkEl('div'), { id: 'tracks', className: 'track-host', hidden: true }),
+  ov: mkEl('section'),
+  cards: mkEl('section'),
+  'board-data': Object.assign(mkEl('script'), { textContent: payload.json })
+};
+els.app.appendChild(els.tracks);
+els.app.appendChild(els.ov);
+els.app.appendChild(els.cards);
 global.location = { protocol: payload.protocol || 'file:', pathname: '/scrum/ScrumBoard.html', search: payload.search || '', hash: payload.initial_hash || '' };
 global.window = {
+  get scrollX() { return scrollX; },
+  get scrollY() { return scrollY; },
   requestAnimationFrame(fn) { if (fn) fn(); },
   addEventListener(ev, fn) { (listeners[ev] = listeners[ev] || []).push(fn); },
   matchMedia() { return { matches: false }; },
-  scrollTo() {},
-  fetch() { fetchCalls++; return Promise.reject(new Error('offline mock')); },
-  setTimeout() { timerCalls++; return 1; },
+  scrollTo(x, y) { scrollX = x; scrollY = y; },
+  fetch(url) {
+    fetchCalls++;
+    lastFetchUrl = String(url || '');
+    if (pollQueue.length) {
+      const nextBody = pollQueue.shift();
+      return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(nextBody) });
+    }
+    return Promise.reject(new Error('offline mock'));
+  },
+  setTimeout(fn) { timerCalls++; lastTimeoutFn = fn; return timerCalls; },
   clearTimeout() {},
-  setInterval() { timerCalls++; return 1; }
+  setInterval(fn) { timerCalls++; lastTimeoutFn = fn; return timerCalls; }
 };
 global.getComputedStyle = () => ({ fontSize: '16px' });
 global.document = {
@@ -2011,11 +2043,6 @@ global.document = {
   createTextNode(t) { return { tagName: '#text', textContent: String(t), children: [] }; },
   addEventListener() {}
 };
-new Function(payload.js)();
-if (payload.next_hash) {
-  global.location.hash = payload.next_hash;
-  for (const fn of (listeners.hashchange || [])) fn();
-}
 function textOf(el) {
   if (!el) return '';
   if (el.tagName === '#text') return el.textContent || '';
@@ -2028,86 +2055,116 @@ function collect(el, pred, out = []) {
   for (const ch of el.children || []) collect(ch, pred, out);
   return out;
 }
-if (payload.click_track) {
-  const btn = collect(els.app, e => /\btrack-btn\b/.test(e.className) && e.getAttribute('data-track') === payload.click_track)[0];
-  if (btn && btn._ev.click) { for (const fn of btn._ev.click) fn(); }
-}
-const ovPbis = collect(els.ov, e => /\bpbi\b/.test(e.className)).map(b => ({
-  id: textOf(b.children.find(c => c.tagName === 'B')),
-  short: textOf(b.children.find(c => c.className === 's')),
-  title: b.title
-}));
-const spNodes = collect(els.ov, e => /\bnode sprint\b/.test(e.className)).map(a => ({
-  href: a.href,
-  goals: a.children.filter(c => c.className === 'g').map(textOf),
-  metaText: a.children.filter(c => /\bov-meta\b/.test(c.className)).map(textOf).join(' '),
-  chips: collect(a, x => x.className === 'mchain').flatMap(mc => collect(mc, x => x.tagName === 'I')).map(i => ({ num: textOf(i), full: i.className === 'full' }))
-}));
-const routeItems = collect(els.cards, e => /\bpn\b/.test(e.className)).map(p => ({
-  id: textOf(p.children.find(c => c.tagName === 'B')),
-  short: textOf(p.children.find(c => c.className === 't')),
-  title: p.title,
-  done: /\bdone\b/.test(p.className),
-  progress: textOf(p.children.find(c => c.tagName === 'SMALL')),
-  fillWidth: (collect(p, x => x.tagName === 'I')[0] || { style: {} }).style.width || ''
-}));
-const stepsLists = collect(els.cards, e => e.className === 'steps').map(ul => ul.children.map(li => ({
-  ok: li.className === 'ok',
-  text: textOf(li)
-})));
-const waitBoxes = collect(els.cards, e => e.className === 'wait').map(textOf);
-const gateStrips = collect(els.cards, e => e.className === 'gates').map(g => g.children.map(el => ({
-  ok: /\bok\b/.test(el.className),
-  label: textOf(el),
-  title: el.title
-})));
-const closedText = textOf(collect(els.ov, e => e.className === 'closed')[0]);
-const prodIdeos = collect(els.ov, e => e.className === 'prod-ideos');
-const sprintIdeos = collect(els.ov, e => e.className === 'sprint-ideos');
-const ideoPills = collect(els.ov, e => /\bideo-pill\b/.test(e.className)).map(a => ({
-  href: a.href,
-  title: a.title,
-  tag: textOf(a.children.find(c => c.className === 'itag')),
-  name: textOf(a.children.find(c => c.tagName === 'B')),
-  now: textOf(a.children.find(c => c.className === 'inow')),
-  top: a.style.top || ''
-}));
-const ideoRows = collect(els.cards, e => e.className === 'ideo-row').map(a => ({
-  href: a.href,
-  title: a.title,
-  name: textOf(a.children.find(c => c.tagName === 'B')),
-  tag: textOf(a.children.find(c => c.className === 'itag')),
-  q: textOf(a.children.find(c => c.className === 'iq'))
-}));
-const metroStops = collect(els.cards, e => e.className === 'metro').flatMap(ul => ul.children.map(li => ({
-  cls: li.className,
-  text: textOf(li)
-})));
-const cards = collect(els.cards, e => e.className === 'card').map(c => ({
-  hidden: !!c.hidden,
-  typ: textOf(collect(c, x => x.className === 'typ')[0]),
-  text: textOf(c),
-  links: collect(c, x => x.tagName === 'A').map(a => ({ cls: a.className, href: a.href, text: textOf(a) }))
-}));
-const trackBtns = collect(els.app, e => /\btrack-btn\b/.test(e.className)).map(b => ({
-  track: b.getAttribute('data-track'),
-  cur: /\bcur\b/.test(b.className),
-  pressed: b.getAttribute('aria-pressed'),
-  text: textOf(b)
-}));
-const stalePills = collect(els.app, e => /\bstale-pill\b/.test(e.className)).map(x => ({
-  text: textOf(x),
-  title: x.title
-}));
-process.stdout.write(JSON.stringify({
-  view: els.app.dataset.view,
-  fetchCalls, timerCalls, trackBtns, stalePills,
-  ovPbis, spNodes, routeItems, stepsLists, waitBoxes, gateStrips, closedText, metroStops,
-  prodIdeosCount: prodIdeos.length,
-  sprintIdeosCount: sprintIdeos.length,
-  sprintIdeosTops: sprintIdeos.map(x => x.style.top || ''),
-  ideoPills, ideoRows, cards
-}));
+(async () => {
+  new Function(payload.js)();
+  if (payload.click_track) {
+    const btn = collect(els.app, e => /\btrack-btn\b/.test(e.className) && e.getAttribute('data-track') === payload.click_track)[0];
+    if (btn && btn._ev.click) { for (const fn of btn._ev.click) fn(); }
+  }
+  if (payload.next_hash) {
+    global.location.hash = payload.next_hash;
+    for (const fn of (listeners.hashchange || [])) fn();
+  }
+  if (payload.open_details) {
+    for (const det of collect(els.cards, e => e.tagName === 'DETAILS')) {
+      const parentCard = collect(els.cards, c => c.className === 'card' && !c.hidden && collect(c, x => x === det).length > 0)[0];
+      if (parentCard) det.open = true;
+    }
+  }
+  if (Array.isArray(payload.scroll_pos) && payload.scroll_pos.length === 2) {
+    scrollX = payload.scroll_pos[0];
+    scrollY = payload.scroll_pos[1];
+  }
+  const stepsToRun = Array.isArray(payload.poll_responses) ? payload.poll_responses.length : 0;
+  for (let i = 0; i < stepsToRun; i++) {
+    if (typeof lastTimeoutFn === 'function') {
+      const fn = lastTimeoutFn;
+      fn();
+      for (let t = 0; t < 6; t++) await Promise.resolve();
+    }
+  }
+  const ovPbis = collect(els.ov, e => /\bpbi\b/.test(e.className)).map(b => ({
+    id: textOf(b.children.find(c => c.tagName === 'B')),
+    short: textOf(b.children.find(c => c.className === 's')),
+    title: b.title
+  }));
+  const spNodes = collect(els.ov, e => /\bnode sprint\b/.test(e.className)).map(a => ({
+    href: a.href,
+    goals: a.children.filter(c => c.className === 'g').map(textOf),
+    metaText: a.children.filter(c => /\bov-meta\b/.test(c.className)).map(textOf).join(' '),
+    chips: collect(a, x => x.className === 'mchain').flatMap(mc => collect(mc, x => x.tagName === 'I')).map(i => ({ num: textOf(i), full: i.className === 'full' }))
+  }));
+  const routeItems = collect(els.cards, e => /\bpn\b/.test(e.className)).map(p => ({
+    id: textOf(p.children.find(c => c.tagName === 'B')),
+    short: textOf(p.children.find(c => c.className === 't')),
+    title: p.title,
+    done: /\bdone\b/.test(p.className),
+    progress: textOf(p.children.find(c => c.tagName === 'SMALL')),
+    fillWidth: (collect(p, x => x.tagName === 'I')[0] || { style: {} }).style.width || ''
+  }));
+  const stepsLists = collect(els.cards, e => e.className === 'steps').map(ul => ul.children.map(li => ({
+    ok: li.className === 'ok',
+    text: textOf(li)
+  })));
+  const waitBoxes = collect(els.cards, e => e.className === 'wait').map(textOf);
+  const gateStrips = collect(els.cards, e => e.className === 'gates').map(g => g.children.map(el => ({
+    ok: /\bok\b/.test(el.className),
+    label: textOf(el),
+    title: el.title
+  })));
+  const closedText = textOf(collect(els.ov, e => e.className === 'closed')[0]);
+  const prodIdeos = collect(els.ov, e => e.className === 'prod-ideos');
+  const sprintIdeos = collect(els.ov, e => e.className === 'sprint-ideos');
+  const ideoPills = collect(els.ov, e => /\bideo-pill\b/.test(e.className)).map(a => ({
+    href: a.href,
+    title: a.title,
+    tag: textOf(a.children.find(c => c.className === 'itag')),
+    name: textOf(a.children.find(c => c.tagName === 'B')),
+    now: textOf(a.children.find(c => c.className === 'inow')),
+    top: a.style.top || ''
+  }));
+  const ideoRows = collect(els.cards, e => e.className === 'ideo-row').map(a => ({
+    href: a.href,
+    title: a.title,
+    name: textOf(a.children.find(c => c.tagName === 'B')),
+    tag: textOf(a.children.find(c => c.className === 'itag')),
+    q: textOf(a.children.find(c => c.className === 'iq'))
+  }));
+  const metroStops = collect(els.cards, e => e.className === 'metro').flatMap(ul => ul.children.map(li => ({
+    cls: li.className,
+    text: textOf(li)
+  })));
+  const cards = collect(els.cards, e => e.className === 'card').map(c => ({
+    hidden: !!c.hidden,
+    typ: textOf(collect(c, x => x.className === 'typ')[0]),
+    text: textOf(c),
+    openDetails: collect(c, x => x.tagName === 'DETAILS' && !!x.open).length,
+    links: collect(c, x => x.tagName === 'A').map(a => ({ cls: a.className, href: a.href, text: textOf(a) }))
+  }));
+  const trackBtns = collect(els.app, e => /\btrack-btn\b/.test(e.className)).map(b => ({
+    track: b.getAttribute('data-track'),
+    cur: /\bcur\b/.test(b.className),
+    pressed: b.getAttribute('aria-pressed'),
+    text: textOf(b)
+  }));
+  const stalePills = collect(els.app, e => /\bstale-pill\b/.test(e.className)).map(x => ({
+    text: textOf(x),
+    title: x.title
+  }));
+  const livePills = collect(els.app, e => /\blive-pill\b/.test(e.className)).map(textOf);
+  const trackWarns = collect(els.app, e => /\btrack-warn\b/.test(e.className)).map(textOf);
+  process.stdout.write(JSON.stringify({
+    view: els.app.dataset.view,
+    activeHash: global.location.hash,
+    scrollX, scrollY, lastFetchUrl,
+    fetchCalls, timerCalls, trackBtns, stalePills, livePills, trackWarns,
+    ovPbis, spNodes, routeItems, stepsLists, waitBoxes, gateStrips, closedText, metroStops,
+    prodIdeosCount: prodIdeos.length,
+    sprintIdeosCount: sprintIdeos.length,
+    sprintIdeosTops: sprintIdeos.map(x => x.style.top || ''),
+    ideoPills, ideoRows, cards
+  }));
+})();
 """
     nr = subprocess.run(
         ["node", "-e", node_driver],
@@ -2115,6 +2172,8 @@ process.stdout.write(JSON.stringify({
             "json": raw_json, "js": js_m.group(1),
             "initial_hash": initial_hash, "next_hash": next_hash,
             "protocol": protocol, "search": search, "click_track": click_track,
+            "open_details": open_details, "scroll_pos": list(scroll_pos) if scroll_pos else None,
+            "poll_responses": poll_responses,
         }),
         capture_output=True, text=True, encoding="utf-8",
     )
@@ -3832,6 +3891,118 @@ def selftest():
             or "/log?track=services%2Fapi&file=sprint-04-api%2FSprintBacklog.md" not in api_links
         ):
             failures.append("Sprint 50 track switching or live /log?track= link generation failed: %r" % dom_m2)
+
+        # M10: file:// with live:true must render 0 LIVE badges and relative log links (never /log?track=...)
+        file_live_links = [lnk["href"] for c in dom_file_live["cards"] for lnk in c["links"]]
+        cases += 1
+        if (
+            dom_file_live["livePills"] != []
+            or any(h.startswith("/log?") for h in file_live_links)
+            or "ProductBacklog.md" not in file_live_links
+            or dom_http_live["livePills"] != ["实时"]
+        ):
+            failures.append("Sprint 50 M10 file:// vs http: isHttpLive badge/link gating failed: file_pills=%r links=%r http_pills=%r" % (
+                dom_file_live["livePills"], file_live_links, dom_http_live["livePills"]
+            ))
+
+        # M7: single-root board with discovery/manifest warnings surfaces .track-warn without showing multi-track bar or polluting cards
+        s50_single_warn = copy.deepcopy(s50_file_live)
+        s50_single_warn["scanComplete"] = False
+        s50_single_warn["warnings"] = [".ideo-scrum-tracks skipped 1 invalid or missing track entry(ies)"]
+        dom_m7, _ = run_node_dom(tpl, s50_single_warn, protocol="http:")
+        cases += 1
+        if (
+            dom_m7["trackBtns"] != []
+            or dom_m7["trackWarns"] != [".ideo-scrum-tracks skipped 1 invalid or missing track entry(ies)"]
+            or len(dom_m7["cards"]) != len(dom_http_live["cards"])
+        ):
+            failures.append("Sprint 50 M7 single-root track-warn banner failed: %r" % dom_m7)
+
+        # M9: template names() matches server attribution 1-to-1 for lowercase (pbi-1) and numeric parenthesized Run 10 checks (11)
+        s50_m9 = {
+            "lang": "en",
+            "generated": "2026-12-24 19:00",
+            "product": {"name": "AttrTest", "statement": "AttrTest: 1-to-1 attribution", "goal": "Parity", "source": "working copy", "map": []},
+            "items": [
+                {"id": "PBI-1", "title": "Prefixed item", "status": "In Sprint", "size": "S", "group": "sprint"},
+                {"id": "10", "title": "Numeric ten", "status": "In Sprint", "size": "S", "group": "sprint"},
+                {"id": "11", "title": "Numeric eleven", "status": "In Sprint", "size": "S", "group": "sprint"},
+            ],
+            "sprints": [{
+                "id": "sprint-01-attr",
+                "goal": "Attribution: parity",
+                "now": "Build",
+                "waiting": "None",
+                "gates": [{"id": "why-what", "signed": True, "text": "2026-12-24"}],
+                "items": ["PBI-1", "10", "11"],
+                "blocks": [
+                    {"n": "1", "title": "Implement (pbi-1)", "done": True},
+                    {"n": "2", "title": "Run 10 checks (11)", "done": True},
+                ],
+                "source": "working copy",
+            }],
+            "ideos": [],
+        }
+        dom_m9, _ = run_node_dom(tpl, s50_m9)
+        m9_prog = {r["id"]: (r["done"], r["progress"]) for r in dom_m9["routeItems"]}
+        cases += 1
+        if m9_prog != {"PBI-1": (True, "✓ 1 / 1"), "10": (False, ""), "11": (True, "✓ 1 / 1")}:
+            failures.append("Sprint 50 M9 case-insensitive & parenthesized numeric attribution mismatch: %r" % m9_prog)
+
+        # M8 & L3: executable poll callback test — changed fingerprint redraw preserves open Now <details>, #hash card view,
+        # scroll position (sx, sy), and restores requestedTrackKey after temporary track disappearance!
+        poll_step1_missing_api = copy.deepcopy(s50_multi)
+        poll_step1_missing_api["fingerprint"] = "step1missing1111"
+        poll_step1_missing_api["tracks"] = [copy.deepcopy(s50_multi["tracks"][0])]
+
+        poll_step2_restored_api = copy.deepcopy(s50_multi)
+        poll_step2_restored_api["fingerprint"] = "step2restored222"
+        poll_step2_restored_api["tracks"][1]["stale"] = False
+        poll_step2_restored_api["tracks"][1]["staleReason"] = ""
+        poll_step2_restored_api["tracks"][1]["sprints"][0]["stale"] = False
+        poll_step2_restored_api["tracks"][1]["sprints"][0]["blocks"].append(
+            {"n": "2", "title": "限流回放回归 (PBI-9)", "done": True}
+        )
+        dom_l3_step, _ = run_node_dom(
+            tpl,
+            s50_multi,
+            protocol="http:",
+            click_track="services/api",
+            next_hash="#sprint-04-api",
+            open_details=True,
+            scroll_pos=(18, 340),
+            poll_responses=[copy.deepcopy(poll_step2_restored_api)],
+        )
+        vis_cards_l3 = [c for c in dom_l3_step["cards"] if not c["hidden"]]
+        cases += 1
+        if (
+            dom_l3_step["fetchCalls"] != 1
+            or "?since=cafe1234beef5678" not in dom_l3_step["lastFetchUrl"]
+            or dom_l3_step["view"] != "card"
+            or dom_l3_step["activeHash"] != "#sprint-04-api"
+            or not dom_l3_step["trackBtns"][1]["cur"]
+            or len(vis_cards_l3) != 1
+            or vis_cards_l3[0]["openDetails"] != 1
+            or "限流回放回归" not in vis_cards_l3[0]["text"]
+            or (dom_l3_step["scrollX"], dom_l3_step["scrollY"]) != (18, 340)
+        ):
+            failures.append("Sprint 50 L3 live poll redraw UI preservation failed: %r" % dom_l3_step)
+
+        dom_m8_restore, _ = run_node_dom(
+            tpl,
+            s50_multi,
+            protocol="http:",
+            click_track="services/api",
+            poll_responses=[poll_step1_missing_api, poll_step2_restored_api],
+        )
+        cases += 1
+        if (
+            dom_m8_restore["fetchCalls"] != 2
+            or len(dom_m8_restore["trackBtns"]) != 2
+            or not dom_m8_restore["trackBtns"][1]["cur"]
+            or [x["id"] for x in dom_m8_restore["ovPbis"]] != ["PBI-9", "PBI-10"]
+        ):
+            failures.append("Sprint 50 M8 requestedTrackKey restoration after temporary disappearance failed: %r" % dom_m8_restore)
     finally:
         if os.name == "nt":
             jpath = pathlib.Path(tmp) / "m10link/scrum/ideo-outside"
