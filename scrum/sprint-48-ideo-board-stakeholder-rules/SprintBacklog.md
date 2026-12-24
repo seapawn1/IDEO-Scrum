@@ -1,7 +1,7 @@
 # Sprint Backlog — Sprint 48 (看板职责剥离、IDEO 发散内联收口与双档 Stakeholder)
 
 > Started: 2026-12-24 | Branch: sprint-48-ideo-board-stakeholder-rules | PO: SeaPawn | SM: Master (full delegation, 2026-12-24T09:48:54+08:00) | Dev: sprint-48-dev
-> Now: Master 已签发 Gate (How → Increment) 锁定读写与 Git 边界，交 Developer 执行 ## 4. Increment 并在 Gate (Increment → Test) 前硬停手
+> Now: Developer 已完成 ## 4. Increment 全部 5 项切片与本地确定性自检并独立提交（产品提交 b416bea），按规约在 Gate (Increment → Test) 前硬停手（## 5. Test 完全留空），交 Master 签门并开启独立验收
 > Waiting for PO: None（PO 已全权授权经 PR + CI 闭环，并在全部收官后升 minor 版本至 0.10.0 更新本机插件）
 
 ## 1. Why
@@ -65,11 +65,11 @@ Gate (What → How): 2026-12-24T10:14:00+08:00 — Master 依 PO 全权授权重
 
 | Slice | Actionable Plan |
 | --- | --- |
-| (PBI-144, PBI-145) 主插件 L0 模板与 IDEO 发散方法链精修 | 在 `ideo-backlog-template.md` `## 3. Ideate` 末、`Gate (Ideate → <Next mode or Close>)` 前补纯骨架 `### Proposal`（零 HTML 注释）；更新 `ideo-kernel/SKILL.md`（不动 `description`，保 `< 8,192 cp` 分片与零 Wiki 耦合）、`brainstorming.md`/`brainstorm-selection.md` 约定节（d.school `## Cleaned Transcription` 与 `modes/ideate.md` 严守 `0 B` diff）及 MIT 方法 `independent-solution-sketches.md`/`cross-domain-reference-scan.md`（均 `<= 50` LF 行，落地外层脑暴碰撞品味 + 隔离子代理纯问题框自主跑 `Brainstorming → Selection → Sketch` 三维选种防撞脸锁，并撤回强制外置 `sketches/`）。 |
-| (PBI-146) 本仓双档 Stakeholder 体验型角色卡沙盒升级 | 保持主插件 `plugins/ideo-scrum/agents/stakeholder.md`、`cordis.patch.yml` 与 `.claude/agents/public-reader.md` `0 B` 硬件只读；升级 `.claude/agents/{veteran-user,first-time-user}.md`（保留原 `name` 守住 `SubagentStart` 分流契约，设 `tools: Read, Grep, Glob, Skill, Bash`、`disallowedTools: Write, Edit, NotebookEdit, Agent`），写入纯文档召唤 `0` `Bash` 与交互体感召唤须在 `%TEMP%`/`$TMPDIR`/`/tmp` 一次性目录配隔离配置亲手实跑、保真实工作树 `0 B` diff、禁外部写操作与禁碰真实家目录四条硬红线。 |
-| (PBI-143, PBI-144, PBI-145, PBI-146) 原料库 `raws/` 就地演进与零时间倒挂留痕 | 就地修订实质演进的主主题篇 `RAW-02/05/07/11`（刷 `updated_at: "2026-12-24"` 并保留/补齐 `supersedes_or_tensions` 显式优先级保留条款）及 `raws/README.md`，对正文仍含 `RAW-08/09/11` 旧被覆盖历史条文的 `RAW-04/06` 仅补衔接说明与 `supersedes_or_tensions` 锚点而**不写 `updated_at`**（使 `extract_doc_as_of` 维持 `2026-12-12`，杜绝 `prepare-corpus` 时间倒挂），同步在 `raws/_log.md` 追加 `+08:00[Asia/Shanghai]` `revise` 记录。 |
-| (PBI-143, PBI-144, PBI-145, PBI-146) 伴生 Wiki 图谱同步（`<= 6,144 B`）与双语文档对齐 | 同步更新 `ideo-scrum-wiki` 关联节点（`SKILL.md`、`supporter-relay`、`context-protection`、`five-roles`、`stakeholder-review`、`stateless-board`、`scrum-workspace`、`product-log`、`terms-and-templates`、`sprint-close-and-retro`、`ideo-discovery-and-prototypes`、`lightweight-how-and-build`、`independent-test`）并刷 `updated: "2026-12-24"`（借撤回 `PBI-138` 冗余与同节点去重保 `<= 6,144 B`；若单节点仍贴顶则干净拆页同步 `_index.md`，禁电报删规则）；成对同步 `README*.md`、`docs/quick-start*.md`、`docs/glossary.md` 与获授权的 `AGENTS.md`，追加 `raws/_log.md` `compile` 记录。 |
-| (PBI-145) 常驻校验与红绿回归自测（`check_dsh` / `wiki_lint` / `board_check`） | 在 `scripts/check_dsh.mjs`、`scripts/wiki_lint.py` 与 `scripts/board_check/check.py` 增补 `ideo-backlog-template.md` `### Proposal` 纯骨架断言、Wiki 撤回强制外置 `sketches/` 防回归规则、以及「收口删 `IdeoBacklog.md` 与已合入分支、仅保留 `scrum/ideo-<suffix>/prototype/*` 时 `board_check` 与承诺钩子零报错/零告警/零幽灵 `ideos` 胶囊」正反自测（不对既有活跃 `IdeoBacklog.md` 强制要求 `### Proposal`），跑通本地确定性校验并追加 `raws/_log.md` `lint` 记录。 |
+| ✓ (PBI-144, PBI-145) 主插件 L0 模板与 IDEO 发散方法链精修 | 在 `ideo-backlog-template.md` `## 3. Ideate` 末、`Gate (Ideate → <Next mode or Close>)` 前补纯骨架 `### Proposal`（零 HTML 注释）；更新 `ideo-kernel/SKILL.md`（不动 `description`，保 `< 8,192 cp` 分片与零 Wiki 耦合）、`brainstorming.md`/`brainstorm-selection.md` 约定节（d.school `## Cleaned Transcription` 与 `modes/ideate.md` 严守 `0 B` diff）及 MIT 方法 `independent-solution-sketches.md`/`cross-domain-reference-scan.md`（均 `<= 50` LF 行，落地外层脑暴碰撞品味 + 隔离子代理纯问题框自主跑 `Brainstorming → Selection → Sketch` 三维选种防撞脸锁，并撤回强制外置 `sketches/`）。 |
+| ✓ (PBI-146) 本仓双档 Stakeholder 体验型角色卡沙盒升级 | 保持主插件 `plugins/ideo-scrum/agents/stakeholder.md`、`cordis.patch.yml` 与 `.claude/agents/public-reader.md` `0 B` 硬件只读；升级 `.claude/agents/{veteran-user,first-time-user}.md`（保留原 `name` 守住 `SubagentStart` 分流契约，设 `tools: Read, Grep, Glob, Skill, Bash`、`disallowedTools: Write, Edit, NotebookEdit, Agent`），写入纯文档召唤 `0` `Bash` 与交互体感召唤须在 `%TEMP%`/`$TMPDIR`/`/tmp` 一次性目录配隔离配置亲手实跑、保真实工作树 `0 B` diff、禁外部写操作与禁碰真实家目录四条硬红线。 |
+| ✓ (PBI-143, PBI-144, PBI-145, PBI-146) 原料库 `raws/` 就地演进与零时间倒挂留痕 | 就地修订实质演进的主主题篇 `RAW-02/05/07/11`（刷 `updated_at: "2026-12-24"` 并保留/补齐 `supersedes_or_tensions` 显式优先级保留条款）及 `raws/README.md`，对正文仍含 `RAW-08/09/11` 旧被覆盖历史条文的 `RAW-04/06` 仅补衔接说明与 `supersedes_or_tensions` 锚点而**不写 `updated_at`**（使 `extract_doc_as_of` 维持 `2026-12-12`，杜绝 `prepare-corpus` 时间倒挂），同步在 `raws/_log.md` 追加 `+08:00[Asia/Shanghai]` `revise` 记录。 |
+| ✓ (PBI-143, PBI-144, PBI-145, PBI-146) 伴生 Wiki 图谱同步（`<= 6,144 B`）与双语文档对齐 | 同步更新 `ideo-scrum-wiki` 关联节点（`SKILL.md`、`supporter-relay`、`context-protection`、`five-roles`、`stakeholder-review`、`stateless-board`、`scrum-workspace`、`product-log`、`terms-and-templates`、`sprint-close-and-retro`、`ideo-discovery-and-prototypes`、`lightweight-how-and-build`、`independent-test`）并刷 `updated: "2026-12-24"`（借撤回 `PBI-138` 冗余与同节点去重保 `<= 6,144 B`；若单节点仍贴顶则干净拆页同步 `_index.md`，禁电报删规则）；成对同步 `README*.md`、`docs/quick-start*.md`、`docs/glossary.md` 与获授权的 `AGENTS.md`，追加 `raws/_log.md` `compile` 记录。 |
+| ✓ (PBI-145) 常驻校验与红绿回归自测（`check_dsh` / `wiki_lint` / `board_check`） | 在 `scripts/check_dsh.mjs`、`scripts/wiki_lint.py` 与 `scripts/board_check/check.py` 增补 `ideo-backlog-template.md` `### Proposal` 纯骨架断言、Wiki 撤回强制外置 `sketches/` 防回归规则、以及「收口删 `IdeoBacklog.md` 与已合入分支、仅保留 `scrum/ideo-<suffix>/prototype/*` 时 `board_check` 与承诺钩子零报错/零告警/零幽灵 `ideos` 胶囊」正反自测（不对既有活跃 `IdeoBacklog.md` 强制要求 `### Proposal`），跑通本地确定性校验并追加 `raws/_log.md` `lint` 记录。 |
 
 - **关键技术微决策（Micro-Decisions）**：
   1. **`raws/` 零时间倒挂（`updated_at` vs `supersedes_or_tensions`）**：严格遵循 `_schema.md §2`——仅对实质演进的主主题文件 `raws/{02,05,07,11}-*.md` 写入 `updated_at: "2026-12-24"` 并保留 `显式优先级保留` 条款；`raws/{04,06}-*.md` 因正文仍留有被 `RAW-08/09/11` 覆盖的早期 4-Gate / 归档夹历史描述，仅补衔接说明与 `supersedes_or_tensions` 指向而**绝不新增 `updated_at`**，使 `wiki_lint.py` 的 `extract_doc_as_of()` 继续提取其 `captured_at`（`2026-12-12`），确保 `prepare-corpus` 零时间倒挂。
@@ -82,6 +82,43 @@ Gate (What → How): 2026-12-24T10:14:00+08:00 — Master 依 PO 全权授权重
 Gate (How → Increment): 2026-12-24T10:20:00+08:00 — Master 依 PO 全权授权重读 `§1.1 Sprint Goal` 后签发放行施工；Git 与文件边界锁：仅限在工作树分支 `sprint-48-ideo-board-stakeholder-rules` 按文件逐个 `git add` 提交可写白名单文件（产品提交与 `SprintBacklog.md` 日志提交严格分离），硬只读列表（含 `commitments.sh`、`wiki-trigger.sh`、`dsh/*`、`cordis.patch.yml`、`plugins/ideo-scrum/agents/stakeholder.md`、`.claude/agents/public-reader.md`、`scrum-board-template.html`、`modes/*.md`、d.school `## Cleaned Transcription`、版本号清单及工作树内 `scrum/ProductBacklog.md`、`scrum/ScrumBoard.html`）严守 `0 B` diff，严禁 Developer 执行 `git push`、`git tag`、`merge` 或开启 PR，完工后停在 `Gate (Increment → Test): Pending` 且 `## 5. Test` 完全留空
 
 ## 4. Increment
+
+- **PO 书面授权与补充原话留痕（Verbatim PO Written Handover）**：
+  - `2026-12-24T09:48:54+08:00` PO 原话：「Master，我们现在的 feedback 里面有好几个你这个项目下面的反馈，我现在全权授权给你请你帮我将这些反馈全部处理掉可以通过 PR 的方式，我现在全权授权给你」
+  - `2026-12-24` PO (via Supporter) 补充原话：「现在全权授权。补充一条：最后往往前推版本的时候，等所有东西都处理好了，往前推一个小版本（minor），并更新本机所有插件，尤其是 Claude Code 上的插件一定要更新掉。」
+- **产品提交（与日志提交严格分离，按文件逐一 `git add`）**：
+  - `b416bea`（`b416bea148f8232ddadc83fd0054eb58ec6ac32f`）：`feat(sprint-48): 剥离 Master 看板职责、落地 Ideate 发散链与 Proposal 内联收口及双档 Stakeholder（PBI-143..146）`（`44 files changed, 586 insertions(+), 238 deletions(-)`）。
+- **按切片交付摘要与边界核对**：
+  1. **Slice 1 — 主插件 L0 模板与 IDEO 发散方法链（`PBI-144`、`PBI-145`）**：
+     - `plugins/ideo-scrum/template/ideo-backlog-template.md`：在 `## 3. Ideate` 下、`Gate (Ideate → <Next mode or Close>)` 前新增纯骨架不编号 `### Proposal`（`0` HTML 注释，对 `wiki` `0` 反向引用）。
+     - `plugins/ideo-scrum/skills/ideo-kernel/SKILL.md`：保持 `description` frontmatter `0 B` 不变（`894 <= 1024` 字符），更新 `Use Protocol` 第 4–6 条与方法目录触发描述，明确外层头脑风暴碰撞品味 + 纯问题框隔离子代理内嵌 `Brainstorming → Selection → Sketch` 方法链，撤回强制外置 `sketches/` 口径，强调 `ideo-*/prototype/` 与日志同等重要且收口可留存未应用原型。
+     - `plugins/ideo-scrum/skills/ideo-kernel/methods/{brainstorming,brainstorm-selection}.md`：仅更新 `## Use Notes` 约定节（d.school `## Cleaned Transcription` 原典段落与 `modes/*.md` 经字节级核对保持 `0 B` diff），落地外层脑暴与同模型多路三维错位选种视角（`Rational choice`、`Most likely to delight`、`Long shot` + 可选无限制高推理对照）。
+     - `plugins/ideo-scrum/skills/ideo-kernel/methods/{independent-solution-sketches,cross-domain-reference-scan}.md`：两份 MIT 原创方法均控制在 `48 <= 50` LF 行；`cross-domain-reference-scan.md` 第 4 步校准为不向隔离子代理投喂 Master 预过滤脑暴池或合并先例摘要（仅单子代理对照实验测单一机制时传单张原始卡），`independent-solution-sketches.md` 固化 4 步「纯问题框 → 12–15 条零评判脑暴 → 错位选种 → 可冷读方案卡（附内部风暴清单与选种理由）」及禁读/抄现行实现源码（`AGENTS.md`/`CLAUDE.md` 仅作外壳背景）。
+  2. **Slice 2 — 双档 Stakeholder 体验型角色卡沙盒升级（`PBI-146`）**：
+     - 主插件 `plugins/ideo-scrum/agents/stakeholder.md`、`cordis.patch.yml` 与 `.claude/agents/public-reader.md` 保持 `0 B` 硬件只读（第一档「只读审阅者」）。
+     - 升级 `.claude/agents/{veteran-user,first-time-user}.md`：保留原 `name`（守住 `commitments.sh` `SubagentStart` 向 `veteran-user` 注入承诺而跳过 `first-time-*`/`public-reader` 的多轨盲测隔离契约），设 `tools: Read, Grep, Glob, Skill, Bash`、`disallowedTools: Write, Edit, NotebookEdit, Agent`，写入纯文档召唤 `0` `Bash` 与交互体感召唤四条硬沙盒红线（`%TEMP%`/`$TMPDIR`/`/tmp` 一次性目录配隔离 `CLAUDE_CONFIG_DIR`/`CLAUDE_PLUGIN_DATA` 或临时 DSH profile 亲手实跑、真实工作树 `0 B` diff 零提交/标签、零 `git push`/`gh`/外部写、零触碰真实家目录并在退出前清理临时沙盒；`first-time-user` 额外严禁借 `Bash` 或读工具窥探内部 `scrum/`、`raws/`、`AGENTS.md`、git 历史或记忆）。
+  3. **Slice 3 — `raws/` 就地演进与零时间倒挂留痕（`PBI-143`..`PBI-146`）**：
+     - 实质演进的主主题文件 `raws/{02,05,07,11}-*.md` 更新 `updated_at: "2026-12-24"` 并保留/补齐 `supersedes_or_tensions` 显式优先级保留条款，同步 `raws/README.md`；正文仍含被 `RAW-08/09/11` 覆盖历史条文的 `raws/{04,06}-*.md` 仅补衔接指向与 `supersedes_or_tensions` 而**不写 `updated_at`**（仓外 `%TEMP%` 实测 `prepare-corpus` 确认 `RAW-04` 与 `RAW-06` 均维持 `as-of: 2026-12-12`，`12/12` RAW 文档零时间倒挂）；`raws/_log.md` 依序追加 `revise`、`compile`、`lint` 三条 `+08:00[Asia/Shanghai]` 记录，全目录保持纯 LF（`0` `\r\n`）。
+  4. **Slice 4 — 伴生 Wiki 图谱同步（`29` 文件全量 `<= 6,144 B` 纯 LF）与双语文档对齐**：
+     - 更新 `SKILL.md`（单分片 `< 7,200 cp`）、`_index.md` 与 `15` 个既有主题节点，并按 `## 3. How` 微决策 2 从超 `6,050 B` 的贴顶节点干净拆出 `roles/stakeholder-sandbox.md`（`4,361 B`，承载第二档实际体验者、启动期缓存子会话规则、`## 5. Test` 交互门槛与四条硬沙盒红线）与 `workflows/ideate-brainstorm-chain.md`（`3,968 B`，承载外层品味碰撞脑暴、纯问题框三方法子代理链与三维错位选种），总主题节点 `27` 个（含根入口共 `29` 个 `.md`），最大文件 `workflows/sprint-close-and-retro.md` `6,037 B <= 6,144 B`，全量纯 LF（`0` `\r\n`、`0` BOM），零电报式删规则。
+     - 成对同步 `README.md`、`README.zh-CN.md`（首行版本 `v0.9.4` 与 `departures.md` 对照表 `0 B` 不动）、`docs/quick-start.md`、`docs/quick-start.zh-CN.md`、`docs/glossary.md` 与获授权的 `AGENTS.md`（`docs/maintaining*.md` 核对无需改动保持 `0 B`）。
+  5. **Slice 5 — 常驻校验与红绿回归自测（`PBI-143`..`PBI-146`）**：
+     - `scripts/check_dsh.mjs`：新增 `ideo-backlog-template.md` `### Proposal` 骨架位置断言及 `S48-01` 子测试（覆盖收口删 `IdeoBacklog.md` 后仅留含诱饵承诺表的 `scrum/ideo-*/prototype/*` 时 DSH `readCommitments` 与 CC `commitments.sh` 均零干扰、`ideo-kernel` 4 篇 MIT 方法 `<= 50` LF 行、以及双档 Stakeholder 4 张卡片 `name`/`tools`/`disallowedTools`/沙盒红线契约）。
+     - `scripts/wiki_lint.py`：新增 `ideo-backlog-template.md` 不编号 `### Proposal` 顺序校验、活跃 Wiki 正文强制 `sketches/` 外置与硬编码必 `gitignored` 看板两项防回归规则（兼容 `(was ... until ...)` 历史从句与中性策略近邻正例），`EXPECTED_SELFTEST_CASES` 由 `105` 升至 `110`。
+     - `scripts/board_check/check.py`：新增 `Sprint 48` 自测组（验证含 `### Proposal` / `### 方案` 与旧版不含 `### Proposal` 的 `IdeoBacklog.md` 均向后兼容通过；以负例对照证明收口未删本地 `ideo-<suffix>` 分支会由分支扫描复活胶囊，而删 `IdeoBacklog.md` + 删已合入 `ideo-<suffix>` 分支 + 保留 `scrum/ideo-<suffix>/prototype/*` 时 `ideos == []`、`0` 报错、`0` 告警）。
+- **开发者施工期自检摘要（Developer Chapter 4 Self-Checks；正式非构建者验收留待 `## 5. Test`）**：
+
+| 自检项 | 命令 / 方法 | 结果 |
+| --- | --- | --- |
+| 插件清单严格校验 | `claude plugin validate --strict`（`plugins/ideo-scrum`、`plugins/ideo-scrum-wiki`、`.`） | `3/3` 通过（`0` error / `0` warning） |
+| 双端适配与钩子套件 | `node --test scripts/check_dsh.mjs` | `70/70` 全部通过（含新增 `S48-01`） |
+| 新增断言受控红→绿自证 | 临时移除模板 `### Proposal` 与 `veteran-user.md` `Bash` 触发 `check_dsh.mjs` 精确红灯后字节级还原复跑绿灯 | 红灯精确命中预期断言，还原后 `0 B` 差异绿灯通过 |
+| 伴生 Wiki 图谱与 110 例突变自测 | `python3 -X utf8 -I scripts/wiki_lint.py check` & `--selftest` | `ok: true`（`topic_nodes: 27`，10 项图指标全 `0`，最大 `6,037 B` 纯 LF）；`--selftest` `110/110` `PASSED` |
+| 仓外 `%TEMP%` 语料准备零时间倒挂 | `python3 -X utf8 -I scripts/wiki_lint.py prepare-corpus --out-dir <temp>`（验完即删临时夹） | `12/12` RAW 正常导出，`RAW-04/06` 保持 `as-of: 2026-12-12`，零时间倒挂 |
+| 双语公开文档与词汇表对等校验 | `python3 -X utf8 -I scripts/check_docs.py` & `--selftest` | `241` 链接 `0` 报错；`--selftest` `19/19` 通过 |
+| 看板提取、留存原型与分支扫描自测 | `python3 -X utf8 -I scripts/board_check/check.py selftest` | `180/180` 通过（`0` failures） |
+| DSH 打包白名单与自测 | `node scripts/check_pack.mjs` & `--selftest` | `ok: true`（`113` entries，`wikiTopicNodes: 27`）；`--selftest` `27/27` 通过 |
+| 硬只读与隐私脱敏边界核对 | `git diff refs/heads/main -- <14 项硬只读路径>`、d.school `## Cleaned Transcription` 比对与全量 diff 凭据扫描 | 硬只读与原典段落全量 `0 B` diff，diff 凭据/路径泄漏 `0` 命中 |
 
 Gate (Increment → Test): Pending
 
