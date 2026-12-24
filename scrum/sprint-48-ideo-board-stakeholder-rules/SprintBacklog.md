@@ -139,6 +139,27 @@ Gate (How → Increment): 2026-12-24T10:20:00+08:00 — Master 依 PO 全权授�
     - `node scripts/check_pack.mjs` & `--selftest`：`ok: true`（`113` entries，`wikiTopicNodes: 27`）；`--selftest` `27/27` 通过。
     - 硬只读 `14` 项路径与 d.school `## Cleaned Transcription` 原典段落：相对 `refs/heads/main` 全量 `0 B` diff，全量 diff 零凭据／私密路径泄漏。
 
+- **`## 5. Test` Codex 只读深审微整改记录（`R-07`：`H1` + `M1`..`M7` + `L1`..`L4`，产品提交 `d91f193` / `d91f193e7db01e742e633a7b744355f269d41b7f`）**：
+  - **单提交批量整改清单（`14` 个文件，`+328 / -98`，保持 `Gate (Increment → Test)` 与 `## 5. Test` `0 B` 未触碰）**：
+    1. **`H1`（`scripts/board_check/check.py` `GIT_*` 环境剥离与 `git branch -d` 前置校验）**：新增 `_clean_git_env(home_dir=None)` 剥离调用方继承的全部 `GIT_*` 环境变量（`GIT_DIR`、`GIT_WORK_TREE`、`GIT_INDEX_FILE` 等）并统一接入 `git()`、`git_raw()` 与 `git_p145()`（在 `git_p145()` 临时夹具内绑定独立 `HOME`/`USERPROFILE`/`XDG_CONFIG_HOME`、`GIT_CONFIG_NOSYSTEM="1"`、`GIT_CONFIG_GLOBAL=os.devnull`，并在自测中注入污染 `GIT_DIR` 验证 `read_project()` 完全免疫）；将分支清理从 `-D` 收紧为 `git branch -d ideo-retained-proto` 机械自证分支已快进合入 `main`。
+    2. **`M1`、`M2`、`M3`、`L1`（`scripts/wiki_lint.py` 与 `scripts/check_dsh.mjs` 分句／语义与无围栏骨架精度）**：
+       - **`M1`（`PBI-143` 看板追踪语义）**：按句／分句边界（`[.;!?。；]`）切分去反引号活跃正文，通过 `is_hardcoded_gitignored_board_clause()` 跨全部谓词放行中立／可选策略（`or tracked` / `optional` / `whether`，使 `"ScrumBoard.html is derived. .env.local stays gitignored."`、`"ScrumBoard.html stays gitignored or tracked per repo policy."` 与 ``ScrumBoard.html is gitignored or `tracked` per repo policy.`` 全部通过）并拦截祈使硬编码 `"Keep ScrumBoard.html gitignored."`，补齐 4 项回归自测。
+       - **`M2`（`PBI-145` `sketches/` 与仅摘要语义）**：通过 `is_mandatory_sketches_or_summary_only_clause()` 区分肯定强制／祈使（如 `"Full proposals must be stored in sketches/."`、`"Keep IdeoBacklog.md to concise summaries only."`）与否定／显式可选句（如 `"Do not offload raw pools to sketches/."`、`without offloading`、`optionally`），补齐正负向自测。
+       - **`M3`（`ideo-backlog-template.md` `### Proposal` 无围栏章节切片）**：在 `wiki_lint.py` 与 `check_dsh.mjs` 中严格截取 `^## 3\. Ideate\b` 至下一 `^##? ` 标题并先剥离代码围栏，断言独立单行 `^### Proposal$` 位于锚定行首 `^Gate \(Ideate (?:→|->) <Next mode or Close>\):` 之前，补充门后错放与代码围栏伪造两项负向自测。
+       - **`L1`（`ignore legacy` 分句级豁免）**：将 `ignore legacy` 豁免限制在当前单分句内，不再豁免整条多子句列表项，新增混合子句负向自测（`EXPECTED_SELFTEST_CASES: 117 -> 127`）。
+    3. **`M4`、`M5`、`M6`（`.claude/agents/{veteran-user,first-time-user}.md`、`roles/{stakeholder-sandbox,stakeholder-review}.md`、`RAW-02`）**：红线 1/4 明确沙盒内设置隔离 `HOME`/`USERPROFILE`、`XDG_CONFIG_HOME`、`GIT_CONFIG_GLOBAL=/dev/null`（Windows `NUL`）、`GIT_CONFIG_NOSYSTEM=1` 及应用／插件配置数据目录以防 `git` 等子进程隐式读宿主 `~/.gitconfig`，并将真实工作树派发前后 `0 B` 不变性核验（`git status --porcelain`、`HEAD`、分支／tag 列表）明确归于父会话协调方 `SM`/`PO` 以确保盲测角色全程零接触真实仓库（`M4`）；写明多轨会话中 `SubagentStart` 会向通用 `ideo-scrum:stakeholder` 注入锁定轨道承诺，故带承诺会话中的陌生人／读者盲测须用盲测命名 `.claude/agents/` 角色卡（`first-time-*`/`*stranger*`/`*reader*`）或在无 `scrum/` 的公开 `%TEMP%` 副本内运行（`M5`）；红线 3 收紧为严禁执行**任何** `git push` 或 `gh` 命令及外部写操作（`M6`）。
+    4. **`M7`（`cross-domain-reference-scan.md`、`ideate-brainstorm-chain.md`、`RAW-05`）**：移除单子代理投喂单张原始先例卡的例外（`cross-domain-reference-scan.md` 保持 `48 <= 50` LF 行），确保隔离方案子代理 100% 仅接收纯问题框（`POV + HMW + Design Guidelines + taste baselines + host bounds`），任何单一外部机制专项实验均在独立方案返回后另行开展。
+    5. **`L2`、`L3`、`L4`（`scripts/check_dsh.mjs` `S48-01` 与 `docs/quick-start*.md:87`）**：`S48-01` 解析前导 YAML frontmatter 将 `tools` / `disallowedTools` 作为无序无重复集合比对并断言纯文档 `0` 次 `Bash` 与全 `gh` 禁令（`L2`）；对比无 `scrum/ideo-*/` 的干净基线仓断言 DSH/CC 承诺输出字节级一致且 `stderr` 为空（`L3`）；`docs/quick-start.md:87`（及中文对等行）将 `"omitted from Developer worktrees"` 精准改为 ``excluded from `.worktreeinclude` and kept unchanged in Developer worktrees``（`L4`）；同步追加 `raws/_log.md` `revise` 条目。
+  - **`R-07` 返工后全套确定性复检结果（Post-`R-07` Re-Checks on `d91f193`）**：
+    - `claude plugin validate --strict`（`plugins/ideo-scrum`、`plugins/ideo-scrum-wiki`、`.`）：`3/3` 通过（`0` error / `0` warning）。
+    - `node --test scripts/check_dsh.mjs`：`70/70` 全部通过（`0` fail）。
+    - `python3 -X utf8 -I scripts/wiki_lint.py check` & `--selftest`：`ok: true`（`29` 个 Wiki `.md` 全量纯 LF 且 `<= 6,144 B`，最大 `6,140 B`，10 项图谱指标全 `0`）；`--selftest` `127/127` `PASSED`。
+    - 仓外 `%TEMP%` `prepare-corpus`：`12/12` RAW 正常导出（`RAW-04`、`RAW-06` 维持 `as-of: 2026-12-12`，零时间倒挂，临时夹已删净）。
+    - `python3 -X utf8 -I scripts/check_docs.py` & `--selftest`：`245` 链接 `0` 报错；`--selftest` `19/19` 通过。
+    - `python3 -X utf8 -I scripts/board_check/check.py selftest`：`180/180` 通过（含污染 `GIT_DIR` 免疫与 `git branch -d` 验证）。
+    - `node scripts/check_pack.mjs` & `--selftest`：`ok: true`（`113` entries，`wikiTopicNodes: 27`）；`--selftest` `27/27` 通过。
+    - 硬只读 `14` 项路径与 d.school `## Cleaned Transcription` 原典段落：相对 `refs/heads/main` 全量 `0 B` diff，`7` 篇双核 MIT 方法全量 `42`–`48 <= 50` LF 行。
+
 Gate (Increment → Test): 2026-12-24T11:03:00+08:00 — Master 依 PO 全权授权重读 `§1.1 Sprint Goal` 后签发进入独立 `## 5. Test`（冻结产品提交 `b416bea`，工作树 `0 B` diff 锁定供非构建者审计，并推送分支开启 GitHub PR 触发云端 Ubuntu CI）
 
 ## 5. Test
