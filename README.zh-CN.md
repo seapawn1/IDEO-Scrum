@@ -95,7 +95,7 @@ claude plugin update ideo-scrum@ideo-scrum
 /ideo-scrum:supporter       # Supporter（秘书）：0 决策杂活（刷看板、汇总）与向 Master/Dev 逐字原话传话
 ```
 
-每个 Claude Code 角色命令都会先按顺序调用所需核心内核，启用 `ideo-scrum-wiki` 时其 `PostToolUse` 钩子会接着提示加载 `ideo-scrum-wiki:wiki`（见[角色规矩](plugins/ideo-scrum-wiki/skills/wiki/roles/five-roles.md)）。需要外部视角挑刺时，传入 `scrum/ProductBacklog.md` 2.1 节的一行角色卡，在全新子代理中唤起只读 [`stakeholder`](plugins/ideo-scrum/agents/stakeholder.md) Agent——触及交互体感改动（CLI 命令、UI／视图、钩子／命令、会话与状态持久化或安装迁移）时，则派承载该 2.1 节角色卡的隔离 `%TEMP%`／`/tmp` 沙盒体验子会话（或可选的项目 `.claude/agents/` 体验角色卡）亲手实跑。
+每个 Claude Code 角色命令都会先按顺序调用所需核心内核，启用 `ideo-scrum-wiki` 时其 `PostToolUse` 钩子会接着提示加载 `ideo-scrum-wiki:wiki`（见[角色规矩](plugins/ideo-scrum-wiki/skills/wiki/roles/five-roles.md)）。需要外部视角挑刺时，传入 `scrum/ProductBacklog.md` 2.1 节的一行角色卡，在全新子代理中唤起只读 [`stakeholder`](plugins/ideo-scrum/agents/stakeholder.md) Agent——触及交互体感改动（CLI 命令、UI／视图、钩子／命令、会话与状态持久化或安装迁移）时，则派承载该 2.1 节角色卡的隔离 `%TEMP%`／`/tmp` 沙盒体验子会话（或可选的项目 `.claude/agents/` 体验角色卡）亲手实跑。启用 `ideo-scrum-wiki` 时，若你在待决问题上显式要求独立第二意见（用自然语言或 `/second-opinion`、`/ideo-scrum-wiki:second-opinion`），[`second-opinion`](plugins/ideo-scrum-wiki/skills/second-opinion/SKILL.md) 会剥离既有倾向打包去偏简报，并以宿主最高可用推理档位加 `max` 思考强度（`effort: max`）唤起全新只读 [`advisor`](plugins/ideo-scrum-wiki/agents/advisor.md) 子代理。
 
 在 DSH **Standard** 会话里，用原生的技能入口：
 
@@ -105,7 +105,7 @@ claude plugin update ideo-scrum@ideo-scrum
 /supporter
 ```
 
-可以直接输入，也可以从 `/` 提示里选（需要外部视角时调用只读 `stakeholder` 工具或 `Stakeholder` 预设）。任务可以跟在同一条消息里：`/master 帮我规划下个冲刺。` 在 DSH 中，角色按顺序带入 IDEO 内核、Scrum 内核和（未设 `config.rules="off"` 时的）Wiki，Sprint 按需加载（或用 `/master /sprint-kernel` 显式加载）。DSH 也会识别句中独立出现的 `/名称`；只是提及名称时，在输入里用反引号包住它。
+可以直接输入，也可以从 `/` 提示里选（需要外部角色视角时调用只读 `stakeholder` 工具或 `Stakeholder` 预设；`config.rules` 为 `"wiki"` 且你显式请求独立第二意见时，可调用 `/second-opinion` 与只读 `advisor` 工具或预设）。任务可以跟在同一条消息里：`/master 帮我规划下个冲刺。` 在 DSH 中，角色按顺序带入 IDEO 内核、Scrum 内核和（未设 `config.rules="off"` 时的）Wiki，Sprint 按需加载（或用 `/master /sprint-kernel` 显式加载）。DSH 也会识别句中独立出现的 `/名称`；只是提及名称时，在输入里用反引号包住它。
 
 在 Claude Code 中，也可以用自己的话说：
 
@@ -151,7 +151,7 @@ IDEO-Scrum 有意在一处根本设定上和官方 Scrum／SGEP 指南不一样�
 
 - **Claude Code：** `ideo-scrum` 里一个小 hook 在会话开始、恢复、压缩或承诺变化时，把承诺逐字放进上下文。在含多个独立产品 `scrum/`（或仅含 1 个非根子产品，或配置了可选仓根 `.ideo-scrum-tracks` 清单）的 Git Monorepo 中，未选轨时它只列出中立的 `路径｜Product` 名片；通过 `/ideo-scrum:master <path>` 或自然语言唤起角色一步锁定单个产品轨道后，锁状态保存在仓外 `$CLAUDE_PLUGIN_DATA` 中，跨 worktree、压缩与子代理全程不串轨（本地常驻服务 `scrum-board-server.py` 同时实时监测全部已发现轨道，静态快照 `scrum/ScrumBoard.html` 则面向单根仓库或仓根 `.` 主轨道），普通单根仓库则保持零感知原样。它要 POSIX 的 `sh`：Windows 上要装 Git for Windows。没在 macOS 上试过。
 - **DSH：** 每次模型执行前，插件读取当前检出的日志。在首次使用、文字变化或压缩移除了上次快照时，把承诺快照补进上下文。压缩后的补入已在 DSH `0.2.2-rc.5` 配插件 `0.6.3` 上实机验证。活动路径下发现的冲刺日志不止一份时，只报该数量，不替你选目标。自动读不到承诺时，让角色重读原日志。不用 shell hook。
-- 要关闭承诺提醒，Claude Code 可把 `IDEO_SCRUM_COMMITMENTS=off` 设在设置文件的 `env` 或 shell 里，DSH 在启动前设置该环境变量。要彻底关闭工作约定层（`ideo-scrum-wiki`）：Claude Code 直接在 `/plugin` 里禁用或卸载 `ideo-scrum-wiki@ideo-scrum`——技能与钩子会从 `/` 菜单和模型技能表连根卸载、零残留（无头对照测试亦支持 `IDEO_SCRUM_RULES=off`）；DSH 在 `ideo-scrum` 插件配置中设 `config: { "rules": "off" }`（或启动前设优先覆盖它的 `IDEO_SCRUM_RULES=off`），触发插件重挂载并彻底卸载 `wiki`（`config.rules` 默认 `"wiki"`，向后兼容 `"memory"` 别名）。
+- 要关闭承诺提醒，Claude Code 可把 `IDEO_SCRUM_COMMITMENTS=off` 设在设置文件的 `env` 或 shell 里，DSH 在启动前设置该环境变量。要彻底关闭工作约定层（`ideo-scrum-wiki`）：Claude Code 直接在 `/plugin` 里禁用或卸载 `ideo-scrum-wiki@ideo-scrum`——技能（`wiki`、`second-opinion`）、只读 `advisor` 子代理与钩子会从 `/` 菜单、模型技能表与子代理列表连根卸载、零残留（无头对照测试亦支持 `IDEO_SCRUM_RULES=off`）；DSH 在 `ideo-scrum` 插件配置中设 `config: { "rules": "off" }`（或启动前设优先覆盖它的 `IDEO_SCRUM_RULES=off`），触发插件重挂载并零残留卸载 `wiki`、`/second-opinion` 与动态 `advisor` 预设／工具（`config.rules` 默认 `"wiki"`，向后兼容 `"memory"` 别名）。
 
 ## 了解更多
 
@@ -184,8 +184,8 @@ d.school 的许可禁止商业使用，所以本仓库不算 OSI 意义上的开
 | 路径 | 是什么 |
 | --- | --- |
 | `plugins/ideo-scrum/` | 核心 Claude Code 主插件与共用框架源：三个角色命令（`master`、`developer`、`supporter`）、只读 `stakeholder` Agent、三个内核（`ideo`、`scrum`、`sprint`）、`template/` 下的纯骨架日志模板，以及 `board/` 下的双模看板模板与本地只读常驻看板服务 |
-| `plugins/ideo-scrum-wiki/` | 可选伴生 Claude Code 插件（`ideo-scrum-wiki:wiki`）：承载工作约定、角色授权、阶段门、`scrum/` 目录布局与看板提取规则 |
-| `dsh/`、`package.json`、`cordis.patch.yml` | DSH 适配与插件包入口（`Config` 规约开关、单源只读 `stakeholder` 预设与工具） |
+| `plugins/ideo-scrum-wiki/` | 可选伴生 Claude Code 插件（`ideo-scrum-wiki:wiki`、按需去偏 `second-opinion` 技能与默认 `effort: max` 的只读 `advisor` Agent）：承载工作约定、角色授权、阶段门、`scrum/` 目录布局与看板提取规则 |
+| `dsh/`、`package.json`、`cordis.patch.yml` | DSH 适配与插件包入口（按 `Config` 规约开关动态挂载 `wiki`、`second-opinion` 与只读 `advisor`，以及静态单源只读 `stakeholder` 预设与工具） |
 | `docs/` | 快速上手、词汇表、维护说明与常驻项目参考文档 |
 | `raws/` | 结构化个人方法论原料库（不打入双端分发包） |
 | `scrum/` | 本项目自己的 Scrum 工作，中文写的：`ProductBacklog.md` 与活跃 `sprint-NN-*/`、`ideo-*/` 日志（已收官冲刺历史留在 git 提交历史与保留的既有 `sprint-*` tag 中） |

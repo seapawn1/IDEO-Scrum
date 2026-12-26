@@ -7,6 +7,7 @@ participants:
   - "Sprint 36 Developer (Claude Code)"
   - "Sprint 45 Scrum Master & Developer (Claude Code)"
   - "Sprint 48 Scrum Master & Developer (Claude Code)"
+  - "Sprint 51 Scrum Master & Developer (Claude Code)"
 updated_at: "2026-12-24"
 status: active-raw
 sources:
@@ -14,16 +15,17 @@ sources:
   - "plugins/ideo-scrum/commands/{master,developer,supporter}.md & agents/stakeholder.md"
   - "旧 commands/*.md 与 details/roles.md @ 0.8.2 剥离并经 PO 校准的编排条款"
   - "references/dsh-superagent-prototype-zh/prompts/{orchestrator,worker}.md"
-  - "scrum/ProductBacklog.md PBI-116, PBI-125, PBI-142, PBI-143 & PBI-146"
+  - "scrum/ProductBacklog.md PBI-116, PBI-125, PBI-142, PBI-143, PBI-146 & PBI-150"
   - "Sprint 45 (PBI-142) PO 2026-12-22 定调与 Fable 只读 stakeholder (SME & Governance) 第二意见裁定"
   - "Sprint 48 (PBI-143 fb-038, PBI-146 fb-043) PO 2026-12-24 定调（剥离 Master 施工期与非看板 Test 刷看板负担收归 Supporter／按需辅助；Stakeholder 拆分为硬件只读审阅者与隔离沙盒实际体验者两档）"
+  - "Sprint 51 (PBI-150 fb-041) PO 2026-12-26 定调（将独立去偏 second-opinion 技能与默认 effort: max 硬件只读 advisor 迁入伴生插件 plugins/ideo-scrum-wiki/，退役借壳 stakeholder 的旧独立角色第二意见节点并将 L1/L2/L3 决策升级边界无损拆入 roles/escalation-tiers.md）"
 supersedes_or_tensions:
   - "确立『Master 保护自身上下文窗口』为编排头号铁律，who-gets-which-work 升级为『Master 负责编排与审阅（审阅按需分流给子代理与 stakeholder）』，并将 scrum/ScrumBoard.html 日常派生刷新彻底从 Master 主流程剥离、划归零决策 Supporter 或按需查看时由轻量辅助生成（2026-12-24 PBI-143）"
   - "明确进 ## 2. What 之前由 Master 先把整个团队会话及对应工作树全部拉齐开好"
   - "彻底删除 relay-limits 与任何『Supporter 代做决定』或『仅限 PO 决定』的旧表述：Supporter 仅为 0 决策纯传话通道与杂务助理"
   - "跨插件调用不再写 ../../ 相对路径，直接点名配合插件的组件／模板文件名"
-  - "新增插件自足的『独立去偏第二意见（roles/second-opinion.md）』规约：零外部插件依赖、去偏打包、复用双端只读 ideo-scrum:stakeholder 显式指派 SGEP 身份防停手反问、强推理模型档位与 Master/Dev 形成性参考边界（2026-12-22 PBI-142）"
-  - "将外部 Stakeholder 评审拆分为『第一档只读审阅者（主插件硬件只读 ideo-scrum:stakeholder 与 public-reader.md，服务纯文档/规约/架构合规与 second-opinion）』与『第二档隔离沙盒实际体验者（本仓 veteran-user/first-time-user 开放 Bash 严守 %TEMP%//tmp 四条硬沙盒红线与真实工作树 0 B diff，下游/DSH 派隔离沙盒体验子会话承载单张 §2.1 角色卡；凡触及交互体感改动 ## 5. Test 冻结门槛必含实际体验者实跑）』（2026-12-24 PBI-146）"
+  - "独立去偏第二意见收口伴生插件并拆分 L1/L2/L3 升级节点（2026-12-26 PBI-150 演进自 2026-12-22 PBI-142）：在伴生插件 plugins/ideo-scrum-wiki/ 内置显式召唤的 skills/second-opinion/SKILL.md 与默认 effort: max 的纯 Read 硬件只读 agents/advisor.md（双端随伴生规约层同步启停、关闭后物理零残留，默认请求宿主最高可用推理档位 + max 思考强度），退役旧借壳 stakeholder 的独立角色第二意见节点并将 L1/L2/L3 决策升级红线无损拆入 roles/escalation-tiers.md"
+  - "将外部 Stakeholder 评审拆分为『第一档只读审阅者（主插件硬件只读 ideo-scrum:stakeholder 与 public-reader.md，服务纯文档/规约/架构合规与可选 SGEP 角色视角）』与『第二档隔离沙盒实际体验者（本仓 veteran-user/first-time-user 开放 Bash 严守 %TEMP%//tmp 四条硬沙盒红线与真实工作树 0 B diff，下游/DSH 派隔离沙盒体验子会话承载单张 §2.1 角色卡；凡触及交互体感改动 ## 5. Test 冻结门槛必含实际体验者实跑）』（2026-12-24 PBI-146）"
   - "显式优先级保留：本篇 §1.2 中『明确任务范围时禁开多视角 Workflow』早期条文仍由 RAW-08 §1.2（按任务复杂度分层使用 Workflow，废止一刀切封杀）显式优先覆盖"
 ---
 
@@ -48,12 +50,12 @@ supersedes_or_tensions:
     3. 大体量代码 diff、专项缺陷排查、以及 Master 自己动过手的小改动 → 派干净上下文的 **`review` / 对抗审查子智能体**从零偏见逐项挑刺；
     4. UI、浏览器交互、CLI 或宿主配置挂载等静态阅读证不透的行为 → 调度**浏览器工具、隔离沙箱／临时 profile 等真实运行态／端到端探针**实跑取证；
     5. 产品可用性、文档顺手度与用户满意度落差 → 按改动性质分两档调度 **Stakeholder**（`PBI-146`）：纯文档、规约、架构合规走**第一档硬件只读审阅者**（`ideo-scrum:stakeholder` 或 `public-reader.md`）；凡触及钩子提示／拦阻、斜杠命令与技能触发、`/compact` 续接、多轨选轨、看板／UI、`start_session`、CLI 或安装迁移等交互体感改动，`§2.2` 冻结 `## 5. Test` 门槛须至少包含一路**第二档隔离沙盒实际体验者**（本仓 `.claude/agents/{veteran-user,first-time-user}.md` 或下游／DSH 承载单张 `§2.1` 角色卡的隔离沙盒体验子会话，在 `%TEMP%`/`/tmp` 亲手实跑并保真实工作树 `0 B` diff），纯只读审阅不可替代。
-- **插件自足的独立去偏第二意见（`neutral second-opinion brief`，`2026-12-22` `PBI-142` 定案）**：
-  1. **市场独立自足**：在伴生 Wiki 单设 `roles/second-opinion.md` 规范关键权衡的独立反证机制，**严禁点名或依赖任何外部插件／外部技能名**；
-  2. **去偏打包法**：发起调用前必须剥离既有聊天讨论、己方方案草稿、倾向性铺垫与预设结论，只传入**中立表述的待决问题、硬约束条件与干净的一手原始材料（文件路径／原文摘录）**；
-  3. **复用双端硬件只读 `ideo-scrum:stakeholder` 与两条护栏**：(a) 调用提示词**必须显式赋予具体 SGEP 利益相关者身份**——用户／产品体验题传 `ProductBacklog.md §2.1` 单行角色卡，技术架构／可行性题传 `Subject matter expert (SME)`，规约一致性／权限边界治理题传 `Governance`——严防无身份触发 `agents/stakeholder.md` 停手反问；(b) 因 `stakeholder` 进场会先按序加载 `ideo-kernel` 与 `scrum-kernel`，**仅用于重要、高返工成本或确实拿不准的决策**，日常明确实现绝不滥用；
-  4. **强推理高能力模型档位**：显式选用宿主支持的**强推理高能力模型档位**（不硬编码特定厂商型号版本号以保跨宿主通用；**严禁降级使用轻量快模型做第二意见评判**；宿主子代理参数受短别名限制时，按 `model-alias readback` 如实披露并读回核验实际运行模型）；
-  5. **遵循 `RAW-01 §1.2` L1/L2/L3 决策边界**：L1 PO 在场直接问 PO；L2 全权且 PO 不在场的授权内不确定权衡由 Master 征求第二意见后拍板并在日志记明采纳／否决理由；L3 红线事项先汇总第二意见利弊与推荐方案后硬停升报 PO。
+- **伴生插件内置的独立去偏第二意见与 `L1/L2/L3` 决策升级分级（`neutral second-opinion brief`，`2026-12-26` `PBI-150` 演进自 `PBI-142`）**：
+  1. **伴生独立载体与升级边界分离**：在伴生插件 `plugins/ideo-scrum-wiki/` 内置按需显式触发的 `skills/second-opinion/SKILL.md` 与纯 `Read` 硬件只读 `agents/advisor.md`（`model: inherit` + `effort: max`，CC 为 `ideo-scrum-wiki:advisor`，DSH 仅在 `Config.rules` 启用时动态挂载只读 `advisor` 预设与子代理工具、关闭后物理零残留；不触碰核心主插件 `plugins/ideo-scrum/` 与静态 `cordis.patch.yml`），同时退役旧借壳 `stakeholder` 的独立角色第二意见节点并将 `L1/L2/L3` 决策升级边界无损拆入 `roles/escalation-tiers.md`；
+  2. **去偏打包法**：发起调用前必须剥离既有聊天讨论、己方方案草稿、倾向性铺垫与预设结论，只传入**中立表述的待决问题、硬约束条件与干净的一手原始材料（磁盘绝对路径或剥离立场的客观内联事实）**；
+  3. **纯材料举证 `advisor` 与可选 `stakeholder` 角色视角分工**：待决方案反证默认走轻量无内核预载的只读 `advisor`（仅读点名材料、原样引述出处，绝不漫游仓库或越俎代庖拍板）；当需要特定利益相关者人格视角时，仍可召唤第一档只读 `ideo-scrum:stakeholder` 并显式指派 `ProductBacklog.md §2.1` 角色卡、`Subject matter expert (SME)` 或 `Governance` 身份；
+  4. **默认最高可用推理档位 + `max` 思考强度**：宿主无关策略默认请求**宿主最高可用推理档位 + `max` 思考强度**并支持单次指令覆盖——Claude Code `Agent` 默认显式传 `model: "fable"`（支持 `fable|opus|sonnet|haiku` 四原生短别名，越界或不可用立即诚实停步询问、零静默回退）与 `effort: "max"`；DSH `advisor` 工具走宿主 `modelSelection` 路由（不硬编码 Claude 专有别名，亦不在不支持模型上盲传触发 `UNSUPPORTED_REASONING_EFFORT` 的静态参数；按 `model-alias readback` 披露限制、不虚报底层模型）；
+  5. **遵循 `RAW-01 §1.2` L1/L2/L3 决策边界（`roles/escalation-tiers.md`）**：L1 PO 在场直接问 PO；L2 全权且 PO 不在场的授权内不确定权衡由 Master 征求去偏反证后拍板并在日志记明采纳／否决理由；L3 红线事项先汇总去偏利弊与推荐方案后硬停升报 PO（沉默或超时永不授权 L3）。
 - **跨项目汇总边界（`one-scrum-master`）**：每个项目由一个本项目专属的 Master 会话统筹各角色；跨项目之上的会话只做状态汇总，事实只存各项目自己的 `scrum/` 日志。
 
 ### 1.3 进入 `## 2. What` 之前：由 Master 先把整个团队与工作树开齐
@@ -77,10 +79,10 @@ supersedes_or_tensions:
   - 独占 `Size` 估算、`## 3. How` 轻量涌现方案、不进增量的低保真 `Prototype ↔ Test`、`## 4. Increment` 代码构建与交接记录（工作树施工期严禁暂存或改动 `ScrumBoard.html`）；
   - **严守授权范围、超范围显式退单（`handback`）与第 5 章前硬停手留白**（PO `2026-12-12 14:18+08:00` 专门强调：「`Test` 和 `Increment` 分开做是对的，很多时候 `Dev` 自己全给做完了，这是不对的」）：在当期约定范围与 `Gate (How → Increment)` 授予的 git 边界内施工；发现计划外工作或阻塞立即上报 Master / PO（新工作先登记 `ProductBacklog.md` PBI 再议去留），绝不做 A 顺手私做 B；写完第 4 章（含开发者自检）并按授权提交后**必须保持 `## 5. Test` 留空并立即停手交回 Master**，严禁跨章填写第 5 章或私派子代理代跑正式 `Test`。
 - **双档 `Stakeholder`（`2026-12-24` `PBI-146` 定案，主插件 `agents/stakeholder.md` 保持硬件只读 `0 B` 不动）**：
-  - **第一档「只读审阅者（Read-Only Reviewer）」**：主插件单源硬件只读 `ideo-scrum:stakeholder`（CC 仅开 `Read, Grep, Glob, Skill`，禁 `Write, Edit, NotebookEdit, Bash, Agent`；DSH `preset-stakeholder` `write: false, edit: false, maxDepth: 1`）及本仓 `.claude/agents/public-reader.md`，服务纯文档、规约、架构合规审阅与 `second-opinion`（没给身份先停下追问）；
+  - **第一档「只读审阅者（Read-Only Reviewer）」**：主插件单源硬件只读 `ideo-scrum:stakeholder`（CC 仅开 `Read, Grep, Glob, Skill`，禁 `Write, Edit, NotebookEdit, Bash, Agent`；DSH `preset-stakeholder` `write: false, edit: false, maxDepth: 1`）及本仓 `.claude/agents/public-reader.md`，服务纯文档、规约、架构合规审阅与显式指派身份的 SGEP 角色视角（没给身份先停下追问）；
   - **第二档「隔离沙盒实际体验者（Hands-on Experiencer）」**：覆盖一切涉及交互与运行态体感的改动（CLI 命令、UI／视图、钩子／斜杠命令、会话与状态持久化、安装迁移等）——零前置通用路径是向隔离沙盒体验子会话传入单张 `<track>/scrum/ProductBacklog.md §2.1` 角色卡在 `%TEMP%`/`$TMPDIR`/`/tmp` 亲手试跑；高频复用项目亦可在 `.claude/agents/<name>.md` 定义可选体验角色卡（如本仓 `.claude/agents/{veteran-user,first-time-user}.md`，保留原 `name` 守住 `commitments.sh` `SubagentStart` 向熟手及多轨通用 `ideo-scrum:stakeholder` 注入锁定轨道承诺、对 `first-time-*`/`*stranger*`/`*reader*` 跳过承诺注入的盲测分流契约；因此在带承诺上下文的会话中做陌生人／读者盲测须用盲测命名 `.claude/agents/` 角色卡或在不含内部 `scrum/`、`raws/`、`AGENTS.md` 与 `.git` 历史的公开产物 `%TEMP%` 副本中运行，全新 `claude -p` 盲测子会话的 `cwd` 亦须指向该公开 `%TEMP%` 副本以防顶层 `SessionStart` 泄漏内部承诺）。体验角色卡开放 `Bash`（仍禁 `Write, Edit, NotebookEdit, Agent` 直改源码），纯文档召唤时调用 `0` 次 `Bash`，交互体感召唤时严守**① `%TEMP%`/`$TMPDIR`/`/tmp` 一次性目录配隔离 `HOME`/`USERPROFILE`、`XDG_CONFIG_HOME`、`GIT_CONFIG_GLOBAL=/dev/null`（Windows `NUL`）、`GIT_CONFIG_NOSYSTEM=1` 及隔离应用／工具／插件配置与数据目录实跑（防 `git` 等子进程隐式读取宿主 `~/.gitconfig`）、② 真实工作树与 Git 引用 `0 B` diff（零提交／建删分支／打删标签，由父协调会话 SM/PO 在派发前后独立核验 `git status --porcelain`、`HEAD` 与分支／tag 列表不变，盲测角色全程不碰真实仓库）、③ 严禁执行任何 `git push` 或 `gh` 命令及任何外部写操作、④ 严禁读取或改写宿主真实家目录（`~/.claude`、`~/.dsh`、`~/.gitconfig`、凭据、记忆）并在返回前先解 junction 再清理临时沙盒、内联回报运行证据摘要**四条硬沙盒红线；
   - 施工途中任何角色均可唤起第一档只读 `stakeholder` 拿早期反馈，**正式 `## 5. Test` 与 Sprint Review 仅限 PO 或 Master 唤起（触及交互体感改动时必含至少一路第二档实际体验者实跑），施工者严禁自唤**；
-  - **Master 与 Developer 共用第二意见边界（`PBI-142`）**：Developer 在 `## 3. How` 技术选型或 `## 4. Increment` 施工期遇到重要技术不确定性时，同样可按去偏打包法唤起第一档只读 `ideo-scrum:stakeholder`（如 `Subject matter expert (SME)`）作**设计／施工期形成性参考**，但**严禁以此替代 `## 5. Test` 正式独立审阅（`reviewer-required`）**，且凡触及范围、AC、用户可见品味或跨角色流程规约的取舍仍须交回 Master / PO 裁决，严禁借第二意见越权改范围或 AC。
+  - **Master 与 Developer 共用形成性反证边界（`PBI-142`、`PBI-150`）**：Developer 在 `## 3. How` 技术选型或 `## 4. Increment` 施工期遇到重要技术不确定性时，同样可按去偏打包法唤起伴生 `second-opinion`（只读 `advisor`）或第一档只读 `ideo-scrum:stakeholder`（如 `Subject matter expert (SME)`）作**设计／施工期形成性参考**，但**严禁以此替代 `## 5. Test` 正式独立审阅（`reviewer-required`）**，且凡触及范围、AC、用户可见品味或跨角色流程规约的取舍仍须交回 Master / PO 裁决，严禁借第二意见越权改范围或 AC。
 
 ## 3. 主张 → 出处对照表（Provenance）
 
@@ -91,5 +93,5 @@ supersedes_or_tensions:
 | Supporter 定位为 0 决策纯传话系统与杂务助理；删除旧 `relay-limits` 与「仅限 PO 决定」 | Sprint 36 PO 原话（`2026-12-12T12:22–12:43+08:00`） |
 | `po-as-developer`、1–2 文件小活 Master 直做、短简报新 Dev vs 重上下文共享 Dev 禁自审 | Sprint 36 PO 逐条确认（`2026-12-12T12:22–12:43+08:00`）、`details/roles.md` |
 | 跨插件直呼主插件组件与模板文件名、子代理不强制预加载三大方法论内核 | Sprint 36 PO 原话（`2026-12-12T11:27 & 12:43+08:00`） |
-| 插件自足独立去偏第二意见（零外部插件名、复用 `ideo-scrum:stakeholder` 指派 SGEP 身份、强推理模型档位、Dev 仅限形成性参考） | Sprint 45 PO 定调（`2026-12-22`、`PBI-142`）与 Fable 只读 `stakeholder`（SME & Governance）第二意见裁定 |
+| 伴生内置去偏 `second-opinion` + 默认 `effort: max` 只读 `advisor`、宿主最高推理档位、拆分 `roles/escalation-tiers.md` 及 Dev 仅限形成性参考 | Sprint 45（`2026-12-22`、`PBI-142`）与 Sprint 51 PO 定调（`2026-12-26`、`fb-041`/`PBI-150`） |
 | 摘除 Master 施工期与非看板 `## 5. Test` 刷看板负担收归 `Supporter`／按需查看；Stakeholder 拆分为硬件只读审阅者与 `%TEMP%`/`/tmp` 隔离沙盒实际体验者两档 | Sprint 48 PO 定调（`2026-12-24`、`fb-038`/`PBI-143` & `fb-043`/`PBI-146`） |

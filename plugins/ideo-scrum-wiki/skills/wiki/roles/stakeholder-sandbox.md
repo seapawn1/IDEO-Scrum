@@ -3,7 +3,7 @@ name: stakeholder-sandbox
 description: "Tier-2 Hands-on Experiencer Stakeholder rules: zero-setup sandbox sub-sessions, optional .claude/agents cards, blind-persona cwd isolation, and 4 hard sandbox redlines."
 aliases: ["hands-on experiencer stakeholder", "stakeholder temp sandbox", "four stakeholder sandbox redlines", "Tier-2 stakeholder"]
 sources: [RAW-02#1.1, RAW-02#1.2, RAW-02#2, RAW-03#1.2, RAW-06#1.1, RAW-07#1.2, RAW-12#1.2, SGEP-2026.1, S28, S29, S30, S33, S34, S35]
-updated: "2026-12-24"
+updated: "2026-12-26"
 ---
 
 # Tier-2 Hands-on Experiencer Stakeholders and Sandbox Redlines
@@ -13,7 +13,7 @@ While core `ideo-scrum` ships `agents/stakeholder.md` as a Tier-1 hardware read-
 ```mermaid
 flowchart TD
     SUM["Summon Stakeholder (one 2.1 role card)"] --> SURF{"Touched surface?"}
-    SURF -- "Pure docs / rules / architecture / 2nd opinion" --> T1["Tier-1 Read-Only: 0 Bash calls"]
+    SURF -- "Pure docs / rules / architecture" --> T1["Tier-1 Read-Only: 0 Bash calls"]
     SURF -- "CLI / UI / views / hooks / commands / state / install" --> T2["Tier-2 Experiencer: isolated %TEMP% or /tmp sandbox<br/>(zero-setup sub-session or optional .claude/agents card)"]
     T2 --> GUARD["4 Redlines: temp copy + isolated config, 0 B repo & git refs,<br/>0 external writes, 0 real home read/write + clean temp on exit"]
 ```

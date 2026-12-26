@@ -5,7 +5,7 @@ description: "Use when working as an ideo-scrum role (master, developer, support
 
 # IDEO-Scrum Knowledge Wiki
 
-Shared working conventions for IDEO-Scrum roles (`master`, `developer`, `supporter`, read-only `stakeholder` — plus optional isolated sandbox experiencer Stakeholder cards). Core methodology and pure-skeleton templates live in `ideo-scrum`; `ideo-scrum-wiki` layers orchestration, delegation, 5-Gate workflows, `scrum/` layout, verification, and board rules with zero reverse coupling.
+Shared working conventions for IDEO-Scrum roles (`master`, `developer`, `supporter`, read-only `stakeholder` — plus optional isolated sandbox experiencer Stakeholder cards). Core methodology and pure-skeleton templates live in `ideo-scrum`; `ideo-scrum-wiki` layers orchestration, delegation, 5-Gate workflows, `scrum/` layout, verification, board rules, and on-demand bias-free `second-opinion` (`advisor`, `effort: max`) with zero reverse coupling.
 
 ## How to Use This Knowledge Wiki
 
@@ -42,7 +42,7 @@ flowchart TD
 
 Read `_index.md` for the complete topical-node index and `## Where to start` routing map across the four semantic domains:
 
-- **Roles & Authority (`roles/`)**: five-role loading & two-lane Monorepo track entry, SM context guard & tiered Workflows, 100% PO delegation ceiling, bias-free `stakeholder` second opinions & L1/L2/L3 escalation bounds, PO's secretary Supporter relay (optional static board & log chores), two-tier Stakeholder review (read-only reviewer vs isolated sandbox experiencer).
+- **Roles & Authority (`roles/`)**: five-role loading & two-lane Monorepo track entry, SM context guard & tiered Workflows, 100% PO delegation ceiling, L1/L2/L3 escalation bounds & companion `second-opinion` (`advisor`) routing, PO's secretary Supporter relay (optional static board & log chores), two-tier Stakeholder review (read-only reviewer vs isolated sandbox experiencer).
 - **Artifacts & Workspace (`artifacts/`)**: clean `<track>/scrum/` layout (zero Sprint archive files, `.ideo-scrum-tracks`), hook commitment/DoD/risk tables & out-of-repo `.track`/`.fp` lock, flat `## 3` `ProductBacklog.md`, live single/multi-track `scrum-board-server.py` & offline `ScrumBoard.html` + extraction rules, pure-skeleton templates.
 - **Workflows & Gates (`workflows/`)**: 5 Sprint Gates & 5 IDEO mode Gates, timed waiting, setup/splitting, pre-`What` refinement, minimal 3-col `How`, Ch 4 build/handback & hard stop, log handoff, independent `Test`, Review/Retro closeout, IDEO discovery.
 - **Architecture & Departures (`architecture/`)**: dual-plugin zero-coupling toggles, DSH runtime/chunking, and our single SGEP departure.

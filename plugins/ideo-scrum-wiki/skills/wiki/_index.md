@@ -4,7 +4,7 @@ Complete catalog of `ideo-scrum-wiki` conventions. Read the matching `<domain>/<
 
 ## Where to start
 
-- **Roles** — [[five-roles]], [[context-protection]], [[delegation-and-authority]], [[second-opinion]], [[stakeholder-review]], [[stakeholder-sandbox]].
+- **Roles** — [[five-roles]], [[context-protection]], [[delegation-and-authority]], [[escalation-tiers]], [[stakeholder-review]], [[stakeholder-sandbox]].
 - **Artifacts** — [[scrum-workspace]], [[commitments-and-dod]], [[product-log]], [[stateless-board]], [[board-extraction]].
 - **Workflows** — [[stage-gates]], [[timed-waiting]], [[team-and-refinement]], [[lightweight-how-and-build]], [[increment-and-handback]], [[independent-test]], [[sprint-close-and-retro]], [[ideo-discovery-and-prototypes]], [[ideate-brainstorm-chain]].
 - **Architecture** — [[dual-host-architecture]], [[dsh-runtime]], [[departures]].
@@ -14,7 +14,7 @@ Complete catalog of `ideo-scrum-wiki` conventions. Read the matching `<domain>/<
 - [[five-roles]] (`roles/five-roles.md`) — Five roles, ordered kernel loading, Monorepo two-lane track entry, single-Master scope, and Developer bounds.
 - [[context-protection]] (`roles/context-protection.md`) — SM context guard, `<= 30`-word briefs, tiered `Workflow`, candor, and review routing.
 - [[delegation-and-authority]] (`roles/delegation-and-authority.md`) — 100% SM delegable parity ceiling with PO, written handovers, and outward guards.
-- [[second-opinion]] (`roles/second-opinion.md`) — Self-contained bias-free `stakeholder` second opinions, SGEP personas, strong reasoning tiers, and L1/L2/L3 escalation bounds.
+- [[escalation-tiers]] (`roles/escalation-tiers.md`) — L1/L2/L3 escalation bounds by PO intent, no-silence L3 hard stop, companion `second-opinion` (`advisor`) routing, and formative bounds.
 - [[supporter-relay]] (`roles/supporter-relay.md`) — Zero-decision PO's secretary for optional static board snapshots, non-source chores, question routing, and verbatim relay.
 - [[stakeholder-review]] (`roles/stakeholder-review.md`) — Tier-1 read-only Stakeholder isolation, `§2.1` role cards, visibility bounds, and summoning rules.
 - [[stakeholder-sandbox]] (`roles/stakeholder-sandbox.md`) — Tier-2 Hands-on Experiencer Stakeholders, mode switching, interactive `Test` bar, and 4 temp-sandbox redlines.

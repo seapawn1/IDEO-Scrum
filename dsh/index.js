@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { expandModelSkill } from './chunks.js'
 import { readCommitments } from './commitments.js'
 
-function createFallbackSchema() {
+export function createFallbackSchema() {
   const make = (meta, validator) => {
     const fn = value => {
       const resolved = value === undefined || value === null ? fn.meta.default : value
@@ -14,6 +14,17 @@ function createFallbackSchema() {
     fn.default = val => make({ ...fn.meta, default: val }, validator)
     fn.description = text => make({ ...fn.meta, description: text }, validator)
     fn.toJSON = () => ({ ...fn.meta })
+    fn['~standard'] = {
+      version: 1,
+      vendor: 'ideo-scrum',
+      validate(input) {
+        try {
+          return { value: fn(input) }
+        } catch (error) {
+          return { issues: [{ message: error?.message ?? String(error) }] }
+        }
+      },
+    }
     return fn
   }
   return {
@@ -65,6 +76,10 @@ const ruleCarriers = {
     label: 'Wiki',
     noun: 'the Wiki',
     url: new URL('skills/wiki/SKILL.md', wikiPlugin),
+    companionSkills: [
+      { id: 'second-opinion', url: new URL('skills/second-opinion/SKILL.md', wikiPlugin) },
+    ],
+    advisorUrl: new URL('agents/advisor.md', wikiPlugin),
   },
 }
 const carrierAliases = {
@@ -72,10 +87,11 @@ const carrierAliases = {
   memory: 'wiki',
 }
 
-const toolMapping = 'DSH host adapter: Use `skill` with `{"name":"<skill-name>"}` for Skill calls. Drop the `ideo-scrum:` and `ideo-scrum-wiki:` prefixes from the name. Resolve resources relative to the base directory of the skill that references them. To summon an outside read-only Stakeholder view, call `stakeholder` (passing one role card from `scrum/ProductBacklog.md` section 2.1 in `prompt`).'
+const coreToolMapping = 'DSH host adapter: Use `skill` with `{"name":"<skill-name>"}` for Skill calls. Drop the `ideo-scrum:` prefix from the name. Resolve resources relative to the base directory of the skill that references them. To summon an outside read-only Stakeholder view, call `stakeholder` (passing one role card from `scrum/ProductBacklog.md` section 2.1 in `prompt`).'
+const wikiToolMapping = 'DSH host adapter: Use `skill` with `{"name":"<skill-name>"}` for Skill calls. Drop the `ideo-scrum:` and `ideo-scrum-wiki:` prefixes from the name. Resolve resources relative to the base directory of the skill that references them. To summon an outside read-only Stakeholder view, call `stakeholder` (passing one role card from `scrum/ProductBacklog.md` section 2.1 in `prompt`). When an independent second opinion is needed, load `second-opinion` via `skill` first so it packages a bias-free brief and dispatches the read-only `advisor` subagent tool.'
 const activeRouting = noun => `The IDEO and Scrum kernels and ${noun} are already loaded below, in full and in that order; do not call \`skill\` again for them or their continuation parts (\`*-2\`, \`*-3\`) while their text remains in this conversation. For Scrum Sprint work, load \`sprint-kernel\` and each continuation part it names (such as \`sprint-kernel-2\`), unless its full instructions are already in this conversation; whenever you or a subagent you brief load a split skill via \`skill\`, load its continuation parts in order too. Use \`read\` with an absolute file path based on the skill that named the resource, not a search of the project.`
-const offRouting = 'The IDEO and Scrum kernels are already loaded below, in full and in that order; do not call `skill` again for them or their continuation parts (`*-2`, `*-3`) while their text remains in this conversation. The rules layer is switched off (`ideo-scrum rules-layer: off`): do not call `skill` for `wiki` (or any `wiki-*` part) or `read` files under `plugins/ideo-scrum-wiki/`, and pass `ideo-scrum rules-layer: off` when briefing role subagents. For Scrum Sprint work, load `sprint-kernel` and each continuation part it names (such as `sprint-kernel-2`), unless its full instructions are already in this conversation; whenever you or a subagent you brief load a split skill via `skill`, load its continuation parts in order too. Use `read` with an absolute file path based on the kernel that named the resource, not a search of the project.'
-const offContextText = 'ideo-scrum rules-layer: off. If you are working as an ideo-scrum role, do not call `skill` for `wiki` (or any `wiki-*` part) or `read` files under `plugins/ideo-scrum-wiki/`, and pass `ideo-scrum rules-layer: off` in role subagent briefs; when doing Scrum Sprint work and the full text of `sprint-kernel` (including any continuation parts) is not in this conversation (for example because the conversation was compacted), call `skill` with `{"name":"sprint-kernel"}` and each continuation part it names before going on.'
+const offRouting = 'The IDEO and Scrum kernels are already loaded below, in full and in that order; do not call `skill` again for them or their continuation parts (`*-2`, `*-3`) while their text remains in this conversation. The rules layer is switched off (`ideo-scrum rules-layer: off`): do not call `skill` for `wiki` (or any `wiki-*` part) or `second-opinion`, do not call `advisor`, do not `read` files under `plugins/ideo-scrum-wiki/`, and pass `ideo-scrum rules-layer: off` when briefing role subagents. For Scrum Sprint work, load `sprint-kernel` and each continuation part it names (such as `sprint-kernel-2`), unless its full instructions are already in this conversation; whenever you or a subagent you brief load a split skill via `skill`, load its continuation parts in order too. Use `read` with an absolute file path based on the kernel that named the resource, not a search of the project.'
+const offContextText = 'ideo-scrum rules-layer: off. If you are working as an ideo-scrum role, do not call `skill` for `wiki` (or any `wiki-*` part) or `second-opinion`, do not call `advisor`, and do not `read` files under `plugins/ideo-scrum-wiki/`, and pass `ideo-scrum rules-layer: off` in role subagent briefs; when doing Scrum Sprint work and the full text of `sprint-kernel` (including any continuation parts) is not in this conversation (for example because the conversation was compacted), call `skill` with `{"name":"sprint-kernel"}` and each continuation part it names before going on.'
 
 function sanitizeToken(text) {
   return text.replace(/[^A-Za-z0-9._-]/g, '?').slice(0, 32)
@@ -143,6 +159,60 @@ function readEntry(url, skillName) {
   }
 }
 
+function readAgentBody(url) {
+  const path = fileURLToPath(url)
+  const raw = readFileSync(path, 'utf8')
+  const match = /^(?:\uFEFF)?---\r?\n[\s\S]*?\r?\n---[ \t]*\r?\n/.exec(raw)
+  if (!match) throw new Error(`Expected YAML frontmatter in ${path}`)
+  return raw.slice(match[0].length)
+}
+
+export function createAdvisorPresetConfig(url = ruleCarriers.wiki.advisorUrl) {
+  const body = readAgentBody(url)
+  return {
+    id: 'advisor',
+    name: 'Advisor',
+    description: 'Read-only independent second-opinion advisor that evaluates one open decision strictly from named files or labeled inline materials without editing files or running commands.',
+    order: 21,
+    plugins: [
+      {
+        id: 'persona',
+        name: '@deepseek-ai/dsh-persona',
+        config: {
+          prefix: `DSH host adapter: Use \`read\` for Read calls when reading named files.\n\n${body}`,
+        },
+      },
+      {
+        id: 'agent-instructions',
+        name: '@deepseek-ai/dsh-agent-instructions',
+        config: {
+          maxBytes: 65536,
+        },
+      },
+      {
+        id: 'time-context',
+        name: '@deepseek-ai/dsh-time-context',
+      },
+      {
+        id: 'tool-fs',
+        name: '@deepseek-ai/dsh-tool-fs',
+        config: {
+          write: false,
+          edit: false,
+        },
+      },
+    ],
+  }
+}
+
+export const ADVISOR_SUBAGENT_TOOL_CONFIG = Object.freeze({
+  provider: 'spawn',
+  toolName: 'advisor',
+  agentPreset: 'advisor',
+  maxDepth: 1,
+  modelSelection: true,
+})
+
 function rolePrelude(entries, names) {
   return names.map(name => entries.find(entry => entry.name === name)).map(entry => [
     `Preloaded kernel: ${entry.name}`,
@@ -156,13 +226,17 @@ export function apply(ctx, config = ctx?.config) {
   const carrier = mode === 'off' ? null : ruleCarriers[mode]
   const rawEntries = [
     ...coreKernels.map(kernel => readEntry(new URL(`skills/${kernel}/SKILL.md`, plugin), kernel)),
-    ...(carrier ? [readEntry(carrier.url, carrier.id)] : []),
+    ...(carrier ? [
+      readEntry(carrier.url, carrier.id),
+      ...carrier.companionSkills.map(skill => readEntry(skill.url, skill.id)),
+    ] : []),
   ]
   const modelEntries = rawEntries.flatMap(entry => expandModelSkill(entry))
   for (const entry of modelEntries) {
     ctx.effect(() => ctx.skills.register(entry))
   }
   const prelude = rolePrelude(rawEntries, carrier ? ['ideo-kernel', 'scrum-kernel', carrier.id] : ['ideo-kernel', 'scrum-kernel'])
+  const toolMapping = carrier ? wikiToolMapping : coreToolMapping
   const routing = carrier ? activeRouting(carrier.noun) : offRouting
   for (const role of roles) {
     const entry = readEntry(new URL(`commands/${role}.md`, plugin), role)
@@ -171,6 +245,89 @@ export function apply(ctx, config = ctx?.config) {
       invocation: { userInvocable: true, modelInvocable: false },
       content: `${toolMapping}\n${routing}\n\n${prelude}\n\n---\n\nRole instructions:\n${entry.content}`,
     }))
+  }
+  if (carrier && typeof ctx.inject === 'function') {
+    const advisorPreset = createAdvisorPresetConfig(carrier.advisorUrl)
+    ctx.inject(['loader', 'agentPresets'], child => {
+      let active = true
+      let unregisterPreset = null
+      let toolFiber = null
+      const warn = (prefix, err) => {
+        const log = typeof child.logger === 'function' ? child.logger('ideo-scrum') : child.logger
+        log?.warn?.(`${prefix}: ${err?.message ?? err}`)
+      }
+      const rollbackPreset = () => {
+        const cleanup = unregisterPreset
+        unregisterPreset = null
+        if (cleanup) return cleanup()
+      }
+      child.effect(() => () => {
+        active = false
+        const fiber = toolFiber
+        toolFiber = null
+        try {
+          if (fiber) {
+            const res = fiber.dispose()
+            if (res && typeof res.catch === 'function') {
+              res.catch(err => warn('failed to dispose companion advisor tool fiber', err))
+            }
+          }
+        } catch (err) {
+          warn('failed to dispose companion advisor tool fiber', err)
+        } finally {
+          const cleanup = unregisterPreset
+          unregisterPreset = null
+          if (cleanup) return cleanup()
+        }
+      })
+      ;(async () => {
+        const unregister = await child.agentPresets.register(advisorPreset)
+        if (!active || child.fiber?.uid === null) {
+          await unregister()
+          return
+        }
+        unregisterPreset = unregister
+        try {
+          const toolMod = await child.loader.import('@deepseek-ai/dsh-tool-subagent')
+          if (!active || child.fiber?.uid === null) {
+            await rollbackPreset()
+            return
+          }
+          const ToolSubagent = typeof child.loader.unwrapExports === 'function'
+            ? child.loader.unwrapExports(toolMod)
+            : (toolMod?.default ?? toolMod)
+          if (
+            typeof ToolSubagent !== 'function'
+            && (typeof ToolSubagent !== 'object' || ToolSubagent === null || typeof ToolSubagent.apply !== 'function')
+          ) {
+            throw new TypeError('Expected a valid Cordis plugin from @deepseek-ai/dsh-tool-subagent')
+          }
+          const mountedFiber = child.plugin(ToolSubagent, { ...ADVISOR_SUBAGENT_TOOL_CONFIG })
+          if (mountedFiber?.inertia) await mountedFiber.inertia
+          if (mountedFiber?.state === 3) {
+            const fiberErr = mountedFiber.error ?? mountedFiber._error ?? new Error('advisor tool fiber entered failed state')
+            try { await mountedFiber.dispose?.() } catch {}
+            throw fiberErr
+          }
+          if (!active || child.fiber?.uid === null) {
+            try { await mountedFiber?.dispose?.() } catch {}
+            await rollbackPreset()
+            return
+          }
+          toolFiber = mountedFiber
+        } catch (error) {
+          if (toolFiber) {
+            const fiber = toolFiber
+            toolFiber = null
+            try { await fiber.dispose?.() } catch {}
+          }
+          await rollbackPreset()
+          throw error
+        }
+      })().catch(error => {
+        warn('failed to mount companion advisor', error)
+      })
+    })
   }
   // DSH owns admission, deduplication and replay of named runtime snapshots.
   ctx.effect(() => ctx.systemPrompt.context({

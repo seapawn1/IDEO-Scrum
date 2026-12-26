@@ -10,7 +10,7 @@ This schema governs `plugins/ideo-scrum-wiki/skills/wiki/` (the compiled working
 ## 1. Two-Plane Physical Boundary
 
 1. **Shipped Wiki Store (`plugins/ideo-scrum-wiki/skills/wiki/`, pure English)**:
-   - Distributed to Claude Code (`ideo-scrum-wiki` plugin) and DeepSeek Harness (`package.json` `files`).
+   - Distributed to Claude Code (`ideo-scrum-wiki` plugin, alongside companion on-demand `skills/second-opinion/SKILL.md` and read-only `agents/advisor.md`) and DeepSeek Harness (`package.json` `files`).
    - Holds ONLY `_index.md`, `SKILL.md`, and topical domain subdirectories (`roles/`, `artifacts/`, `workflows/`, `architecture/`).
    - Temporary build directories (`open_questions/`, `escalations.md`, and `MOVED TO [[slug]]` stubs) are consolidated and physically removed by the Organizer before publishing so end-user bundles hold zero build debris.
 2. **Repository Maintenance Plane (`raws/`, excluded from distribution & `docs/`)**:
@@ -30,7 +30,7 @@ When sources disagree, higher tiers and newer recorded Product Owner decisions s
 ```text
 _index.md                  Single complete topical-node catalog opened on demand from SKILL.md: <= 40-line "## Where to start" routing map (bare [[slug]] links; file paths live once in domain sections), then one line per node grouped under ## <Domain> headings. (<= 6,144 B)
 SKILL.md                   Slim native LLM-Wiki cross-host skill entry: 2-key frontmatter (name: wiki, description <= 500 chars), how to read this wiki (compact [ID] provenance, temporal history, CONFLICT marks, intentional departures), top-level 5-Gate flowchart TD, and explicit routing to _index.md as the single complete catalog. (<= 6,144 B; single-chunk < 7,200 cp / < 8,192 cp rendered in DSH)
-roles/<slug>.md            Actor identities, authority ceiling, Master context protection, SuperAgent dispatch, self-contained bias-free second-opinion protocol & L1/L2/L3 escalation bounds, Supporter pure relay, read-only Stakeholder review.
+roles/<slug>.md            Actor identities, authority ceiling, Master context protection, SuperAgent dispatch, L1/L2/L3 escalation bounds & companion second-opinion routing, Supporter pure relay, two-tier Stakeholder review.
 artifacts/<slug>.md        Clean scrum/ workspace topology, fixed commitments & hook table contracts, ProductBacklog.md invariants, stateless ScrumBoard.html, core terms & template boundaries.
 workflows/<slug>.md        Stage Gates, opt-in 5-minute timed-waiting mode, Sprint setup & splitting, pre-What team/worktree spin-up & free-form Refinement, lightweight emergent How & disposable prototypes, independent Test & red-light mutation gates, unified Sprint & IDEO Review/Retro closeout (delete active folder, merge main, default no automatic tag, retain historical sprint-* tags) & atomic Retro memory, parallel IDEO discovery (concise IdeoBacklog.md summary + sibling subfolders), cross-session log handoff.
 architecture/<slug>.md     Dual-plugin unidirectional decoupling & dual-host physical true toggle, and departures.md (our single intentional departure from SGEP, kept word-for-word aligned with README.md "How it differs from textbook Scrum").

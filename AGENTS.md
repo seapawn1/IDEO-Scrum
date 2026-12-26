@@ -7,7 +7,7 @@
 | 块 | 位置 | 性质 |
 |---|---|---|
 | 主插件本体 | `plugins/ideo-scrum/` | 交付物。三原典内核、3 纯骨架模板、3 命令、只读 `stakeholder` Agent、看板模板与承诺 hook |
-| 伴生 Wiki 插件 | `plugins/ideo-scrum-wiki/` | 可选独立伴生插件。承载工作约定 `wiki` 技能与 `wiki-trigger.sh`（关闭后零残留） |
+| 伴生 Wiki 插件 | `plugins/ideo-scrum-wiki/` | 可选独立伴生插件。承载工作约定 `wiki` 技能、按需去偏 `second-opinion` 技能、默认 `effort: max` 的只读 `advisor` Agent 与 `wiki-trigger.sh`（关闭后双端物理零残留） |
 | 方法论原料库 | `raws/` | PO 拍板的活跃原料层（按主题就地修订、Git 留史，供 LLM-Wiki 编译，排除在 `docs/` 与双端发布包外） |
 | DSH 分发包 | `dsh/`、`package.json`、`cordis.patch.yml` | 从仓库根目录安装的 bundle；与 Claude 版共用方法论正文 |
 | 工作记录 | `scrum/` | `ProductBacklog.md`、派生 `ScrumBoard.html` 及活跃 `sprint-*/`、`ideo-*/`（收官删活跃冲刺夹或已收口 `IdeoBacklog.md` 与已合入分支，未应用的 `ideo-*/` 原型可保留，不留归档文件与归档总索引） |
@@ -66,4 +66,4 @@
 - 大改约定：Developer 起草 → Master 审 → 对抗审查（全新子代理）→ PO 强审 → 收官（重型整套流程／陌生人无头套件仅在 PO 点名时加跑）。
 - 约定攒着集中改，冲刺进行中不改；PBI 与约定都不带版本标记。
 - PBI 状态只写产品日志；冲刺日志引用编号，不复写状态。
-- PO 放权、限时等待与第二意见边界（`master-full-delegate` / `timed-waiting` / `second-opinion`）：Master 获 PO 书面授权后享 100% 可获授权力上限（原话与依据记入日志第 4 章，无永久死禁区，但通用全权受 L1/L2/L3 分级约束——细则见 `plugins/ideo-scrum-wiki/skills/wiki/roles/second-opinion.md`）；若 PO 显式开启限时等待模式，等待前须写明默认推荐方案与 5 分钟单发提醒（`CronCreate(recurring: false)`），但 `git push`、公开发版、删未合入成果、外部写操作及未明文逐项豁免的 L3 红线事项永不因沉默或超时自动执行。
+- PO 放权、限时等待与第二意见边界（`master-full-delegate` / `timed-waiting` / `second-opinion`）：Master 获 PO 书面授权后享 100% 可获授权力上限（原话与依据记入日志第 4 章，无永久死禁区，但通用全权受 L1/L2/L3 分级约束——细则见 `plugins/ideo-scrum-wiki/skills/wiki/roles/escalation-tiers.md`，按需去偏第二意见入口见 `plugins/ideo-scrum-wiki/skills/second-opinion/SKILL.md` 与默认 `effort: max` 的只读 `agents/advisor.md`）；若 PO 显式开启限时等待模式，等待前须写明默认推荐方案与 5 分钟单发提醒（`CronCreate(recurring: false)`），但 `git push`、公开发版、删未合入成果、外部写操作及未明文逐项豁免的 L3 红线事项永不因沉默或超时自动执行。
