@@ -11,7 +11,7 @@
     {
       "name": "ideo-scrum-wiki",
       "source": "./plugins/ideo-scrum-wiki",
-      "description": "Optional working-conventions and multi-session orchestration wiki for IDEO-Scrum (disable cleanly in Claude Code when only the core framework is wanted)"
+      "description": "Optional working-conventions and multi-session orchestration wiki for IDEO-Scrum, including an on-demand bias-free second-opinion skill and effort: max read-only advisor (disable cleanly in Claude Code when only the core framework is wanted)"
     }
   ]
 }

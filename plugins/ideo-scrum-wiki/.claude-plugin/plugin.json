@@ -1,7 +1,7 @@
 {
   "name": "ideo-scrum-wiki",
   "version": "0.10.1",
-  "description": "Optional working conventions and multi-session orchestration wiki for IDEO-Scrum — role delegation, timed stage gates, scrum/ layout, and stateless board rules.",
+  "description": "Optional working conventions and multi-session orchestration wiki for IDEO-Scrum — role delegation, timed stage gates, scrum/ layout, stateless board rules, and on-demand bias-free second-opinion skill with default effort: max read-only advisor.",
   "author": { "name": "SeaPawn" },
   "icon": "./icon.png"
 }

@@ -21,6 +21,7 @@
     "plugins/ideo-scrum/template/",
     "plugins/ideo-scrum/board/",
     "plugins/ideo-scrum/icon.png",
+    "plugins/ideo-scrum-wiki/agents/",
     "plugins/ideo-scrum-wiki/skills/"
   ],
   "dsh": { "bundle": { "patch": "./cordis.patch.yml" } }

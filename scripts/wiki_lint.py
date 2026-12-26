@@ -29,7 +29,7 @@ DSH_PRUNER_CP = 8192
 BATCH_CHARS = 120_000
 TURN_CHUNK_CHARS = 3200
 SPRINT_28_CUTOFF_UTC = datetime.datetime(2026, 11, 23, 12, 0, 0, tzinfo=datetime.timezone.utc)
-EXPECTED_SELFTEST_CASES = 147
+EXPECTED_SELFTEST_CASES = 149
 
 ALLOWED_DOMAINS = {"roles", "artifacts", "workflows", "architecture", "concepts", "guides"}
 DOMAIN_SECTION_KEYWORDS = {
@@ -77,6 +77,7 @@ TOK_MEM = "mem" + "ory"
 TOK_WIKI = "wi" + "ki"
 TOK_RULES_LAYER = "rules-" + "layer"
 TOK_LEGACY_2COL_HOW = "| Sli" + "ce | Actionable Plan |"
+TOK_RETIRED_ROLES_SO = "roles/" + "second-opinion.md"
 
 REL_PATH_RE = re.compile(
     r"(?:`|\]\()((?:\.\./)*(?:_index\.md|(?:roles|artifacts|workflows|architecture|concepts|guides|"
@@ -1587,18 +1588,22 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
     if not departures_found:
         errors.append("Knowledge Wiki must include a 'departures.md' node for check_docs.py alignment")
 
-    # 4. L0 core plugin unidirectional zero reverse-reference guard
+    # 4. L0 core plugin & dsh/chunks.js unidirectional zero reverse-reference guard
+    rev_re = re.compile(
+        r"\b(?:ideo-scrum-" + TOK_WIKI + r"|" + TOK_RULES_LAYER + r"|skills/" + TOK_MEM + r"|skills/" + TOK_WIKI + r")\b",
+        re.I,
+    )
     l0_dir = repo_root / "plugins" / "ideo-scrum"
     if l0_dir.is_dir():
-        rev_re = re.compile(
-            r"\b(?:ideo-scrum-" + TOK_WIKI + r"|" + TOK_RULES_LAYER + r"|skills/" + TOK_MEM + r"|skills/" + TOK_WIKI + r")\b",
-            re.I,
-        )
         for p in sorted(l0_dir.rglob("*")):
             if p.is_file() and p.suffix in {".md", ".json", ".sh", ".html"}:
                 txt = p.read_text(encoding="utf-8", errors="ignore")
                 if rev_re.search(txt):
                     errors.append(f"{p.relative_to(repo_root).as_posix()}: L0 reverse reference to rules/wiki forbidden")
+    chunks_js = repo_root / "dsh" / "chunks.js"
+    if chunks_js.is_file():
+        if rev_re.search(chunks_js.read_text(encoding="utf-8", errors="ignore")):
+            errors.append("dsh/chunks.js: reverse reference to ideo-scrum-wiki/rules-layer forbidden")
 
     # 5. package.json isolation check
     pkg_p = repo_root / "package.json"
@@ -1620,6 +1625,7 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
         "docs/quick-start.zh-CN.md",
         "docs/maintaining.md",
         "docs/maintaining.zh-CN.md",
+        "AGENTS.md",
         "scripts/check_docs.py",
         "scripts/board_check/check.py",
     ]
@@ -1629,6 +1635,8 @@ def check_wiki_repo(repo_root: Path, extra_private_tokens: list[str] | None = No
             wtxt = wp.read_text(encoding="utf-8", errors="ignore")
             if stale_flat_tok in wtxt:
                 errors.append(f"{rel_watch}: stale '{stale_flat_tok}' reference must be migrated to new Wiki domain path")
+            if rel_watch not in {"scripts/check_docs.py", "scripts/board_check/check.py"} and TOK_RETIRED_ROLES_SO in wtxt:
+                errors.append(f"{rel_watch}: retired '{TOK_RETIRED_ROLES_SO}' reference must be migrated to roles/escalation-tiers.md")
     if has_raw11:
         raw11_watch_paths = [
             "README.md",
@@ -4231,6 +4239,21 @@ def run_selftest() -> int:
             rep_p148 = check_wiki_repo(d_p148)
             if not rep_p148["ok"]:
                 failures.append(f"{case_name}: expected ok, got {rep_p148['errors']}")
+
+        # Sprint 51 (PBI-150): retired roles/second-opinion.md watch & dsh/chunks.js reverse-ref guards
+        expect_fail(
+            "p150_stale_roles_second_opinion_in_readme",
+            lambda d: write_lf(d / "README.md", f"# Demo\n\nSee {TOK_RETIRED_ROLES_SO} for details.\n"),
+            TOK_RETIRED_ROLES_SO,
+        )
+        expect_fail(
+            "p150_dsh_chunks_reverse_ref_to_wiki",
+            lambda d: (
+                (d / "dsh").mkdir(parents=True, exist_ok=True),
+                write_lf(d / "dsh" / "chunks.js", f"export const BAD = 'ideo-scrum-{TOK_WIKI}:second-opinion';\n"),
+            ),
+            "dsh/chunks.js",
+        )
 
     if cases_run != EXPECTED_SELFTEST_CASES:
         failures.append(f"EXPECTED_SELFTEST_CASES={EXPECTED_SELFTEST_CASES} drifted from actual cases_run={cases_run}")

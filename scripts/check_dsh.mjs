@@ -4,9 +4,16 @@ import fs, { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSy
 import { syncBuiltinESMExports } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { test } from 'node:test'
-import { apply, Config, resolveRules, roles as exportedRoles } from '../dsh/index.js'
+import {
+  ADVISOR_SUBAGENT_TOOL_CONFIG,
+  apply,
+  Config,
+  createAdvisorPresetConfig,
+  resolveRules,
+  roles as exportedRoles,
+} from '../dsh/index.js'
 import {
   cpLen,
   DSH_CATALOG_MAX_LENGTH,
@@ -30,10 +37,15 @@ const legacySmRole = 'scrum-' + 'master'
 const legacyDocsDir = 'docu' + 'ments'
 const legacySprintArchiveDir = 'scrum/' + 'sprint'
 const legacyDetailsDir = 'det' + 'ails'
+const companionSkills = ['wiki', 'second-opinion']
+const retiredRolesSoPath = 'roles/' + 'second-opinion.md'
+const retiredSoAdvisorType = 'second-opinion:' + 'advisor'
+const retiredSoSlashCmd = '/second-opinion:' + 'second-opinion'
+const retiredSoMarketplace = 'second-opinion@' + 'seapawn'
 
 function skillFile(baseName) {
-  return baseName === 'wiki'
-    ? join(wikiPlugin, 'skills', 'wiki', 'SKILL.md')
+  return companionSkills.includes(baseName)
+    ? join(wikiPlugin, 'skills', baseName, 'SKILL.md')
     : join(plugin, 'skills', baseName, 'SKILL.md')
 }
 
@@ -78,7 +90,7 @@ function fixture(t) {
 }
 
 function canonical(path) {
-  const [, description, content] = /^---\r?\n(?:name: [^\r\n]+\r?\n)?description: (.+)\r?\n---\r?\n([\s\S]*)$/.exec(readFileSync(path, 'utf8'))
+  const [, description, content] = /^---\r?\n(?:name: [^\r\n]+\r?\n)?description: (.+)\r?\n(?:argument-hint: [^\r\n]+\r?\n)?---\r?\n([\s\S]*)$/.exec(readFileSync(path, 'utf8'))
   return { description: JSON.parse(description), content }
 }
 
@@ -155,9 +167,9 @@ test('register the three role bodies, three kernels, and companion wiki with res
   const { skills, contexts, dispose } = mount()
   const keys = [...skills.keys()]
   const primaryKeys = keys.filter(k => !/-\d+$/.test(k))
-  assert.deepEqual(primaryKeys, [...kernels, 'wiki', ...roles])
+  assert.deepEqual(primaryKeys, [...kernels, ...companionSkills, ...roles])
   assert.ok(!skills.has('design-kernel') && !skills.has('designer'))
-  assert.ok(!skills.has('stakeholder') && !skills.has(legacySmRole) && !skills.has(legacyMemToken))
+  assert.ok(!skills.has('stakeholder') && !skills.has('advisor') && !skills.has(legacySmRole) && !skills.has(legacyMemToken))
   const win260AmpPath = `S:\\${'deep&worktree_'.repeat(16)}plugins\\ideo-scrum\\skills\\sprint-kernel`.slice(0, 260)
 
   for (const [name, entry] of skills) {
@@ -181,7 +193,9 @@ test('register the three role bodies, three kernels, and companion wiki with res
       const s = entry.content.indexOf(scrum)
       const w = entry.content.indexOf(wiki)
       assert.ok(i >= 0 && s > i && w > s, `${name} must preload the full unsplit ideo and scrum bodies and the Wiki, in that order`)
-      assert.doesNotMatch(entry.content, /Preloaded kernel: sprint-kernel/)
+      assert.doesNotMatch(entry.content, /Preloaded kernel: sprint-kernel|Preloaded kernel: second-opinion/)
+      assert.equal(entry.content.includes(canonical(skillFile('second-opinion')).content.trim()), false, `${name} must never preload second-opinion in turn-1 prelude`)
+      assert.match(entry.content, /read-only `advisor` subagent tool/)
       assert.doesNotMatch(entry.content, /\[Continued in part /)
     } else {
       assert.equal(entry.content.includes('\r'), false, `${name} chunk must be LF-normalized`)
@@ -238,19 +252,26 @@ test('register the three role bodies, three kernels, and companion wiki with res
     assert.match(simulatePruner(unsplitRendered) ?? '', /\[... tool result middle pruned ...\]/)
   }
 
-  // Companion wiki SKILL.md (<= 6,144 B native LLM-Wiki entry) stays single-chunk and never triggers ToolResultPruner
-  const wikiParts = collectParts(skills, 'wiki')
-  assert.equal(wikiParts.length, 1, 'slimmed wiki SKILL.md must fit in a single DSH chunk')
-  assert.ok(!skills.has('wiki-2'), 'slimmed wiki must not emit wiki-2 continuation chunk')
-  assert.doesNotMatch(wikiParts[0].content, /\[Part |\[Continued in part /)
-  const expectedWikiLf = canonical(skillFile('wiki')).content.replace(/\r\n?/g, '\n').trim()
-  assert.equal(wikiParts[0].content, expectedWikiLf, 'single-chunk wiki body must match canonical SKILL.md')
-  const unsplitWikiRendered = renderDshSkillContent({
-    name: 'wiki',
-    resourceBase: { kind: 'directory', path: skillDirOf('wiki') },
-    content: expectedWikiLf,
-  })
-  assert.equal(simulatePruner(unsplitWikiRendered), null, 'slimmed wiki must never be pruned by ToolResultPruner')
+  // Companion wiki and second-opinion SKILL.md files stay single-chunk and never trigger ToolResultPruner
+  for (const compName of companionSkills) {
+    const compParts = collectParts(skills, compName)
+    assert.equal(compParts.length, 1, `companion ${compName} SKILL.md must fit in a single DSH chunk`)
+    assert.ok(!skills.has(`${compName}-2`), `companion ${compName} must not emit ${compName}-2 continuation chunk`)
+    assert.doesNotMatch(compParts[0].content, /\[Part |\[Continued in part /)
+    const expectedCompLf = canonical(skillFile(compName)).content.replace(/\r\n?/g, '\n').trim()
+    assert.equal(compParts[0].content, expectedCompLf, `single-chunk ${compName} body must match canonical SKILL.md`)
+    const unsplitCompRendered = renderDshSkillContent({
+      name: compName,
+      resourceBase: { kind: 'directory', path: skillDirOf(compName) },
+      content: expectedCompLf,
+    })
+    assert.equal(simulatePruner(unsplitCompRendered), null, `companion ${compName} must never be pruned by ToolResultPruner`)
+  }
+  assert.match(skills.get('second-opinion').description, /^Use ONLY when /)
+  assert.match(skills.get('second-opinion').description, /NEVER invoke proactively/)
+  assert.match(skills.get('second-opinion').description, /\/second-opinion/)
+  assert.match(skills.get('second-opinion').description, /\badvisor\b/)
+  assert.equal(/ideo-scrum-wiki|Memory|Wiki|rules-layer/i.test(skills.get('second-opinion').description), false)
 
   // Semantic guardrails and zero-rules-layer reverse-reference sentinels on the 3 compact kernel descriptions
   assert.match(skills.get('ideo-kernel').description, /^Use when /)
@@ -274,7 +295,7 @@ test('register the three role bodies, three kernels, and companion wiki with res
   // Every chunk of every model-invocable skill resolves all concrete relative .md/.html links in <=2 parent hops
   const relRefRe = new RegExp(`(?:\`|\\]\\()((?:\\.\\.\\/)*(?:_index\\.md|(?:methods|references|modes|IDEO-modes|events|${legacyDetailsDir}|roles|artifacts|workflows|architecture|concepts|guides|${legacyMemToken}|design-kernel|assets|template|board|[a-z]+-kernel)\\/[A-Za-z0-9._/-]+\\.(?:md|html)))(?:\`|#|\\))`, 'g')
   let verifiedLinkCount = 0
-  for (const baseName of [...kernels, 'wiki']) {
+  for (const baseName of [...kernels, ...companionSkills]) {
     for (const part of collectParts(skills, baseName)) {
       for (const m of part.content.matchAll(relRefRe)) {
         const rel = m[1]
@@ -289,7 +310,7 @@ test('register the three role bodies, three kernels, and companion wiki with res
 
   // Every sub-document under skills/<skill>/**/*.md resolves concrete relative links against its skill Base directory
   let verifiedSubdocLinkCount = 0
-  for (const baseName of [...kernels, 'wiki']) {
+  for (const baseName of [...kernels, ...companionSkills]) {
     const skillDir = skillDirOf(baseName)
     for (const mdPath of walkMd(skillDir)) {
       if (mdPath === join(skillDir, 'SKILL.md')) continue
@@ -347,6 +368,7 @@ test('bundle, dual-plugin marketplace, Config schema, read-only stakeholder, exi
   assert.ok(!manifest.dependencies && !manifest.scripts)
   assert.ok(!manifest.files.some(f => f.startsWith('raws')), 'raws/ must never be packed into DSH bundle')
   assert.ok(manifest.files.includes('plugins/ideo-scrum/agents/'))
+  assert.ok(manifest.files.includes('plugins/ideo-scrum-wiki/agents/'))
   assert.ok(manifest.files.includes('plugins/ideo-scrum-wiki/skills/'))
 
   // DSH Schemastery Config schema contract (non-volatile mount-time toggle)
@@ -369,6 +391,7 @@ test('bundle, dual-plugin marketplace, Config schema, read-only stakeholder, exi
   assert.match(patchText, /write: false/)
   assert.match(patchText, /edit: false/)
   assert.doesNotMatch(patchText, /dsh-tool-bash|dsh-tool-pwsh|dsh-tool-workflow/)
+  assert.doesNotMatch(patchText, /second-opinion|advisor/i, 'cordis.patch.yml must carry zero static second-opinion or advisor entries')
   assert.match(patchText, /id: tool-stakeholder[\s\S]*?toolName: stakeholder[\s\S]*?agentPreset: stakeholder[\s\S]*?maxDepth: 1/)
 
   assert.equal(read(manifest.exports['./icon']).subarray(0, 8).toString('hex'), '89504e470d0a1a0a')
@@ -618,7 +641,7 @@ test('PBI-108 & PBI-125: switch rules layer off in DSH via env or Config, map le
   const offMount = mount({ rules: 'off' })
   const offKeys = [...offMount.skills.keys()]
   assert.deepEqual(offKeys.filter(k => !/-\d+$/.test(k)), [...kernels, ...roles])
-  assert.ok(!offKeys.some(k => k === 'wiki' || /^wiki-\d+$/.test(k)), 'rules=off must omit wiki and all wiki-* continuations')
+  assert.ok(!offKeys.some(k => k === 'wiki' || /^wiki-\d+$/.test(k) || k === 'second-opinion' || /^second-opinion-\d+$/.test(k)), 'rules=off must omit wiki, second-opinion, and all continuations')
   assert.ok(!offMount.contexts.has('ideo-scrum:wiki'))
   const rulesCtx = offMount.contexts.get('ideo-scrum:rules')
   assert.ok(rulesCtx)
@@ -627,13 +650,18 @@ test('PBI-108 & PBI-125: switch rules layer off in DSH via env or Config, map le
   const offText = rulesCtx.text({ agent: { session: { cwd: tmpdir() } } })
   assert.match(offText, /ideo-scrum rules-layer: off/)
   assert.match(offText, /`wiki-\*`/)
+  assert.match(offText, /`second-opinion`/)
+  assert.match(offText, /do not call `advisor`/)
   assert.match(offText, /`{"name":"sprint-kernel"}` and each continuation part/)
   for (const role of roles) {
     const body = offMount.skills.get(role).content
     assert.match(body, /Preloaded kernel: ideo-kernel/)
     assert.match(body, /Preloaded kernel: scrum-kernel/)
     assert.doesNotMatch(body, /Preloaded kernel: wiki/)
+    assert.doesNotMatch(body, /Preloaded kernel: second-opinion/)
     assert.doesNotMatch(body, /and the Wiki are already loaded below/)
+    assert.doesNotMatch(body, /read-only `advisor` subagent tool/, 'rules=off role toolMapping must not advertise advisor')
+    assert.match(body, /do not call `advisor`/)
     assert.match(body, /ideo-scrum rules-layer: off/)
   }
   offMount.dispose()
@@ -641,7 +669,7 @@ test('PBI-108 & PBI-125: switch rules layer off in DSH via env or Config, map le
 
   process.env.IDEO_SCRUM_RULES = ' off\r'
   const envOff = mount({ rules: 'wiki' })
-  assert.ok(![...envOff.skills.keys()].some(k => k === 'wiki' || /^wiki-\d+$/.test(k)))
+  assert.ok(![...envOff.skills.keys()].some(k => k === 'wiki' || /^wiki-\d+$/.test(k) || k === 'second-opinion' || /^second-opinion-\d+$/.test(k)))
   assert.ok(!envOff.contexts.has('ideo-scrum:wiki'))
   envOff.dispose()
 
@@ -653,7 +681,7 @@ test('PBI-108 & PBI-125: switch rules layer off in DSH via env or Config, map le
     if (envVal) process.env.IDEO_SCRUM_RULES = envVal
     else delete process.env.IDEO_SCRUM_RULES
     const m = mount(cfg)
-    assert.ok(m.skills.has('wiki') && !m.skills.has('wiki-2') && m.contexts.has('ideo-scrum:wiki'))
+    assert.ok(m.skills.has('wiki') && !m.skills.has('wiki-2') && m.skills.has('second-opinion') && !m.skills.has('second-opinion-2') && m.contexts.has('ideo-scrum:wiki'))
     const warn = m.contexts.get('ideo-scrum:rules')
     assert.ok(warn)
     assert.equal(warn.text({}), '')
@@ -3878,6 +3906,360 @@ test('Sprint 47 (PBI-135): Monorepo single-session track locking, 5-event hook g
       assert.match(card.body, /严禁执行任何 `git push` 或 `gh` 命令/)
       assert.match(card.body, /严禁读取或改写[\s\S]*`~\/\.claude`[\s\S]*`~\/\.dsh`[\s\S]*junction[\s\S]*清理所建的 `%TEMP%` \/ `\$TMPDIR` \/ `\/tmp` 临时沙盒目录/)
       assert.match(card.body, /0 B/)
+    }
+  })
+})
+
+test('Sprint 51 (PBI-150 / fb-041): companion second-opinion & effort:max advisor contracts, DSH dynamic mount/rules=off zero-residue, and L1/L2/L3 escalation-tiers split', async t => {
+  await t.test('S51-01: companion skills/second-opinion/SKILL.md and agents/advisor.md enforce pure LF, effort:max, host-agnostic model rules, read-only tool bounds, and zero role/host coupling', () => {
+    const skillPath = join(wikiPlugin, 'skills', 'second-opinion', 'SKILL.md')
+    const agentPath = join(wikiPlugin, 'agents', 'advisor.md')
+    assert.equal(existsSync(skillPath), true, 'missing plugins/ideo-scrum-wiki/skills/second-opinion/SKILL.md')
+    assert.equal(existsSync(agentPath), true, 'missing plugins/ideo-scrum-wiki/agents/advisor.md')
+
+    const skillRaw = readFileSync(skillPath, 'utf8')
+    const agentRaw = readFileSync(agentPath, 'utf8')
+    assert.equal(skillRaw.includes('\r'), false, 'second-opinion/SKILL.md must keep pure LF line endings')
+    assert.equal(agentRaw.includes('\r'), false, 'agents/advisor.md must keep pure LF line endings')
+
+    // 1. SKILL.md frontmatter & body contract
+    const fmMatch = skillRaw.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/)
+    assert.ok(fmMatch, 'second-opinion/SKILL.md must have valid LF YAML frontmatter')
+    const [, skillFm, skillBody] = fmMatch
+    assert.match(skillFm, /^name:\s*second-opinion$/m)
+    assert.doesNotMatch(skillFm, /^disable-model-invocation\s*:/m)
+    assert.match(skillFm, /^argument-hint:\s*"\[.+\]"$/m)
+    const skillDescLine = skillFm.split('\n').find(line => line.startsWith('description:'))
+    assert.ok(skillDescLine, 'second-opinion/SKILL.md must declare description')
+    const parsedSkillDesc = JSON.parse(skillDescLine.replace(/^description:\s*/, ''))
+    assert.ok(parsedSkillDesc.length >= 100 && parsedSkillDesc.length <= 1024, `SKILL.md description length ${parsedSkillDesc.length} out of 100..1024`)
+    assert.match(parsedSkillDesc, /NEVER invoke proactively/)
+    assert.match(parsedSkillDesc, /\/second-opinion(?!:)\b/)
+    assert.match(parsedSkillDesc, /\/ideo-scrum-wiki:second-opinion\b/)
+    assert.match(parsedSkillDesc, /ideo-scrum-wiki:advisor/)
+    assert.match(parsedSkillDesc, /max/i)
+
+    assert.match(skillBody, /\/second-opinion(?!:)\b/)
+    assert.match(skillBody, /\/ideo-scrum-wiki:second-opinion\b/)
+    assert.match(skillBody, /absolute paths/i)
+    assert.match(skillBody, /hybrid/i)
+    assert.match(skillBody, /never rewrite on-disk file contents/i)
+    assert.match(skillBody, /earlier answer or rationale drafts/i)
+    assert.match(skillBody, /objective specification/i)
+    assert.match(skillBody, /subagent_type`:\s*`"ideo-scrum-wiki:advisor"`/)
+    assert.match(skillBody, /Default to `model: "fable"`/)
+    assert.match(skillBody, /Default to `effort: "max"`/)
+    assert.match(skillBody, /do not omit it, because `ideo-scrum-wiki:advisor` defines `model: inherit`/i)
+    assert.match(skillBody, /`opus`[\s\S]*`sonnet`[\s\S]*`haiku`[\s\S]*`fable`/)
+    assert.match(skillBody, /`low`[\s\S]*`medium`[\s\S]*`high`[\s\S]*`xhigh`[\s\S]*`max`/)
+    assert.match(skillBody, /stop immediately without calling `Agent`/i)
+    assert.match(skillBody, /or map a full model ID or parent model name onto one of the four aliases/i)
+    assert.match(skillBody, /Unavailable model[\s\S]*Never silently swap to another model/i)
+    assert.match(skillBody, /### On DeepSeek Harness \(`advisor` subagent tool\)/)
+    assert.match(skillBody, /UNSUPPORTED_REASONING_EFFORT/)
+    assert.match(skillBody, /`list_subagent_models`/)
+    assert.match(skillBody, /Never pass Claude-specific model aliases/i)
+    assert.match(skillBody, /inline primary materials/i)
+    assert.match(skillBody, /unverified/i)
+
+    // 2. agents/advisor.md frontmatter & body contract (deterministic guard beyond CLI validator)
+    assert.ok(agentRaw.startsWith('---\n'), 'agents/advisor.md must start with ---\\n')
+    const endFence = agentRaw.indexOf('\n---\n', 4)
+    assert.ok(endFence > 4, 'agents/advisor.md frontmatter must close with ---')
+    const agentFm = agentRaw.slice(4, endFence)
+    const agentBody = agentRaw.slice(endFence + 5)
+
+    assert.match(agentFm, /^name:\s*advisor$/m)
+    assert.match(agentFm, /^model:\s*inherit$/m)
+    assert.match(agentFm, /^effort:\s*max$/m, 'agents/advisor.md must explicitly declare effort: max')
+    assert.match(agentFm, /^color:\s*cyan$/m)
+    assert.match(agentFm, /^tools:\s*\["Read"\]$/m)
+
+    const agentDescLine = agentFm.split('\n').find(line => line.startsWith('description:'))
+    assert.ok(agentDescLine, 'agents/advisor.md must contain single-line description')
+    assert.match(agentDescLine, /^description:\s*"Use this agent when /)
+    assert.ok(agentDescLine.includes('<example>') && agentDescLine.includes('</example>'))
+    assert.ok(agentDescLine.length >= 100 && agentDescLine.length <= 5000)
+    assert.match(agentDescLine, /second-opinion skill/i)
+    assert.match(agentDescLine, /Never call ideo-scrum-wiki:advisor directly bypassing/i)
+    assert.match(agentDescLine, /Never summon it proactively/i)
+
+    const disallowedLine = agentFm.split('\n').find(line => line.startsWith('disallowedTools:'))
+    assert.ok(disallowedLine, 'agents/advisor.md must declare disallowedTools')
+    const disallowedSet = new Set(
+      disallowedLine.replace(/^disallowedTools:\s*/, '').split(',').map(s => s.trim()).filter(Boolean),
+    )
+    const expectedForbidden = ['Write', 'Edit', 'NotebookEdit', 'Bash', 'PowerShell', 'Agent', 'Workflow', 'SendMessage', 'WebFetch', 'WebSearch', 'mcp__*']
+    assert.equal(disallowedSet.size, expectedForbidden.length)
+    for (const forbiddenTool of expectedForbidden) {
+      assert.ok(disallowedSet.has(forbiddenTool), `disallowedTools must contain ${forbiddenTool}`)
+    }
+
+    assert.ok(agentBody.length >= 200 && agentBody.length <= 10000)
+    assert.match(agentBody, /\bYou are\b/)
+    assert.match(agentBody, /labeled objective inline materials/i)
+    assert.match(agentBody, /combination of both/i)
+    assert.match(agentBody, /sole sources/i)
+    assert.match(agentBody, /labeled inline brief materials/i)
+    assert.doesNotMatch(agentRaw, /\bSkill\b/)
+    assert.doesNotMatch(agentRaw, /\{\{/, 'agents/advisor.md must carry zero {{...}} dsh-persona interpolation groups')
+
+    // 3. Zero Scrum-role, private-host, or retired standalone-plugin coupling across both companion files
+    const alwaysForbidden = [
+      { label: 'ideo-scrum: core namespace', re: /ideo-scrum:/i },
+      { label: 'ideo-kernel skill', re: /\bideo-kernel\b/i },
+      { label: 'scrum-kernel skill', re: /\bscrum-kernel\b/i },
+      { label: 'sprint-kernel skill', re: /\bsprint-kernel\b/i },
+      { label: 'Scrum role phrasing', re: /\bScrum role\b/i },
+      { label: 'Product Owner phrasing', re: /\bProduct Owner\b/i },
+      { label: 'outside Stakeholder phrasing', re: /\boutside Stakeholder\b/i },
+      { label: 'Magpie coupling', re: /\bmagpie\b/i },
+      { label: 'Claude-3p / 3P coupling', re: /\b(?:claude-3p|3p)\b/i },
+      { label: 'Mod coupling', re: /\bmods?\b/i },
+      { label: 'retired standalone advisor type', re: new RegExp(retiredSoAdvisorType, 'i') },
+      { label: 'retired standalone slash command', re: new RegExp(retiredSoSlashCmd, 'i') },
+      { label: 'retired standalone marketplace id', re: new RegExp(retiredSoMarketplace, 'i') },
+    ]
+    for (const [rel, raw] of [['skills/second-opinion/SKILL.md', skillRaw], ['agents/advisor.md', agentRaw]]) {
+      const lines = raw.split('\n')
+      lines.forEach((line, idx) => {
+        for (const { label, re } of alwaysForbidden) {
+          assert.doesNotMatch(line, re, `${rel}:${idx + 1} must not contain ${label}`)
+        }
+        const isDisallowedTools = rel === 'agents/advisor.md' && /^disallowedTools:/.test(line)
+        if (!isDisallowedTools) {
+          assert.doesNotMatch(line, /\bworkflows?\b/i, `${rel}:${idx + 1} must not mention Workflow outside disallowedTools`)
+        }
+      })
+    }
+  })
+
+  await t.test('S51-02: DSH dynamic Cordis mount registers read-only advisor only when rules!=off, survives async mid-flight dispose races, and leaves 0 residue on rules=off/dispose', async () => {
+    const presetCfg = createAdvisorPresetConfig()
+    assert.equal(presetCfg.id, 'advisor')
+    assert.equal(presetCfg.name, 'Advisor')
+    assert.deepEqual(presetCfg.plugins.map(p => p.id), ['persona', 'agent-instructions', 'time-context', 'tool-fs'])
+    const fsRow = presetCfg.plugins.find(p => p.id === 'tool-fs')
+    assert.deepEqual(fsRow.config, { write: false, edit: false })
+    assert.equal(presetCfg.plugins.some(p => /search|skill|bash|pwsh|workflow|subagent|web/i.test(p.name)), false)
+    assert.match(presetCfg.plugins[0].config.prefix, /You are the advisor/)
+
+    assert.deepEqual(ADVISOR_SUBAGENT_TOOL_CONFIG, {
+      provider: 'spawn',
+      toolName: 'advisor',
+      agentPreset: 'advisor',
+      maxDepth: 1,
+      modelSelection: true,
+    })
+    assert.equal('agentOptions' in ADVISOR_SUBAGENT_TOOL_CONFIG, false, 'must not hardcode agentOptions.reasoningEffort on DSH')
+    assert.equal('modelDiscovery' in ADVISOR_SUBAGENT_TOOL_CONFIG, false, 'must not collide with host list_subagent_models registration')
+
+    function mountWithDynamicHost(config, { delayPresetMs = 0, delayImportMs = 0, failImport = false } = {}) {
+      const skills = new Map()
+      const contexts = new Map()
+      const presets = new Map()
+      const tools = new Map()
+      const events = []
+      const effects = []
+      const childFibers = []
+      const register = bucket => entry => {
+        assert.ok(!bucket.has(entry.name))
+        bucket.set(entry.name, entry)
+        return () => bucket.delete(entry.name)
+      }
+      function MockToolSubagent(subCtx, subCfg) {
+        assert.ok(presets.has(subCfg.agentPreset), 'advisor preset must be registered before advisor tool mounts')
+        events.push(`tool:add:${subCfg.toolName}`)
+        tools.set(subCfg.toolName, subCfg)
+        subCtx.effect(() => () => {
+          tools.delete(subCfg.toolName)
+          events.push(`tool:del:${subCfg.toolName}`)
+        })
+      }
+      const ctx = {
+        config,
+        effect: install => {
+          const fn = install()
+          if (typeof fn === 'function') effects.push(fn)
+          return fn
+        },
+        skills: { register: register(skills) },
+        systemPrompt: { context: register(contexts) },
+        workingDirectory: { get: session => session.cwd },
+        inject: (deps, callback) => {
+          events.push(`inject:${deps.join(',')}`)
+          const childEffects = []
+          const subFibers = []
+          const childFiber = { uid: 1 }
+          const child = {
+            fiber: childFiber,
+            effect: install => {
+              const fn = install()
+              if (typeof fn === 'function') childEffects.push(fn)
+              return fn
+            },
+            agentPresets: {
+              register: async def => {
+                if (delayPresetMs > 0) await new Promise(r => setTimeout(r, delayPresetMs))
+                presets.set(def.id, def)
+                events.push(`preset:add:${def.id}`)
+                return async () => {
+                  if (presets.delete(def.id)) events.push(`preset:del:${def.id}`)
+                }
+              },
+            },
+            loader: {
+              import: async spec => {
+                events.push(`import:${spec}`)
+                if (delayImportMs > 0) await new Promise(r => setTimeout(r, delayImportMs))
+                if (failImport) throw new Error('simulated loader import failure')
+                return { default: MockToolSubagent }
+              },
+              unwrapExports: mod => mod?.default ?? mod,
+            },
+            plugin: (PluginFn, pluginCfg) => {
+              const subEffects = []
+              const subCtx = {
+                effect: install => {
+                  const fn = install()
+                  if (typeof fn === 'function') subEffects.push(fn)
+                  return fn
+                },
+              }
+              PluginFn(subCtx, pluginCfg)
+              const subFiber = {
+                dispose: () => {
+                  while (subEffects.length) subEffects.pop()()
+                },
+              }
+              subFibers.push(subFiber)
+              return subFiber
+            },
+            logger: () => ({ warn: msg => events.push(`warn:${msg}`) }),
+          }
+          callback(child)
+          childFibers.push(async () => {
+            childFiber.uid = null
+            while (subFibers.length) subFibers.pop().dispose()
+            while (childEffects.length) await childEffects.pop()()
+          })
+        },
+      }
+      apply(ctx, config)
+      return {
+        skills,
+        contexts,
+        presets,
+        tools,
+        events,
+        dispose: async () => {
+          while (childFibers.length) await childFibers.pop()()
+          while (effects.length) await effects.pop()()
+        },
+      }
+    }
+
+    // (a) Active mode ('wiki' and legacy 'memory'): mounts second-opinion + advisor preset + advisor tool, and disposes to 0
+    for (const activeCfg of [{}, { rules: 'wiki' }, { rules: legacyMemToken }]) {
+      const m = mountWithDynamicHost(activeCfg)
+      await new Promise(r => setTimeout(r, 15))
+      assert.equal(m.skills.has('second-opinion'), true)
+      assert.equal(m.presets.has('advisor'), true)
+      assert.equal(m.tools.has('advisor'), true)
+      assert.deepEqual(m.events.slice(0, 4), [
+        'inject:loader,agentPresets',
+        'preset:add:advisor',
+        'import:@deepseek-ai/dsh-tool-subagent',
+        'tool:add:advisor',
+      ])
+      await m.dispose()
+      assert.equal(m.skills.size + m.contexts.size + m.presets.size + m.tools.size, 0)
+    }
+
+    // (b) Disabled mode (rules: 'off'): zero inject, zero loader import, zero preset/tool/skill registration
+    const off = mountWithDynamicHost({ rules: 'off' })
+    await new Promise(r => setTimeout(r, 15))
+    assert.equal(off.skills.has('second-opinion'), false)
+    assert.equal(off.presets.size, 0)
+    assert.equal(off.tools.size, 0)
+    assert.deepEqual(off.events, [])
+    await off.dispose()
+
+    // (c) Mid-flight dispose races & import failure rollback: zero leaked preset or tool
+    const racePreset = mountWithDynamicHost({ rules: 'wiki' }, { delayPresetMs: 25 })
+    await racePreset.dispose()
+    await new Promise(r => setTimeout(r, 40))
+    assert.equal(racePreset.presets.size + racePreset.tools.size, 0, 'dispose during pending preset register must unregister cleanly')
+
+    const raceImport = mountWithDynamicHost({ rules: 'wiki' }, { delayImportMs: 25 })
+    await new Promise(r => setTimeout(r, 5))
+    await raceImport.dispose()
+    await new Promise(r => setTimeout(r, 40))
+    assert.equal(raceImport.presets.size + raceImport.tools.size, 0, 'dispose during pending loader.import must unregister preset')
+
+    const failedImport = mountWithDynamicHost({ rules: 'wiki' }, { failImport: true })
+    await new Promise(r => setTimeout(r, 15))
+    assert.equal(failedImport.presets.size + failedImport.tools.size, 0, 'loader.import rejection must roll back advisor preset')
+    assert.ok(failedImport.events.some(e => e.startsWith('warn:failed to mount companion advisor:')))
+    await failedImport.dispose()
+
+    // (d) When global @deepseek-ai/dsh is installed locally, validate against real DSH Schemastery schemas
+    const globalDshNm = process.env.APPDATA
+      ? join(process.env.APPDATA, 'npm', 'node_modules', '@deepseek-ai', 'dsh', 'node_modules', '@deepseek-ai')
+      : ''
+    if (globalDshNm && existsSync(join(globalDshNm, 'dsh-agent-preset', 'lib', 'index.js'))) {
+      const presetPkg = await import(pathToFileURL(join(globalDshNm, 'dsh-agent-preset', 'lib', 'index.js')).href)
+      const toolPkg = await import(pathToFileURL(join(globalDshNm, 'dsh-tool-subagent', 'lib', 'index.js')).href)
+      const AgentPresetCls = presetPkg.default ?? presetPkg
+      const validatedPreset = AgentPresetCls.Config(presetCfg)
+      assert.equal(validatedPreset.id, 'advisor')
+      const validatedTool = toolPkg.Config({ ...ADVISOR_SUBAGENT_TOOL_CONFIG })
+      assert.equal(validatedTool.toolName, 'advisor')
+      assert.equal(validatedTool.agentPreset, 'advisor')
+      assert.equal(validatedTool.modelSelection, true)
+      assert.equal(validatedTool.agentOptions, undefined)
+    }
+  })
+
+  await t.test('S51-03: roles/escalation-tiers.md preserves L1/L2/L3 flowchart & redlines losslessly while active repo surfaces hold zero retired roles/second-opinion.md or standalone namespace residue', () => {
+    assert.equal(existsSync(join(wikiPlugin, 'skills', 'wiki', retiredRolesSoPath)), false, 'retired roles/second-opinion.md must be deleted')
+    const escPath = join(wikiPlugin, 'skills', 'wiki', 'roles', 'escalation-tiers.md')
+    assert.equal(existsSync(escPath), true, 'roles/escalation-tiers.md must exist')
+    const escRaw = readFileSync(escPath, 'utf8')
+    assert.equal(escRaw.includes('\r'), false, 'roles/escalation-tiers.md must keep LF line endings')
+    assert.ok(Buffer.byteLength(escRaw, 'utf8') <= 6144, 'roles/escalation-tiers.md must stay <= 6,144 B')
+    assert.match(escRaw, /flowchart TD/)
+    assert.match(escRaw, /decision intent/i)
+    assert.match(escRaw, /\*\*L1 \(PO present, un-delegated\)\*\*/)
+    assert.match(escRaw, /\*\*L2 \(PO away under written delegation/)
+    assert.match(escRaw, /\*\*L3 \(hard-stop escalation/)
+    assert.match(escRaw, /silence or timeout never authorizes L3/i)
+    assert.match(escRaw, /formative second opinion/)
+    assert.match(escRaw, /second-opinion/)
+    assert.match(escRaw, /advisor/)
+
+    // Active surfaces must contain zero retired path or standalone capsule namespace strings
+    const activeFiles = [
+      ...walkMd(wikiPlugin),
+      join(root, 'dsh', 'index.js'),
+      join(root, 'dsh', 'chunks.js'),
+      join(root, 'dsh', 'locale', 'en.json'),
+      join(root, 'dsh', 'locale', 'zh.json'),
+      join(root, 'AGENTS.md'),
+      join(root, 'README.md'),
+      join(root, 'README.zh-CN.md'),
+      join(root, 'docs', 'quick-start.md'),
+      join(root, 'docs', 'quick-start.zh-CN.md'),
+      join(root, 'docs', 'maintaining.md'),
+      join(root, 'docs', 'maintaining.zh-CN.md'),
+      join(root, 'docs', 'glossary.md'),
+      ...readdirSync(join(root, 'raws')).filter(n => /^[0-9]{2}-.*\.md$/.test(n) || n === '_schema.md').map(n => join(root, 'raws', n)),
+    ]
+    for (const file of activeFiles) {
+      const text = readFileSync(file, 'utf8')
+      for (const retiredTok of [retiredRolesSoPath, retiredSoAdvisorType, retiredSoSlashCmd, retiredSoMarketplace]) {
+        assert.equal(text.includes(retiredTok), false, `${file} must not contain retired token "${retiredTok}"`)
+      }
     }
   })
 })

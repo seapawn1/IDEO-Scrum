@@ -3,7 +3,7 @@ name: context-protection
 description: "Scrum Master context protection, SuperAgent briefs, complexity-tiered Workflow, candor, and multi-modal Test routing."
 aliases: ["master-context-first", "who-gets-which-work", "orchestrator context window", "superagent brief", "artifact-led handoff", "attention by impact", "model-alias readback", "candor-over-sycophancy", "complexity-tiered Workflow"]
 sources: [RAW-01#1.2, RAW-02#1.2, RAW-02#1.3, RAW-02#1.4, RAW-02#2, RAW-04#1.1, RAW-04#1.2, RAW-04#1.3, RAW-05#1.3, RAW-06#1.1, RAW-07#1.3, RAW-08#1.2, RAW-08#1.4, RAW-08#1.5, RAW-12#1.2, RAW-12#1.3, S29, S33, S34, S35, S36]
-updated: "2026-12-24"
+updated: "2026-12-26"
 ---
 
 # Scrum Master Context Protection and Work Routing
@@ -26,13 +26,13 @@ Protecting SM's context window (`master-context-first`) anchors orchestration: s
 
 - Orchestrate `## 5. Test` without raw logs or static guesses across five modes ([[independent-test]], skipping non-board worktree `ScrumBoard.html` checks, [[stateless-board]]): (1) direct SM checks for small diffs, compliance, and commitments; (2) test/validator subagents returning exit codes and key evidence; and (3) fresh zero-bias `review` subagents for large diffs, bug hunts, and every 1–2 file SM edit. [RAW-02#1.2, RAW-04#1.2, RAW-06#1.1, RAW-07#1.3, RAW-08#1.4]
 - Pair static checks with (4) live runtime probes (browser, sandboxes, temp profiles) when UI, CLI, or mounting cannot be proven statically, and (5) a fresh Stakeholder critique — Tier-1 read-only `stakeholder` ([[stakeholder-review]]) on pure docs/rules/architecture, or Tier-2 `%TEMP%`/`/tmp` sandbox experiencer ([[stakeholder-sandbox]]) on interactive UX changes (`SubagentStart` injects parent-track commitments into execution, `ideo-scrum:stakeholder`, and practitioner cards while skipping external advisors, blind-test stranger/reader personas, `Explore`, `claude-code-guide`, and `statusline-setup`, never mutating parent `.track`/`.fp`). [RAW-02#1.2, RAW-02#2, RAW-04#1.2, RAW-06#1.1, RAW-08#1.4, RAW-12#1.2]
-- Pass zero-leaning multi-option briefs with hard constraints and primary sources ([[second-opinion]]). If subagent schemas cap `model` to short aliases, report the limit upfront rather than substituting silently, verify runtime models (`model-alias readback`), and leave UI switches to PO. [RAW-02#1.2, S33, S36]
+- Pass zero-leaning multi-option briefs with hard constraints and primary sources ([[escalation-tiers]]). If subagent schemas cap `model` to short aliases, report the limit upfront rather than substituting silently, verify runtime models (`model-alias readback`), and leave UI switches to PO. [RAW-02#1.2, S33, S36]
 - On memory-tight hosts, keep Devs single-threaded and queue heavy `## 5. Test` jobs (`--no-daemon` CLI reviewers, headless renders) serially after checking free memory. [RAW-02#1.2, RAW-08#1.2, S33]
 
 ## Related nodes
 
 - [[five-roles]] (`roles/five-roles.md`) — roles
-- [[second-opinion]] (`roles/second-opinion.md`) — L1/L2/L3 & 2nd opinions
+- [[escalation-tiers]] (`roles/escalation-tiers.md`) — L1/L2/L3 & 2nd opinions
 - [[independent-test]] (`workflows/independent-test.md`) — Ch 5
 - [[stakeholder-review]] (`roles/stakeholder-review.md`) — Tier-1 cards
 - [[stakeholder-sandbox]] (`roles/stakeholder-sandbox.md`) — Tier-2 sandboxes

@@ -7,7 +7,7 @@ participants:
   - "Sprint 36 Developer (Claude Code)"
   - "Sprint 44 & Sprint 45 Scrum Master & Developer (Claude Code)"
   - "Sprint 48 Scrum Master & Developer (Claude Code)"
-  - "Sprint 50 Scrum Master & Developer (Claude Code)"
+  - "Sprint 50 & Sprint 51 Scrum Master & Developer (Claude Code)"
 updated_at: "2026-12-24"
 status: active-raw
 sources:
@@ -46,11 +46,11 @@ supersedes_or_tensions:
 
 ### 1.2 双插件物理真开关与双端宿主边界（彻底淘汰旧软开关话术）
 - **单向零耦合结构**：
-  - `.claude-plugin/marketplace.json` 并列提供主插件 **`ideo-scrum`** 与独立伴生工作约定插件 **`ideo-scrum-wiki`**（技能 **`ideo-scrum-wiki:wiki`**）；主插件内全部文件对 `wiki / memory / rules-layer` 保持 **0 字节提及**；
+  - `.claude-plugin/marketplace.json` 并列提供主插件 **`ideo-scrum`** 与独立伴生工作约定插件 **`ideo-scrum-wiki`**（承载 **`ideo-scrum-wiki:wiki`**、按需去偏 **`second-opinion`** 技能与默认 `effort: max` 纯 `Read` 只读 **`agents/advisor.md`**）；主插件内全部文件与 `dsh/chunks.js` 对 `ideo-scrum-wiki / skills/wiki / skills/memory / rules-layer` 保持 **0 字节反向提及**；
   - `ideo-scrum-wiki` 指向主插件模板或内核时一律直呼主插件组件／文件名，绝不写跨插件 `../../` 相对链接；仓根 `raws/` 绝不打入任何一端发布包。
 - **双端真启停机制**（替代已作废的旧 `roles.md:23` 软跳过说明）：
-  - **Claude Code 端**：启用 `ideo-scrum-wiki` 时，由 `wiki` 的 `description` + 伴生插件自带 `PostToolUse`（`matcher: "Skill"`，仅在调用 `scrum-kernel` 或 `sprint-kernel` 时经 `hookSpecificOutput.additionalContext` 精准提醒加载 `ideo-scrum-wiki:wiki`）+ `SessionStart`（`source == "compact"` 时双插件的两段式 `LC_ALL=C awk` 扫描器均只校验 `transcript_path` 为可读非符号链接常规文件 `[ -f ] && [ ! -L ] && [ -r ]`，不依赖 `.git` 或 `scrum/` 存在、空仓也生效，而 `.git` 边界内的非符号链接 `scrum/ProductBacklog.md` 查根仅在 `commitments.sh` 的 `emit_commitments()` 执行：主插件 `commitments.sh` 作为唯一维护 `.fp` 承诺指纹文件的钩子，其 `SessionStart(compact)` 角色核对独立于 `.fp` 运行，**仅**在会话激活过 `ideo-scrum` 角色命令 `/ideo-scrum:master|developer|supporter` 或对应 `Skill` 时输出，不因 `scrum-kernel` / `sprint-kernel` / `wiki` 或写 `scrum/` 触发；伴生插件 `wiki-trigger.sh` **无** `.fp` 文件，其 `SessionStart(compact)` 仅在会话激活过 `ideo-scrum` 角色命令／`Skill`、调用过 `scrum-kernel` / `sprint-kernel` / `wiki` `Skill`、或通过 `Edit` / `Write` / `NotebookEdit` 写过 `scrum/` 路径时输出；两插件在非角色常规会话中均 100% 静默，且均强调须核对上下文中是否仍保留完整技能正文而非摘要或历史调用记录）零噪声唤起；在 CC `/plugin` 禁用 `ideo-scrum-wiki` 后，技能与钩子被宿主连根卸载，`/` 菜单与技能列表 **100% 零残留**（仅保留 `IDEO_SCRUM_RULES=off` 供无头对照测试静默关闭）。
-  - **DSH 端**：`dsh/index.js` 导出非 volatile 的 Schemastery `export const Config`（`rules: 'wiki' | 'memory' | 'off'`，默认 `'wiki'`）：设为 `'off'` 时触发重挂载真卸载，不注册、不预载、不注入 `wiki`；启用时按 `< 8,192` UTF-16 码点安全分片。同时以 `plugins/ideo-scrum/agents/stakeholder.md` 为双端唯一真源挂载硬件级只读 `stakeholder` 工具（`write: false, edit: false, maxDepth: 1`）。
+  - **Claude Code 端**：启用 `ideo-scrum-wiki` 时，由 `wiki` 的 `description` + 伴生插件自带 `PostToolUse`（`matcher: "Skill"`，仅在调用 `scrum-kernel` 或 `sprint-kernel` 时经 `hookSpecificOutput.additionalContext` 精准提醒加载 `ideo-scrum-wiki:wiki`）+ `SessionStart`（`source == "compact"` 时双插件的两段式 `LC_ALL=C awk` 扫描器均只校验 `transcript_path` 为可读非符号链接常规文件 `[ -f ] && [ ! -L ] && [ -r ]`，不依赖 `.git` 或 `scrum/` 存在、空仓也生效，而 `.git` 边界内的非符号链接 `scrum/ProductBacklog.md` 查根仅在 `commitments.sh` 的 `emit_commitments()` 执行：主插件 `commitments.sh` 作为唯一维护 `.fp` 承诺指纹文件的钩子，其 `SessionStart(compact)` 角色核对独立于 `.fp` 运行，**仅**在会话激活过 `ideo-scrum` 角色命令 `/ideo-scrum:master|developer|supporter` 或对应 `Skill` 时输出，不因 `scrum-kernel` / `sprint-kernel` / `wiki` 或写 `scrum/` 触发；伴生插件 `wiki-trigger.sh` **无** `.fp` 文件，其 `SessionStart(compact)` 仅在会话激活过 `ideo-scrum` 角色命令／`Skill`、调用过 `scrum-kernel` / `sprint-kernel` / `wiki` `Skill`、或通过 `Edit` / `Write` / `NotebookEdit` 写过 `scrum/` 路径时输出；两插件在非角色常规会话中均 100% 静默，且均强调须核对上下文中是否仍保留完整技能正文而非摘要或历史调用记录）零噪声唤起，同时按需暴露 `/second-opinion`（`/ideo-scrum-wiki:second-opinion`）与 `ideo-scrum-wiki:advisor`；在 CC `/plugin` 禁用 `ideo-scrum-wiki` 后，技能（`wiki`、`second-opinion`）、只读 `advisor` 子代理与钩子被宿主连根卸载，`/` 菜单、技能列表与子代理表 **100% 零残留**（仅保留 `IDEO_SCRUM_RULES=off` 供无头对照测试静默关闭）。
+  - **DSH 端**：`dsh/index.js` 导出非 volatile 的 Schemastery `export const Config`（`rules: 'wiki' | 'memory' | 'off'`，默认 `'wiki'`）：启用时按 `< 8,192` UTF-16 码点安全分片注册 `wiki` 与按需 `second-opinion`（`second-opinion` 不进角色命令 turn-1 预载），并在不动静态 `cordis.patch.yml` 的前提下由 `ctx.inject(['loader', 'agentPresets'])` 从 `plugins/ideo-scrum-wiki/agents/advisor.md` 动态挂载纯 `Read` 只读 `advisor` 预设与子代理工具（`maxDepth: 1, modelSelection: true`）；设为 `'off'` 时触发重挂载真卸载，`wiki`、`second-opinion` 与 `advisor` 预设／工具物理零残留且角色 `toolMapping` 不残留 `advisor` 提示、`offRouting`/`offContextText` 明文禁调。主插件只读 `stakeholder` 则继续由 `cordis.patch.yml` 从 `plugins/ideo-scrum/agents/stakeholder.md` 静态单源挂载（`write: false, edit: false, maxDepth: 1`）。
 
 ### 1.3 无状态双模看板（常驻只读自刷服务 `scrum-board-server.py` 与离线快照 `scrum/ScrumBoard.html`）契约
 - **常驻只读单/多轨实时自刷与离线静态快照双轨并存（`PBI-143`、`PBI-149`）**：
