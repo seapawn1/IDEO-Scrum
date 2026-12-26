@@ -1,8 +1,8 @@
 # Sprint Backlog — Sprint 51 (伴生插件迁入独立 second-opinion 与默认 effort: max 只读 advisor)
 
 > Started: 2026-12-26 | Branch: claude/sprint-51-companion-second-opinion-62bdc1 | PO: SeaPawn | SM: Master (full delegation, 2026-12-26T22:17:53+08:00) | Dev: sprint-51-dev
-> Now: 独立 ## 5. Test 三份证据台账已在终态产品提交 a40903e 上全部核验通过（7 步确定性门禁、3 路 --strict、受控红→绿自证、plugin-validator、skill-reviewer、Codex 只读异构深审、DSH 0.3.0-rc.4 真 Cordis 双态探针、claude-magpie 无头双态探针与第二档 %TEMP% 隔离沙盒 veteran-user 实跑），依 L3 对外红线硬停在待推送/待开 PR 状态
-> Waiting for PO: 授权 git push 推送分支 claude/sprint-51-companion-second-opinion-62bdc1 并开启 GitHub PR 验证云端 Ubuntu CI 7/7 绿灯，审阅后签发 Gate (Test → Close) 合入 main 并执行 Review/Retro 收官（待跨仓验收后卸载本机旧独立 second-opinion 插件）
+> Now: PO 已于 2026-12-27T00:23:58+08:00 书面授权对外推送、PR 合入与 v0.10.2 小版本发布，已签发 Gate (Test → Close)，正推送分支开启 GitHub PR 验证 7 步云端 Ubuntu CI 后合入 main 收官
+> Waiting for PO: None（PO 已于 2026-12-27T00:23:58+08:00 正式授权对外推送、PR 合入与 v0.10.2 发布）
 
 ## 1. Why
 
@@ -138,6 +138,9 @@ Gate (How → Increment): 2026-12-26T22:51:00+08:00 — Master 施工前追加�
   - **`R-04`（无 `list_subagent_models` 显式覆盖诚实停步与 `escalation-tiers.md` L2 唤起授权澄清）**：在 `plugins/ideo-scrum-wiki/skills/second-opinion/SKILL.md`（`8,083 B`，正文 `< 7,200 cp` 单分片）明确 `list_subagent_models` 不可用且无自定义覆盖时省略三参，若用户显式指定了无法核实的模型路由或 `reasoning_effort` 覆盖则立即诚实停步不调用 `advisor`；在 `plugins/ideo-scrum-wiki/skills/wiki/roles/escalation-tiers.md`（`5,773 B <= 6,144 B` 纯 LF）点明 PO 书面 L2 放权（PO 不在场）或角色工作流显式唤起即构成合规按需授权；同步更新 `raws/_log.md` 并在 `S51-01`/`S51-03` 锁定断言。
   - **`R-05`（冲刺日志本机盘符脱敏）**：将 `SprintBacklog.md` `## 3. How` 硬只读名单中的本机盘符路径改为无盘符中性表述「仓外 SeaPawn-Plugins 仓库」。
   - **串行复跑门禁结果**：`node --test scripts/check_dsh.mjs`（`74/74` `exit 0`）、`wiki_lint.py check`（`27` 主题节点、`29` 文件纯 LF `<= 6,138 B`、10 图指标全 `0`）& `--selftest`（`149/149`）、`%TEMP%` `prepare-corpus`（`ok: true`）、`check_docs.py`（`266` 链接 `0` 错误）& `--selftest`（`19/19`）、`board_check/check.py selftest`（`234/234`）、`check_pack.mjs`（`116` 条目）& `--selftest`（`30/30`）及 `.` / `plugins/ideo-scrum` / `plugins/ideo-scrum-wiki` 3 路 `claude plugin validate --strict` 全部 `exit 0`。
+- **PO L3 对外推送、PR 合入与 `v0.10.2` 小版本发布书面授权记录（`2026-12-27T00:23:58+08:00`）**：
+  - **上下文确认顺序**：「你一旦批准对外步骤，我将按安全切流顺序执行：IDEO-Scrum 收官推送开 PR 过 7 步云端 CI 合入 → 本机更新 ideo-scrum-wiki → 卸载本机 second-opinion@seapawn → 推送本仓 main（39a980c）并更新 seapawn 市场 → 关闭 fb-041」
+  - **PO 授权原话**：「同意授权，并且更新一个小小版本，最后更新本机相关插件」
 
 Gate (Increment → Test): 2026-12-26T23:28:00+08:00 — Master 依 PO 全权书面授权重读 `§1.1 Sprint Goal` 并核实 `## 3. How` 五项 `✓`、产品提交 `56202bc` 与日志提交 `82bf35f` 分离及硬只读名单 `0 B` diff 后签发；冻结产品提交 `56202bc`（工作树 Developer 保持 `idle` `0 B` diff），开启非构建者独立 `## 5. Test`
 
@@ -176,4 +179,4 @@ Gate (Increment → Test): 2026-12-26T23:28:00+08:00 — Master 依 PO 全权书
 | 删除旧 `roles/second-opinion.md` 导致 `L1/L2/L3` 红线丢失、死链或撑爆 `6,144 B` 预算 | **Yes** | 旧节点已删除，新建 `roles/escalation-tiers.md`（`5,773 B <= 6,144 B` 纯 LF）无损承接意图分类、`L1/L2/L3` 流程图、沉默/超时永不授权 L3 硬红线与形成性边界；`wiki_lint.py`（`27` 节点 10 指标全 `0`、`149/149` 自检、`12/12` `RAW` 零时间倒挂）、`check_docs.py`（`266` 链）与 `check_pack.mjs`（`116` 条目 / `30/30` 自检）全绿。 |
 | 迁入资产残留旧独立插件命名空间、CRLF 或突破主插件单向解耦 | **Yes** | `.gitattributes` 锁定伴生 `agents/**` 与 `skills/second-opinion/**` 纯 LF 检出；`S51-01`/`S51-03` 与 `wiki_lint.py` 证实活跃层旧路径与旧独立命名空间清零、`dsh/chunks.js`（`461 <= 480` 字符）零 `ideo-scrum-wiki` 反向引用、主核 `plugins/ideo-scrum/**` `0 B` diff。 |
 
-Gate (Test → Close): Pending（本地独立 `## 5. Test` 全量门禁已在终态产品提交 `a40903e` 全绿闭环；依 `L3` `outward-needs-po` 对外不可逆红线硬停步，待 PO 逐项授权 `git push` 推送分支 `claude/sprint-51-companion-second-opinion-62bdc1` 并开启 GitHub PR 验证云端 Ubuntu CI 7/7 绿灯后签发合入收官）
+Gate (Test → Close): 2026-12-27T00:28:00+08:00 — Master 依 PO 书面授权（`2026-12-27T00:23:58+08:00`）重读 `§1.1 Sprint Goal` 并确认终态产品提交 `a40903e` 三份独立验证台账全绿后签发；放行推送分支开启 GitHub PR 验证 7 步云端 Ubuntu CI 全绿后合入 `main`、执行 Review/Retro 单提交收官并发布 `v0.10.2`
