@@ -90,7 +90,7 @@ Gate (What → How): 2026-12-26T22:45:00+08:00 — Master 依 PO 全权书面授
   - 伴生 Knowledge Wiki 图谱：`plugins/ideo-scrum-wiki/skills/wiki/roles/second-opinion.md`（删除）、`plugins/ideo-scrum-wiki/skills/wiki/roles/escalation-tiers.md`（新建）、`plugins/ideo-scrum-wiki/skills/wiki/SKILL.md`、`plugins/ideo-scrum-wiki/skills/wiki/_index.md`、`plugins/ideo-scrum-wiki/skills/wiki/roles/{delegation-and-authority,context-protection,stakeholder-review,stakeholder-sandbox}.md`、`plugins/ideo-scrum-wiki/skills/wiki/workflows/timed-waiting.md`、`plugins/ideo-scrum-wiki/skills/wiki/architecture/{dual-host-architecture,dsh-runtime}.md`；
   - DSH 动态适配与打包清单：`dsh/index.js`、`dsh/chunks.js`、`dsh/locale/en.json`、`dsh/locale/zh.json`、`package.json`；
   - 活跃原料、仓库规约与公开双语文档：`raws/02-roles-and-superagent-orchestration.md`、`raws/07-board-departures-and-dual-host-boundary.md`、`raws/_schema.md`、`raws/_log.md`、`AGENTS.md`、`README.md`、`README.zh-CN.md`、`docs/quick-start.md`、`docs/quick-start.zh-CN.md`、`docs/maintaining.md`、`docs/maintaining.zh-CN.md`、`docs/glossary.md`；
-  - 校验测试脚本与当期冲刺日志：`scripts/check_dsh.mjs`、`scripts/check_pack.mjs`、`scripts/wiki_lint.py`、`scrum/sprint-51-companion-second-opinion/SprintBacklog.md`（仅更新顶部状态、`## 3. How` 首列 `✓` 与 `## 4. Increment` 施工笔记，保持 `## 5. Test` 完全空白）。
+  - 校验测试脚本、换行属性与当期冲刺日志：`.gitattributes`（扩展 `plugins/ideo-scrum-wiki/{agents,skills/second-opinion}/** text eol=lf` 防 Windows `core.autocrlf` 检出转 CRLF）、`scripts/check_dsh.mjs`、`scripts/check_pack.mjs`、`scripts/wiki_lint.py`、`scrum/sprint-51-companion-second-opinion/SprintBacklog.md`（仅更新顶部状态、`## 3. How` 首列 `✓` 与 `## 4. Increment` 施工笔记，保持 `## 5. Test` 完全空白）。
 - **硬只读禁改名单（Hard Read-Only Deny-List，全程严守 `0 B` diff）**：
   - 核心主插件全目录：`plugins/ideo-scrum/**`（含 `hooks/commitments.sh`、`agents/stakeholder.md`、`commands/*`、`skills/*`、`template/*`、`board/*`、`.claude-plugin/plugin.json`）；
   - 静态 DSH 补丁与历史设计/署名档案：`cordis.patch.yml`、`CHANGELOG.md`、`docs/monorepo-scrum-design.md`、`ATTRIBUTION.md`、`LICENSE`；
@@ -98,6 +98,7 @@ Gate (What → How): 2026-12-26T22:45:00+08:00 — Master 依 PO 全权书面授
   - 仓外与宿主全局环境：`S:\SeaPawn-Plugins\**`、本机 `~/.claude/**` 与 `~/.dsh/**` 已安装插件及 profile 配置。
 
 Gate (How → Increment): 2026-12-26T22:50:00+08:00 — Master 依 PO 全权书面授权重读 `§1.1 Sprint Goal` 后签发放行；Git 与动作授权边界：仅允许在工作树分支 `claude/sprint-51-companion-second-opinion-62bdc1` 上对 `## 3. How` 可写文件白名单逐文件暂存并做本地提交（产品代码提交与 `scrum/` 日志提交严格分离），严禁修改 `plugins/ideo-scrum/**`、`cordis.patch.yml`、工作树 `scrum/ProductBacklog.md` 与 `scrum/ScrumBoard.html`（全程 `0 B` diff），严禁改版本号、`git merge main`、`git tag`、`git push`、`gh pr create` 或触碰本机 `~/.claude`/`~/.dsh`；注意 `dsh/index.js` 在 `rules: "off"` 下注入 `/master`、`/developer`、`/supporter` 的 `toolMapping` 不得残留已挂载 `advisor` 的提示；完成后在 `Gate (Increment → Test): Pending` 前硬停手并保持 `## 5. Test` 完全空白
+Gate (How → Increment): 2026-12-26T22:51:00+08:00 — Master 施工前追加白名单微扩充（`gate scope upgrade`）：将 `.gitattributes` 纳入可写白名单以保 Windows `core.autocrlf` 新克隆下 `plugins/ideo-scrum-wiki/{agents,skills/second-opinion}/**` 纯 LF 检出，其余 Git 与硬只读边界不变
 
 ## 4. Increment
 
