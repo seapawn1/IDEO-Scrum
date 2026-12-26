@@ -1,8 +1,8 @@
 # Sprint Backlog — Sprint 51 (伴生插件迁入独立 second-opinion 与默认 effort: max 只读 advisor)
 
 > Started: 2026-12-26 | Branch: claude/sprint-51-companion-second-opinion-62bdc1 | PO: SeaPawn | SM: Master (full delegation, 2026-12-26T22:17:53+08:00) | Dev: sprint-51-dev
-> Now: 已在 ## 4. Increment 完成首轮 Test 有界微整改 R-01..R-05 并分离提交（最新产品提交 a40903e，已签发 Gate 与 ## 5. Test 保持未触碰），交回 SM 复核落盘 ## 5. Test 台账
-> Waiting for PO: None（PO 已于 2026-12-26T22:17:53+08:00 全权书面授权推进至独立 ## 5. Test 全量门禁，在 git push / 开 PR 等 L3 对外红线前硬停步待 PO 授权）
+> Now: 独立 ## 5. Test 三份证据台账已在终态产品提交 a40903e 上全部核验通过（7 步确定性门禁、3 路 --strict、受控红→绿自证、plugin-validator、skill-reviewer、Codex 只读异构深审、DSH 0.3.0-rc.4 真 Cordis 双态探针、claude-magpie 无头双态探针与第二档 %TEMP% 隔离沙盒 veteran-user 实跑），依 L3 对外红线硬停在待推送/待开 PR 状态
+> Waiting for PO: 授权 git push 推送分支 claude/sprint-51-companion-second-opinion-62bdc1 并开启 GitHub PR 验证云端 Ubuntu CI 7/7 绿灯，审阅后签发 Gate (Test → Close) 合入 main 并执行 Review/Retro 收官（待跨仓验收后卸载本机旧独立 second-opinion 插件）
 
 ## 1. Why
 
@@ -143,4 +143,37 @@ Gate (Increment → Test): 2026-12-26T23:28:00+08:00 — Master 依 PO 全权书
 
 ## 5. Test
 
-Gate (Test → Close): Pending
+> 非构建者独立验收主持：Scrum Master（主检出 `main`，工作树 Developer 全程 `idle` 冻结）。首轮冻结产品提交为 `56202bc`（日志 `82bf35f` / `a74961b`），经单轮有界微整改 `R-01`–`R-05` 后，终态产品证据绑定于 **`a40903e`**（`a40903ee6c3aee37e924189d1c793b4e0b29f5fc`，日志 `55ad508`）。`56202bc..a40903e` 仅改动 `dsh/index.js`、`plugins/ideo-scrum-wiki/skills/second-opinion/SKILL.md`、`plugins/ideo-scrum-wiki/skills/wiki/roles/escalation-tiers.md`、`raws/_log.md` 与 `scripts/check_dsh.mjs` 共 5 文件（均由 SM 逐行复审并在 `a40903e` 全套复跑通过）；其余 31 个产品文件（含 `agents/advisor.md`、双清单、`package.json`、`.gitattributes`、`dsh/chunks.js`、`dsh/locale/*`、`AGENTS.md`、其余 Wiki 节点与 7 份中英公开文档）`0 B` 改动，首轮审阅证据有效沿用。所有原始测试流、JSONL 与审阅全文均留存仓外 `%TEMP%/s51-test-20261226/`。
+
+### 5.1 台账一：`Output Done` 与 `AC-150-1`–`AC-150-3` 核验台账（绑定终态产品 SHA `a40903e`）
+
+| 检验维度 | 执行者 / 运行时模型读回 | 结果与关键证据（终态 SHA `a40903e`） |
+| --- | --- | --- |
+| **云端 CI 同构 7 步确定性门禁与测试条数防退化** | Scrum Master 在 `a40903e` 独立执行 | **PASS（7/7 全绿，`exit 0`，测试条数只增不减）**：① `node --test scripts/check_dsh.mjs` **`74/74`** 通过（`0` 失败、`0` 跳过，`171.1s`，含新增 `S51-01..03` 伴生契约、故障注入幂等回滚与本机 `@deepseek-ai/cordis@0.3.0-rc.4` 真实例挂载/零残留测试）；② `wiki_lint.py check` `ok: true`（`27` 主题节点、`29` 文件纯 LF 均 `<= 6,138 B <= 6,144 B`，10 项图指标全 `0`）；③ `wiki_lint.py --selftest` **`149/149`** `PASSED`（基线 `147` → `149`）+ 仓外 `%TEMP%` `prepare-corpus` `ok: true`（`47` 份文档、`12/12` `RAW` 零 `updated_at` 时间倒挂）；④ `check_docs.py` `266` 条链接 `0` 错误；⑤ `check_docs.py --selftest` `19/19` ok；⑥ `board_check/check.py selftest` `234/234` ok；⑦ `check_pack.mjs` `116` 条目 `ok: true`（含伴生 `agents/advisor.md` 与 `skills/second-opinion/SKILL.md`）+ `--selftest` **`30/30`** ok（基线 `27` → `30`）。 |
+| **SM 受控植错红灯→绿灯自证（`red-light gate self-test`）** | Scrum Master 在 `%TEMP%` 独立副本实测（真实仓 `0 B` diff） | **PASS（`9_sm_redlight.json`）**：① 将 `agents/advisor.md` `effort: max` 改为 `effort: medium` → `S51-01` `exit 1` 必红；② 移除 `dsh/index.js` `createFallbackSchema()` 的 `fn['~standard']` → `S51-02` `exit 1` 必红；③ 移除 `package.json` `"plugins/ideo-scrum-wiki/agents/"` → `check_pack.mjs` `exit 1` 必红；还原后 `exit 0` 全绿。 |
+| **插件清单与结构严格校验** | `plugin-dev:plugin-validator`（显式 `model: haiku`，读回 `mythos-magpie-1379853576[1m]` / Gemini Helium Medium，于 `56202bc`）+ SM 在 `a40903e` 复跑 3 路 CLI | **PASS（`0` Critical，3/3 `Validation passed`，`exit 0`）**：`claude --version` `2.1.356` 下，市场根 `.`、`plugins/ideo-scrum` 与 `plugins/ideo-scrum-wiki`（正确暴露 `skills: ideo-scrum-wiki:second-opinion`、`skills: ideo-scrum-wiki:wiki`、`agents: ideo-scrum-wiki:advisor`）全通；双清单与 `package.json`、中英 `README` 版本号一致保持 `0.10.1`；`advisor.md` 与 `second-opinion/SKILL.md` 纯 LF 无 BOM。 |
+| **技能与图谱质量独立审阅** | `plugin-dev:skill-reviewer`（读回 `mythos-magpie-4459653765[1m]`，于 `56202bc`）+ SM 复审 `a40903e` | **PASS（`0` Critical、`0` Major）**：确认 `second-opinion/SKILL.md` 触发边界（`915 <= 1,024` 字符，`NEVER invoke proactively`）、四要素去偏简报、双端模型与思考强度协议及 `roles/escalation-tiers.md` `L1/L2/L3` 拆分完整清晰；所提 2 项边缘可判定性建议已于 `R-04`（`a40903e`）闭环。 |
+| **异构只读代码深审（`codex exec -s read-only`）** | `OpenAI Codex v0.178.0`（`gpt-6.3-astra`，`reasoning effort: max`，`%TEMP%` `stdin` 自足包 `286 KB`，零锁仓）+ SM 复审 `a40903e` | **PASS（`0` High；1 Medium + 2 Low 已全数收口于 `a40903e`）**：Codex 捕获的 post-import `unwrapExports`/`child.plugin` 异常与 `toolFiber.dispose` 异常下 `advisor` preset 回滚缺口已由 `R-02`（`try/finally` + `FiberState.FAILED` 幂等回滚与 3 项故障注入单测）修复；`<= 480` 字符目录预算断言已由 `R-03` 锁死；连同 SM 实机探针捕获的 `createFallbackSchema()` Standard Schema v1 `~standard.validate` 缺口已由 `R-01` 修复并接入真实 `@deepseek-ai/cordis` 实跑单测。 |
+| **双宿主实机运行时与隔离无头 CLI 探针（`isolated runtime probes`）** | SM 独立运行本机 `@deepseek-ai/dsh@0.3.0-rc.4` 真 `@deepseek-ai/cordis` 探针 + `claude-magpie.cmd -p` 隔离无头流式探针（读回 `opencode-go/deepseek-v4.1-flash[1m]`） | **PASS（宿主级 `system:init` 与 `tool_use` 实证，非模型口头复述）**：① **DSH `0.3.0-rc.4` 真 Cordis**：`rules: 'wiki'`/`'memory'` 下 `fiber.state === 2`，按需注册 `second-opinion`（不进角色 turn-1 `rolePrelude`）并动态挂载纯 `Read` `advisor` 预设与 `advisor` 工具（无 `list_subagent_models` 冲突）；`dispose()` 与 `rules: 'off'`（及 `IDEO_SCRUM_RULES=off`）下技能、预设、工具及 `tool:advisor:depth` 上下文全部归零、角色 `coreToolMapping` 零 `advisor` 残留。② **Claude Code 无头双态对照（`LP-S51-01/01b/02`）**：仅挂 `--plugin-dir plugins/ideo-scrum` 时 `system:init` 零 `ideo-scrum-wiki:second-opinion` 与 `ideo-scrum-wiki:advisor` 残留；加挂 `--plugin-dir plugins/ideo-scrum-wiki` 后宿主注册上述两项，且同题对照旧独立胶囊（传 `effort: null` 复现 `fb-041` 缺陷），新 `ideo-scrum-wiki:second-opinion` 完整剥离用户「强烈倾向直接调到 300s 上线」偏见（`promptHasBiasLeak: false`）并显式发起 `Agent(subagent_type: "ideo-scrum-wiki:advisor", model: "fable", effort: "max")`。 |
+| **第二档 `%TEMP%` 隔离沙盒 Stakeholder 亲手实跑** | `.claude/agents/veteran-user.md`（`熟手`，读回 `mythos-magpie-3115306916[1m]` / Gemini Carbon High，于 `a40903e`） | **PASS（`0` Blocking，建议放行 `Gate (Test → Close)`）**：在 `%TEMP%/s51-vet-4Rdtib` 全隔离环境拷入无 `node_modules` 公开交付包亲手实跑 CC 双态校验、钩子交互与 DSH link 零依赖双态挂载/卸载，退出前删净沙盒（`0` 残留）；父会话 SM 前后快照比对 `diff -u` 确认主仓与工作树 `status`/`HEAD`/`refs` **`0 B` 零变化**。所提 4 项非阻断观察（`NB-01` 主核 `commitments.sh:3211` 后续期放宽为通用 `*:advisor | advisor`、`NB-02` `wiki-trigger.sh` `IDEO_SCRUM_RULES=off` 无头对照文案同步禁调伴生第二意见、`NB-03` 跨仓收口后卸载旧独立插件并在 `CHANGELOG.md` 提示及标准 CC 账号 `model: opus` 示例、`NB-04` 超大文件行号锚点提示与词汇表单列词条）均属范围外或跨期体验打磨，留作后续冲刺与发版收口候选，本期不做越界改动。 |
+| **硬只读禁改与公开仓脱敏防线** | Scrum Master 在 `b7d3e46..HEAD` 直接比对 | **PASS**：`plugins/ideo-scrum/**`、`cordis.patch.yml`、`CHANGELOG.md`、`docs/monorepo-scrum-design.md`、`ATTRIBUTION.md`、`LICENSE` 及工作树 `scrum/ProductBacklog.md`、`scrum/ScrumBoard.html` 全量 **`0 B` diff**；整段分支 diff 凭据、令牌与本机盘符私密路径扫描 **`0` 命中**。 |
+
+### 5.2 台账二：`Outcome Done` 价值信号台账（独立于 `Output Done`）
+
+| `§1.3` Outcome Done 护栏 | 当前观测状态 | 证据与边界说明 |
+| --- | --- | --- |
+| 角色守规约、少靠口述 | **形成性信号已正验**（跨项目长周期信号 `not yet observed`） | `LP-S51-01b` 在轻量模型（`deepseek-v4.1-flash`）上无需人工补充规矩即自动剥离强烈倾向语句并显式传 `model: "fable"` + `effort: "max"` 派发 `ideo-scrum-wiki:advisor`；`veteran-user` 沙盒实跑零越界。 |
+| 压缩重开与换端可续接 | **双端实测保持（`0` 退化）** | DSH `dsh/chunks.js` 保持 `wiki` 与 `second-opinion` 单分片 `< 7,200 cp`（免 `ToolResultPruner` 截断），`rules` 启停与压缩重装上下文在真 Cordis 实例下完整闭环。 |
+| IDEO 先发散、助拍板 | 基线保持（`0` 退化） | 核心 `ideo-kernel` 42 篇方法与模板 `0 B` 未动；伴生 `second-opinion` 为开放权衡补齐默认满档思考强度的无偏反证入口。 |
+| 凭公开文档可走通首冲刺 | **中英双语对等通过** | `README*.md`、`docs/quick-start*.md`、`docs/maintaining*.md` 与 `docs/glossary.md` 已同步伴生 `second-opinion`/`advisor`、`roles/escalation-tiers.md` 与双端零残留开关说明，`check_docs.py` `266` 链全绿。 |
+
+### 5.3 台账三：`§1.2 Risk & Fear Questions` 逐问回填
+
+| `§1.2` 风险 | 结论 | 验证证据 |
+| --- | --- | --- |
+| 跨模型派发 `advisor` 丢失满档思考强度或越界静默回退 | **Yes** | `agents/advisor.md` 声明 `model: inherit` + `effort: max`，`second-opinion/SKILL.md` 默认显式传 CC `model: "fable"` + `effort: "max"`（超 4 短别名诚实停步），`LP-S51-01` vs `LP-S51-01b` 同题无头实跑验证由旧 `effort: null` 升级为 `effort: "max"`；DSH 侧禁静态 `agentOptions.reasoningEffort`、无 `list_subagent_models` 时对未核实覆盖诚实停步，彻底规避 `UNSUPPORTED_REASONING_EFFORT`。 |
+| DSH 动态装配破坏 `rules: "off"` 物理零残留、本地 link 解析或零安装 CI | **Yes** | `plugins/ideo-scrum/**` 与 `cordis.patch.yml` `0 B` diff；`dsh/index.js` 补齐 `createFallbackSchema()` Standard Schema v1 `~standard.validate` 与 `try/finally` + `FiberState.FAILED` 幂等回滚，在本机真 `@deepseek-ai/cordis@0.3.0-rc.4` + `@deepseek-ai/dsh-tool-subagent` 及零安装 `check_dsh.mjs`（`74/74`）下实证 `rules: 'wiki'` 动态挂载、`rules: 'off'` 与 `dispose()` 100% 物理零残留。 |
+| 删除旧 `roles/second-opinion.md` 导致 `L1/L2/L3` 红线丢失、死链或撑爆 `6,144 B` 预算 | **Yes** | 旧节点已删除，新建 `roles/escalation-tiers.md`（`5,773 B <= 6,144 B` 纯 LF）无损承接意图分类、`L1/L2/L3` 流程图、沉默/超时永不授权 L3 硬红线与形成性边界；`wiki_lint.py`（`27` 节点 10 指标全 `0`、`149/149` 自检、`12/12` `RAW` 零时间倒挂）、`check_docs.py`（`266` 链）与 `check_pack.mjs`（`116` 条目 / `30/30` 自检）全绿。 |
+| 迁入资产残留旧独立插件命名空间、CRLF 或突破主插件单向解耦 | **Yes** | `.gitattributes` 锁定伴生 `agents/**` 与 `skills/second-opinion/**` 纯 LF 检出；`S51-01`/`S51-03` 与 `wiki_lint.py` 证实活跃层旧路径与旧独立命名空间清零、`dsh/chunks.js`（`461 <= 480` 字符）零 `ideo-scrum-wiki` 反向引用、主核 `plugins/ideo-scrum/**` `0 B` diff。 |
+
+Gate (Test → Close): Pending（本地独立 `## 5. Test` 全量门禁已在终态产品提交 `a40903e` 全绿闭环；依 `L3` `outward-needs-po` 对外不可逆红线硬停步，待 PO 逐项授权 `git push` 推送分支 `claude/sprint-51-companion-second-opinion-62bdc1` 并开启 GitHub PR 验证云端 Ubuntu CI 7/7 绿灯后签发合入收官）
