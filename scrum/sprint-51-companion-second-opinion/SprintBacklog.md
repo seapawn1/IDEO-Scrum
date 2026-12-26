@@ -1,7 +1,7 @@
 # Sprint Backlog — Sprint 51 (伴生插件迁入独立 second-opinion 与默认 effort: max 只读 advisor)
 
 > Started: 2026-12-26 | Branch: claude/sprint-51-companion-second-opinion-62bdc1 | PO: SeaPawn | SM: Master (full delegation, 2026-12-26T22:17:53+08:00) | Dev: sprint-51-dev
-> Now: 已签发 Gate (Increment → Test) 冻结产品提交 56202bc，正在由 SM 主持非构建者独立 ## 5. Test（7 步确定性门禁、plugin-validator / skill-reviewer、只读 Codex 异构深审、DSH 0.3.0-rc.4 实机双态探针与第二档 %TEMP% 隔离沙盒 veteran-user 实跑）
+> Now: 已在 ## 4. Increment 完成首轮 Test 有界微整改 R-01..R-05 并分离提交（最新产品提交 a40903e，已签发 Gate 与 ## 5. Test 保持未触碰），交回 SM 复核落盘 ## 5. Test 台账
 > Waiting for PO: None（PO 已于 2026-12-26T22:17:53+08:00 全权书面授权推进至独立 ## 5. Test 全量门禁，在 git push / 开 PR 等 L3 对外红线前硬停步待 PO 授权）
 
 ## 1. Why
@@ -95,7 +95,7 @@ Gate (What → How): 2026-12-26T22:45:00+08:00 — Master 依 PO 全权书面授
   - 核心主插件全目录：`plugins/ideo-scrum/**`（含 `hooks/commitments.sh`、`agents/stakeholder.md`、`commands/*`、`skills/*`、`template/*`、`board/*`、`.claude-plugin/plugin.json`）；
   - 静态 DSH 补丁与历史设计/署名档案：`cordis.patch.yml`、`CHANGELOG.md`、`docs/monorepo-scrum-design.md`、`ATTRIBUTION.md`、`LICENSE`；
   - 产品日志与派生看板：工作树内 `scrum/ProductBacklog.md`、`scrum/ScrumBoard.html`；
-  - 仓外与宿主全局环境：`S:\SeaPawn-Plugins\**`、本机 `~/.claude/**` 与 `~/.dsh/**` 已安装插件及 profile 配置。
+  - 仓外与宿主全局环境：仓外 SeaPawn-Plugins 仓库、本机 `~/.claude/**` 与 `~/.dsh/**` 已安装插件及 profile 配置。
 
 Gate (How → Increment): 2026-12-26T22:50:00+08:00 — Master 依 PO 全权书面授权重读 `§1.1 Sprint Goal` 后签发放行；Git 与动作授权边界：仅允许在工作树分支 `claude/sprint-51-companion-second-opinion-62bdc1` 上对 `## 3. How` 可写文件白名单逐文件暂存并做本地提交（产品代码提交与 `scrum/` 日志提交严格分离），严禁修改 `plugins/ideo-scrum/**`、`cordis.patch.yml`、工作树 `scrum/ProductBacklog.md` 与 `scrum/ScrumBoard.html`（全程 `0 B` diff），严禁改版本号、`git merge main`、`git tag`、`git push`、`gh pr create` 或触碰本机 `~/.claude`/`~/.dsh`；注意 `dsh/index.js` 在 `rules: "off"` 下注入 `/master`、`/developer`、`/supporter` 的 `toolMapping` 不得残留已挂载 `advisor` 的提示；完成后在 `Gate (Increment → Test): Pending` 前硬停手并保持 `## 5. Test` 完全空白
 Gate (How → Increment): 2026-12-26T22:51:00+08:00 — Master 施工前追加白名单微扩充（`gate scope upgrade`）：将 `.gitattributes` 纳入可写白名单以保 Windows `core.autocrlf` 新克隆下 `plugins/ideo-scrum-wiki/{agents,skills/second-opinion}/**` 纯 LF 检出，其余 Git 与硬只读边界不变
@@ -130,6 +130,14 @@ Gate (How → Increment): 2026-12-26T22:51:00+08:00 — Master 施工前追加�
        - `node scripts/check_pack.mjs`（`116` 条目，`ok: true`）& `--selftest`（`30/30` ok）；
        - `claude plugin validate --strict`：`.`、`plugins/ideo-scrum`、`plugins/ideo-scrum-wiki` 3 路全部 `Validation passed`（`exit 0`）；
        - 硬只读禁改名单（`plugins/ideo-scrum/**`、`cordis.patch.yml`、`scrum/ProductBacklog.md`、`scrum/ScrumBoard.html`、`CHANGELOG.md`、`docs/monorepo-scrum-design.md`、`ATTRIBUTION.md`、`LICENSE`）全量 `0 B` diff，脱敏扫描零凭据／令牌命中。
+
+- **首轮 `## 5. Test` 有界微整改记录（`bounded Test remediation`，产品修复独立提交：`a40903e`，`5 files changed`，保持已签发 `Gate (Increment → Test)` 与 `## 5. Test` 完全未触碰）**：
+  - **`R-01`（`dsh/index.js` `createFallbackSchema()` Standard Schema v1 `~standard.validate` 补齐与真实 `@deepseek-ai/cordis` 实跑断言）**：在 `createFallbackSchema()` 的 `make(...)` 中为每个 schema 函数挂载 `fn['~standard'] = { version: 1, vendor: 'ideo-scrum', validate(input) { ... } }`（合法值返回 `{ value }`、非法值返回 `{ issues }`），修复无本地 `@deepseek-ai/schemastery` 的本地 link 检出被真实 `@deepseek-ai/cordis` `resolveConfig()` 加载时读取 `undefined.validate` 抛 `TypeError` 的缺陷；在 `scripts/check_dsh.mjs` `S51-02` 新增 `Config['~standard']` 与显式 `createFallbackSchema()` 校验单测，并在本机存在全局 `@deepseek-ai/dsh` 时使用真实 `@deepseek-ai/cordis` `Context`/`Service` + 真实 `@deepseek-ai/dsh-tool-subagent` 实跑 `liveCtx.plugin(dshIndexMod, { rules: 'wiki' })`（断言 `wikiFiber.state === 2`、挂载 `second-opinion` + `advisor` preset + `advisor` tool，`dispose()` 与 `{ rules: 'off' }` 全部物理零残留）。
+  - **`R-02`（`dsh/index.js` post-import 挂载异常与 `toolFiber.dispose` 异常的幂等 preset 回滚）**：将 `loader.import`、`unwrapExports`、`child.plugin(ToolSubagent, ...)` 及 `mountedFiber.state === 3`（`FiberState.FAILED`）统一纳入同一 `try/catch` 幂等回滚 `unregisterPreset`，并在 `child.effect` 卸载回调中使用 `try { ... } finally { const cleanup = unregisterPreset; unregisterPreset = null; if (cleanup) return cleanup() }` 确保 `toolFiber.dispose()` 抛异常时仍必定卸载 `advisor` preset；在 `S51-02` 补齐 `failPluginMount`、`failFiberState` 与 `failToolDispose` 三项故障注入回滚断言。
+  - **`R-03`（`DSH_COMPACT_DESCRIPTIONS['second-opinion'] <= 480` 显式预算锁）**：在 `S51-02` 显式断言 `normalizeCatalogDescription(DSH_COMPACT_DESCRIPTIONS['second-opinion']).length <= 480`（当前 `461` 字符）。
+  - **`R-04`（无 `list_subagent_models` 显式覆盖诚实停步与 `escalation-tiers.md` L2 唤起授权澄清）**：在 `plugins/ideo-scrum-wiki/skills/second-opinion/SKILL.md`（`8,083 B`，正文 `< 7,200 cp` 单分片）明确 `list_subagent_models` 不可用且无自定义覆盖时省略三参，若用户显式指定了无法核实的模型路由或 `reasoning_effort` 覆盖则立即诚实停步不调用 `advisor`；在 `plugins/ideo-scrum-wiki/skills/wiki/roles/escalation-tiers.md`（`5,773 B <= 6,144 B` 纯 LF）点明 PO 书面 L2 放权（PO 不在场）或角色工作流显式唤起即构成合规按需授权；同步更新 `raws/_log.md` 并在 `S51-01`/`S51-03` 锁定断言。
+  - **`R-05`（冲刺日志本机盘符脱敏）**：将 `SprintBacklog.md` `## 3. How` 硬只读名单中的本机盘符路径改为无盘符中性表述「仓外 SeaPawn-Plugins 仓库」。
+  - **串行复跑门禁结果**：`node --test scripts/check_dsh.mjs`（`74/74` `exit 0`）、`wiki_lint.py check`（`27` 主题节点、`29` 文件纯 LF `<= 6,138 B`、10 图指标全 `0`）& `--selftest`（`149/149`）、`%TEMP%` `prepare-corpus`（`ok: true`）、`check_docs.py`（`266` 链接 `0` 错误）& `--selftest`（`19/19`）、`board_check/check.py selftest`（`234/234`）、`check_pack.mjs`（`116` 条目）& `--selftest`（`30/30`）及 `.` / `plugins/ideo-scrum` / `plugins/ideo-scrum-wiki` 3 路 `claude plugin validate --strict` 全部 `exit 0`。
 
 Gate (Increment → Test): 2026-12-26T23:28:00+08:00 — Master 依 PO 全权书面授权重读 `§1.1 Sprint Goal` 并核实 `## 3. How` 五项 `✓`、产品提交 `56202bc` 与日志提交 `82bf35f` 分离及硬只读名单 `0 B` diff 后签发；冻结产品提交 `56202bc`（工作树 Developer 保持 `idle` `0 B` diff），开启非构建者独立 `## 5. Test`
 
