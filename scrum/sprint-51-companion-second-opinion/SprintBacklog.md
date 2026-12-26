@@ -1,7 +1,7 @@
 # Sprint Backlog — Sprint 51 (伴生插件迁入独立 second-opinion 与默认 effort: max 只读 advisor)
 
 > Started: 2026-12-26 | Branch: claude/sprint-51-companion-second-opinion-62bdc1 | PO: SeaPawn | SM: Master (full delegation, 2026-12-26T22:17:53+08:00) | Dev: sprint-51-dev
-> Now: 已完成 ## 4. Increment 全部 5 个切片施工与开发者自检并分离提交（产品提交 56202bc），在 Gate (Increment → Test): Pending 前硬停手（## 5. Test 留空），待 SM 签发门禁并调度非构建者独立验证
+> Now: 已签发 Gate (Increment → Test) 冻结产品提交 56202bc，正在由 SM 主持非构建者独立 ## 5. Test（7 步确定性门禁、plugin-validator / skill-reviewer、只读 Codex 异构深审、DSH 0.3.0-rc.4 实机双态探针与第二档 %TEMP% 隔离沙盒 veteran-user 实跑）
 > Waiting for PO: None（PO 已于 2026-12-26T22:17:53+08:00 全权书面授权推进至独立 ## 5. Test 全量门禁，在 git push / 开 PR 等 L3 对外红线前硬停步待 PO 授权）
 
 ## 1. Why
@@ -131,7 +131,7 @@ Gate (How → Increment): 2026-12-26T22:51:00+08:00 — Master 施工前追加�
        - `claude plugin validate --strict`：`.`、`plugins/ideo-scrum`、`plugins/ideo-scrum-wiki` 3 路全部 `Validation passed`（`exit 0`）；
        - 硬只读禁改名单（`plugins/ideo-scrum/**`、`cordis.patch.yml`、`scrum/ProductBacklog.md`、`scrum/ScrumBoard.html`、`CHANGELOG.md`、`docs/monorepo-scrum-design.md`、`ATTRIBUTION.md`、`LICENSE`）全量 `0 B` diff，脱敏扫描零凭据／令牌命中。
 
-Gate (Increment → Test): Pending
+Gate (Increment → Test): 2026-12-26T23:28:00+08:00 — Master 依 PO 全权书面授权重读 `§1.1 Sprint Goal` 并核实 `## 3. How` 五项 `✓`、产品提交 `56202bc` 与日志提交 `82bf35f` 分离及硬只读名单 `0 B` diff 后签发；冻结产品提交 `56202bc`（工作树 Developer 保持 `idle` `0 B` diff），开启非构建者独立 `## 5. Test`
 
 ## 5. Test
 
