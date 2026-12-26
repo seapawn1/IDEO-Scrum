@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { expandModelSkill } from './chunks.js'
 import { readCommitments } from './commitments.js'
 
-function createFallbackSchema() {
+export function createFallbackSchema() {
   const make = (meta, validator) => {
     const fn = value => {
       const resolved = value === undefined || value === null ? fn.meta.default : value
@@ -14,6 +14,17 @@ function createFallbackSchema() {
     fn.default = val => make({ ...fn.meta, default: val }, validator)
     fn.description = text => make({ ...fn.meta, description: text }, validator)
     fn.toJSON = () => ({ ...fn.meta })
+    fn['~standard'] = {
+      version: 1,
+      vendor: 'ideo-scrum',
+      validate(input) {
+        try {
+          return { value: fn(input) }
+        } catch (error) {
+          return { issues: [{ message: error?.message ?? String(error) }] }
+        }
+      },
+    }
     return fn
   }
   return {
@@ -241,15 +252,33 @@ export function apply(ctx, config = ctx?.config) {
       let active = true
       let unregisterPreset = null
       let toolFiber = null
-      child.effect(() => () => {
-        active = false
-        if (toolFiber) {
-          toolFiber.dispose()
-          toolFiber = null
-        }
+      const warn = (prefix, err) => {
+        const log = typeof child.logger === 'function' ? child.logger('ideo-scrum') : child.logger
+        log?.warn?.(`${prefix}: ${err?.message ?? err}`)
+      }
+      const rollbackPreset = () => {
         const cleanup = unregisterPreset
         unregisterPreset = null
         if (cleanup) return cleanup()
+      }
+      child.effect(() => () => {
+        active = false
+        const fiber = toolFiber
+        toolFiber = null
+        try {
+          if (fiber) {
+            const res = fiber.dispose()
+            if (res && typeof res.catch === 'function') {
+              res.catch(err => warn('failed to dispose companion advisor tool fiber', err))
+            }
+          }
+        } catch (err) {
+          warn('failed to dispose companion advisor tool fiber', err)
+        } finally {
+          const cleanup = unregisterPreset
+          unregisterPreset = null
+          if (cleanup) return cleanup()
+        }
       })
       ;(async () => {
         const unregister = await child.agentPresets.register(advisorPreset)
@@ -258,28 +287,45 @@ export function apply(ctx, config = ctx?.config) {
           return
         }
         unregisterPreset = unregister
-        let toolMod
         try {
-          toolMod = await child.loader.import('@deepseek-ai/dsh-tool-subagent')
+          const toolMod = await child.loader.import('@deepseek-ai/dsh-tool-subagent')
+          if (!active || child.fiber?.uid === null) {
+            await rollbackPreset()
+            return
+          }
+          const ToolSubagent = typeof child.loader.unwrapExports === 'function'
+            ? child.loader.unwrapExports(toolMod)
+            : (toolMod?.default ?? toolMod)
+          if (
+            typeof ToolSubagent !== 'function'
+            && (typeof ToolSubagent !== 'object' || ToolSubagent === null || typeof ToolSubagent.apply !== 'function')
+          ) {
+            throw new TypeError('Expected a valid Cordis plugin from @deepseek-ai/dsh-tool-subagent')
+          }
+          const mountedFiber = child.plugin(ToolSubagent, { ...ADVISOR_SUBAGENT_TOOL_CONFIG })
+          if (mountedFiber?.inertia) await mountedFiber.inertia
+          if (mountedFiber?.state === 3) {
+            const fiberErr = mountedFiber.error ?? mountedFiber._error ?? new Error('advisor tool fiber entered failed state')
+            try { await mountedFiber.dispose?.() } catch {}
+            throw fiberErr
+          }
+          if (!active || child.fiber?.uid === null) {
+            try { await mountedFiber?.dispose?.() } catch {}
+            await rollbackPreset()
+            return
+          }
+          toolFiber = mountedFiber
         } catch (error) {
-          const cleanup = unregisterPreset
-          unregisterPreset = null
-          if (cleanup) await cleanup()
+          if (toolFiber) {
+            const fiber = toolFiber
+            toolFiber = null
+            try { await fiber.dispose?.() } catch {}
+          }
+          await rollbackPreset()
           throw error
         }
-        if (!active || child.fiber?.uid === null) {
-          const cleanup = unregisterPreset
-          unregisterPreset = null
-          if (cleanup) await cleanup()
-          return
-        }
-        const ToolSubagent = typeof child.loader.unwrapExports === 'function'
-          ? child.loader.unwrapExports(toolMod)
-          : (toolMod?.default ?? toolMod)
-        toolFiber = child.plugin(ToolSubagent, { ...ADVISOR_SUBAGENT_TOOL_CONFIG })
       })().catch(error => {
-        const log = typeof child.logger === 'function' ? child.logger('ideo-scrum') : child.logger
-        log?.warn?.(`failed to mount companion advisor: ${error?.message ?? error}`)
+        warn('failed to mount companion advisor', error)
       })
     })
   }

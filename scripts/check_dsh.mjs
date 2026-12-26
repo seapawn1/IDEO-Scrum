@@ -6,11 +6,13 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { test } from 'node:test'
+import * as dshIndexMod from '../dsh/index.js'
 import {
   ADVISOR_SUBAGENT_TOOL_CONFIG,
   apply,
   Config,
   createAdvisorPresetConfig,
+  createFallbackSchema,
   resolveRules,
   roles as exportedRoles,
 } from '../dsh/index.js'
@@ -3958,6 +3960,7 @@ test('Sprint 51 (PBI-150 / fb-041): companion second-opinion & effort:max adviso
     assert.match(skillBody, /### On DeepSeek Harness \(`advisor` subagent tool\)/)
     assert.match(skillBody, /UNSUPPORTED_REASONING_EFFORT/)
     assert.match(skillBody, /`list_subagent_models`/)
+    assert.match(skillBody, /explicitly specified an unverifiable model route or `reasoning_effort` override[\s\S]*stop immediately without calling `advisor`/i)
     assert.match(skillBody, /Never pass Claude-specific model aliases/i)
     assert.match(skillBody, /inline primary materials/i)
     assert.match(skillBody, /unverified/i)
@@ -4035,6 +4038,36 @@ test('Sprint 51 (PBI-150 / fb-041): companion second-opinion & effort:max adviso
   })
 
   await t.test('S51-02: DSH dynamic Cordis mount registers read-only advisor only when rules!=off, survives async mid-flight dispose races, and leaves 0 residue on rules=off/dispose', async () => {
+    // R-03: explicit <= 480 compact catalog description budget lock for second-opinion
+    const soCompactLen = normalizeCatalogDescription(DSH_COMPACT_DESCRIPTIONS['second-opinion']).length
+    assert.ok(soCompactLen > 0 && soCompactLen <= 480, `second-opinion compact description length ${soCompactLen} must stay <= 480`)
+
+    // R-01: Standard Schema v1 (~standard.validate) contract on both exported Config and explicit createFallbackSchema()
+    const fbSchema = createFallbackSchema()
+    const fbConfig = fbSchema.object({
+      rules: fbSchema.union([
+        fbSchema.const('wiki'),
+        fbSchema.const(legacyMemToken),
+        fbSchema.const('off'),
+      ]).default('wiki'),
+    })
+    for (const [label, schemaFn] of [['exported Config', Config], ['fallback Config', fbConfig]]) {
+      const std = schemaFn['~standard']
+      assert.ok(std && typeof std === 'object', `${label} must expose Standard Schema v1 ~standard`)
+      assert.equal(std.version, 1, `${label} ~standard.version must be 1`)
+      assert.equal(typeof std.vendor, 'string')
+      assert.deepEqual(std.validate(undefined), { value: { rules: 'wiki' } })
+      assert.deepEqual(std.validate({}), { value: { rules: 'wiki' } })
+      assert.deepEqual(std.validate({ rules: 'wiki' }), { value: { rules: 'wiki' } })
+      assert.deepEqual(std.validate({ rules: legacyMemToken }), { value: { rules: legacyMemToken } })
+      assert.deepEqual(std.validate({ rules: 'off' }), { value: { rules: 'off' } })
+      for (const badInput of [{ rules: 'invalid' }, 'not-an-object', []]) {
+        const badRes = std.validate(badInput)
+        assert.ok(Array.isArray(badRes.issues) && badRes.issues.length > 0, `${label} must return issues for invalid input`)
+        assert.equal('value' in badRes, false)
+      }
+    }
+
     const presetCfg = createAdvisorPresetConfig()
     assert.equal(presetCfg.id, 'advisor')
     assert.equal(presetCfg.name, 'Advisor')
@@ -4054,7 +4087,17 @@ test('Sprint 51 (PBI-150 / fb-041): companion second-opinion & effort:max adviso
     assert.equal('agentOptions' in ADVISOR_SUBAGENT_TOOL_CONFIG, false, 'must not hardcode agentOptions.reasoningEffort on DSH')
     assert.equal('modelDiscovery' in ADVISOR_SUBAGENT_TOOL_CONFIG, false, 'must not collide with host list_subagent_models registration')
 
-    function mountWithDynamicHost(config, { delayPresetMs = 0, delayImportMs = 0, failImport = false } = {}) {
+    function mountWithDynamicHost(
+      config,
+      {
+        delayPresetMs = 0,
+        delayImportMs = 0,
+        failImport = false,
+        failPluginMount = false,
+        failFiberState = false,
+        failToolDispose = false,
+      } = {},
+    ) {
       const skills = new Map()
       const contexts = new Map()
       const presets = new Map()
@@ -4118,6 +4161,16 @@ test('Sprint 51 (PBI-150 / fb-041): companion second-opinion & effort:max adviso
               unwrapExports: mod => mod?.default ?? mod,
             },
             plugin: (PluginFn, pluginCfg) => {
+              if (failPluginMount) {
+                throw new Error('simulated post-import child.plugin mount error')
+              }
+              if (failFiberState) {
+                return {
+                  state: 3,
+                  error: new Error('simulated failed tool fiber state'),
+                  dispose: () => { events.push('tool:failed-fiber-dispose') },
+                }
+              }
               const subEffects = []
               const subCtx = {
                 effect: install => {
@@ -4127,9 +4180,16 @@ test('Sprint 51 (PBI-150 / fb-041): companion second-opinion & effort:max adviso
                 },
               }
               PluginFn(subCtx, pluginCfg)
+              let disposed = false
               const subFiber = {
+                state: 2,
                 dispose: () => {
+                  if (disposed) return
+                  disposed = true
                   while (subEffects.length) subEffects.pop()()
+                  if (failToolDispose) {
+                    throw new Error('simulated toolFiber.dispose failure')
+                  }
                 },
               }
               subFibers.push(subFiber)
@@ -4140,8 +4200,11 @@ test('Sprint 51 (PBI-150 / fb-041): companion second-opinion & effort:max adviso
           callback(child)
           childFibers.push(async () => {
             childFiber.uid = null
-            while (subFibers.length) subFibers.pop().dispose()
+            // Run childEffects first so dsh/index.js's own child.effect teardown owns toolFiber.dispose() + unregisterPreset()
             while (childEffects.length) await childEffects.pop()()
+            while (subFibers.length) {
+              try { subFibers.pop().dispose() } catch {}
+            }
           })
         },
       }
@@ -4185,7 +4248,7 @@ test('Sprint 51 (PBI-150 / fb-041): companion second-opinion & effort:max adviso
     assert.deepEqual(off.events, [])
     await off.dispose()
 
-    // (c) Mid-flight dispose races & import failure rollback: zero leaked preset or tool
+    // (c) Mid-flight dispose races, post-import mount errors, & toolFiber.dispose errors: zero leaked preset or tool (R-02)
     const racePreset = mountWithDynamicHost({ rules: 'wiki' }, { delayPresetMs: 25 })
     await racePreset.dispose()
     await new Promise(r => setTimeout(r, 40))
@@ -4203,11 +4266,32 @@ test('Sprint 51 (PBI-150 / fb-041): companion second-opinion & effort:max adviso
     assert.ok(failedImport.events.some(e => e.startsWith('warn:failed to mount companion advisor:')))
     await failedImport.dispose()
 
-    // (d) When global @deepseek-ai/dsh is installed locally, validate against real DSH Schemastery schemas
+    const failedPlugin = mountWithDynamicHost({ rules: 'wiki' }, { failPluginMount: true })
+    await new Promise(r => setTimeout(r, 15))
+    assert.equal(failedPlugin.presets.size + failedPlugin.tools.size, 0, 'post-import child.plugin throw must roll back advisor preset')
+    assert.ok(failedPlugin.events.some(e => e.includes('simulated post-import child.plugin mount error')))
+    await failedPlugin.dispose()
+
+    const failedFiber = mountWithDynamicHost({ rules: 'wiki' }, { failFiberState: true })
+    await new Promise(r => setTimeout(r, 15))
+    assert.equal(failedFiber.presets.size + failedFiber.tools.size, 0, 'failed toolFiber (state===3) must roll back advisor preset')
+    assert.ok(failedFiber.events.includes('tool:failed-fiber-dispose'))
+    await failedFiber.dispose()
+
+    const failedDispose = mountWithDynamicHost({ rules: 'wiki' }, { failToolDispose: true })
+    await new Promise(r => setTimeout(r, 15))
+    assert.equal(failedDispose.presets.has('advisor'), true)
+    assert.equal(failedDispose.tools.has('advisor'), true)
+    await failedDispose.dispose()
+    assert.equal(failedDispose.presets.size + failedDispose.tools.size, 0, 'toolFiber.dispose throw must still unregister advisor preset')
+    assert.ok(failedDispose.events.some(e => e.includes('failed to dispose companion advisor tool fiber')))
+
+    // (d) When global @deepseek-ai/dsh is installed locally, validate against real DSH Schemastery schemas AND real @deepseek-ai/cordis Context + dsh-tool-subagent (R-01)
     const globalDshNm = process.env.APPDATA
       ? join(process.env.APPDATA, 'npm', 'node_modules', '@deepseek-ai', 'dsh', 'node_modules', '@deepseek-ai')
       : ''
     if (globalDshNm && existsSync(join(globalDshNm, 'dsh-agent-preset', 'lib', 'index.js'))) {
+      const cordisPkg = await import(pathToFileURL(join(globalDshNm, 'cordis', 'lib', 'index.js')).href)
       const presetPkg = await import(pathToFileURL(join(globalDshNm, 'dsh-agent-preset', 'lib', 'index.js')).href)
       const toolPkg = await import(pathToFileURL(join(globalDshNm, 'dsh-tool-subagent', 'lib', 'index.js')).href)
       const AgentPresetCls = presetPkg.default ?? presetPkg
@@ -4218,6 +4302,100 @@ test('Sprint 51 (PBI-150 / fb-041): companion second-opinion & effort:max adviso
       assert.equal(validatedTool.agentPreset, 'advisor')
       assert.equal(validatedTool.modelSelection, true)
       assert.equal(validatedTool.agentOptions, undefined)
+
+      // Live @deepseek-ai/cordis Context mount & teardown test (exercising resolveConfig -> Config['~standard'].validate)
+      const { Context, Service } = cordisPkg
+      const cordisSkills = new Map()
+      const cordisContexts = new Map()
+      const cordisSections = new Map()
+      const cordisPresets = new Map()
+      const cordisTools = new Map()
+      const liveCtx = new Context()
+      const provideSvc = (svcName, impl) => {
+        liveCtx.provide(svcName)
+        liveCtx[svcName] = impl
+      }
+      class TrackedSystemPrompt extends Service {
+        constructor(c) {
+          super(c, 'systemPrompt')
+        }
+        context(entry) {
+          return this.ctx.effect(() => {
+            cordisContexts.set(entry.name, entry)
+            return () => cordisContexts.delete(entry.name)
+          })
+        }
+        section(entry) {
+          return this.ctx.effect(() => {
+            cordisSections.set(entry.name, entry)
+            return () => cordisSections.delete(entry.name)
+          })
+        }
+        getContextOrder() { return 140 }
+        getSectionOrder() { return 140 }
+      }
+      liveCtx.plugin(TrackedSystemPrompt)
+      provideSvc('skills', {
+        register: entry => {
+          cordisSkills.set(entry.name, entry)
+          return () => cordisSkills.delete(entry.name)
+        },
+      })
+      provideSvc('workingDirectory', { get: session => session?.cwd ?? tmpdir() })
+      provideSvc('agentPresets', {
+        register: async def => {
+          cordisPresets.set(def.id, def)
+          return async () => { cordisPresets.delete(def.id) }
+        },
+      })
+      provideSvc('tools', {
+        register: def => {
+          cordisTools.set(def.name, def)
+          return () => cordisTools.delete(def.name)
+        },
+      })
+      provideSvc('subagents', {
+        maxActiveSubagents: 4,
+        resolveMaxDepth: n => n,
+        getProvider: name => (name === 'spawn'
+          ? {
+              name: 'spawn',
+              continuable: false,
+              inheritsParentContext: false,
+              capabilities: { depthLimit: true, agentOptions: true, agentPreset: true },
+            }
+          : undefined),
+      })
+      provideSvc('loader', {
+        import: async spec => {
+          assert.equal(spec, '@deepseek-ai/dsh-tool-subagent')
+          return toolPkg
+        },
+        unwrapExports: mod => mod?.default ?? mod,
+      })
+
+      const wikiFiber = liveCtx.plugin(dshIndexMod, { rules: 'wiki' })
+      await new Promise(r => setTimeout(r, 40))
+      assert.equal(wikiFiber.state, 2, 'live Cordis fiber must enter ACTIVE state 2')
+      assert.equal(cordisSkills.has('second-opinion'), true)
+      assert.equal(cordisPresets.has('advisor'), true)
+      assert.equal(cordisTools.has('advisor'), true)
+      await wikiFiber.dispose()
+      await new Promise(r => setTimeout(r, 30))
+      assert.equal(cordisSkills.size, 0)
+      assert.equal(cordisPresets.size, 0)
+      assert.equal(cordisTools.size, 0)
+      assert.equal(cordisContexts.size, 0)
+
+      const offFiber = liveCtx.plugin(dshIndexMod, { rules: 'off' })
+      await new Promise(r => setTimeout(r, 30))
+      assert.equal(offFiber.state, 2)
+      assert.equal(cordisSkills.has('second-opinion'), false)
+      assert.equal(cordisPresets.size, 0)
+      assert.equal(cordisTools.size, 0)
+      await offFiber.dispose()
+      await new Promise(r => setTimeout(r, 20))
+      assert.equal(cordisSkills.size + cordisPresets.size + cordisTools.size + cordisContexts.size, 0)
     }
   })
 
@@ -4234,6 +4412,8 @@ test('Sprint 51 (PBI-150 / fb-041): companion second-opinion & effort:max adviso
     assert.match(escRaw, /\*\*L2 \(PO away under written delegation/)
     assert.match(escRaw, /\*\*L3 \(hard-stop escalation/)
     assert.match(escRaw, /silence or timeout never authorizes L3/i)
+    assert.match(escRaw, /written L2 PO delegation while PO is away constitutes valid explicit authorization/)
+    assert.match(escRaw, /ban on unsolicited routine-chat triggering/)
     assert.match(escRaw, /formative second opinion/)
     assert.match(escRaw, /second-opinion/)
     assert.match(escRaw, /advisor/)
