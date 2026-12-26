@@ -1,7 +1,7 @@
 # Sprint Backlog — Sprint 51 (伴生插件迁入独立 second-opinion 与默认 effort: max 只读 advisor)
 
 > Started: 2026-12-26 | Branch: claude/sprint-51-companion-second-opinion-62bdc1 | PO: SeaPawn | SM: Master (full delegation, 2026-12-26T22:17:53+08:00) | Dev: sprint-51-dev
-> Now: 已在 ## 3. How 拟定 3 列轻量切片计划及表下技术微决策与读写白名单（全仓保持 0 B 产品源码改动），待 SM 审阅签发 Gate (How → Increment)
+> Now: 已审阅 3 列 ## 3. How 切片与文件白名单并签发 Gate (How → Increment)，交 Developer 在工作树分支本地施工 ## 4. Increment 并在 Gate (Increment → Test) 前硬停手
 > Waiting for PO: None（PO 已于 2026-12-26T22:17:53+08:00 全权书面授权推进至独立 ## 5. Test 全量门禁，在 git push / 开 PR 等 L3 对外红线前硬停步待 PO 授权）
 
 ## 1. Why
@@ -97,7 +97,7 @@ Gate (What → How): 2026-12-26T22:45:00+08:00 — Master 依 PO 全权书面授
   - 产品日志与派生看板：工作树内 `scrum/ProductBacklog.md`、`scrum/ScrumBoard.html`；
   - 仓外与宿主全局环境：`S:\SeaPawn-Plugins\**`、本机 `~/.claude/**` 与 `~/.dsh/**` 已安装插件及 profile 配置。
 
-Gate (How → Increment): Pending
+Gate (How → Increment): 2026-12-26T22:50:00+08:00 — Master 依 PO 全权书面授权重读 `§1.1 Sprint Goal` 后签发放行；Git 与动作授权边界：仅允许在工作树分支 `claude/sprint-51-companion-second-opinion-62bdc1` 上对 `## 3. How` 可写文件白名单逐文件暂存并做本地提交（产品代码提交与 `scrum/` 日志提交严格分离），严禁修改 `plugins/ideo-scrum/**`、`cordis.patch.yml`、工作树 `scrum/ProductBacklog.md` 与 `scrum/ScrumBoard.html`（全程 `0 B` diff），严禁改版本号、`git merge main`、`git tag`、`git push`、`gh pr create` 或触碰本机 `~/.claude`/`~/.dsh`；注意 `dsh/index.js` 在 `rules: "off"` 下注入 `/master`、`/developer`、`/supporter` 的 `toolMapping` 不得残留已挂载 `advisor` 的提示；完成后在 `Gate (Increment → Test): Pending` 前硬停手并保持 `## 5. Test` 完全空白
 
 ## 4. Increment
 
