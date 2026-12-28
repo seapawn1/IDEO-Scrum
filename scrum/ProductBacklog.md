@@ -137,6 +137,14 @@ flowchart TD
 - **用户故事**：作为 PO，我想有一个可开关的自动「做梦」机制，定期扫描本地项目记录并提出或执行对插件自身的改进，以便插件能随真实使用持续自演化
 - **精化**：置顶 #2（PO 2026-12-09 指定放「以后」组，远期做；来源 `FB-007` LLM-Wiki 机制）。与 `PBI-109`（静态互链 Wiki，不做梦）并列独立，作为额外可选开关；DSH 侧较易落地，Claude Code 侧难度较高，需评估安全与人工确认边界。
 
+### PBI-154：极简 Wiki 骨架重构
+
+- **状态**：待选
+- **规模**：待估
+- **位置**：伴生插件的工作约定（`plugins/ideo-scrum-wiki/skills/wiki/`）
+- **用户故事**：作为与多个 AI 角色协作的 PO，我想把繁琐的 Wiki 重做成一套极简的工作约定，让各角色能快速找到当下需要的规则、照着做，不用我反复解释。
+- **精化**：**2026-12-28T20:40:32+08:00 PO 指定为本次主项，独立立项**：「我们之前的 wiki 实在是太繁琐了。」**PO 补充的问题观察**：不记得单一案例，但指出反复出现的风险：Wiki 若把情境性做法写成普遍指令，AI 会机械照做，例如测试提及外部 Stakeholder／Codex 等参与方式，就可能每次都全部召集；Retro 经验默认写入 memory，也可能被理解为排斥写入更合适的 DoD／`AGENTS.md`。这些是待验证的模式级观察，不当作已复现事实。重构须保留工作目录与日志收尾等常用实操指引，让约定随当前任务适用，而不把某种做法写成排他流程。仓库整理（`PBI-153`）与发版 PR（`PBI-141`）仍分项跟踪。
+
 ### PBI-124：看板系统重新设计
 
 - **状态**：待选
@@ -167,7 +175,7 @@ flowchart TD
 - **规模**：待估
 - **位置**：仓库工程基建（`.github/workflows/`、PR 模板／分支保护约定、`AGENTS.md` 与校验脚本）
 - **用户故事**：作为维护 IDEO-Scrum 仓库的 PO，我想把本仓库改造成基于 GitHub PR 与自动化 CI 的维护方式，以便每次改动在合并进 `main` 前由 CI 自动跑全套确定性校验、提升质量防线并减轻本地手动门禁负担
-- **精化**：**2026-12-22 PO 提出并确认入库**：目标是为本仓建立标准的 GitHub PR + CI 维护流程——在 `.github/workflows/` 落地快速确定性 CI（覆盖 `wiki_lint`、`board_check selftest`、`check_docs`、`driver selftest`、`check_dsh.mjs`、`npm pack --dry-run` 及清单校验等），并同步更新本仓 `AGENTS.md` 与合入维护约定。**2026-12-23 PO 并入 `fb-029`**（面向整个 IDEO-Scrum 插件/市场仓补齐 GitHub PR、CI、常驻自动化测试资产与合并冲突角色分工，要点见 `fb-029` 原文）。**2026-12-23 Sprint 46（[PR #1](https://github.com/seapawn1/IDEO-Scrum/pull/1) / `f5898ad`）已完成阶段 1**：落地 `.github/workflows/ci.yml`（5 组 7 入口快速确定性云端 CI，`ubuntu-latest` + `fetch-depth: 0`）、`scripts/check_pack.mjs`（含 27 项 `--selftest`）、受控红灯→修绿自证与首个完整 PR 合并闭环，并沉淀职责边界指南至 `docs/pr-ci-dod-agents-guide.md`。**剩余阶段 2（留待后续冲刺）**：在 `ideo-scrum-wiki` 落地 `fb-029`（含 PR 模式下「开 PR 即通过 `Gate (Increment → Test)`」去重、三类合并冲突分工与收官流程对齐）、更新本仓 `AGENTS.md`、评估 `driver.py selftest` 与是否开启公开仓 `main` 分支保护。**2026-12-28 PO 补充**：补齐 GitHub CI / PR 流程中的 **Release PR（发版 PR）** 环节，并预计随本批极简 Wiki 骨架重构与仓库整理（`PBI-153`）一并做掉。
+- **精化**：**2026-12-22 PO 提出并确认入库**：目标是为本仓建立标准的 GitHub PR + CI 维护流程——在 `.github/workflows/` 落地快速确定性 CI（覆盖 `wiki_lint`、`board_check selftest`、`check_docs`、`driver selftest`、`check_dsh.mjs`、`npm pack --dry-run` 及清单校验等），并同步更新本仓 `AGENTS.md` 与合入维护约定。**2026-12-23 PO 并入 `fb-029`**（面向整个 IDEO-Scrum 插件/市场仓补齐 GitHub PR、CI、常驻自动化测试资产与合并冲突角色分工，要点见 `fb-029` 原文）。**2026-12-23 Sprint 46（[PR #1](https://github.com/seapawn1/IDEO-Scrum/pull/1) / `f5898ad`）已完成阶段 1**：落地 `.github/workflows/ci.yml`（5 组 7 入口快速确定性云端 CI，`ubuntu-latest` + `fetch-depth: 0`）、`scripts/check_pack.mjs`（含 27 项 `--selftest`）、受控红灯→修绿自证与首个完整 PR 合并闭环，并沉淀职责边界指南至 `docs/pr-ci-dod-agents-guide.md`。**剩余阶段 2（留待后续冲刺）**：在 `ideo-scrum-wiki` 落地 `fb-029`（含 PR 模式下「开 PR 即通过 `Gate (Increment → Test)`」去重、三类合并冲突分工与收官流程对齐）、更新本仓 `AGENTS.md`、评估 `driver.py selftest` 与是否开启公开仓 `main` 分支保护。**2026-12-28 PO 补充**：补齐 GitHub CI / PR 流程中的 **Release PR（发版 PR）** 环节，并预计随本批极简 Wiki 骨架重构（`PBI-154`）与仓库整理（`PBI-153`）一并做掉。
 
 ### PBI-151：伴生第二意见跨钩子收尾——主核多轨 `SubagentStart` 通用跳过 `*:advisor` 与无头 `IDEO_SCRUM_RULES=off` 禁令对称
 
@@ -191,4 +199,4 @@ flowchart TD
 - **规模**：待估
 - **位置**：仓库整体结构与外围文档（如 `docs/`、`raws/` 及其他可清理文档资产）
 - **用户故事**：作为维护 IDEO-Scrum 仓库的 PO，我想整理并删减仓内不再需要或过重的文档与资产，以便整个项目更清爽、舒适、易于持续维护
-- **精化**：**2026-12-28 PO 提出并确认入库**：以精简冗余文档、恢复仓库轻量健康为主，暂不过度精化；PO 倾向与后续极简 Wiki 骨架重构合并实施（随 Wiki 瘦身一并清理过时配套文档与原料）。
+- **精化**：**2026-12-28 PO 提出并确认入库**：以精简冗余文档、恢复仓库轻量健康为主，暂不过度精化；PO 倾向与后续极简 Wiki 骨架重构（`PBI-154`）合并实施（随 Wiki 瘦身一并清理过时配套文档与原料）。
