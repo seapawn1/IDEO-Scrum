@@ -90,7 +90,7 @@ See [ATTRIBUTION.md](ATTRIBUTION.md) for authors, source links, and locations in
 | Path | What it is |
 | --- | --- |
 | `plugins/ideo-scrum/` | The Claude Code plugin: three role commands, Stakeholder agent, three kernels, templates, board, and hook |
-| `dsh/`, `package.json`, `cordis.patch.yml` | DSH integration and bundle metadata |
+| `dsh/`, `package.json`, `cordis.patch.yml` | DSH integration (`src/`, `locale/`, `test/`) and bundle metadata |
 | `docs/` | Quick start, glossary, maintainer guide, project references, and historical archive |
 | `scrum/` | This repository's product and active Sprint / IDEO logs |
 | `scripts/` | Documentation, packaging, DSH, board, and local experience checks |

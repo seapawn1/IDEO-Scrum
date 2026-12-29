@@ -7,13 +7,14 @@
   "type": "module",
   "engines": { "dsh": ">=0.2.2-rc.5 <0.3.0" },
   "exports": {
-    ".": "./dsh/index.js",
+    ".": "./dsh/src/index.js",
     "./locale/*.json": "./dsh/locale/*.json",
     "./icon": "./plugins/ideo-scrum/icon.png"
   },
   "files": [
     "cordis.patch.yml",
-    "dsh/",
+    "dsh/src/",
+    "dsh/locale/",
     "ATTRIBUTION.md",
     "plugins/ideo-scrum/agents/",
     "plugins/ideo-scrum/commands/",

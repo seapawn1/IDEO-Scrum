@@ -106,11 +106,11 @@ flowchart TD
    - **接缝 A**：Claude Code 桌面端 `/` 菜单发漏参命令被 `UserPromptSubmit` `block` 时的 UI 提示与上箭头改写体验（若不顺则启用 `PROTO_ALLOW_THIRD_LANE=1` 备选第三类）；
    - **接缝 C**：桌面内置 `mcp__ccd_session__start_session` `offer` 提议卡真实运行时 `tool_input` 字段。
 2. **代码与测试合入要点**：
-   - 正式重构 `plugins/ideo-scrum/hooks/commitments.sh` 与 `hooks.json` 时，务必保留 `check_dsh.mjs` 的 5 组强契约（纯 LF、恒 `exit 0`、0 `rulesLeakRe`、末尾精确两行 `main 2>/dev/null` + `exit 0` 供 `source` 测 `norm_dir`、`detect_transcript_role` 保留裸名 `developer`/`supporter`），并带上 `canon_dir_key` 的 `pwd -W` 修复；
+   - 正式重构 `plugins/ideo-scrum/hooks/commitments.sh`（及其模块化库 `hooks/lib/*.sh`）与 `hooks.json` 时，务必保留 `scripts/hooks_test/`（经 `check_dsh.mjs` 聚合）的 5 组强契约（纯 LF、恒 `exit 0`、0 `rulesLeakRe`、末尾精确两行 `main 2>/dev/null` + `exit 0`、`detect_transcript_role` 保留裸名 `developer`/`supporter`），并带上 `canon_dir_key` 的 `pwd -W` 修复；
    - 将 33 项验收用例吸收进常驻自动化测试与 CI。
 3. **下游字面 `scrum/` 路径联动改造清单（静态审计结果）**：
    - **主插件（1 处高风险）**：`plugins/ideo-scrum/skills/scrum-kernel/SKILL.md:104`（字面 `scrum/ScrumBoard.html`）；
    - **伴生 Wiki（12 个高风险节点）**：优先治理 `artifacts/product-log.md:36`（`git log -p -- scrum/ProductBacklog.md` 查 PBI 号极易串根号）与 `workflows/sprint-close-and-retro.md:26-28`（收官删夹极高风险），同步覆盖 `SKILL.md`、`artifacts/{scrum-workspace,stateless-board,terms-and-templates}.md`、`roles/{supporter-relay,stakeholder-review,context-protection}.md`、`workflows/{sprint-setup-and-splitting,ideo-discovery-and-prototypes,stage-gates}.md` 及 `commitments-and-dod.md`。
 4. **明确暂缓（不与 `PBI-135` CC 阶段耦合）**：
-   - **DSH 多轨对齐**：DSH `skill` 工具当前无 `args` 字段且 `dsh/commitments.js` 独立寻根，延后至 DSH 大版本同步（本规格确保零破坏现有 DSH）；
+   - **DSH 多轨对齐**：DSH `skill` 工具当前无 `args` 字段且 `dsh/src/commitments.js` 独立寻根，延后至 DSH 大版本同步（本规格确保零破坏现有 DSH）；
    - **多轨看板（`ScrumBoard.html`）**：归入 `PBI-124`。

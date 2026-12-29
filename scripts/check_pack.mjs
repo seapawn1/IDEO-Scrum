@@ -7,7 +7,7 @@
  *   node scripts/check_pack.mjs --selftest prove every positive, negative, and parser check fails on planted defects
  */
 import { spawnSync } from 'node:child_process'
-import { existsSync, readdirSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -20,9 +20,9 @@ const REQUIRED_EXACT_PATHS = [
   'LICENSE',
   'README.md',
   'README.zh-CN.md',
-  'dsh/index.js',
-  'dsh/chunks.js',
-  'dsh/commitments.js',
+  'dsh/src/index.js',
+  'dsh/src/chunks.js',
+  'dsh/src/commitments.js',
   'dsh/locale/en.json',
   'dsh/locale/zh.json',
   'plugins/ideo-scrum/skills/ideo-kernel/SKILL.md',
@@ -64,7 +64,7 @@ const FORBIDDEN_TOP_LEVEL_PREFIXES = [
 ]
 
 function toPosixRel(pathStr) {
-  return pathStr.replaceAll('\\', '/').replace(/^\.\//, '')
+  return pathStr.replaceAll('\\', '/').replace(/^(?:\.\/)+/, '')
 }
 
 function walkFiles(dir, baseRoot = ROOT) {
@@ -129,7 +129,7 @@ function parsePackJson(stdout) {
   return { pkg, files, errors }
 }
 
-function validatePackFiles(rawFiles, { expectedSkillRefs }) {
+function validatePackFiles(rawFiles, { expectedSkillRefs, rootExportPath = null }) {
   const errors = []
   const seen = new Set()
   const normalized = []
@@ -151,6 +151,13 @@ function validatePackFiles(rawFiles, { expectedSkillRefs }) {
   for (const req of REQUIRED_EXACT_PATHS) {
     if (!seen.has(req)) {
       errors.push(`missing required packed file: ${req}`)
+    }
+  }
+
+  if (rootExportPath !== null) {
+    const expPath = typeof rootExportPath === 'string' ? toPosixRel(rootExportPath) : ''
+    if (!expPath || !seen.has(expPath)) {
+      errors.push(`missing packed package.json exports["."]: ${rootExportPath}`)
     }
   }
 
@@ -181,6 +188,12 @@ function validatePackFiles(rawFiles, { expectedSkillRefs }) {
   for (const p of normalized) {
     if (p.split('/').includes('__pycache__') || p.endsWith('.pyc')) {
       errors.push(`forbidden Python bytecode in bundle: ${p}`)
+    }
+    if (p === 'dsh' || p.startsWith('dsh/')) {
+      const allowedDsh = /^dsh\/(?:src|locale)\/.+$/.test(p)
+      if (!allowedDsh || p.startsWith('dsh/test/') || p.endsWith('.test.mjs')) {
+        errors.push(`unauthorized path under dsh/ (closure allows only dsh/src/** and dsh/locale/**): ${p}`)
+      }
     }
     if (p === 'plugins' || p.startsWith('plugins/')) {
       const parts = p.split('/')
@@ -230,6 +243,15 @@ function runNpmPack(repoRoot = ROOT) {
 
 function checkLive() {
   const expectedSkillRefs = discoverExpectedSkillReferences(ROOT)
+  let rootExportPath = ''
+  try {
+    const pkgJson = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
+    rootExportPath = pkgJson?.exports?.['.'] ?? ''
+  } catch (err) {
+    const out = { ok: false, id: null, entryCount: 0, skillReferenceFiles: 0, errors: [`failed to read package.json: ${err.message}`] }
+    console.log(JSON.stringify(out, null, 2))
+    return 1
+  }
   const pack = runNpmPack(ROOT)
   if (!pack.ok) {
     const out = { ok: false, id: null, entryCount: 0, skillReferenceFiles: 0, errors: [pack.error] }
@@ -237,7 +259,7 @@ function checkLive() {
     return 1
   }
   const parsed = parsePackJson(pack.stdout)
-  const checked = validatePackFiles(parsed.files, { expectedSkillRefs })
+  const checked = validatePackFiles(parsed.files, { expectedSkillRefs, rootExportPath })
   const errors = [...parsed.errors, ...checked.errors]
   const out = {
     ok: errors.length === 0,
@@ -277,15 +299,22 @@ function selftest() {
 
   // 1. Clean baseline passes (includes plugins/ideo-scrum/skills/scrum-kernel/references/*.md without triggering root references/ ban)
   assertCase(
-    'clean baseline with skills/*/references/',
-    validatePackFiles(cleanFiles, { expectedSkillRefs }).errors,
+    'clean baseline with skills/*/references/ and root export',
+    validatePackFiles(cleanFiles, { expectedSkillRefs, rootExportPath: './dsh/src/index.js' }).errors,
     null,
+  )
+  assertCase(
+    'unpacked package.json exports["."] fails',
+    validatePackFiles(cleanFiles, { expectedSkillRefs, rootExportPath: './dsh/src/missing-entry.js' }).errors,
+    'missing packed package.json exports["."]',
   )
 
   // 2. Positive assertions: dropping required items must fail
   const requiredDropCases = [
     ['drop cordis.patch.yml', 'cordis.patch.yml', 'missing required packed file: cordis.patch.yml'],
-    ['drop dsh/index.js', 'dsh/index.js', 'missing required packed file: dsh/index.js'],
+    ['drop dsh/src/index.js', 'dsh/src/index.js', 'missing required packed file: dsh/src/index.js'],
+    ['drop dsh/src/chunks.js', 'dsh/src/chunks.js', 'missing required packed file: dsh/src/chunks.js'],
+    ['drop dsh/src/commitments.js', 'dsh/src/commitments.js', 'missing required packed file: dsh/src/commitments.js'],
     ['drop sprint-kernel SKILL.md', 'plugins/ideo-scrum/skills/sprint-kernel/SKILL.md', 'missing required packed file'],
     ['drop master command', 'plugins/ideo-scrum/commands/master.md', 'missing required packed file'],
     ['drop stakeholder agent', 'plugins/ideo-scrum/agents/stakeholder.md', 'missing required packed file'],
@@ -303,7 +332,7 @@ function selftest() {
     assertCase(label, validatePackFiles(mutated, { expectedSkillRefs }).errors, expectSub)
   }
 
-  // 3. Negative assertions: injecting forbidden top-level roots must fail
+  // 3. Negative assertions: injecting forbidden top-level roots or unauthorized dsh/ paths must fail
   const forbiddenInjectCases = [
     ['inject raws/', 'raws/01-test.md', 'forbidden path packed into bundle (raws/)'],
     ['inject bare raws', 'raws', 'forbidden path packed into bundle (raws/)'],
@@ -316,6 +345,12 @@ function selftest() {
     ['inject .claude-plugin/', '.claude-plugin/marketplace.json', 'forbidden path packed into bundle (.claude-plugin/)'],
     ['inject docs/', 'docs/quick-start.md', 'forbidden path packed into bundle (docs/)'],
     ['inject Python bytecode', 'plugins/ideo-scrum/board/__pycache__/scrum-board-server.pyc', 'forbidden Python bytecode in bundle'],
+    ['inject dsh/test/ file', 'dsh/test/bundle.test.mjs', 'unauthorized path under dsh/'],
+    ['inject repeated dot-slash dsh/test/', '././dsh/test/extra.mjs', 'unauthorized path under dsh/'],
+    ['inject legacy flat dsh/index.js', 'dsh/index.js', 'unauthorized path under dsh/'],
+    ['inject unauthorized dsh/extra.js', 'dsh/extra.js', 'unauthorized path under dsh/'],
+    ['inject test file inside dsh/src/', 'dsh/src/extra.test.mjs', 'unauthorized path under dsh/'],
+    ['inject bare dsh', 'dsh', 'unauthorized path under dsh/'],
     ['inject unexpected plugin directory', 'plugins/other-plugin/SKILL.md', 'unexpected path under plugins/'],
     ['inject stray file under plugins/', 'plugins/stray.md', 'unexpected path under plugins/'],
   ]

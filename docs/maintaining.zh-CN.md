@@ -8,9 +8,9 @@
 
 | 范围 | Claude Code | DSH |
 | --- | --- | --- |
-| 角色、内核、模板与看板 | 市场清单与插件文件 | `dsh/index.js` 与 `cordis.patch.yml` |
+| 角色、内核、模板与看板 | 市场清单与插件文件 | `dsh/src/index.js` 与 `cordis.patch.yml` |
 | Stakeholder | `plugins/ideo-scrum/agents/stakeholder.md` | `cordis.patch.yml` 中的 `preset-stakeholder` |
-| 承诺上下文 | `commitments.sh` hook | `dsh/commitments.js` context |
+| 承诺上下文 | `commitments.sh` 与 `hooks/lib/` | `dsh/src/commitments.js` context |
 | 包元数据 | `plugin.json` 与市场清单 | `package.json`、`cordis.patch.yml` 与 `dsh/locale/` |
 
 Stakeholder 使用为该角色配置的宿主工具。它的边界是从外部视角评估，不接管实现工作或 Product Owner 的决策。
@@ -22,6 +22,7 @@ Stakeholder 使用为该角色配置的宿主工具。它的边界是从外部�
 ```sh
 claude plugin validate --strict plugins/ideo-scrum
 claude plugin validate --strict .
+node --test "dsh/test/*.test.mjs" "scripts/hooks_test/*.test.mjs"
 node --test scripts/check_dsh.mjs
 node scripts/check_release.mjs
 node scripts/check_release.mjs --selftest
@@ -37,7 +38,7 @@ python -X utf8 -I plugins/ideo-scrum/board/scrum-board-server.py --selftest
 
 ## 仓库规则与发版
 
-[`AGENTS.md`](../AGENTS.md) 是共用仓库规约；[`CLAUDE.md`](../CLAUDE.md) 导入它。`package.json` 不加 scripts 或依赖，DSH tarball 不包含 `docs/`、`scrum/` 与仓库工具。纯内容修改不改版本号。
+[`AGENTS.md`](../AGENTS.md) 是共用仓库规约；[`CLAUDE.md`](../CLAUDE.md) 导入它。`package.json` 不加 scripts 或依赖，DSH tarball 不包含 `dsh/test/`、`docs/`、`scrum/` 与仓库工具。纯内容修改不改版本号。
 
 发版时开 Release PR，同步插件与包版本、两份 README 版本标记及最新 changelog 条目。PR 工作流会运行发版校验器。经授权合并后，只有得到明确授权的匹配 `vX.Y.Z` tag 才会启动 `release.yml`；该工作流核对 tag 并创建 GitHub Release。日常冲刺收官不打 tag，既有 tag 保留。`1.0.0` 前不启用 `main` 分支保护。
 
