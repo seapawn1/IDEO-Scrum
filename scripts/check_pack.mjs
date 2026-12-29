@@ -182,6 +182,12 @@ function validatePackFiles(rawFiles, { expectedSkillRefs }) {
     if (p.split('/').includes('__pycache__') || p.endsWith('.pyc')) {
       errors.push(`forbidden Python bytecode in bundle: ${p}`)
     }
+    if (p === 'plugins' || p.startsWith('plugins/')) {
+      const parts = p.split('/')
+      if (parts.length < 3 || parts[1] !== 'ideo-scrum') {
+        errors.push(`unexpected path under plugins/ (single-plugin boundary allows only plugins/ideo-scrum/): ${p}`)
+      }
+    }
   }
 
   const packedSkillRefs = normalized.filter(p => /^plugins\/ideo-scrum\/skills\/[^/]+\/references\/.+\.md$/.test(p))
@@ -310,6 +316,8 @@ function selftest() {
     ['inject .claude-plugin/', '.claude-plugin/marketplace.json', 'forbidden path packed into bundle (.claude-plugin/)'],
     ['inject docs/', 'docs/quick-start.md', 'forbidden path packed into bundle (docs/)'],
     ['inject Python bytecode', 'plugins/ideo-scrum/board/__pycache__/scrum-board-server.pyc', 'forbidden Python bytecode in bundle'],
+    ['inject unexpected plugin directory', 'plugins/other-plugin/SKILL.md', 'unexpected path under plugins/'],
+    ['inject stray file under plugins/', 'plugins/stray.md', 'unexpected path under plugins/'],
   ]
   for (const [label, badPath, expectSub] of forbiddenInjectCases) {
     assertCase(

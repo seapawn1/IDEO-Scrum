@@ -14,13 +14,36 @@ import { fileURLToPath } from 'node:url'
 const ROOT = fileURLToPath(new URL('../', import.meta.url))
 const SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/
 
+function extractReadmeVersions(text) {
+  const firstLines = text.replace(/\r\n?/g, '\n').split('\n').slice(0, 12).join('\n')
+  return [...firstLines.matchAll(/\*\*v(\d+\.\d+\.\d+)\*\*/g)].map(m => m[1])
+}
+
+function extractChangelogVersions(text) {
+  const normalized = text.replace(/\r\n?/g, '\n')
+  return [...normalized.matchAll(/^## \[(\d+\.\d+\.\d+)\](?:\([^)\n]+\)|\[[^\]\n]+\])?(?:\s|$)/gm)].map(m => m[1])
+}
+
 function validateRelease(data, tag = '') {
   const errors = []
+  const readmeFields = [
+    ['README.md', data.readmeEnVersions ?? (data.readmeEnVersion === undefined ? [] : [data.readmeEnVersion])],
+    ['README.zh-CN.md', data.readmeZhVersions ?? (data.readmeZhVersion === undefined ? [] : [data.readmeZhVersion])],
+  ]
+  const resolvedReadme = {}
+  for (const [source, found] of readmeFields) {
+    if (!Array.isArray(found) || found.length !== 1) {
+      errors.push(`${source}: expected exactly one **vX.Y.Z** version marker in header, found ${Array.isArray(found) ? found.length : 0}`)
+      resolvedReadme[source] = undefined
+    } else {
+      resolvedReadme[source] = found[0]
+    }
+  }
   const versions = [
     ['plugin.json', data.pluginVersion],
     ['package.json', data.packageVersion],
-    ['README.md', data.readmeEnVersion],
-    ['README.zh-CN.md', data.readmeZhVersion],
+    ['README.md', resolvedReadme['README.md']],
+    ['README.zh-CN.md', resolvedReadme['README.zh-CN.md']],
   ]
 
   for (const [source, version] of versions) {
@@ -45,6 +68,8 @@ function validateRelease(data, tag = '') {
   const currentVersion = data.pluginVersion
   if (!data.changelogVersions.length) {
     errors.push('CHANGELOG.md: no release heading found')
+  } else if (!SEMVER.test(data.changelogVersions[0])) {
+    errors.push(`CHANGELOG.md: newest release ${data.changelogVersions[0]} is not a valid x.y.z version`)
   } else if (data.changelogVersions[0] !== currentVersion) {
     errors.push(`CHANGELOG.md: newest release ${data.changelogVersions[0]} does not match plugin version ${currentVersion}`)
   }
@@ -61,12 +86,9 @@ function releaseData(root = ROOT) {
   const plugin = readJson('plugins/ideo-scrum/.claude-plugin/plugin.json')
   const pkg = readJson('package.json')
   const marketplace = readJson('.claude-plugin/marketplace.json')
-  const readmeVersion = file => {
-    const firstLines = readFileSync(join(root, file), 'utf8').split('\n').slice(0, 12).join('\n')
-    return firstLines.match(/\*\*v(\d+\.\d+\.\d+)\*\*/)?.[1]
-  }
-  const changelog = readFileSync(join(root, 'CHANGELOG.md'), 'utf8')
-  const changelogVersions = [...changelog.matchAll(/^## \[(\d+\.\d+\.\d+)\](?:\s|$)/gm)].map(m => m[1])
+  const readmeEnVersions = extractReadmeVersions(readFileSync(join(root, 'README.md'), 'utf8'))
+  const readmeZhVersions = extractReadmeVersions(readFileSync(join(root, 'README.zh-CN.md'), 'utf8'))
+  const changelogVersions = extractChangelogVersions(readFileSync(join(root, 'CHANGELOG.md'), 'utf8'))
   const plugins = Array.isArray(marketplace.plugins) ? marketplace.plugins : []
   return {
     pluginName: plugin.name,
@@ -76,8 +98,8 @@ function releaseData(root = ROOT) {
     marketplacePluginCount: plugins.length,
     marketplacePluginName: plugins[0]?.name,
     marketplacePluginSource: plugins[0]?.source,
-    readmeEnVersion: readmeVersion('README.md'),
-    readmeZhVersion: readmeVersion('README.zh-CN.md'),
+    readmeEnVersions,
+    readmeZhVersions,
     changelogVersions,
   }
 }
@@ -91,24 +113,36 @@ function selftest() {
     marketplacePluginCount: 1,
     marketplacePluginName: 'ideo-scrum',
     marketplacePluginSource: './plugins/ideo-scrum',
-    readmeEnVersion: '1.2.3',
-    readmeZhVersion: '1.2.3',
+    readmeEnVersions: ['1.2.3'],
+    readmeZhVersions: ['1.2.3'],
     changelogVersions: ['1.2.3', '1.2.2'],
   }
   const cases = [
     ['aligned release passes', clean, '', false],
     ['package version mismatch fails', { ...clean, packageVersion: '1.2.2' }, '', true],
-    ['missing README version fails', { ...clean, readmeZhVersion: undefined }, '', true],
+    ['missing README version fails', { ...clean, readmeZhVersions: [] }, '', true],
+    ['multiple conflicting README versions fail', {
+      ...clean,
+      readmeEnVersions: extractReadmeVersions('# IDEO-Scrum\n\nSummary **v1.2.3** (prev **v1.2.2**)\n'),
+    }, '', true],
     ['duplicate marketplace plugin fails', { ...clean, marketplacePluginCount: 2 }, '', true],
     ['newest changelog mismatch fails', { ...clean, changelogVersions: ['1.2.2', '1.2.3'] }, '', true],
+    ['inline markdown-linked changelog heading passes', {
+      ...clean,
+      changelogVersions: extractChangelogVersions('# Changelog\n\n## [1.2.3](https://example.com/releases/tag/v1.2.3) — 2026-12-29\n'),
+    }, 'v1.2.3', false],
+    ['reference markdown-linked changelog heading passes', {
+      ...clean,
+      changelogVersions: extractChangelogVersions('# Changelog\n\n## [1.2.3][v1.2.3] — 2026-12-29\n'),
+    }, 'v1.2.3', false],
     ['mismatched tag fails', clean, 'v1.2.2', true],
     ['matching tag passes', clean, 'v1.2.3', false],
     ['leading zero version fails', {
       ...clean,
       pluginVersion: '01.2.3',
       packageVersion: '01.2.3',
-      readmeEnVersion: '01.2.3',
-      readmeZhVersion: '01.2.3',
+      readmeEnVersions: ['01.2.3'],
+      readmeZhVersions: ['01.2.3'],
       changelogVersions: ['01.2.3'],
     }, 'v01.2.3', true],
   ]

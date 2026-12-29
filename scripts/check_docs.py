@@ -19,7 +19,13 @@ PAIRS = [
     ("docs/quick-start.md", "docs/quick-start.zh-CN.md"),
     ("docs/maintaining.md", "docs/maintaining.zh-CN.md"),
 ]
-SINGLES = ["docs/glossary.md"]
+GLOSSARY = "docs/glossary.md"
+SINGLES = [GLOSSARY]
+GLOSSARY_TERMS = [
+    "product log", "sprint log", "IDEO log", "PBI", "Commitment", "Increment",
+    "role card", "Gate", "kernel", "board", "the five modes", "Product Owner",
+    "Stakeholder",
+]
 PLUGIN_JSON = "plugins/ideo-scrum/.claude-plugin/plugin.json"
 
 FENCE = re.compile(r"^\s*```(\w*)\s*$")
@@ -42,7 +48,7 @@ def slug(title: str) -> str:
 
 def new_section(level: int, title: str) -> dict:
     return {"level": level, "title": title, "items": 0, "rows": 0, "blocks": 0,
-            "sh": [], "slash": [], "links": [], "images": []}
+            "sh": [], "slash": [], "links": [], "images": [], "table": []}
 
 
 def parse(text: str) -> dict:
@@ -78,6 +84,7 @@ def parse(text: str) -> dict:
             cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
             if not all(re.fullmatch(r":?-{3,}:?", cell) for cell in cells):
                 section["rows"] += 1
+                section["table"].append(cells)
         section["links"] += LINK.findall(line)
         section["images"] += IMG_MD.findall(line) + IMG_HTML.findall(line)
     return {"sections": sections}
@@ -85,6 +92,10 @@ def parse(text: str) -> dict:
 
 def headings(doc: dict) -> set:
     return {slug(section["title"]) for section in doc["sections"] if section["level"]}
+
+
+def norm_term(cell: str) -> str:
+    return re.sub(r"[`*]", "", cell).strip().lower()
 
 
 def norm_target(target: str) -> str:
@@ -159,6 +170,24 @@ def check(root: Path) -> dict:
                 if found != [version]:
                     errors.append(f"{name}: version {found} is not the plugin's {version}")
 
+    if GLOSSARY in docs:
+        seen: list[str] = []
+        for section in docs[GLOSSARY]["sections"]:
+            for row in section["table"]:
+                if row and row[0].strip().lower() == "term":
+                    continue
+                if len(row) != 4 or not all(cell.strip() for cell in row):
+                    errors.append(f"{GLOSSARY}: a row without four filled cells: {row[0] if row else ''!r}")
+                if row:
+                    seen.append(norm_term(row[0]))
+        if not seen:
+            errors.append(f"{GLOSSARY}: no glossary terms found")
+        for term in GLOSSARY_TERMS:
+            if norm_term(term) not in seen:
+                errors.append(f"{GLOSSARY}: missing term {term!r}")
+        for term in sorted({t for t in seen if seen.count(t) > 1}):
+            errors.append(f"{GLOSSARY}: term listed twice: {term!r}")
+
     return {"documents": sorted(docs), "links_checked": link_count, "errors": errors}
 
 
@@ -194,6 +223,8 @@ def build_copy(dest: Path) -> None:
 
 
 def selftest() -> int:
+    current_version = json.loads(read(ROOT / PLUGIN_JSON))["version"]
+    stale_version = "0.0.1" if current_version != "0.0.1" else "0.0.2"
     cases = [
         ("a Chinese heading removed", "README.zh-CN.md", "## 反馈\n", "", "heading levels differ"),
         ("a Chinese command changed", "docs/maintaining.zh-CN.md", "python -X utf8 -I scripts/check_docs.py\n",
@@ -202,7 +233,7 @@ def selftest() -> int:
          "", "list items"),
         ("a Chinese table row removed", "README.zh-CN.md", "| `plugins/ideo-scrum/` | Claude Code 插件：三个角色命令、Stakeholder Agent、三个内核、模板、看板与 hook |\n",
          "", "table rows"),
-        ("a stale version", "README.md", "**v0.10.2**", "**v1.0.0**", "version"),
+        ("a stale version", "README.md", f"**v{current_version}**", f"**v{stale_version}**", "version"),
         ("a dead link", "README.md", "[Glossary](docs/glossary.md)", "[Glossary](docs/missing.md)", "dead link"),
         ("a missing heading", "README.md", "[Quick start](docs/quick-start.md)",
          "[Quick start](docs/quick-start.md#missing-heading)", "no heading for #missing-heading"),
@@ -216,6 +247,16 @@ def selftest() -> int:
          "heading levels differ"),
         ("a glossary link broken", "docs/glossary.md", "skills/ideo-kernel/SKILL.md",
          "skills/ideo-kernel/missing.md", "dead link"),
+        ("an empty glossary", "docs/glossary.md",
+         read(ROOT / GLOSSARY), "# Glossary 词汇表\n\n| Term | 中文 | Meaning / 含义 | Source |\n| --- | --- | --- | --- |\n",
+         "no glossary terms found"),
+        ("a glossary term missing", "docs/glossary.md",
+         "| Gate | 阶段门 | An explicit permission to move from one stage to the next. / 从一个阶段进入下一阶段的明确放行。 | [Sprint template](../plugins/ideo-scrum/template/sprint-backlog-template.md) |\n",
+         "", "missing term 'Gate'"),
+        ("a glossary row with blank cell", "docs/glossary.md",
+         "| Gate | 阶段门 |", "| Gate |  |", "without four filled cells"),
+        ("a duplicate glossary term", "docs/glossary.md",
+         "| Stakeholder | Stakeholder |", "| Gate | 阶段门 |", "term listed twice"),
     ]
     failures = []
     base = Path(tempfile.mkdtemp(prefix="check-docs-"))

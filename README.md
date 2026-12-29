@@ -26,7 +26,7 @@ It is for solo work with AI. It is not a project-management platform and does no
 
 Run `claude plugin list` in a terminal to confirm `ideo-scrum@ideo-scrum` is enabled.
 
-**DSH `0.2.2-rc.5` or later.** Clone this repository to a stable location. In **Plugins → Add plugin**, enter the absolute path to the repository root — the folder containing `package.json` — and install it. Open a new **Standard** session in the project you want to work on.
+**DSH (`>=0.2.2-rc.5 <0.3.0`).** Clone this repository to a stable location. In **Plugins → Add plugin**, enter the absolute path to the repository root — the folder containing `package.json` — and install it. Open a new **Standard** session in the project you want to work on.
 
 ## First command
 
