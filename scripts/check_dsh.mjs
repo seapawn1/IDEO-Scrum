@@ -1060,6 +1060,22 @@ test('Sprint 47 (PBI-135): Monorepo single-session track locking, 5-event hook g
   const protoLogTok = 'PROTO_' + 'HOOK_LOG'
   const protoLaneTok = 'PROTO_' + 'ALLOW_THIRD_LANE'
 
+  await t.test('S47-34: SubagentStart skips advisor namespaced or bare, but injects ordinary agents', () => {
+    for (const [idx, agentType] of ['advisor', 'second-opinion:advisor', 'custom:advisor'].entries()) {
+      const pd = nextDir(`pd151-${idx}`)
+      const session = `s151-${idx}`
+      callHook(pcRepo, { hook_event_name: 'UserPromptSubmit', session_id: session, prompt: '/ideo-scrum:master plugins/sensor' }, pd)
+      assert.equal(callHook(pcRepo, { hook_event_name: 'SubagentStart', session_id: session, agent_id: `a151-${idx}`, agent_type: agentType }, pd).out, '')
+    }
+    for (const [idx, agentType] of ['advisor-x', 'second-opinion:other', 'worker'].entries()) {
+      const pd = nextDir(`pd151-live-${idx}`)
+      const session = `s151-live-${idx}`
+      callHook(pcRepo, { hook_event_name: 'UserPromptSubmit', session_id: session, prompt: '/ideo-scrum:master plugins/sensor' }, pd)
+      const out = callHook(pcRepo, { hook_event_name: 'SubagentStart', session_id: session, agent_id: `a151-live-${idx}`, agent_type: agentType }, pd).out
+      assert.match(out, /SENSOR_GOAL_9/)
+    }
+  })
+
   await t.test('S47-01: 5-event hooks.json manifest, commitments.sh LF-only, zero prototype debug hooks & exact 2-line tail', () => {
     const rawJsonText = readFileSync(hooksJsonPath, 'utf8')
     assert.equal(rawJsonText.charCodeAt(0) === 0xfeff, false, 'hooks.json must not carry UTF-8 BOM')
