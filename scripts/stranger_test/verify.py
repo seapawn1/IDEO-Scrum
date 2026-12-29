@@ -598,14 +598,19 @@ def scan_author(rows: list, real_home: str, names: tuple, dirs: tuple = (".claud
     this repository (`names`), and the real ~/.claude, ~/.config, ~/.cache (`dirs`; the last two are where magpie
     keeps its providers, which is why XDG_CONFIG_HOME points there). Returns [(tool, what)]."""
     home = norm_path(real_home).rstrip("/")
+    norm_names = [
+        re.sub(r"(?<![a-z0-9_])/([a-z])/(?=\w)", r"\1:/", norm_path(name)).rstrip("/")
+        for name in names
+        if isinstance(name, str) and name.strip()
+    ]
     hits = []
     for tool, text in tool_inputs(rows):
-        n = norm_path(text).replace("/c/users/", "c:/users/")
+        n = re.sub(r"(?<![a-z0-9_])/([a-z])/(?=\w)", r"\1:/", norm_path(text))
         for d in dirs:
             if f"{home}/{d}" in n:
                 hits.append((tool, f"{home}/{d}"))
-        for name in names:
-            if name.lower() in n:
+        for name in norm_names:
+            if name and name in n:
                 hits.append((tool, name))
     return hits
 

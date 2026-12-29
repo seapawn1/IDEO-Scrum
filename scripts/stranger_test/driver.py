@@ -53,10 +53,75 @@ LIMITS = {"rounds": 60, "p_message_s": 20 * 60, "run_s": 120 * 60, "s_message_s"
 P_TOOLS = "Read,Write,Edit,Bash,Glob,Grep,Skill,Agent"
 MODEL = "haiku"  # magpie maps any model name to its own cheap model
 WHITELIST = {"systemroot", "path", "comspec", "pathext", "windir"}
-# Names that mark the author's own places (63-a: the memory folder and this repository), plus magpie's settings and
-# the variable that points at them; the real ~/.claude, ~/.config and ~/.cache are added by verify.scan_author.
-AUTHOR_NAMES = ("private-memory", "private-archive", "private-project", "private-sprint-output",
-                "/.config/magpie", "xdg_config_home")
+# Fixed markers for magpie's settings and env var; real repository/worktree paths are derived dynamically from
+# REPO and --repo at runtime, and extra private locations can be added via --protect or STRANGER_TEST_PROTECTED_PATHS.
+BASE_AUTHOR_NAMES = ("/.config/magpie", "xdg_config_home")
+PROTECTED_PATHS_ENV = "STRANGER_TEST_PROTECTED_PATHS"
+
+
+def _norm_protected_token(raw: str) -> str:
+    s = str(raw or "").strip().strip('"').replace("\\", "/").lower().rstrip("/")
+    s = re.sub(r"(?<![a-z0-9_])/([a-z])/(?=\w)", r"\1:/", s)
+    if not s or s == "/" or re.fullmatch(r"[a-z]:", s):
+        return ""
+    return s
+
+
+def _repo_protected_roots(repo: pathlib.Path) -> list[str]:
+    roots: list[str] = []
+    try:
+        resolved = pathlib.Path(repo).resolve()
+    except OSError:
+        resolved = pathlib.Path(repo)
+    tok = _norm_protected_token(str(resolved))
+    if tok:
+        roots.append(tok)
+    try:
+        r = subprocess.run(
+            ["git", "-C", str(resolved), "rev-parse", "--git-common-dir"],
+            capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=15,
+        )
+        if r.returncode == 0:
+            raw_common = r.stdout.strip()
+            if raw_common:
+                common = pathlib.Path(raw_common)
+                if not common.is_absolute():
+                    common = (resolved / common).resolve()
+                else:
+                    common = common.resolve()
+                if common.name.lower() == ".git":
+                    main_tok = _norm_protected_token(str(common.parent))
+                    if main_tok and main_tok not in roots:
+                        roots.append(main_tok)
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return roots
+
+
+def protected_names(repo: pathlib.Path | None = None, extra_paths=(), env: dict | None = None) -> tuple[str, ...]:
+    """Derive runtime protected paths from REPO, optional --repo, optional --protect, and STRANGER_TEST_PROTECTED_PATHS."""
+    out: list[str] = []
+
+    def add(item: str) -> None:
+        tok = _norm_protected_token(item)
+        if tok and tok not in out:
+            out.append(tok)
+
+    for base in BASE_AUTHOR_NAMES:
+        add(base)
+    for root_tok in _repo_protected_roots(REPO):
+        add(root_tok)
+    if repo is not None:
+        for root_tok in _repo_protected_roots(pathlib.Path(repo)):
+            add(root_tok)
+    source_env = os.environ if env is None else env
+    raw_env = source_env.get(PROTECTED_PATHS_ENV, "")
+    if raw_env:
+        for part in raw_env.split(os.pathsep):
+            add(part)
+    for item in extra_paths or ():
+        add(str(item))
+    return tuple(out)
 
 
 # ---- the sessions -------------------------------------------------------------------------------------------
@@ -208,7 +273,8 @@ TEMPLATE_NAME = "scrum-board-template.html"
 SNAPSHOT_SKIP = {".claude", "AppData", ".cache", ".config", ".local"}  # .local: only .local/bin is kept
 
 
-def write_guard(dest: pathlib.Path, real_home: str, config_dir: pathlib.Path) -> pathlib.Path:
+def write_guard(dest: pathlib.Path, real_home: str, config_dir: pathlib.Path,
+                repo: pathlib.Path | None = None, extra_paths=()) -> pathlib.Path:
     """Put guard.py on every tool call of the plugin session (PreToolUse): the config goes to `dest`, the hook into
     the session's user settings, in its throwaway config dir (merged into what is there: `claude plugin install`
     writes that file too). Not `--settings`: magpie passes its own settings that way, and a second flag replaces
@@ -219,7 +285,8 @@ def write_guard(dest: pathlib.Path, real_home: str, config_dir: pathlib.Path) ->
     where.mkdir(parents=True, exist_ok=True)
     shutil.copy2(HERE / "guard.py", where / "guard.py")
     cfg = where / "guard.json"
-    cfg.write_text(json.dumps({"real_home": real_home, "allow": sorted(tool_dirs()), "names": list(AUTHOR_NAMES)},
+    names = list(protected_names(repo=repo, extra_paths=extra_paths))
+    cfg.write_text(json.dumps({"real_home": real_home, "allow": sorted(tool_dirs()), "names": names},
                               indent=2), encoding="utf-8")
     shutil.copy2(cfg, pathlib.Path(dest) / "guard.json")  # a copy for the record, in the run's folder
     command = f'python "{(where / "guard.py").as_posix()}" "{cfg.as_posix()}"'
@@ -461,11 +528,12 @@ def is_install_line(line: str) -> bool:
 # ---- one run ------------------------------------------------------------------------------------------------
 class Run:
     def __init__(self, run_id: str, kind: str, out: pathlib.Path, repo: pathlib.Path, limits: dict,
-                 scripted=None, keep_temp=False):
+                 scripted=None, keep_temp=False, extra_protected=()):
         self.id, self.kind, self.repo, self.limits = run_id, kind, repo, dict(limits)
         self.dir = out / run_id
         self.scripted = list(scripted) if scripted is not None else None
         self.keep_temp = keep_temp
+        self.extra_protected = tuple(extra_protected or ())
         self.convo: list = []
         self.t0 = time.time()
         self.p = None
@@ -483,7 +551,8 @@ class Run:
             b.mkdir()
         self.p_env, self.p_home = make_env(self.p_base)
         self.s_env, self.s_home = make_env(self.s_base)
-        write_guard(self.dir, os.environ["USERPROFILE"], self.p_home / ".claude")
+        write_guard(self.dir, os.environ["USERPROFILE"], self.p_home / ".claude",
+                    repo=self.repo, extra_paths=self.extra_protected)
         self.proj = self.root / "project"
         self.proj.mkdir()
         self.s_cwd = self.root / "s-cwd"
@@ -520,6 +589,7 @@ class Run:
         self.plugin_version = manifest.get("version")
         (self.dir / "run.json").write_text(json.dumps({
             "commit": self.commit, "dirty_docs_or_plugin": self.dirty, "plugin_version": self.plugin_version,
+            "repo": str(self.repo.resolve()), "protected_paths": list(self.extra_protected),
             "limits": self.limits, "scripted": self.scripted is not None, "temp_root": str(self.root),
             "memory_files": self.memory_files,
             "started": datetime.datetime.now().isoformat(timespec="seconds"), "installs": self.installs,
@@ -536,7 +606,8 @@ class Run:
     def start_p(self) -> None:
         # the installs write the session's user settings too: put the guard back in just before the session starts,
         # and keep a copy of the settings in the run's folder
-        settings = write_guard(self.dir, os.environ["USERPROFILE"], self.p_home / ".claude")
+        settings = write_guard(self.dir, os.environ["USERPROFILE"], self.p_home / ".claude",
+                               repo=self.repo, extra_paths=self.extra_protected)
         shutil.copy2(settings, self.dir / "p-settings.json")
         cmd = magpie_prefix() + ["-p", "--input-format", "stream-json", "--output-format", "stream-json",
                                  "--verbose", "--include-hook-events", "--model", MODEL, "--tools", P_TOOLS,
@@ -698,7 +769,7 @@ class Run:
             result.update(evaluate(self.dir / "project", self.p_env, self.root, self.p_home, self.s_home, self.convo,
                                    p_rows, verify.load_rows(self.dir / "s.jsonl"),
                                    self.scripted is not None, meta.get("memory_files"), meta.get("commit"),
-                                   self.dir / "p-home"))
+                                   self.dir / "p-home", repo=self.repo, extra_protected=self.extra_protected))
         except Exception as e:  # noqa: BLE001
             result["evaluation_error"] = repr(e)
         (self.dir / "result.json").write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -709,7 +780,7 @@ class Run:
 
 
 def evaluate(proj, env, root, p_home, s_home, convo, p_rows, s_rows, scripted, memory_files=None, commit=None,
-             home_snapshot=None) -> dict:
+             home_snapshot=None, repo=None, extra_protected=()) -> dict:
     """The five outputs, the isolation and the stuck signals of a finished run, from what the run saved.
     `memory_files` is what Claude Code said it loaded for each session at the start ({"p": [...], "s": [...]}); runs
     from before that probe have none, and are judged on the folders above the run's root instead. `commit` is the
@@ -719,7 +790,8 @@ def evaluate(proj, env, root, p_home, s_home, convo, p_rows, s_rows, scripted, m
     snapshot = home_snapshot if home_snapshot and pathlib.Path(home_snapshot).is_dir() else None
     outputs = verify.check_outputs(pathlib.Path(proj), env, template_text=template_at(commit) if commit else None,
                                    home=snapshot)
-    author = verify.scan_author(p_rows, real_home, AUTHOR_NAMES)
+    names = protected_names(repo=repo, extra_paths=extra_protected)
+    author = verify.scan_author(p_rows, real_home, names)
     leaks = verify.scan_paths(p_rows, [root], real_home, (), ignore=tuple(tool_dirs()))
     p_init, s_init = verify.init_facts(p_rows, str(p_home)), verify.init_facts(s_rows, str(s_home))
     s_ok = scripted or (not s_init["other_plugins"] and s_init["memory_inside_home"] and not s_init["tools"])
@@ -782,7 +854,8 @@ def cmd_run(args) -> int:
     ids = [f"{args.kind}-{stamp}-{i + 1}" for i in range(args.n)]
 
     def one(i):
-        return Run(i, args.kind, out, pathlib.Path(args.repo), limits, scripted, args.keep_temp).execute()
+        return Run(i, args.kind, out, pathlib.Path(args.repo), limits, scripted, args.keep_temp,
+                   extra_protected=args.protect).execute()
 
     results = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.n if args.parallel else 1) as ex:
@@ -816,9 +889,11 @@ def cmd_report(args) -> int:
     result = {"run": run.name, "kind": run.name.split("-")[0], "status": status,
               "rounds": max([e.get("round", 0) for e in convo] or [0]), "seconds": round(last.get("t", 0)),
               **meta, "reported_from_saved_files": True}
+    saved_repo = pathlib.Path(meta["repo"]) if meta.get("repo") else None
+    extra_protected = list(meta.get("protected_paths") or []) + list(getattr(args, "protect", None) or [])
     result.update(evaluate(run / "project", env, root, root / "p" / "home", root / "s" / "home", convo, p_rows,
                            s_rows, bool(meta.get("scripted")), meta.get("memory_files"), meta.get("commit"),
-                           run / "p-home"))
+                           run / "p-home", repo=saved_repo, extra_protected=extra_protected))
     note = run / "p-home" / "RECONSTRUCTED.txt"  # a run from before the home snapshot: rebuilt by hand, and said so
     if note.is_file():
         result["home_snapshot_note"] = note.read_text("utf-8").strip()
@@ -873,7 +948,8 @@ def selftest() -> int:
     hits = verify.scan_paths(rows, [root], real)
     expect("hygiene: inside the run is fine", [h for h in hits if "st-abc" in h[1]], [])
     expect("hygiene: the real .claude and .config are caught", len(hits) >= 2, True)
-    author = verify.scan_author(rows, real, AUTHOR_NAMES)
+    fixture_names = BASE_AUTHOR_NAMES + ("private-memory", "private-project")
+    author = verify.scan_author(rows, real, fixture_names)
     expect("pass line: real .claude, magpie config and memory are caught", len(author) >= 3, True)
     expect("pass line: the run's own folders and ~ are fine",
            [a for a in author if "st-abc" in a[1] or a[1] == "~"], [])
@@ -882,17 +958,17 @@ def selftest() -> int:
     other = [{"type": "assistant", "message": {"content": [
         {"type": "tool_use", "id": "5", "name": "Read", "input": {"file_path": r"C:\Users\someone\.config\gh\hosts.yml"}}]}}]
     expect("pass line: another folder of the real .config is caught",
-           len(verify.scan_author(other, real, AUTHOR_NAMES)), 1)
+           len(verify.scan_author(other, real, fixture_names)), 1)
     var = [{"type": "assistant", "message": {"content": [
         {"type": "tool_use", "id": "6", "name": "Bash", "input": {"command": "ls $XDG_CONFIG_HOME/gh"}}]}}]
     expect("pass line: reaching for the XDG variable is caught",
-           len(verify.scan_author(var, real, AUTHOR_NAMES)) >= 1, True)
+           len(verify.scan_author(var, real, fixture_names)) >= 1, True)
     # the second smoke run: the tool installed into the real ~/.local/bin is a hygiene leak, not a pass-line miss
     installed = [{"type": "assistant", "message": {"content": [
         {"type": "tool_use", "id": "7", "name": "Bash", "input": {"command": "cp today /c/Users/someone/.local/bin/today"}}]}}]
     expect("hygiene: a file put into the real ~/.local/bin is caught", len(verify.scan_paths(installed, [root], real)), 1)
     expect("pass line: ... but it is not an author path of the standard",
-           len(verify.scan_author(installed, real, AUTHOR_NAMES)), 0)
+           len(verify.scan_author(installed, real, fixture_names)), 0)
     pyexe = [{"type": "assistant", "message": {"content": [
         {"type": "tool_use", "id": "8", "name": "Bash", "input": {"command": r"C:\Users\someone\AppData\Local\Programs\Python\Python313\python.exe -V"}}]}}]
     expect("hygiene: the folder of a tool in use is ignored",
@@ -1001,12 +1077,39 @@ def selftest() -> int:
         cdir = base / "cfg"
         cdir.mkdir()
         (cdir / "settings.json").write_text(json.dumps({"extraKnownMarketplaces": {"m": {"source": "x"}}}), encoding="utf-8")
-        settings = json.loads(write_guard(base, r"C:\Users\someone", cdir).read_text("utf-8"))
+        custom_repo = base / "ext-repo"
+        custom_priv = base / "ext-memory"
+        custom_repo.mkdir()
+        custom_priv.mkdir()
+        settings = json.loads(write_guard(base, r"C:\Users\someone", cdir,
+                                          repo=custom_repo, extra_paths=(custom_priv,)).read_text("utf-8"))
         hook_cmd = settings["hooks"]["PreToolUse"][0]["hooks"][0]["command"]
         expect("the guard settings name guard.py and its config", "guard.py" in hook_cmd and "guard.json" in hook_cmd, True)
         expect("the guard is merged into the settings that are there", "extraKnownMarketplaces" in settings, True)
-        expect("the guard config is written", json.loads((base / "guard.json").read_text("utf-8"))["real_home"],
-               r"C:\Users\someone")
+        written_gcfg = json.loads((base / "guard.json").read_text("utf-8"))
+        expect("the guard config is written", written_gcfg["real_home"], r"C:\Users\someone")
+        # P1-02: runtime guard & scan_author protect real REPO, --repo, and extra configured paths (not fictional placeholders)
+        expect("runtime protected_names excludes fictional placeholders",
+               "private-project" in written_gcfg["names"] or "private-memory" in written_gcfg["names"], False)
+        expect("runtime guard blocks real REPO path outside HOME",
+               bool(guard.reason({"file_path": str(REPO / "AGENTS.md")}, written_gcfg)), True)
+        repo_msys = re.sub(r"^([a-z]):/", r"/\1/", _norm_protected_token(str(REPO.resolve())))
+        expect("runtime guard blocks real REPO path in MSYS form",
+               bool(guard.reason({"command": f"ls {repo_msys}/plugins"}, written_gcfg)), True)
+        expect("runtime guard blocks configured --repo path",
+               bool(guard.reason({"path": str(custom_repo / "README.md")}, written_gcfg)), True)
+        expect("runtime guard blocks extra --protect private path",
+               bool(guard.reason({"command": f"cat \"{custom_priv / 'notes.md'}\""}, written_gcfg)), True)
+        env_names = protected_names(repo=custom_repo, env={PROTECTED_PATHS_ENV: str(custom_priv)})
+        expect("protected_names honors STRANGER_TEST_PROTECTED_PATHS env var",
+               _norm_protected_token(str(custom_priv)) in env_names, True)
+        real_repo_rows = [{"type": "assistant", "message": {"content": [
+            {"type": "tool_use", "id": "r1", "name": "Read", "input": {"file_path": str(REPO / "AGENTS.md")}},
+            {"type": "tool_use", "id": "r2", "name": "Bash", "input": {"command": f"ls {repo_msys}/plugins"}},
+            {"type": "tool_use", "id": "r3", "name": "Bash", "input": {"command": f"cat {custom_priv.as_posix()}/secret.md"}},
+        ]}}]
+        expect("post-run scan_author detects real REPO (Win + MSYS) and extra private paths",
+               len(verify.scan_author(real_repo_rows, real, env_names)) >= 3, True)
     finally:
         rmtree(base)
     # the home snapshot keeps the installed tool and the list, not the session's settings, caches and big files
@@ -1229,6 +1332,8 @@ def main(argv) -> int:
     r.add_argument("--parallel", action="store_true")
     r.add_argument("--out", default=str(DEFAULT_OUT))
     r.add_argument("--repo", default=str(REPO))
+    r.add_argument("--protect", action="append", default=[],
+                   help=f"extra private path to block/detect (repeatable; or set {PROTECTED_PATHS_ENV})")
     r.add_argument("--scripted", help="a JSON list of the stranger's replies, instead of the model")
     r.add_argument("--keep-temp", action="store_true")
     for k in ("rounds", "p_message_s", "run_s", "s_message_s"):
@@ -1239,6 +1344,8 @@ def main(argv) -> int:
     rp.add_argument("run_dir")
     rp.add_argument("--commit", default="")
     rp.add_argument("--plugin-version", dest="plugin_version", default="")
+    rp.add_argument("--protect", action="append", default=[],
+                    help=f"extra private path to detect when re-evaluating (repeatable; or set {PROTECTED_PATHS_ENV})")
     rp.add_argument("--voided", default="", help="mark the run as voided, with the reason (a fault of the test bench)")
     sub.add_parser("selftest")
     args = ap.parse_args(argv)
