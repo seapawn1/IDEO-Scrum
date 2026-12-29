@@ -1,8 +1,8 @@
 # Sprint Backlog — Sprint 54 (ideo-kernel-slim)
 
 > Started: 2026-12-30 | Branch: claude/sprint-54-ideo-kernel-slim-f2d4b3 | PO: SeaPawn | SM: Master | Dev: Developer (Sprint 54)
-> Now: Increment — 已按 PO 批准启动 Sprint 54，执行 Slice 1（`ideo-kernel` 瘦身）与 Slice 2（`v0.10.4` 版本对齐）
-> Waiting for PO: None
+> Now: Increment — Slice 1–2 与全量本地确定性自检已通过（代码基线 `7361762`），停在 `Gate (Increment → Test)` 待独立验收
+> Waiting for PO: 待 Master / PO 签发 `Gate (Increment → Test)` 并开展独立 `## 5. Test`
 
 ## 1. Why
 
@@ -54,12 +54,39 @@ Gate (What → How): 2026-12-30T03:16+08:00 — PO 明确批准直接开冲刺�
 
 | Done | Slice | Actionable Plan |
 | :---: | --- | --- |
-| | S1: 瘦身 `ideo-kernel` Use Protocol 与引用审计 (PBI-157) | 编辑 `plugins/ideo-scrum/skills/ideo-kernel/SKILL.md`：`## Use Protocol` 仅留 1–3 条、整段删除 4–6 条，并删除第 3 条末尾 Sprint 句使之收尾于 `...instead of guessing.`；核查 frontmatter `description`（保留 `Prototypes are rough, quick and disposable, built to learn and never formal Increments`）及 `sprint-kernel/SKILL.md`、`dsh/src/chunks.js`、`dsh/test/`、`scripts/` 零死链与零陈旧引用，本地提交 Slice 1。 |
-| | S2: 对齐 `v0.10.4` 补丁版本与 `CHANGELOG.md` (PBI-157) | 将 `0.10.3` 同步更新为 `0.10.4` 于 `plugins/ideo-scrum/.claude-plugin/plugin.json`、`package.json`、`README.md`、`README.zh-CN.md`，在 `CHANGELOG.md` 顶部按现有格式新增 `## [0.10.4] — 2026-12-30` 简洁条目，本地提交 Slice 2，随后跑通全套校验并在 Slice 3 补齐 `## 4. Increment` 证据。 |
+| ✓ | S1: 瘦身 `ideo-kernel` Use Protocol 与引用审计 (PBI-157) | 编辑 `plugins/ideo-scrum/skills/ideo-kernel/SKILL.md`：`## Use Protocol` 仅留 1–3 条、整段删除 4–6 条，并删除第 3 条末尾 Sprint 句使之收尾于 `...instead of guessing.`；核查 frontmatter `description`（保留 `Prototypes are rough, quick and disposable, built to learn and never formal Increments`）及 `sprint-kernel/SKILL.md`、`dsh/src/chunks.js`、`dsh/test/`、`scripts/` 零死链与零陈旧引用，本地提交 Slice 1。 |
+| ✓ | S2: 对齐 `v0.10.4` 补丁版本与 `CHANGELOG.md` (PBI-157) | 将 `0.10.3` 同步更新为 `0.10.4` 于 `plugins/ideo-scrum/.claude-plugin/plugin.json`、`package.json`、`README.md`、`README.zh-CN.md`，在 `CHANGELOG.md` 顶部按现有格式新增 `## [0.10.4] — 2026-12-30` 简洁条目，本地提交 Slice 2，随后跑通全套校验并在 Slice 3 补齐 `## 4. Increment` 证据。 |
 
 Gate (How → Increment): 2026-12-30T03:16+08:00 — PO 明确批准直接开冲刺推进
 
 ## 4. Increment
+
+### 变更摘要与提交切片（基准 `main` `2d7124a`，代码终态 `7361762`）
+
+- **Planning (`6377838`)**：创建 `scrum/sprint-54-ideo-kernel-slim/SprintBacklog.md`（记录 PO 批准的 `Why` / `What` / 2-slice `How` 与三道已签 Gate）。
+- **Slice 1 (`1b95a4a`)**：瘦身 `plugins/ideo-scrum/skills/ideo-kernel/SKILL.md` 的 `## Use Protocol`——仅保留第 1–3 条，整段删除第 4–6 条，并删除第 3 条末尾 `or staging an expert-interview ritual; after drafting a goal, pair fragile premises with checkable failure questions (\`../sprint-kernel/methods/risk-questions.md\`)`，使第 3 条收尾于 `...instead of guessing.`。
+  - 审计结论：`ideo-kernel/SKILL.md` frontmatter `description` 简洁一致（保留 `Prototypes are rough, quick and disposable, built to learn and never formal Increments` 与 `Does not itself summon Scrum.`）；`sprint-kernel/SKILL.md` 内的 `risk-questions.md` 引用完好未动；`dsh/src/chunks.js`、`dsh/test/`、`scripts/check_docs.py` 与仓内活文档零死链、零指向已删第 4–6 条的陈旧引用。
+- **Slice 2 (`7361762`)**：将 `0.10.3` 同步对齐至 `0.10.4`（`plugins/ideo-scrum/.claude-plugin/plugin.json`、`package.json`、`README.md`、`README.zh-CN.md`），并在 `CHANGELOG.md` 顶部按既有格式新增 `## [0.10.4] — 2026-12-30` 条目。
+- **冻结边界核验**：`git diff main...HEAD -- scrum/ProductBacklog.md AGENTS.md CLAUDE.md plugins/ideo-scrum/skills/sprint-kernel/SKILL.md` 为空（`0 B` diff）；`git diff --check main...HEAD` 零问题；未执行 `git push`、未打 tag、未开 PR。
+
+### Developer 确定性自检证据（锚定代码基线 `7361762`）
+
+| 校验项 | 命令 | 结果 |
+| --- | --- | --- |
+| Claude 插件严格校验 | `claude plugin validate --strict plugins/ideo-scrum` | PASS（0 errors） |
+| 市场清单严格校验 | `claude plugin validate --strict .` | PASS（0 errors） |
+| DSH + Hook 目录入口单测 | `node --test "dsh/test/*.test.mjs" "scripts/hooks_test/*.test.mjs"` | PASS（73/73，0 fail / 0 skip / 0 cancelled / 0 todo，118.5s） |
+| 聚合入口单测 | `node --test scripts/check_dsh.mjs` | PASS（73/73，0 fail / 0 skip / 0 cancelled / 0 todo，232.2s） |
+| 发版版本对齐检查 | `node scripts/check_release.mjs`（含 `--tag v0.10.4`） | PASS（`ok: true`, `version: "0.10.4"`, 0 errors） |
+| 发版检查自测 | `node scripts/check_release.mjs --selftest` | PASS（12/12 cases，0 failures） |
+| 打包清单检查 | `node scripts/check_pack.mjs` | PASS（`@seapawn/ideo-scrum@0.10.4`，85 entries，4 skill refs，0 errors） |
+| 打包检查自测 | `node scripts/check_pack.mjs --selftest` | PASS（37/37 cases，0 failures） |
+| 公开文档双语与链接校验 | `python -X utf8 -I scripts/check_docs.py` | PASS（7 docs，53 links，0 errors） |
+| 文档校验自测 | `python -X utf8 -I scripts/check_docs.py --selftest` | PASS（17/17 cases，0 failures） |
+| 看板校验自测 | `python -X utf8 -I scripts/board_check/check.py selftest` | PASS（248/248 cases，0 failures） |
+| 常驻看板服务自测 | `python -X utf8 -I plugins/ideo-scrum/board/scrum-board-server.py --selftest` | PASS（67/67 cases，0 failures） |
+| 实包清单预演 | `npm pack --dry-run --json --ignore-scripts` | PASS（`@seapawn/ideo-scrum@0.10.4`，85 entries，220,764 B / 697,084 B unpacked） |
+| 本期冲刺日志解析检查 | `board_check.check.read_project('.')` | PASS（0 security_errors，0 format_errors，0 warnings） |
 
 Gate (Increment → Test): Pending
 
