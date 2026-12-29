@@ -21,7 +21,7 @@ function extractReadmeVersions(text) {
 
 function extractChangelogVersions(text) {
   const normalized = text.replace(/\r\n?/g, '\n')
-  return [...normalized.matchAll(/^## \[(\d+\.\d+\.\d+)\](?:\([^)\n]+\)|\[[^\]\n]+\])?(?:\s|$)/gm)].map(m => m[1])
+  return [...normalized.matchAll(/^## \[(\d+\.\d+\.\d+)\](?:\([^)\n]+\)|\[[^\]\n]*\])?(?:\s|$)/gm)].map(m => m[1])
 }
 
 function validateRelease(data, tag = '') {
@@ -134,6 +134,10 @@ function selftest() {
     ['reference markdown-linked changelog heading passes', {
       ...clean,
       changelogVersions: extractChangelogVersions('# Changelog\n\n## [1.2.3][v1.2.3] — 2026-12-29\n'),
+    }, 'v1.2.3', false],
+    ['collapsed reference-linked changelog heading passes', {
+      ...clean,
+      changelogVersions: extractChangelogVersions('# Changelog\n\n## [1.2.3][] — 2026-12-29\n'),
     }, 'v1.2.3', false],
     ['mismatched tag fails', clean, 'v1.2.2', true],
     ['matching tag passes', clean, 'v1.2.3', false],

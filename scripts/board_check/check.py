@@ -309,6 +309,8 @@ def discover(root, security_errors=None):
     root = pathlib.Path(root)
     found = {}
     blocked = set()
+    scrum_list_failed = False
+    failed_nested_sprints = set()
     scrum_dir, err = inspect_workspace_path(root, "scrum", expect_dir=True)
     if err:
         if security_errors is not None:
@@ -317,8 +319,11 @@ def discover(root, security_errors=None):
     if scrum_dir is not None:
         try:
             entries = sorted(os.listdir(scrum_dir))
-        except OSError:
+        except OSError as e:
             entries = []
+            scrum_list_failed = True
+            if security_errors is not None:
+                security_errors.append("unreadable workspace directory scrum: %s" % e)
         for entry in entries:
             if entry in ("sprint", LEGACY_DOCS_DIR):
                 continue
@@ -346,8 +351,11 @@ def discover(root, security_errors=None):
             if kind == "sprint":
                 try:
                     nested_entries = sorted(os.listdir(sub_dir))
-                except OSError:
+                except OSError as e:
                     nested_entries = []
+                    failed_nested_sprints.add(entry)
+                    if security_errors is not None:
+                        security_errors.append("unreadable workspace directory scrum/%s: %s" % (entry, e))
                 for nested in nested_entries:
                     if not is_safe_folder_id(nested, "ideo-"):
                         continue
@@ -393,6 +401,10 @@ def discover(root, security_errors=None):
                     if m and safe:
                         key = (kind, ident)
                         if key in found or key in blocked:
+                            continue
+                        if scrum_list_failed or (
+                            kind == "ideo" and "/" in ident and ident.split("/", 1)[0] in failed_nested_sprints
+                        ):
                             continue
                         if key not in best or stamp > best[key][0] or (stamp == best[key][0] and branch < best[key][1]):
                             best[key] = (stamp, branch, sha, rel)
@@ -4179,6 +4191,22 @@ def selftest():
             failures.append("Sprint 52 P2 #7c mountBoard dropped IDEO stale/staleReason: %r" % uni_card)
         if not sp_card or not any(l["href"] == want_sp_href for l in sp_card["links"]):
             failures.append("Sprint 52 P2 #7b spaced folder live link rejected by frontend validation: %r" % sp_card)
+
+        # Round-2 P2 #7: nested os.listdir OSError must surface an error instead of silently substituting an older branch copy
+        orig_listdir_s52 = os.listdir
+        s52_sp1_resolved = str((s52_proj / "scrum/sprint-01-alpha").resolve())
+        try:
+            def flaky_s52_listdir(p):
+                if str(pathlib.Path(p).resolve()) == s52_sp1_resolved:
+                    raise OSError("simulated nested directory read failure")
+                return orig_listdir_s52(p)
+            os.listdir = flaky_s52_listdir
+            flaky_errs, _ = check_page(make_page(s52_ref, tpl), s52_proj, tpl)
+        finally:
+            os.listdir = orig_listdir_s52
+        cases += 1
+        if not any("unreadable workspace directory scrum/sprint-01-alpha" in e for e in flaky_errs):
+            failures.append("Round-2 P2 #7 board_check failed to surface nested listdir OSError: %r" % flaky_errs)
     finally:
         if os.name == "nt":
             jpath = pathlib.Path(tmp) / "m10link/scrum/ideo-outside"

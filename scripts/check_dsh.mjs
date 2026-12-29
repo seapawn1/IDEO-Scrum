@@ -241,9 +241,10 @@ test('register the three role bodies, three kernels, and pure core with resolvab
     assert.equal(new RegExp(`Memory|${retiredWiki}|${retiredRulesLayer}`, 'i').test(compactDesc), false, `${kernelName} compact description must stay decoupled`)
   }
 
-  // Every chunk of every model-invocable core kernel resolves all concrete relative .md/.html links in <=2 parent hops
-  const relRefRe = /(?:`|\]\()((?:\.\.\/)*(?:(?:methods|references|modes|events|assets|template|board|[a-z]+-kernel)\/[A-Za-z0-9._/-]+\.(?:md|html)))(?:`|#|\))/g
+  // Every chunk of every model-invocable core kernel resolves all concrete relative resource links (.md/.html/.py/etc.) in <=2 parent hops
+  const relRefRe = /(?:`|\]\()((?:\.\.\/)*(?:(?:methods|references|modes|events|assets|template|board|[a-z]+-kernel)\/[A-Za-z0-9._/-]+\.(?:md|html|py|sh|js|mjs|json|png|svg)))(?:`|#|\))/g
   let verifiedLinkCount = 0
+  const verifiedLinks = new Set()
   for (const baseName of kernels) {
     for (const part of collectParts(skills, baseName)) {
       for (const m of part.content.matchAll(relRefRe)) {
@@ -251,11 +252,14 @@ test('register the three role bodies, three kernels, and pure core with resolvab
         const parentHops = rel.split('/').filter(seg => seg === '..').length
         assert.ok(parentHops <= 2, `${part.name} relative link ${rel} exceeds 2 parent hops`)
         assert.equal(existsSync(join(part.resourceBase.path, rel)), true, `${part.name} relative link ${rel} must exist`)
+        verifiedLinks.add(rel)
         verifiedLinkCount++
       }
     }
   }
   assert.ok(verifiedLinkCount >= 60, `expected >=60 concrete relative links across core kernel chunks, got ${verifiedLinkCount}`)
+  assert.ok(verifiedLinks.has('../../board/scrum-board-server.py'), 'scrum-kernel must resolve ../../board/scrum-board-server.py')
+  assert.ok(verifiedLinks.has('../../board/scrum-board-template.html'), 'scrum-kernel must resolve ../../board/scrum-board-template.html')
 
   // Every sub-document under skills/<kernel>/**/*.md resolves concrete relative links against its skill Base directory
   let verifiedSubdocLinkCount = 0

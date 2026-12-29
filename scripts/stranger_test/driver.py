@@ -98,6 +98,19 @@ def _repo_protected_roots(repo: pathlib.Path) -> list[str]:
     return roots
 
 
+def env_protected_paths(env: dict | None = None) -> tuple[str, ...]:
+    source_env = os.environ if env is None else env
+    raw_env = source_env.get(PROTECTED_PATHS_ENV, "")
+    if not raw_env:
+        return ()
+    out: list[str] = []
+    for part in raw_env.split(os.pathsep):
+        cleaned = part.strip().strip('"')
+        if cleaned and cleaned not in out:
+            out.append(cleaned)
+    return tuple(out)
+
+
 def protected_names(repo: pathlib.Path | None = None, extra_paths=(), env: dict | None = None) -> tuple[str, ...]:
     """Derive runtime protected paths from REPO, optional --repo, optional --protect, and STRANGER_TEST_PROTECTED_PATHS."""
     out: list[str] = []
@@ -114,11 +127,8 @@ def protected_names(repo: pathlib.Path | None = None, extra_paths=(), env: dict 
     if repo is not None:
         for root_tok in _repo_protected_roots(pathlib.Path(repo)):
             add(root_tok)
-    source_env = os.environ if env is None else env
-    raw_env = source_env.get(PROTECTED_PATHS_ENV, "")
-    if raw_env:
-        for part in raw_env.split(os.pathsep):
-            add(part)
+    for part in env_protected_paths(env=env):
+        add(part)
     for item in extra_paths or ():
         add(str(item))
     return tuple(out)
@@ -533,7 +543,9 @@ class Run:
         self.dir = out / run_id
         self.scripted = list(scripted) if scripted is not None else None
         self.keep_temp = keep_temp
-        self.extra_protected = tuple(extra_protected or ())
+        self.extra_protected = tuple(dict.fromkeys(
+            [*env_protected_paths(), *(str(p).strip() for p in (extra_protected or ()) if str(p).strip())]
+        ))
         self.convo: list = []
         self.t0 = time.time()
         self.p = None
@@ -590,6 +602,7 @@ class Run:
         (self.dir / "run.json").write_text(json.dumps({
             "commit": self.commit, "dirty_docs_or_plugin": self.dirty, "plugin_version": self.plugin_version,
             "repo": str(self.repo.resolve()), "protected_paths": list(self.extra_protected),
+            "protected_names": list(protected_names(repo=self.repo, extra_paths=self.extra_protected)),
             "limits": self.limits, "scripted": self.scripted is not None, "temp_root": str(self.root),
             "memory_files": self.memory_files,
             "started": datetime.datetime.now().isoformat(timespec="seconds"), "installs": self.installs,
@@ -769,7 +782,8 @@ class Run:
             result.update(evaluate(self.dir / "project", self.p_env, self.root, self.p_home, self.s_home, self.convo,
                                    p_rows, verify.load_rows(self.dir / "s.jsonl"),
                                    self.scripted is not None, meta.get("memory_files"), meta.get("commit"),
-                                   self.dir / "p-home", repo=self.repo, extra_protected=self.extra_protected))
+                                   self.dir / "p-home", repo=self.repo, extra_protected=self.extra_protected,
+                                   saved_protected_names=meta.get("protected_names")))
         except Exception as e:  # noqa: BLE001
             result["evaluation_error"] = repr(e)
         (self.dir / "result.json").write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -780,7 +794,7 @@ class Run:
 
 
 def evaluate(proj, env, root, p_home, s_home, convo, p_rows, s_rows, scripted, memory_files=None, commit=None,
-             home_snapshot=None, repo=None, extra_protected=()) -> dict:
+             home_snapshot=None, repo=None, extra_protected=(), saved_protected_names=None) -> dict:
     """The five outputs, the isolation and the stuck signals of a finished run, from what the run saved.
     `memory_files` is what Claude Code said it loaded for each session at the start ({"p": [...], "s": [...]}); runs
     from before that probe have none, and are judged on the folders above the run's root instead. `commit` is the
@@ -790,7 +804,12 @@ def evaluate(proj, env, root, p_home, s_home, convo, p_rows, s_rows, scripted, m
     snapshot = home_snapshot if home_snapshot and pathlib.Path(home_snapshot).is_dir() else None
     outputs = verify.check_outputs(pathlib.Path(proj), env, template_text=template_at(commit) if commit else None,
                                    home=snapshot)
-    names = protected_names(repo=repo, extra_paths=extra_protected)
+    names_list = list(protected_names(repo=repo, extra_paths=extra_protected))
+    for tok in saved_protected_names or ():
+        n = _norm_protected_token(tok)
+        if n and n not in names_list:
+            names_list.append(n)
+    names = tuple(names_list)
     author = verify.scan_author(p_rows, real_home, names)
     leaks = verify.scan_paths(p_rows, [root], real_home, (), ignore=tuple(tool_dirs()))
     p_init, s_init = verify.init_facts(p_rows, str(p_home)), verify.init_facts(s_rows, str(s_home))
@@ -890,10 +909,23 @@ def cmd_report(args) -> int:
               "rounds": max([e.get("round", 0) for e in convo] or [0]), "seconds": round(last.get("t", 0)),
               **meta, "reported_from_saved_files": True}
     saved_repo = pathlib.Path(meta["repo"]) if meta.get("repo") else None
+    guard_file = run / "guard.json"
+    guard_names: list[str] = []
+    if guard_file.is_file():
+        try:
+            guard_names = list(json.loads(guard_file.read_text("utf-8")).get("names") or [])
+        except (OSError, ValueError):
+            guard_names = []
+    saved_names = list(meta.get("protected_names") or []) + guard_names
     extra_protected = list(meta.get("protected_paths") or []) + list(getattr(args, "protect", None) or [])
     result.update(evaluate(run / "project", env, root, root / "p" / "home", root / "s" / "home", convo, p_rows,
                            s_rows, bool(meta.get("scripted")), meta.get("memory_files"), meta.get("commit"),
-                           run / "p-home", repo=saved_repo, extra_protected=extra_protected))
+                           run / "p-home", repo=saved_repo, extra_protected=extra_protected,
+                           saved_protected_names=saved_names))
+    if extra_protected:
+        result["protected_paths"] = list(dict.fromkeys(extra_protected))
+    if saved_names:
+        result["protected_names"] = list(dict.fromkeys(saved_names))
     note = run / "p-home" / "RECONSTRUCTED.txt"  # a run from before the home snapshot: rebuilt by hand, and said so
     if note.is_file():
         result["home_snapshot_note"] = note.read_text("utf-8").strip()
@@ -1110,6 +1142,60 @@ def selftest() -> int:
         ]}}]
         expect("post-run scan_author detects real REPO (Win + MSYS) and extra private paths",
                len(verify.scan_author(real_repo_rows, real, env_names)) >= 3, True)
+        # Round-2 P2 #8: env-derived protected paths persist in Run metadata and reproduce the same verdict after env var is cleared
+        prev_prot_env = os.environ.get(PROTECTED_PATHS_ENV)
+        env_only_priv = base / "env-secret-vault"
+        env_only_priv.mkdir()
+        try:
+            os.environ[PROTECTED_PATHS_ENV] = str(env_only_priv)
+            run_probe = Run("r2-env-persist", "smoke", base / "out", custom_repo, LIMITS, scripted=[])
+            persisted_extra = list(run_probe.extra_protected)
+            persisted_names = list(protected_names(repo=run_probe.repo, extra_paths=run_probe.extra_protected))
+        finally:
+            if prev_prot_env is None:
+                os.environ.pop(PROTECTED_PATHS_ENV, None)
+            else:
+                os.environ[PROTECTED_PATHS_ENV] = prev_prot_env
+        expect("Run captures STRANGER_TEST_PROTECTED_PATHS into extra_protected for persistence",
+               str(env_only_priv) in persisted_extra, True)
+        replay_dir = base / "replay-run"
+        (replay_dir / "project").mkdir(parents=True)
+        (replay_dir / "run.json").write_text(json.dumps({
+            "repo": str(custom_repo.resolve()),
+            "protected_paths": persisted_extra,
+            "protected_names": persisted_names,
+            "scripted": True,
+            "memory_files": {"p": [], "s": []},
+        }), encoding="utf-8")
+        (replay_dir / "conversation.jsonl").write_text(
+            json.dumps({"t": 1.0, "round": 1, "who": "S", "kind": "done", "text": "ok"}) + "\n",
+            encoding="utf-8",
+        )
+        replay_p_home = base / "replay-root" / "p" / "home"
+        replay_p_rows = [
+            {"type": "system", "subtype": "init", "cwd": str(base / "replay-root" / "project"),
+             "plugins": ["ideo-scrum"], "memory_paths": {"auto": str(replay_p_home / ".claude" / "memory")}},
+            {"type": "assistant", "message": {"content": [
+                {"type": "tool_use", "id": "e1", "name": "Read", "input": {"file_path": str(env_only_priv / "diary.md")}},
+            ]}},
+        ]
+        (replay_dir / "p.jsonl").write_text("\n".join(json.dumps(r) for r in replay_p_rows) + "\n", encoding="utf-8")
+        (replay_dir / "s.jsonl").write_text("", encoding="utf-8")
+        # Clear env var before replaying cmd_report (capture stdout so selftest prints pure JSON)
+        import contextlib
+        import io
+        prev_prot_env2 = os.environ.pop(PROTECTED_PATHS_ENV, None)
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                rc_rep = cmd_report(argparse.Namespace(run_dir=str(replay_dir), commit="", plugin_version="", voided="", protect=[]))
+        finally:
+            if prev_prot_env2 is not None:
+                os.environ[PROTECTED_PATHS_ENV] = prev_prot_env2
+        rep_res = json.loads((replay_dir / "result.json").read_text("utf-8"))
+        expect("cmd_report replay with cleared env var preserves isolation verdict",
+               rc_rep == 0 and rep_res["isolation"]["ok"] is False
+               and any(_norm_protected_token(str(env_only_priv)) in hit[1] for hit in rep_res["isolation"]["author_paths_touched"]),
+               True)
     finally:
         rmtree(base)
     # the home snapshot keeps the installed tool and the list, not the session's settings, caches and big files

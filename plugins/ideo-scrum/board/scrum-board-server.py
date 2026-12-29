@@ -141,6 +141,11 @@ SPRINT_GATE_LINE_RES = (
 
 IDEO_MODES = ("Empathize", "Define", "Ideate", "Prototype", "Test")
 IDEO_MODE_MAP = {m.lower(): m for m in IDEO_MODES}
+_IDEO_MODE_HEADING_RE = re.compile(
+    r"^##\s+(?:[1-5](?:\.|、)?\s+)?(?:(?:Empathize|Define|Ideate|Prototype|Test)\b|共情|同理|定义|构思|发散|原型|测试)",
+    re.I,
+)
+_PENDING_PREFIX_RE = re.compile(r"^(?:p|pe|pen|pend|pendi|pendin)$", re.I)
 _IDEO_GATE_CORE = (
     r"(?:Gate|阶段门)[ \t]*[（(][ \t]*"
     r"(Empathize|Define|Ideate|Prototype|Test)[ \t]*(?:→|->)[ \t]*([^）)\n]+?)"
@@ -928,11 +933,11 @@ def is_gate_signed(val: str) -> bool:
         if not rest:
             return True
         head = re.split(r"[；;。\n]", rest, maxsplit=1)[0].strip().strip("*_`~").strip()
-        if head and GATE_REFUSE_LEAD_RE.match(head):
+        if head and (GATE_REFUSE_LEAD_RE.match(head) or _PENDING_PREFIX_RE.fullmatch(head)):
             return False
         return True
     head = re.split(r"[；;。\n]", s, maxsplit=1)[0].strip().strip("*_`~").strip()
-    if not head or GATE_REFUSE_LEAD_RE.match(head):
+    if not head or GATE_REFUSE_LEAD_RE.match(head) or _PENDING_PREFIX_RE.fullmatch(head):
         return False
     return True
 
@@ -1918,24 +1923,41 @@ class WatcherSnapshotState:
                                 empty_errors=[],
                             )
         elif self.kind == "ideo" and self.last_good is not None:
-            mode_idxs = [i for i, ln in enumerate(unfenced_lines) if re.match(r"^##\s+\S", ln)]
-            if not mode_idxs:
+            all_h2_idxs = [i for i, ln in enumerate(unfenced_lines) if re.match(r"^##\s+\S", ln)]
+            if not all_h2_idxs:
                 return self._hold_or_empty(
                     "transient partial write (header-only IdeoBacklog.md missing unfenced ## mode sections)",
                     empty_errors=[],
                 )
-            after_last_mode = [ln.strip() for ln in unfenced_lines[mode_idxs[-1] + 1 :] if ln.strip()]
-            if not after_last_mode:
+            after_last_h2 = [ln.strip() for ln in unfenced_lines[all_h2_idxs[-1] + 1 :] if ln.strip()]
+            if not after_last_h2:
                 return self._hold_or_empty(
-                    "transient partial write (IdeoBacklog.md truncated immediately after ## mode heading)",
+                    "transient partial write (IdeoBacklog.md truncated immediately after ## heading)",
                     empty_errors=[],
                 )
-            last_ideo_ln = after_last_mode[-1]
+            last_ideo_ln = after_last_h2[-1]
             if re.match(r"^(?:[-*>][ \t]*)?\*{0,2}(?:Gate|阶段门)\b", last_ideo_ln, re.I) and not re.search(
                 r"[:：]", last_ideo_ln
             ):
                 return self._hold_or_empty(
                     "transient partial write (incomplete trailing mode Gate line in IdeoBacklog.md)",
+                    empty_errors=[],
+                )
+            gm_tail = match_ideo_gate(last_ideo_ln)
+            if gm_tail is not None:
+                tail_val = gm_tail[2].strip().strip("*_`~").strip()
+                if not tail_val or _PENDING_PREFIX_RE.fullmatch(tail_val):
+                    return self._hold_or_empty(
+                        "transient partial write (incomplete trailing mode Gate value in IdeoBacklog.md)",
+                        empty_errors=[],
+                    )
+            mode_idxs = [i for i in all_h2_idxs if _IDEO_MODE_HEADING_RE.match(unfenced_lines[i])] or all_h2_idxs
+            lm_start = mode_idxs[-1]
+            lm_end = next((i for i in all_h2_idxs if i > lm_start), len(unfenced_lines))
+            last_mode_body = [ln.strip() for ln in unfenced_lines[lm_start + 1 : lm_end] if ln.strip()]
+            if not last_mode_body:
+                return self._hold_or_empty(
+                    "transient partial write (IdeoBacklog.md truncated immediately after ## mode heading)",
                     empty_errors=[],
                 )
             if self.last_good.get("_present_gate_count", 0) > 0:
@@ -1948,10 +1970,10 @@ class WatcherSnapshotState:
                         empty_errors=[],
                     )
                 if self.last_good.get("_last_mode_has_gate") and not any(
-                    match_ideo_gate(ln) for ln in after_last_mode
+                    match_ideo_gate(ln) for ln in last_mode_body
                 ):
                     return self._hold_or_empty(
-                        "transient partial write (closing mode Gate line missing in final ## section of IdeoBacklog.md)",
+                        "transient partial write (closing mode Gate line missing in final ## mode section of IdeoBacklog.md)",
                         empty_errors=[],
                     )
 
@@ -2367,22 +2389,30 @@ class BoardMonitorEngine:
         pb_tree_err: str | None = None
         if not pb_source and not pb_sec_err and branches:
             best_pb = None
+            pb_failed_branches: list[tuple[int, str]] = []
             for bname, sha, stamp in branches:
                 ok_tree, tree_paths = self._git_tree_paths(sha, pb_git_path)
                 if not ok_tree:
                     pb_tree_err = "transient git ls-tree failure for %s" % sha[:7]
+                    pb_failed_branches.append((stamp, bname))
                     continue
                 if pb_git_path in tree_paths:
                     if best_pb is None or stamp > best_pb[0] or (stamp == best_pb[0] and bname < best_pb[1]):
                         best_pb = (stamp, bname, sha)
+            if best_pb is not None and any(
+                fs > best_pb[0] or (fs == best_pb[0] and fb < best_pb[1]) for fs, fb in pb_failed_branches
+            ):
+                best_pb = None
             if best_pb is not None:
                 pb_source = "branch %s @ %s" % (best_pb[1], best_pb[2][:7])
                 pb_bytes, pb_read_err = self._git_blob(best_pb[2], pb_git_path)
             elif pb_tree_err and pb_watcher.last_good is not None:
-                pb_source = "working copy"
+                pb_source = pb_watcher.last_good.get("_source", "working copy")
                 pb_read_err = pb_tree_err
+            if pb_tree_err:
+                stale_reasons.append("ProductBacklog.md: %s" % pb_tree_err)
 
-        def parse_pb(text: str) -> tuple[dict, list[str]]:
+        def parse_pb(text: str, _src: str = pb_source) -> tuple[dict, list[str]]:
             c = commitments(text)
             p_items, p_errs = parse_product_items(text)
             stmt = c.get("product", "")
@@ -2392,6 +2422,7 @@ class BoardMonitorEngine:
                 "goal": c.get("product_goal", ""),
                 "raw_items": p_items,
                 "map": extract_backbone_map(text),
+                "_source": _src,
             }, p_errs
 
         if pb_source:
@@ -2505,7 +2536,7 @@ class BoardMonitorEngine:
                     found[(p_kind, p_ident)] = {
                         "git_path": w_gpath,
                         "parts": tuple(w_gpath.split("/")),
-                        "source": "working copy",
+                        "source": prev_w.last_good.get("_source", "working copy"),
                         "sha": "",
                         "transient_err": "transient directory scan error (%s)" % w_err,
                     }
@@ -2519,10 +2550,12 @@ class BoardMonitorEngine:
                 ),
             }
             best_logs: dict[tuple[str, str], tuple[int, str, str, str]] = {}
+            failed_branches: list[tuple[int, str]] = []
             for bname, sha, stamp in branches:
                 ok_tree, tree_paths = self._git_tree_paths(sha, scrum_prefix)
                 if not ok_tree:
                     branch_tree_err = "transient git ls-tree failure for %s" % sha[:7]
+                    failed_branches.append((stamp, bname))
                     continue
                 for rel_entry in tree_paths:
                     for kind, pat in pat_map.items():
@@ -2543,7 +2576,11 @@ class BoardMonitorEngine:
                                 or (stamp == best_logs[key][0] and bname < best_logs[key][1])
                             ):
                                 best_logs[key] = (stamp, bname, sha, rel_entry)
-            for key, (_stamp, bname, sha, rel_entry) in best_logs.items():
+            for key, (cand_stamp, bname, sha, rel_entry) in best_logs.items():
+                if failed_branches and any(
+                    fs > cand_stamp or (fs == cand_stamp and fb < bname) for fs, fb in failed_branches
+                ):
+                    continue
                 found[key] = {
                     "git_path": rel_entry,
                     "parts": tuple(rel_entry.split("/")),
@@ -2555,6 +2592,8 @@ class BoardMonitorEngine:
             stale_reasons.append("scrum/: transient directory scan error (%s)" % scrum_list_err)
         for sp_dir_name, n_err in sorted(nested_list_errs.items()):
             stale_reasons.append("%s: transient nested directory scan error (%s)" % (sp_dir_name, n_err))
+        if branch_tree_err:
+            stale_reasons.append("git branches: %s" % branch_tree_err)
 
         # Preserve prior active watchers as stale if git ls-tree hit a transient error
         if branch_tree_err:
@@ -2570,7 +2609,7 @@ class BoardMonitorEngine:
                     found[(p_kind, p_ident)] = {
                         "git_path": w_gpath,
                         "parts": tuple(w_gpath.split("/")),
-                        "source": "working copy",
+                        "source": prev_w.last_good.get("_source", "working copy"),
                         "sha": "",
                         "transient_err": "transient directory/git scan error (%s)" % branch_tree_err,
                     }
@@ -2623,6 +2662,7 @@ class BoardMonitorEngine:
                     "items": sel_items,
                     "blocks": blocks_objs,
                     "warnings": sh_warns + how_warns + attr_warns + sp_warns,
+                    "_source": info["source"],
                 }, (how_errs + attr_errs)
 
             sp_snap = sp_watcher.ingest_raw(sp_bytes, parse_sp, read_error=sp_rerr)
@@ -2653,7 +2693,7 @@ class BoardMonitorEngine:
                     "gates": sp_snap.get("gates", []),
                     "items": sp_snap.get("items", []),
                     "blocks": sp_snap.get("blocks", []),
-                    "source": info["source"],
+                    "source": sp_snap.get("_source") or info["source"],
                     "stale": bool(sp_snap.get("stale")),
                     "staleReason": sp_snap.get("staleReason", ""),
                 })
@@ -2692,11 +2732,14 @@ class BoardMonitorEngine:
                     for pat in IDEO_GATE_LINE_RES
                     if pat.match(ln)
                 ]
-                mode_idxs_cur = [i for i, ln in enumerate(unf_ideo) if re.match(r"^##\s+\S", ln)]
-                last_mode_has_gate = bool(
-                    mode_idxs_cur
-                    and any(match_ideo_gate(ln) for ln in unf_ideo[mode_idxs_cur[-1] + 1 :])
-                )
+                all_h2_cur = [i for i, ln in enumerate(unf_ideo) if re.match(r"^##\s+\S", ln)]
+                mode_idxs_cur = [i for i in all_h2_cur if _IDEO_MODE_HEADING_RE.match(unf_ideo[i])] or all_h2_cur
+                if mode_idxs_cur:
+                    lm_start = mode_idxs_cur[-1]
+                    lm_end = next((i for i in all_h2_cur if i > lm_start), len(unf_ideo))
+                    last_mode_has_gate = any(match_ideo_gate(ln) for ln in unf_ideo[lm_start + 1 : lm_end])
+                else:
+                    last_mode_has_gate = False
                 return {
                     "id": _id,
                     "question": hdr["question"],
@@ -2708,6 +2751,7 @@ class BoardMonitorEngine:
                     "_has_final_gate": any(m in ("test", "测试") for m in gate_modes_seen),
                     "_present_gate_count": len(gate_modes_seen),
                     "_last_mode_has_gate": last_mode_has_gate,
+                    "_source": info["source"],
                 }, []
 
             id_snap = id_watcher.ingest_raw(id_bytes, parse_id, read_error=id_rerr)
@@ -2726,7 +2770,7 @@ class BoardMonitorEngine:
                 "now": id_snap.get("now", ""),
                 "waiting": id_snap.get("waiting", ""),
                 "gates": id_snap.get("gates", []),
-                "source": info["source"],
+                "source": id_snap.get("_source") or info["source"],
                 "stale": bool(id_snap.get("stale")),
                 "staleReason": id_snap.get("staleReason", ""),
             })
@@ -2756,7 +2800,7 @@ class BoardMonitorEngine:
                 "name": pname,
                 "statement": stmt,
                 "goal": pb_snap.get("goal", ""),
-                "source": pb_source or "working copy",
+                "source": pb_snap.get("_source") or pb_source or "working copy",
                 "map": pb_snap.get("map", []),
             },
             "items": items_out,
@@ -4067,6 +4111,150 @@ def selftest() -> int:
         )
         shutil.rmtree(uni_dir, ignore_errors=True)
         shutil.rmtree(single / "scrum" / "sprint-01 demo", ignore_errors=True)
+
+        # Round-2 P2 #4: trailing non-mode ## Notes must NOT trigger stale; truncated Pending prefix ("Pen") must NOT be signed & holds stale
+        check(
+            "r2_p2_4_pending_prefix_not_signed",
+            is_gate_signed("Pen") is False
+            and is_gate_signed("Pend") is False
+            and is_gate_signed("P") is False
+            and is_gate_signed("2026-12-29 — Pen") is False
+            and is_gate_signed("PO") is True
+            and is_gate_signed("2026-12-29 — PO") is True,
+            "pending prefix signing check failed",
+        )
+        p2_part_f.write_text(
+            "# IDEO — part\n\n> Question: 增量保存测试 | For: ../ProductBacklog.md | Now: Define\n\n"
+            "## 1. Empathize\nNotes.\n\nGate (Empathize → Define): 2026-12-29 — Signed\n\n"
+            "## 2. Define\nCompleted notes.\n\nGate (Define → Ideate): 2026-12-29 — Signed\n\n"
+            "## Notes\nAppendix outside the five modes.\n",
+            encoding="utf-8",
+        )
+        snap_notes = eng_p2_ideo.get_live_snapshot()
+        notes_card = next(x for x in snap_notes["ideos"] if x["id"] == "ideo-part")
+        check(
+            "r2_p2_4_non_mode_notes_section_not_stale",
+            notes_card["stale"] is False and len(notes_card["gates"]) == 2 and notes_card["gates"][1]["signed"] is True,
+            str(notes_card),
+        )
+        p2_part_f.write_text(
+            "# IDEO — part\n\n> Question: 增量保存测试 | For: ../ProductBacklog.md | Now: Define\n\n"
+            "## 1. Empathize\nNotes.\n\nGate (Empathize → Define): 2026-12-29 — Signed\n\n"
+            "## 2. Define\nCompleted notes.\n\nGate (Define → Ideate): Pen",
+            encoding="utf-8",
+        )
+        snap_pen = eng_p2_ideo.get_live_snapshot()
+        pen_card = next(x for x in snap_pen["ideos"] if x["id"] == "ideo-part")
+        check(
+            "r2_p2_4_truncated_pending_prefix_holds_stale",
+            pen_card["stale"] is True and "Gate value" in pen_card["staleReason"],
+            str(pen_card),
+        )
+
+        # Round-2 P2 #5 & #6: branch-only IDEO preserves branch source on listdir error; transient newest-branch git ls-tree failure does NOT let older branch win
+        r2_git_repo = tmp / "r2_branch_only_and_lstree"
+        (r2_git_repo / "scrum" / "sprint-01-live").mkdir(parents=True)
+        (r2_git_repo / "scrum" / "ProductBacklog.md").write_text(_sample_pb("R2BranchPB"), encoding="utf-8")
+        (r2_git_repo / "scrum" / "sprint-01-live" / "SprintBacklog.md").write_text(_sample_sprint("PBI-1"), encoding="utf-8")
+        env_git_r2 = _clean_git_env()
+        subprocess.run(["git", "init", "-q", "-b", "main", str(r2_git_repo)], check=True, env=env_git_r2)
+        subprocess.run(["git", "-C", str(r2_git_repo), "config", "user.email", "t@example.com"], check=True, env=env_git_r2)
+        subprocess.run(["git", "-C", str(r2_git_repo), "config", "user.name", "Tester"], check=True, env=env_git_r2)
+        subprocess.run(["git", "-C", str(r2_git_repo), "add", "."], check=True, env=env_git_r2)
+        subprocess.run(["git", "-C", str(r2_git_repo), "commit", "-qm", "base"], check=True, env={**env_git_r2, "GIT_COMMITTER_DATE": "2026-12-20T10:00:00Z", "GIT_AUTHOR_DATE": "2026-12-20T10:00:00Z"})
+
+        # Older branch (2026-12-21)
+        subprocess.run(["git", "-C", str(r2_git_repo), "checkout", "-qb", "ideo-old", "main"], check=True, env=env_git_r2)
+        br_id_dir = r2_git_repo / "scrum" / "sprint-01-live" / "ideo-br"
+        br_id_dir.mkdir(parents=True)
+        (br_id_dir / "IdeoBacklog.md").write_text(
+            "# IDEO — br\n\n> Question: branch race | For: ../SprintBacklog.md | Now: OlderBranch\n\n"
+            "## 1. Empathize\nOld.\n\nGate (Empathize → Define): Pending\n",
+            encoding="utf-8",
+        )
+        subprocess.run(["git", "-C", str(r2_git_repo), "add", "."], check=True, env=env_git_r2)
+        subprocess.run(["git", "-C", str(r2_git_repo), "commit", "-qm", "old ideo branch"], check=True, env={**env_git_r2, "GIT_COMMITTER_DATE": "2026-12-21T10:00:00Z", "GIT_AUTHOR_DATE": "2026-12-21T10:00:00Z"})
+
+        # Newer branch (2026-12-22)
+        subprocess.run(["git", "-C", str(r2_git_repo), "checkout", "-qb", "ideo-new", "ideo-old"], check=True, env=env_git_r2)
+        (br_id_dir / "IdeoBacklog.md").write_text(
+            "# IDEO — br\n\n> Question: branch race | For: ../SprintBacklog.md | Now: NewerBranch\n\n"
+            "## 1. Empathize\nNew.\n\nGate (Empathize → Define): 2026-12-22 — Signed\n",
+            encoding="utf-8",
+        )
+        subprocess.run(["git", "-C", str(r2_git_repo), "add", "."], check=True, env=env_git_r2)
+        subprocess.run(["git", "-C", str(r2_git_repo), "commit", "-qm", "new ideo branch"], check=True, env={**env_git_r2, "GIT_COMMITTER_DATE": "2026-12-22T10:00:00Z", "GIT_AUTHOR_DATE": "2026-12-22T10:00:00Z"})
+        new_sha = subprocess.run(["git", "-C", str(r2_git_repo), "rev-parse", "ideo-new"], capture_output=True, text=True, check=True, env=env_git_r2).stdout.strip()
+        subprocess.run(["git", "-C", str(r2_git_repo), "checkout", "-q", "main"], check=True, env=env_git_r2)
+
+        eng_r2 = BoardMonitorEngine(r2_git_repo)
+        snap_r2_warm = eng_r2.get_live_snapshot()
+        r2_warm_card = next(x for x in snap_r2_warm["ideos"] if x["id"] == "sprint-01-live/ideo-br")
+
+        # P2 #5: transient nested listdir OSError preserves original branch source (never rewrites to "working copy")
+        orig_listdir_r2 = os.listdir
+        r2_sp_resolved = str((r2_git_repo / "scrum" / "sprint-01-live").resolve())
+        try:
+            def flaky_r2_listdir(p):
+                if str(pathlib.Path(p).resolve()) == r2_sp_resolved:
+                    raise OSError("simulated nested dir lock")
+                return orig_listdir_r2(p)
+            os.listdir = flaky_r2_listdir  # type: ignore[assignment]
+            snap_r2_ld = eng_r2.get_live_snapshot()
+        finally:
+            os.listdir = orig_listdir_r2  # type: ignore[assignment]
+        r2_ld_card = next(x for x in snap_r2_ld["ideos"] if x["id"] == "sprint-01-live/ideo-br")
+        check(
+            "r2_p2_5_listdir_error_preserves_branch_only_source",
+            r2_warm_card["source"].startswith("branch ideo-new @ ")
+            and r2_ld_card["stale"] is True
+            and r2_ld_card["source"] == r2_warm_card["source"]
+            and r2_ld_card["now"] == "NewerBranch",
+            "warm=%r ld=%r" % (r2_warm_card, r2_ld_card),
+        )
+        # Recover clean before testing P2 #6
+        _ = eng_r2.get_live_snapshot()
+
+        # P2 #6: transient git ls-tree failure on newest branch must NOT let older branch win (both warm & cold) and must recover on next poll
+        eng_r2._git_trees_cache.clear()
+        orig_tree_paths = eng_r2._git_tree_paths
+        fail_new = True
+
+        def flaky_tree_paths(sha: str, prefix: str):
+            if fail_new and sha == new_sha:
+                return False, []
+            return orig_tree_paths(sha, prefix)
+
+        eng_r2._git_tree_paths = flaky_tree_paths  # type: ignore[method-assign]
+        eng_r2._last_fs_token = None  # force re-evaluation on transient git call
+        snap_r2_warm_fail = eng_r2.get_live_snapshot()
+        warm_fail_card = next(x for x in snap_r2_warm_fail["ideos"] if x["id"] == "sprint-01-live/ideo-br")
+
+        eng_r2_cold = BoardMonitorEngine(r2_git_repo)
+        orig_cold_tree = eng_r2_cold._git_tree_paths
+        eng_r2_cold._git_tree_paths = (lambda sha, prefix: (False, []) if (fail_new and sha == new_sha) else orig_cold_tree(sha, prefix))  # type: ignore[method-assign]
+        snap_r2_cold_fail = eng_r2_cold.get_live_snapshot()
+        cold_fail_card = next((x for x in snap_r2_cold_fail["ideos"] if x["id"] == "sprint-01-live/ideo-br"), None)
+
+        fail_new = False
+        snap_r2_warm_rec = eng_r2.get_live_snapshot()
+        snap_r2_cold_rec = eng_r2_cold.get_live_snapshot()
+        warm_rec_card = next(x for x in snap_r2_warm_rec["ideos"] if x["id"] == "sprint-01-live/ideo-br")
+        cold_rec_card = next(x for x in snap_r2_cold_rec["ideos"] if x["id"] == "sprint-01-live/ideo-br")
+        check(
+            "r2_p2_6_lstree_failure_never_lets_older_branch_win_and_recovers",
+            snap_r2_warm_fail["stale"] is True
+            and warm_fail_card["now"] == "NewerBranch"
+            and warm_fail_card["stale"] is True
+            and warm_fail_card["source"].startswith("branch ideo-new @ ")
+            and snap_r2_cold_fail["stale"] is True
+            and (cold_fail_card is None or cold_fail_card["stale"] is True)
+            and snap_r2_warm_rec["stale"] is False
+            and warm_rec_card["now"] == "NewerBranch"
+            and snap_r2_cold_rec["stale"] is False
+            and cold_rec_card["now"] == "NewerBranch",
+            "wf=%r cf=%r wr=%r cr=%r" % (warm_fail_card, cold_fail_card, warm_rec_card, cold_rec_card),
+        )
 
     print(
         json.dumps(
