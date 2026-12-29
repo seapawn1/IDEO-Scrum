@@ -6,13 +6,13 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { test } from 'node:test'
-import * as dshIndexMod from '../dsh/index.js'
+import * as dshIndexMod from '../dsh/src/index.js'
 import {
   apply,
   Config,
   createFallbackSchema,
   roles as exportedRoles,
-} from '../dsh/index.js'
+} from '../dsh/src/index.js'
 import {
   cpLen,
   DSH_CATALOG_MAX_LENGTH,
@@ -23,8 +23,8 @@ import {
   normalizeCatalogDescription,
   renderDshSkillContent,
   splitSkillBody,
-} from '../dsh/chunks.js'
-import { readCommitments } from '../dsh/commitments.js'
+} from '../dsh/src/chunks.js'
+import { readCommitments } from '../dsh/src/commitments.js'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const plugin = join(root, 'plugins', 'ideo-scrum')

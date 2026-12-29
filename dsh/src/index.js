@@ -59,7 +59,7 @@ export const name = 'ideo-scrum'
 export const inject = ['skills', 'systemPrompt', 'workingDirectory']
 export const Config = Schema.object({})
 
-const plugin = new URL('../plugins/ideo-scrum/', import.meta.url)
+const plugin = new URL('../../plugins/ideo-scrum/', import.meta.url)
 const coreKernels = ['ideo-kernel', 'scrum-kernel', 'sprint-kernel']
 export const roles = ['master', 'developer', 'supporter']
 

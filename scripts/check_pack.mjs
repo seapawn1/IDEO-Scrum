@@ -20,9 +20,9 @@ const REQUIRED_EXACT_PATHS = [
   'LICENSE',
   'README.md',
   'README.zh-CN.md',
-  'dsh/index.js',
-  'dsh/chunks.js',
-  'dsh/commitments.js',
+  'dsh/src/index.js',
+  'dsh/src/chunks.js',
+  'dsh/src/commitments.js',
   'dsh/locale/en.json',
   'dsh/locale/zh.json',
   'plugins/ideo-scrum/skills/ideo-kernel/SKILL.md',
@@ -182,6 +182,12 @@ function validatePackFiles(rawFiles, { expectedSkillRefs }) {
     if (p.split('/').includes('__pycache__') || p.endsWith('.pyc')) {
       errors.push(`forbidden Python bytecode in bundle: ${p}`)
     }
+    if (p === 'dsh' || p.startsWith('dsh/')) {
+      const allowedDsh = /^dsh\/(?:src|locale)\/.+$/.test(p)
+      if (!allowedDsh || p.startsWith('dsh/test/') || p.endsWith('.test.mjs')) {
+        errors.push(`unauthorized path under dsh/ (closure allows only dsh/src/** and dsh/locale/**): ${p}`)
+      }
+    }
     if (p === 'plugins' || p.startsWith('plugins/')) {
       const parts = p.split('/')
       if (parts.length < 3 || parts[1] !== 'ideo-scrum') {
@@ -285,7 +291,9 @@ function selftest() {
   // 2. Positive assertions: dropping required items must fail
   const requiredDropCases = [
     ['drop cordis.patch.yml', 'cordis.patch.yml', 'missing required packed file: cordis.patch.yml'],
-    ['drop dsh/index.js', 'dsh/index.js', 'missing required packed file: dsh/index.js'],
+    ['drop dsh/src/index.js', 'dsh/src/index.js', 'missing required packed file: dsh/src/index.js'],
+    ['drop dsh/src/chunks.js', 'dsh/src/chunks.js', 'missing required packed file: dsh/src/chunks.js'],
+    ['drop dsh/src/commitments.js', 'dsh/src/commitments.js', 'missing required packed file: dsh/src/commitments.js'],
     ['drop sprint-kernel SKILL.md', 'plugins/ideo-scrum/skills/sprint-kernel/SKILL.md', 'missing required packed file'],
     ['drop master command', 'plugins/ideo-scrum/commands/master.md', 'missing required packed file'],
     ['drop stakeholder agent', 'plugins/ideo-scrum/agents/stakeholder.md', 'missing required packed file'],
@@ -303,7 +311,7 @@ function selftest() {
     assertCase(label, validatePackFiles(mutated, { expectedSkillRefs }).errors, expectSub)
   }
 
-  // 3. Negative assertions: injecting forbidden top-level roots must fail
+  // 3. Negative assertions: injecting forbidden top-level roots or unauthorized dsh/ paths must fail
   const forbiddenInjectCases = [
     ['inject raws/', 'raws/01-test.md', 'forbidden path packed into bundle (raws/)'],
     ['inject bare raws', 'raws', 'forbidden path packed into bundle (raws/)'],
@@ -316,6 +324,11 @@ function selftest() {
     ['inject .claude-plugin/', '.claude-plugin/marketplace.json', 'forbidden path packed into bundle (.claude-plugin/)'],
     ['inject docs/', 'docs/quick-start.md', 'forbidden path packed into bundle (docs/)'],
     ['inject Python bytecode', 'plugins/ideo-scrum/board/__pycache__/scrum-board-server.pyc', 'forbidden Python bytecode in bundle'],
+    ['inject dsh/test/ file', 'dsh/test/bundle.test.mjs', 'unauthorized path under dsh/'],
+    ['inject legacy flat dsh/index.js', 'dsh/index.js', 'unauthorized path under dsh/'],
+    ['inject unauthorized dsh/extra.js', 'dsh/extra.js', 'unauthorized path under dsh/'],
+    ['inject test file inside dsh/src/', 'dsh/src/extra.test.mjs', 'unauthorized path under dsh/'],
+    ['inject bare dsh', 'dsh', 'unauthorized path under dsh/'],
     ['inject unexpected plugin directory', 'plugins/other-plugin/SKILL.md', 'unexpected path under plugins/'],
     ['inject stray file under plugins/', 'plugins/stray.md', 'unexpected path under plugins/'],
   ]
