@@ -1,7 +1,7 @@
 # Sprint Backlog — Sprint 53 (modular-architecture)
 
 > Started: 2026-12-29 | Branch: claude/sprint-53-modular-architecture-cccc0f | PO: SeaPawn | SM: Master | Dev: IDEO-Scrum # [dev]-Sprint 53
-> Now: Test — Master 已冻结产物基线 `56aaf28`（日志 `6e69147`）并签发 Gate (Increment → Test)，正独立执行三层 5. Test
+> Now: Close — Master 三层独立 5. Test（锚定最终代码基线 `1f95223`）全绿，准备推送开 PR 并验通 Ubuntu 云端 CI 后合入收官
 > Waiting for PO: None（PO 已于 2026-12-29T19:05:16+08:00 全权授权 Sprint 53 至 PR 合并本地收官，Review & Retro 留待三期结束后统一主持）
 
 ## 1. Why
@@ -120,4 +120,18 @@ Gate (Increment → Test): 2026-12-30T00:05:00+08:00 — Master 依 PO 2026-12-2
 
 ## 5. Test
 
-Gate (Test → Close): Pending
+- **验收范围与基线**：首轮独立三层验收锚定 `56aaf28`（日志 `6e69147`），吸收 `GPT-6.3 Astra` 全部 6 项 P2 + 2 项卫生项返修后终验锚定 **`1f95223`**（日志 `4e376cc`）。全部 6 份冻结文件（`scrum/ProductBacklog.md`、`scrum/ScrumBoard.html`、`plugins/ideo-scrum/board/scrum-board-server.py`、`cordis.patch.yml`、`plugins/ideo-scrum/.claude-plugin/plugin.json`、`.claude-plugin/marketplace.json`）对比 `main` 均为 `0 B` diff；`git diff --check main..HEAD` 零输出退出 0；版本号保持 `0.10.2` 未改。
+- **Layer ① 独立确定性全量验证（Master 实跑，锚定 `1f95223`）**：
+  - **JS 双入口与 6 计数名称集合等价**：`node --test dsh/test scripts/hooks_test` **73/73 pass**（85s，0 fail / 0 cancelled / 0 skipped / 0 todo）；`node --test scripts/check_dsh.mjs` **73/73 pass**（176s，0 fail / 0 cancelled / 0 skipped / 0 todo）；两入口测试名集合 `exact_equal=True`（73 == 73，目录入口实测耗时减半）。
+  - **打包 / 发版 / 文档 / 插件校验**：`node scripts/check_pack.mjs` **85 entries / 0 errors**（0 个 `dsh/test/` 入包，校验 `package.json exports["."]` 在包内）+ `--selftest` **37/37 ok**；`node scripts/check_release.mjs` **ok (`0.10.2`)** + `--selftest` **12/12 ok**；`python -X utf8 -I scripts/check_docs.py` **53 links / 0 errors** + `--selftest` **17/17 ok**；`claude plugin validate --strict plugins/ideo-scrum` 与 `.` 双通过；`/usr/bin/dash -n` 校验全部 9 个 `.sh` 文件通过。
+  - **Python 看板与陌生人测试**：`python -X utf8 -I -B scripts/board_check/check.py selftest` **248/248 ok**（含冷启动 `-I -B` 子进程 63 公开门面符号与多 worktree `sys.modules` 隔离验证）；`fixtures/acme` `ref` → 模板注入 → `check` **0 errors / 0 warnings**；`scrum-board-server.py --selftest` **67/67 ok**；`python -X utf8 -I -B scripts/stranger_test/driver.py selftest` **ok（0 failures）**。
+  - **独立 Haiku `plugin-dev:plugin-validator`**：**PASS**（0 严重问题，2/2 manifest 有效，9 个 `.sh` 全 LF/POSIX、0 非 POSIX 语法/0 `find`/0 密钥泄漏，116/116 技能相对路径全部解析通过）。
+- **Layer ② 跨模型白盒审阅（`GPT-6.3 Astra` `codex-review` `max` 档，只读，Job `cr-20261229T160533Z-6fcf05d2`，锚定 `main..56aaf28`）**：
+  - **结论：0 P0 / 0 P1**。确认 `dsh/src/{chunks,commitments}.js` 逐字节一致、`dsh/src/index.js` 仅改插件 URL、61 个 hook 函数逐字节保留、63 个 `board_check` 非自测函数 AST 与 56 处模块赋值未变、676 条自测语句完整保留、零 `PBI-124`/`PBI-155` 语义串界。
+  - **6 项 P2 + 2 项卫生项已全部修复（`1f95223`）并由 Master 逐行 diff 审阅及全量回归核销**：① `monorepo-locking.test.mjs` 解构 `rmRetry` 修复 `S47-16` 清理回退路径；② `ci.yml` 校验全部 6 项 Node 汇总计数（`tests==pass==len(names)>=73`、`fail/skipped/cancelled/todo==0`）与 `S53-02` 剥离注释/字串；③ `bundle.test.mjs` 与 `check_pack.mjs` 双端强校 `package.json exports["."]`；④ `board_check/check.py` 多 worktree `sys.modules` 隔离；⑤ `selftest_live.py` 升级为冷启动 `-I -B` 子进程全量 63 公开符号与多 worktree 验证；⑥ `ci.yml` 强制校验 `/bin/sh -> dash` 与 `awk -> mawk`，`S53-01` 补 `command .` 返回非零与目录占位 lib 容错；⑦ `check_pack.mjs` 归并多重 `././` 并补负例；⑧ 清除 7 处 EOF 尾部空行。
+- **Layer ③ 实机探针与风险闭环**：
+  - `/usr/bin/dash` 实跑缺失模块 fail-safe（`rc=0 / 0 B stdout / 0 B stderr`）与正常 `SessionStart`（`rc=0 / 2365 B / 0 stderr`）通过；
+  - 隔离 `claude --plugin-dir "$WT/plugins/ideo-scrum" --setting-sources "" --strict-mcp-config` 实机插件加载与 `SessionStart:startup` 钩子实跑通过（`ideo-scrum@inline 0.10.2`，3 技能 / 3 角色命令 / 1 代理全加载，`hook_response exit_code=0, stdout_len=1357, stderr=""`）；
+  - 本机无 DSH `0.2.x` 运行态（`cordis.patch.yml` 留仓根未动），DSH 侧经 Node ESM 合约、`apply()` 模拟与 `npm pack` 实清单验证；Ubuntu 真实 `dash` + `mawk` + Node 22 全套验证经 GitHub PR 云端 CI 闭环。
+
+Gate (Test → Close): 2026-12-30T00:30:00+08:00 — Master 依 PO 2026-12-29T19:05:16+08:00 全权授权签发通过（三层独立 5. Test 锚定 `1f95223` 全绿、Astra 0 P0/0 P1 且 6 P2 + 2 卫生项全核销）；准予推送分支开 PR、验通 Ubuntu 云端 CI 后合入 `main` 并完成本地收官（不改版本号、不打发版 tag，Review & Retro 留待 PO 统一主持）
