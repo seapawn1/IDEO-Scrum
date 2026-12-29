@@ -2,6 +2,10 @@
 
 What changed in each release of IDEO-Scrum, newest first. Every release is a git tag named `vX.Y.Z`; the 1.x line is the tag `v1`. To upgrade, see the [README](README.md).
 
+## [0.10.4] — 2026-12-30
+
+- **Slim `ideo-kernel` Use Protocol (Sprint 54, `PBI-157`)**: narrowed `plugins/ideo-scrum/skills/ideo-kernel/SKILL.md` `## Use Protocol` to items 1–3 by removing items 4–6 (moving distilled personal working conventions out of core) and trimming the Sprint-specific `risk-questions.md` tail from item 3 while keeping `risk-questions.md` intact in `sprint-kernel/SKILL.md`.
+
 ## [0.10.3] — 2026-12-30
 
 - **Pure single-plugin core, full-tool Stakeholder, flexible nested IDEO discovery, and PR/CI/Release automation (Sprint 52, `PBI-154`, `PBI-153`, `PBI-151`, `PBI-152`, `PBI-141`, PR #5)**: withdrew companion `plugins/ideo-scrum-wiki/` and `scripts/wiki_lint.py` so `IDEO-Scrum` ships as a pure single-plugin core (`ideo-scrum`) while personal working conventions live outside the repository; gave `plugins/ideo-scrum/agents/stakeholder.md` and DSH `preset-stakeholder` full host tools; widened `SubagentStart` bypass in `commitments.sh` to match `*:advisor | advisor`; dropped outer-brainstorming constraints from `ideo-kernel` and added nested `<track>/scrum/sprint-*/ideo-*/` discovery plus freely cropped IDEO mode/gate parsing across `ideo-kernel`, `ideo-backlog-template.md`, `scrum-board-server.py`, `scrum-board-template.html`, and `scripts/board_check/`; archived historical source notes and Chinese Wiki reference under `docs/archive/{raws,ideo-scrum-wiki-zh}/`, removed repo-local `.claude/agents/*`, slimmed `AGENTS.md`, and added `.github/pull_request_template.md`, `scripts/check_release.mjs`, `.github/workflows/release.yml` (immutable SHA + `refs/remotes/origin/main` ancestry + remote tag recheck), and `scrum-board-server.py --selftest` in `.github/workflows/ci.yml`.
