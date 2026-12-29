@@ -1,8 +1,8 @@
 # Sprint Backlog — Sprint 52 (pure-core)
 
 > Started: 2026-12-29 | Branch: claude/sprint-52-pure-core-4967de | PO: SeaPawn | SM: Master (S:\SeaPawn) | Dev: IDEO-Scrum # [dev]-Sprint 52
-> Now: How — Gate (What → How) 已签，交由 Developer 自主拟定 ## 3. How 可执行切片
-> Waiting for PO: None（待 Developer 交付 How 草案、Master 审核后交 PO 签发 Gate How → Increment）
+> Now: Increment — Gate (How → Increment) 已由 Master 依 PO 2026-12-29 全权授权签发，Developer 按 7 条切片施工
+> Waiting for PO: None（PO 全权授权至三期 PR 合并本地收官，留待统一开 Review & Retro）
 
 ## 1. Why
 
@@ -112,7 +112,7 @@ Gate (What → How): 2026-12-29T18:45:49+08:00 — PO 确认 Sprint 52 全部精
 |  | 单插件 CI、PR 模板与 Release PR（PBI-141） | 新增 PR 模板、零依赖发版一致性 selftest 与 `v*` Release workflow；移除 CI 的 Wiki 检查并加入 board server selftest；在 `AGENTS.md` 补齐 PR/CI/Release PR 规约，注明 `driver.py selftest` 仅本地预检、1.0.0 前不启用分支保护；施工期不改版本、不 push、不打 tag。 |
 |  | 全量收口核验（PBI-154/153/151/152/141） | 逐项运行更新后的确定性校验、双插件/根严格校验、打包检查、文档与看板 selftest；扫描活文件旧值、归档盘符、角色卡死链与 npm 包内容；确认 `scrum/ProductBacklog.md`、`scrum/ScrumBoard.html`、prototype 与非 How 章节保持 0 B diff，并记录失败项后再交 Gate。 |
 
-Gate (How → Increment): Pending
+Gate (How → Increment): 2026-12-29T19:15:30+08:00 — Master 依 PO 2026-12-29T19:05:16+08:00 全权授权审阅通过并签发；git 范围：仅允许在工作树分支 claude/sprint-52-pure-core-4967de 逐切片本地提交，保持 scrum/ProductBacklog.md、scrum/ScrumBoard.html 与 scrum/ideo-wiki-simplification/prototype/ 为 0 B diff，不改版本号、不打 tag、不 git push、不开 PR
 
 ## 4. Increment
 
