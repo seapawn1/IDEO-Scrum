@@ -63,7 +63,7 @@ const plugin = new URL('../plugins/ideo-scrum/', import.meta.url)
 const coreKernels = ['ideo-kernel', 'scrum-kernel', 'sprint-kernel']
 export const roles = ['master', 'developer', 'supporter']
 
-const toolMapping = 'DSH host adapter: Use `skill` with `{"name":"<skill-name>"}` for Skill calls. Drop the `ideo-scrum:` prefix from the name. Resolve resources relative to the base directory of the skill that references them. To summon an outside read-only Stakeholder view, call `stakeholder` (passing one role card from `scrum/ProductBacklog.md` section 2.1 in `prompt`).'
+const toolMapping = 'DSH host adapter: Use `skill` with `{"name":"<skill-name>"}` for Skill calls. Drop the `ideo-scrum:` prefix from the name. Resolve resources relative to the base directory of the skill that references them. To summon an outside Stakeholder evaluator, call `stakeholder` (passing one role card from `scrum/ProductBacklog.md` section 2.1 in `prompt`).'
 const routing = 'The IDEO and Scrum kernels are already loaded below, in full and in that order; do not call `skill` again for them or their continuation parts (`*-2`, `*-3`) while their text remains in this conversation. For Scrum Sprint work, load `sprint-kernel` and each continuation part it names (such as `sprint-kernel-2`), unless its full instructions are already in this conversation; whenever you or a subagent you brief load a split skill via `skill`, load its continuation parts in order too. Use `read` with an absolute file path based on the skill that named the resource, not a search of the project.'
 
 function readEntry(url, skillName) {

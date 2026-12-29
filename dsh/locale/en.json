@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "IDEO-Scrum",
-    "description": "Design thinking and Scrum Sprints for solo work with AI. In a Standard session, type /master, /developer or /supporter, optionally followed by your task, and summon an outside read-only view via the stakeholder tool or Stakeholder preset. The roles, agents and methods share the Claude Code edition's source. Commitments (including section 1.3 DoD guardrails and single-Sprint risks) from the current project's logs enter model context without a separate request. Set IDEO_SCRUM_COMMITMENTS=off to disable commitment reminders. Some included third-party material is non-commercial only."
+    "description": "Design thinking and Scrum Sprints for solo work with AI. In a Standard session, type /master, /developer or /supporter, optionally followed by your task, and summon an outside Stakeholder evaluator with host-configured tools via the stakeholder tool or Stakeholder preset. The roles, agents and methods share the Claude Code edition's source. Commitments (including section 1.3 DoD guardrails and single-Sprint risks) from the current project's logs enter model context without a separate request. Set IDEO_SCRUM_COMMITMENTS=off to disable commitment reminders. Some included third-party material is non-commercial only."
   }
 }

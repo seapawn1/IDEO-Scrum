@@ -178,6 +178,12 @@ function validatePackFiles(rawFiles, { expectedSkillRefs }) {
     }
   }
 
+  for (const p of normalized) {
+    if (p.split('/').includes('__pycache__') || p.endsWith('.pyc')) {
+      errors.push(`forbidden Python bytecode in bundle: ${p}`)
+    }
+  }
+
   const packedSkillRefs = normalized.filter(p => /^plugins\/ideo-scrum\/skills\/[^/]+\/references\/.+\.md$/.test(p))
   return {
     ok: errors.length === 0,
@@ -303,6 +309,7 @@ function selftest() {
     ['inject .claude/', '.claude/settings.json', 'forbidden path packed into bundle (.claude/)'],
     ['inject .claude-plugin/', '.claude-plugin/marketplace.json', 'forbidden path packed into bundle (.claude-plugin/)'],
     ['inject docs/', 'docs/quick-start.md', 'forbidden path packed into bundle (docs/)'],
+    ['inject Python bytecode', 'plugins/ideo-scrum/board/__pycache__/scrum-board-server.pyc', 'forbidden Python bytecode in bundle'],
   ]
   for (const [label, badPath, expectSub] of forbiddenInjectCases) {
     assertCase(
