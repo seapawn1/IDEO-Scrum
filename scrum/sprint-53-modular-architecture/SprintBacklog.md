@@ -1,7 +1,7 @@
 # Sprint Backlog — Sprint 53 (modular-architecture)
 
 > Started: 2026-12-29 | Branch: claude/sprint-53-modular-architecture-cccc0f | PO: SeaPawn | SM: Master | Dev: IDEO-Scrum # [dev]-Sprint 53
-> Now: How — Master 依 PO 全权授权落盘 1. Why 与 2. What 并签发 Gate (What → How)，交 Developer 拟定 ## 3. How
+> Now: How — 已吸收独立 second-opinion（fable/max）审阅意见补强 1. Why 与 2. What 并签发 Gate (What → How)，交 Developer 拟定 ## 3. How
 > Waiting for PO: None（PO 已于 2026-12-29T19:05:16+08:00 全权授权 Sprint 53 至 PR 合并本地收官，Review & Retro 留待三期结束后统一主持）
 
 ## 1. Why
@@ -15,12 +15,12 @@
 
 | 风险 | 验证问题 |
 | --- | --- |
-| 移动 `cordis.patch.yml` 至 `dsh/` 会触及本机无法验证的 DSH `0.2.x` `baseUrl` 路径假设（`./plugins/...` vs `../plugins/...`，而 `fb-018` 留归 `PBI-100`）；`dsh/src/index.js` 相对路径多升一级易指偏 | 保持 `cordis.patch.yml` 留在仓根不动、同步修正 `dsh/src/index.js` 与 `package.json` 正向白名单（`dsh/src/`、`dsh/locale/`）后，DSH 集成测试与 `check_pack.mjs`（确认 `dsh/test/` 0 文件入包）是否全绿？ |
-| 拆分 3,283 行 `commitments.sh` 为 `hooks/lib/*.sh` 在 Windows Git Bash 下若误用 `$(dirname "$0")` fork 或未折叠反斜杠会打穿 `S47-39`（`<1.2s`）延迟红线或破坏 `RL2` 单测，且静态护栏若只扫入口文件会放行子模块里的 bashism/CRLF/旧词 | 采用 0-fork 纯 POSIX `$0` 反斜杠折叠解析 `HOOK_DIR`、将静态护栏（LF、`sh -n`、禁 `find`/bashism/旧词）覆盖全部 `hooks/lib/*.sh` 且适配 `RL2` 后，全量钩子测试与 `S47-39` 延迟门、Haiku `plugin-validator` 与 Ubuntu 真 `dash`/`mawk` CI 是否全部通过？ |
-| 拆包 234 KB `scripts/board_check/check.py` 在 Python `-I` 隔离模式下易触发 `ModuleNotFoundError`，且 `stranger_test/{driver,verify}.py` 通过 `importlib` 动态加载并直取模块符号 | 在 `board_check/check.py` 顶部引导 `sys.path` 并完整 re-export 全部公开符号后，`python -X utf8 -I scripts/board_check/check.py selftest`（`≥242`）与 `driver.py selftest` 是否零修改通过？ |
-| 拆分 188 KB `scripts/check_dsh.mjs` 易在搬迁中漏掉用例或产生测试软腐烂 | 拆包为 `dsh/test/*.test.mjs` + `scripts/hooks_test/*.test.mjs`（保留薄聚合入口 `scripts/check_dsh.mjs`）后，直接按目录运行与经薄入口运行是否均保住全部 `≥69` 项测试零失败、零跳过？ |
+| 移动 `cordis.patch.yml` 至 `dsh/` 会触及本机无法验证的 DSH `0.2.x` `baseUrl` 路径假设；且若 `package.json` `files` 或 `check_pack.mjs` 只做零星负例检查，仍可能漏入旧 `dsh/*.js`、遗漏仓根 `cordis.patch.yml` 或混入未授权 `dsh/*` | 保持 `cordis.patch.yml` 在仓根不动、`package.json` 删宽泛 `"dsh/"` 改正向白名单 `"dsh/src/"` + `"dsh/locale/"`，且 `check_pack.mjs` 强制路径闭包规则（除根部 `cordis.patch.yml` 外全部 `dsh/` 入包路径必属 `dsh/src/**` 或 `dsh/locale/**`）后，DSH Node 合约/`apply()` 模拟单测与 `check_pack.mjs`（含 `npm pack` 实清单）是否全绿？ |
+| 拆分 3,283 行 `commitments.sh` 为 `hooks/lib/*.sh` 在 Windows Git Bash 与 Ubuntu `dash`/`mawk` 下存在三类隐患：① 0-fork `$0` 反斜杠折叠与 `S47-39` 延迟门（`<1.2s`）；② `. "${HOOK_DIR}/lib/<mod>.sh" || exit 0` 可能把模块缺失静默掩盖为成功；③ 静态护栏若只扫入口文件会放行子模块里的 bashism/CRLF/旧词 | 五条 hook 路由（`SessionStart`/`UserPromptSubmit`/`PreToolUse`/`PostToolUse`/`SubagentStart`）+ 关开关 + 单/多轨 + 压缩重载 + 故意缺 1 个库文件的 fail-safe 行为与 8 模块全载校验，以及覆盖全部 `hooks/lib/*.sh` 的静态护栏，在 Windows Git Bash（含 `S47-39` 实测）与 Ubuntu CI 真实 `dash`/`mawk` 下是否全部通过？ |
+| 拆包 234 KB `scripts/board_check/check.py` 在 Python `-I` 隔离模式下易触发 `ModuleNotFoundError`，且 `stranger_test/{driver,verify}.py` 通过 `importlib` 动态加载并直取模块符号；另须防越界改动 `PBI-124`/`PBI-155` 共享语义 | `board_check/check.py` 在 `-I` 下完成 `check`/`ref`/`selftest`（`≥242`）三路 CLI，新增按 `stranger_test` 真实 `importlib` 路径验证全部公开符号兼容的测试，且 Windows 本地 `driver.py selftest` 全绿，是否零语义漂移？ |
+| 拆分 188 KB `scripts/check_dsh.mjs` 仅核总数 `≥69` 无法防止双入口文件集漂移、漏导、空壳替换或断言缩水 | 机械核对薄聚合入口 `scripts/check_dsh.mjs` 与目录入口 `dsh/test` + `scripts/hooks_test` 解析到完全相同的测试文件集合与测试名称清单、0 fail、0 skip，且经 `git diff` 与 `codex-review` 核验零断言削弱后，是否全部通过？ |
 
-Gate (Why → What): 2026-12-29T22:59:30+08:00 — Master 依 PO 2026-12-29T19:05:16+08:00 全权授权签发通过
+Gate (Why → What): 2026-12-29T22:59:30+08:00 — Master 依 PO 2026-12-29T19:05:16+08:00 全权授权签发通过（2026-12-29T23:08+08:00 吸收独立 second-opinion 审阅意见补强风险项）
 
 ## 2. What
 
@@ -29,11 +29,11 @@ Gate (Why → What): 2026-12-29T22:59:30+08:00 — Master 依 PO 2026-12-29T19:0
 ```mermaid
 flowchart TD
     DEV(["AI / 维护者修改或排障"])
-    DSH["1. dsh/ 清晰分层：dsh/src/ + dsh/test/ + dsh/locale/，正向白名单零测试入包（PBI-156）"]
-    HK["2. commitments.sh 薄入口 + hooks/lib/*.sh 8 个纯 POSIX 模块，全量静态护栏覆盖（PBI-156）"]
-    TST["3. check_dsh.mjs 拆入 dsh/test/ + scripts/hooks_test/（保薄入口 + 目录并行跑测）（PBI-156）"]
-    BC["4. board_check/ 按职责与 selftest 拆包，兼容 python -I 与 stranger_test 门面（PBI-156）"]
-    CI["5. 同步 ci.yml、check_pack.mjs、AGENTS.md 与维护文档，全套本地 + Ubuntu CI 全绿"]
+    DSH["1. dsh/ 分层：dsh/src/ + dsh/test/ + dsh/locale/，包路径闭包门禁（PBI-156）"]
+    HK["2. commitments.sh 薄入口 + hooks/lib/*.sh 8 模块，五路行为与缺模块容错覆盖（PBI-156）"]
+    TST["3. check_dsh.mjs 拆入 dsh/test/ + scripts/hooks_test/，双入口集合等价校验（PBI-156）"]
+    BC["4. board_check/ 按职责与 selftest 拆包，check/ref/selftest 与 stranger_test 门面兼容（PBI-156）"]
+    CI["5. 同步 ci.yml、check_pack.mjs、AGENTS.md 与维护文档，明确 Ubuntu CI / Windows 本地边界"]
     E(["模块化低上下文高可维护核心仓，零行为回归、零测试削弱"])
 
     DEV --> DSH --> CI
@@ -45,24 +45,27 @@ flowchart TD
 
 ### 2.2 Refinement
 
-- **唯一选入条目**：`PBI-156`（独立估模：`L`），纯架构模块化重构（零功能需求扩张、零版本号改动、不动暂缓的 `PBI-100` `baseUrl` / `PBI-124` / `PBI-155`）。
-- **Master 依 PO 全权授权拍板的 3 项边界决策**：
-  1. **`cordis.patch.yml` 留在仓根不动**：规避无法在本机实测验证的 DSH `0.2.x` `baseUrl` 风险（PO 精化原话已允许放仓根）；`dsh/` 源码收拢至 `dsh/src/`，DSH 测试落 `dsh/test/`，`package.json` `files` 改用正向白名单 `"dsh/src/"`、`"dsh/locale/"`（物理杜绝测试入包）。
-  2. **测试入口双兼容 + 目录并行加速**：保留薄聚合入口 `scripts/check_dsh.mjs`（~20 行，保证 `node --test scripts/check_dsh.mjs` 100% 兼容跑全 `≥69` 项），同时 `.github/workflows/ci.yml` 改跑 `node --test dsh/test scripts/hooks_test`（跨平台支持 Windows/Ubuntu 且可文件级并行）；两种调用方式均须在自检与验收中跑绿。
-  3. **文档与 `AGENTS.md` 同步边界**：授权同步更新 `AGENTS.md`（仓库导航与校验命令）、`README.md`、`README.zh-CN.md`、`docs/maintaining.md`、`docs/maintaining.zh-CN.md` 与 `.github/workflows/ci.yml`；`docs/monorepo-scrum-design.md` 等历史规格保留原叙事，仅在活路径会造成误导处微调。
+- **唯一选入条目**：`PBI-156`（独立估模：`L`），纯架构机械重构——只改文件位置、导入路径与兼容门面，**零行为偏移、零版本号改动、不预做 `PBI-124` 或 `PBI-155` 的任何产品/解析/渲染语义调整、不动暂缓的 `PBI-100` `baseUrl`**。
+- **Master 依 PO 全权授权并结合独立 `second-opinion`（`fable` / `max`）审阅拍板的边界决策**：
+  1. **`cordis.patch.yml` 留在仓根不动 + 路径闭包白名单**：规避无法在本机实测验证的 DSH `0.2.x` `baseUrl` 风险；`dsh/` 源码收拢至 `dsh/src/`，DSH 测试落 `dsh/test/`；`package.json` `files` 删除 `"dsh/"`、显式保留 `"cordis.patch.yml"` 并加入 `"dsh/src/"` 与 `"dsh/locale/"`；`check_pack.mjs` 强制闭包规则（除根部 `cordis.patch.yml` 外，所有入包 `dsh/` 路径必须匹配 `dsh/src/**` 或 `dsh/locale/**`，拒绝 `dsh/test/**`、旧 `dsh/*.js` 及任何其他 `dsh/*`）。
+  2. **双测试入口集合等价（不预写加速结论）**：保留薄聚合入口 `scripts/check_dsh.mjs`（保证 `node --test scripts/check_dsh.mjs` 100% 兼容）并新增目录入口 `node --test dsh/test scripts/hooks_test`；两条入口须机械校验解析到完全一致的测试文件集合且各自 0 fail / 0 skip（实际耗时作为 `5. Test` 观测数据，不作预先承诺）。
+  3. **Ubuntu CI vs Windows 本地验收边界显式分层**：
+     - **Ubuntu CI（`.github/workflows/ci.yml`，真实 `dash` + `mawk` + `python -X utf8 -I`）**：`node --test dsh/test scripts/hooks_test`、`node --test scripts/check_dsh.mjs`（或集合等价自检）、`check_release.mjs`（+ `--selftest`）、`check_docs.py`（+ `--selftest`）、`board_check/check.py` 的 `selftest` + `check` + `ref`、`scrum-board-server.py --selftest`、`check_pack.mjs`（+ `--selftest`）。
+     - **Windows 本地验收**：Windows Git Bash 实跑全套 hooks 与 `S47-39` 延迟门（`<1.2s`）、`python -X utf8 -I -B scripts/stranger_test/driver.py selftest`、`claude plugin validate --strict`（主插件与 `.`）以及独立 Haiku `plugin-dev:plugin-validator`。
+  4. **文档与 `AGENTS.md` 同步边界**：授权同步更新 `AGENTS.md`（仓库导航与校验命令）、`README.md`、`README.zh-CN.md`、`docs/maintaining.md`、`docs/maintaining.zh-CN.md` 与 `.github/workflows/ci.yml`；`docs/monorepo-scrum-design.md` 仅在活路径会造成误导处微调。
 - **冻结与操作边界**：`scrum/ProductBacklog.md`、`scrum/ScrumBoard.html`、`plugins/ideo-scrum/board/scrum-board-server.py` 保持 `0 B` diff；不改版本号、不打 tag、不 `git push`、不开 PR。
 
 #### PBI-156: 架构模块化重构（`dsh/`、`hooks/commitments.sh`、`scripts/check_dsh.mjs`、`scripts/board_check/`）
 
 - **规模**：L
 - **验收标准（AC）**：
-  1. **`dsh/` 分层与打包白名单**：`dsh/{index.js,chunks.js,commitments.js}` 迁入 `dsh/src/`（`dsh/src/index.js` 更新 `plugin` URL 为 `../../plugins/ideo-scrum/`）；`cordis.patch.yml` 留仓根不动、`dsh/locale/` 不动；`package.json` 更新 `exports["."]` 为 `./dsh/src/index.js`、`files` 改用正向白名单 `"dsh/src/"` 与 `"dsh/locale/"`；`scripts/check_pack.mjs` 更新精确路径并新增 `dsh/test/` 与 `*.test.mjs` 负向断言及 selftest（`≥30` 项，`npm pack` 确认 `dsh/test/` 0 文件入包）。
-  2. **`hooks/commitments.sh` 模块化拆分**：3,283 行单体拆为薄入口 `plugins/ideo-scrum/hooks/commitments.sh`（~85 行，0-fork 纯 POSIX `$0` 反斜杠折叠求 `HOOK_DIR`、按序 `. "${HOOK_DIR}/lib/<mod>.sh" || exit 0`、保留末尾精确两行 `main 2>/dev/null` + `exit 0`）+ `plugins/ideo-scrum/hooks/lib/*.sh`（8 个高内聚模块：`path.sh`、`json.sh`、`compact.sh`、`state.sh`、`tracks.sh`、`render.sh`、`routing.sh`、`handlers.sh`）；全部 `*.sh` 严守纯 POSIX `sh`、纯 LF、零 `find`、零 `local`/bashism、零行为偏移，静态护栏（纯核心扫描与 `S47-01`）扩展覆盖全部 `hooks/lib/*.sh`，`RL2` 适配直接 `source lib/path.sh`；通过 `claude plugin validate --strict` 与 Haiku `plugin-dev:plugin-validator`。
-  3. **`scripts/check_dsh.mjs` 拆包**：按域拆入 `dsh/test/{helpers.mjs,bundle.test.mjs,commitments.test.mjs,chunks.test.mjs}` 与 `scripts/hooks_test/{helpers.mjs,parity-dod-risks.test.mjs,compact-role.test.mjs,edge-variants.test.mjs,monorepo-locking.test.mjs,monorepo-security.test.mjs,monorepo-regressions.test.mjs}`，保留薄聚合入口 `scripts/check_dsh.mjs`；`node --test dsh/test scripts/hooks_test` 与 `node --test scripts/check_dsh.mjs` 均跑通全部 `≥69` 项测试（0 失败、0 跳过、零断言削弱）。
-  4. **`scripts/board_check/` 拆包**：将 4,288 行 `check.py` 拆为包结构（`__init__.py`、薄 CLI 与公开符号门面 `check.py`、`constants.py`、`discovery.py`、`parser.py`、`how_table.py`、`validator.py`、`fixtures_helper.py`、`selftest_core.py`、`selftest_rules.py`、`selftest_live.py`）；`python -X utf8 -I scripts/board_check/check.py check|ref|selftest`（`≥242` 项）与 `python -X utf8 -I -B scripts/stranger_test/driver.py selftest` 均 100% 零修改通过。
-  5. **文档、CI 与全仓回归**：同步更新 `.github/workflows/ci.yml`、`AGENTS.md`、`README*.md`、`docs/maintaining*.md`（按需微调 `docs/monorepo-scrum-design.md` 活路径）；全套检查全绿（`node --test dsh/test scripts/hooks_test`、`node --test scripts/check_dsh.mjs`、`check_docs.py` + `--selftest`、`board_check` `check` + `selftest`、`scrum-board-server.py --selftest`、`check_pack.mjs` + `--selftest`、`check_release.mjs` + `--selftest`、`driver.py selftest`、双 `strict` 校验与 Haiku `plugin-validator`），零死链、零过时路径、代码与注释克制精炼。
+  1. **`dsh/` 分层与包路径闭包**：`dsh/{index.js,chunks.js,commitments.js}` 迁入 `dsh/src/`（`dsh/src/index.js` 更新 `plugin` URL 为 `../../plugins/ideo-scrum/`）；`cordis.patch.yml` 留仓根不动、`dsh/locale/` 不动；`package.json` 更新 `exports["."]` 为 `./dsh/src/index.js`、`files` 删 `"dsh/"` 改为正向白名单（保留 `"cordis.patch.yml"`，加入 `"dsh/src/"`、`"dsh/locale/"` 与现有插件路径）；`scripts/check_pack.mjs` 强制闭包规则（除根部 `cordis.patch.yml` 外全部 `dsh/` 入包路径必属 `dsh/src/**` 或 `dsh/locale/**`，拒绝 `dsh/test/**`、旧 `dsh/*.js` 及未授权 `dsh/*`），补全对应正/负 selftest（`≥30` 项）并核验 `npm pack --dry-run` 清单；DSH Node 合约与 `apply()` 模拟单测全绿（诚实注明无本机 DSH `0.2.x` 实机）。
+  2. **`hooks/commitments.sh` 模块化拆分与五路行为等价**：3,283 行单体拆为薄入口 `plugins/ideo-scrum/hooks/commitments.sh`（0-fork 纯 POSIX `$0` 反斜杠折叠求 `HOOK_DIR`、按序 `. "${HOOK_DIR}/lib/<mod>.sh" || exit 0`、保留末尾精确两行 `main 2>/dev/null` + `exit 0`）+ `plugins/ideo-scrum/hooks/lib/*.sh`（8 模块：`path.sh`、`json.sh`、`compact.sh`、`state.sh`、`tracks.sh`、`render.sh`、`routing.sh`、`handlers.sh`）；全部 `*.sh` 严守纯 POSIX `sh`、纯 LF、零 `find`、零 `local`/bashism；静态护栏（纯核心扫描与 `S47-01`）覆盖全部 `hooks/lib/*.sh`；补测试验证：① 全部 8 模块均被实际加载；② 故意缺失 1 个库文件时验证既定 fail-safe 行为（exit 0 且不崩溃、不泄脏输出）；③ 五条 hook 路由（`SessionStart`/`UserPromptSubmit`/`PreToolUse`/`PostToolUse`/`SubagentStart`）、`IDEO_SCRUM_COMMITMENTS=off`、单/多轨、跨 worktree、压缩重载与 `S47-39` Windows Git Bash 延迟门均通过；`RL2` 适配直接 `source lib/path.sh`；通过本地 `claude plugin validate --strict`、Haiku `plugin-dev:plugin-validator` 及 Ubuntu CI 真实 `dash`/`mawk` 执行。
+  3. **`scripts/check_dsh.mjs` 拆包与双入口集合等价**：按域拆入 `dsh/test/{helpers.mjs,bundle.test.mjs,commitments.test.mjs,chunks.test.mjs}` 与 `scripts/hooks_test/{helpers.mjs,parity-dod-risks.test.mjs,compact-role.test.mjs,edge-variants.test.mjs,monorepo-locking.test.mjs,monorepo-security.test.mjs,monorepo-regressions.test.mjs}`，保留薄聚合入口 `scripts/check_dsh.mjs`；新增机械校验确保 `scripts/check_dsh.mjs` 导入的测试文件清单与 `dsh/test/*.test.mjs` + `scripts/hooks_test/*.test.mjs` 磁盘文件集合 100% 一致，且两条入口均跑通全部 `≥69` 项既有测试（0 fail / 0 skip / 零断言削弱）。
+  4. **`scripts/board_check/` 拆包与公共 API 门面兼容**：将 4,288 行 `check.py` 拆为包结构（`__init__.py`、薄 CLI 与公开符号门面 `check.py`、`constants.py`、`discovery.py`、`parser.py`、`how_table.py`、`validator.py`、`fixtures_helper.py`、`selftest_core.py`、`selftest_rules.py`、`selftest_live.py`），绝不改变现有 Gate/解析/渲染/校验语义（不预做 `PBI-124`/`PBI-155`）；在 `python -X utf8 -I` 下跑通 `check`、`ref`、`selftest`（`≥242`）全部三条 CLI 路径；新增按 `stranger_test/{driver,verify}.py` 真实 `importlib.util.spec_from_file_location` 方式加载 `check.py` 并核验全部公开符号与调用可用的契约测试；Windows 本地 `python -X utf8 -I -B scripts/stranger_test/driver.py selftest` 零修改通过。
+  5. **文档、CI 分层对齐与全量回归**：同步更新 `.github/workflows/ci.yml`（覆盖双入口/集合等价检查与 `board_check` `check`/`ref`/`selftest`）、`AGENTS.md`、`README*.md`、`docs/maintaining*.md`（按需微调 `docs/monorepo-scrum-design.md` 活路径）；全套检查在各自目标环境全绿，零死链、零过时路径、代码与注释克制精炼。
 
-Gate (What → How): 2026-12-29T22:59:30+08:00 — Master 依 PO 2026-12-29T19:05:16+08:00 全权授权采纳 Developer 审计建议并签发，放行进入 How
+Gate (What → How): 2026-12-29T23:08:30+08:00 — Master 依 PO 2026-12-29T19:05:16+08:00 全权授权，结合独立 second-opinion（fable/max）5 项补强修订后正式签发，放行进入 How
 
 ## 3. How
 
