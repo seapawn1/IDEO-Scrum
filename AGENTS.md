@@ -50,4 +50,4 @@ python -X utf8 -I plugins/ideo-scrum/board/scrum-board-server.py --selftest
 
 ## Sprint closeout
 
-Follow the Sprint Goal. Return unfinished work to the Product Backlog. Review removes the active Sprint folder, updates the Product Backlog, and moves lasting specifications to `docs/`. Retro records reusable lessons in project memory. Keep Product Backlog and board changes within their authorized scope; a Developer worktree leaves the board untouched. A closing change is one local commit unless the Product Owner authorizes a different boundary.
+Follow the Sprint Goal. Return unfinished work to the Product Backlog. Review removes the active Sprint folder, updates the Product Backlog, and moves lasting specifications to `docs/`. Retro routes reusable lessons where they fit (DoD, `AGENTS.md`, `docs/`, or project memory). Keep Product Backlog and board changes within their authorized scope; a Developer worktree leaves the board untouched. A closing change is one local commit unless the Product Owner authorizes a different boundary.
