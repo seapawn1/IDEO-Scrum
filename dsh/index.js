@@ -64,7 +64,8 @@ const coreKernels = ['ideo-kernel', 'scrum-kernel', 'sprint-kernel']
 export const roles = ['master', 'developer', 'supporter']
 
 const toolMapping = 'DSH host adapter: Use `skill` with `{"name":"<skill-name>"}` for Skill calls. Drop the `ideo-scrum:` prefix from the name. Resolve resources relative to the base directory of the skill that references them. To summon an outside Stakeholder evaluator, call `stakeholder` (passing one role card from `scrum/ProductBacklog.md` section 2.1 in `prompt`).'
-const routing = 'The IDEO and Scrum kernels are already loaded below, in full and in that order; do not call `skill` again for them or their continuation parts (`*-2`, `*-3`) while their text remains in this conversation. For Scrum Sprint work, load `sprint-kernel` and each continuation part it names (such as `sprint-kernel-2`), unless its full instructions are already in this conversation; whenever you or a subagent you brief load a split skill via `skill`, load its continuation parts in order too. Use `read` with an absolute file path based on the skill that named the resource, not a search of the project.'
+const roleRouting = 'The IDEO and Scrum kernels are already loaded below, in full and in that order; do not call `skill` again for them or their continuation parts (`*-2`, `*-3`) while their text remains in this conversation. For Scrum Sprint work, load `sprint-kernel` and each continuation part it names (such as `sprint-kernel-2`), unless its full instructions are already in this conversation; whenever you or a subagent you brief load a split skill via `skill`, load its continuation parts in order too. Use `read` with an absolute file path based on the skill that named the resource, not a search of the project.'
+const coreContextText = 'ideo-scrum: if you are working as an ideo-scrum role: (1) when the full text of `ideo-kernel` or `scrum-kernel` (including any continuation parts) is no longer in this conversation, for example because the conversation was compacted, call `skill` with `{"name":"ideo-kernel"}` or `{"name":"scrum-kernel"}` and each continuation part it names before going on; (2) when doing Scrum Sprint work and the full text of `sprint-kernel` (including any continuation parts) is not in this conversation (for example because the conversation was compacted), call `skill` with `{"name":"sprint-kernel"}` and each continuation part it names before going on.'
 
 function readEntry(url, skillName) {
   const path = fileURLToPath(url)
@@ -107,7 +108,7 @@ export function apply(ctx) {
     ctx.effect(() => ctx.skills.register({
       ...entry,
       invocation: { userInvocable: true, modelInvocable: false },
-      content: `${toolMapping}\n${routing}\n\n${prelude}\n\n---\n\nRole instructions:\n${entry.content}`,
+      content: `${toolMapping}\n${roleRouting}\n\n${prelude}\n\n---\n\nRole instructions:\n${entry.content}`,
     }))
   }
   // DSH owns admission, deduplication and replay of named runtime snapshots.
@@ -120,11 +121,12 @@ export function apply(ctx) {
       return readCommitments(ctx.workingDirectory.get(agent.session))
     },
   }))
-  // Replays the core routing hint after compaction has replaced role text with a summary.
+  // DSH replays a named runtime context every turn, also after compaction has replaced role text with a summary;
+  // keep it conditional on active ideo-scrum role work so fresh agents are never told kernels are already loaded below.
   ctx.effect(() => ctx.systemPrompt.context({
     name: 'ideo-scrum:core',
     order: 120,
     interpolate: false,
-    text: ({ agent }) => agent ? routing : '',
+    text: ({ agent }) => (agent ? coreContextText : ''),
   }))
 }
