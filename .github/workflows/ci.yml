@@ -38,6 +38,11 @@ jobs:
 
       - name: Print runtime diagnostics
         run: |
+          command -v mawk >/dev/null 2>&1 || (sudo apt-get update -qq && sudo apt-get install -y -qq mawk)
+          mkdir -p "$RUNNER_TEMP/mawk-bin"
+          ln -sf "$(command -v mawk)" "$RUNNER_TEMP/mawk-bin/awk"
+          export PATH="$RUNNER_TEMP/mawk-bin:$PATH"
+          echo "$RUNNER_TEMP/mawk-bin" >> "$GITHUB_PATH"
           echo "node: $(node -v)"
           echo "npm: $(npm -v)"
           echo "python: $(python --version 2>&1)"
