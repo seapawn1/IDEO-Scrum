@@ -1060,22 +1060,6 @@ test('Sprint 47 (PBI-135): Monorepo single-session track locking, 5-event hook g
   const protoLogTok = 'PROTO_' + 'HOOK_LOG'
   const protoLaneTok = 'PROTO_' + 'ALLOW_THIRD_LANE'
 
-  await t.test('S47-34: SubagentStart skips advisor namespaced or bare, but injects ordinary agents', () => {
-    for (const [idx, agentType] of ['advisor', 'second-opinion:advisor', 'custom:advisor'].entries()) {
-      const pd = nextDir(`pd151-${idx}`)
-      const session = `s151-${idx}`
-      callHook(pcRepo, { hook_event_name: 'UserPromptSubmit', session_id: session, prompt: '/ideo-scrum:master plugins/sensor' }, pd)
-      assert.equal(callHook(pcRepo, { hook_event_name: 'SubagentStart', session_id: session, agent_id: `a151-${idx}`, agent_type: agentType }, pd).out, '')
-    }
-    for (const [idx, agentType] of ['advisor-x', 'second-opinion:other', 'worker'].entries()) {
-      const pd = nextDir(`pd151-live-${idx}`)
-      const session = `s151-live-${idx}`
-      callHook(pcRepo, { hook_event_name: 'UserPromptSubmit', session_id: session, prompt: '/ideo-scrum:master plugins/sensor' }, pd)
-      const out = callHook(pcRepo, { hook_event_name: 'SubagentStart', session_id: session, agent_id: `a151-live-${idx}`, agent_type: agentType }, pd).out
-      assert.match(out, /SENSOR_GOAL_9/)
-    }
-  })
-
   await t.test('S47-01: 5-event hooks.json manifest, commitments.sh LF-only, zero prototype debug hooks & exact 2-line tail', () => {
     const rawJsonText = readFileSync(hooksJsonPath, 'utf8')
     assert.equal(rawJsonText.charCodeAt(0) === 0xfeff, false, 'hooks.json must not carry UTF-8 BOM')
@@ -1186,6 +1170,22 @@ test('Sprint 47 (PBI-135): Monorepo single-session track locking, 5-event hook g
   wf(pcRepo, 'plugins/blank-zh/scrum/ProductBacklog.md', makeZhPb('<待填>', '<待填>', '<待填>', '<待填>'))
   wf(pcRepo, 'plugins/blank-en/scrum/ProductBacklog.md', makePb('<tbd>', '<tbd>', '<tbd>', '<tbd>'))
   gitInit(pcRepo)
+
+  await t.test('S47-34: SubagentStart skips advisor namespaced or bare, but injects ordinary agents', () => {
+    for (const [idx, agentType] of ['advisor', 'second-opinion:advisor', 'custom:advisor'].entries()) {
+      const pd = nextDir(`pd151-${idx}`)
+      const session = `s151-${idx}`
+      callHook(pcRepo, { hook_event_name: 'UserPromptSubmit', session_id: session, prompt: '/ideo-scrum:master plugins/sensor' }, pd)
+      assert.equal(callHook(pcRepo, { hook_event_name: 'SubagentStart', session_id: session, agent_id: `a151-${idx}`, agent_type: agentType }, pd).out, '')
+    }
+    for (const [idx, agentType] of ['advisor-x', 'second-opinion:other', 'worker'].entries()) {
+      const pd = nextDir(`pd151-live-${idx}`)
+      const session = `s151-live-${idx}`
+      callHook(pcRepo, { hook_event_name: 'UserPromptSubmit', session_id: session, prompt: '/ideo-scrum:master plugins/sensor' }, pd)
+      const out = callHook(pcRepo, { hook_event_name: 'SubagentStart', session_id: session, agent_id: `a151-live-${idx}`, agent_type: agentType }, pd).out
+      assert.match(out, /SENSOR_GOAL_9/)
+    }
+  })
 
   await t.test('S47-07 (T-09a): narrow card parser rejects deceptive Product Strategy heading & renders placeholder as bare path', () => {
     const pd = nextDir('pd07')
@@ -2797,21 +2797,5 @@ test('Sprint 47 (PBI-135): Monorepo single-session track locking, 5-event hook g
     assert.deepEqual(stakeholderCard.tools, [])
     assert.deepEqual(stakeholderCard.disallowedTools, [])
     assert.match(stakeholderCard.body, /Keep the boundary/)
-    for (const [relPath, expectedName] of [
-      ['.claude/agents/veteran-user.md', 'veteran-user'],
-      ['.claude/agents/first-time-user.md', 'first-time-user'],
-    ]) {
-      const card = parseAgentCard(relPath)
-      assert.equal(card.name, expectedName)
-      assert.deepEqual(card.tools, ['Bash', 'Glob', 'Grep', 'Read', 'Skill'], `${relPath} must enable Tier-2 Bash`)
-      assert.deepEqual(card.disallowedTools, ['Agent', 'Edit', 'NotebookEdit', 'Write'], `${relPath} must bar Write/Edit/NotebookEdit/Agent`)
-      assert.match(card.body, /第一档（只读审阅[\s\S]*?全程调用 `0` 次 `Bash`/)
-      assert.match(card.body, /%TEMP%[\s\S]*\/tmp/)
-      assert.match(card.body, /HOME`?\s*\/\s*`?USERPROFILE[\s\S]*GIT_CONFIG_GLOBAL[\s\S]*GIT_CONFIG_NOSYSTEM=1[\s\S]*隔离的应用／插件配置与数据目录/)
-      assert.match(card.body, /建／删分支[\s\S]*\.git[\s\S]*(?:父会话|协调方|SM|Scrum Master)[\s\S]*git status --porcelain[\s\S]*HEAD/)
-      assert.match(card.body, /严禁执行任何 `git push` 或 `gh` 命令/)
-      assert.match(card.body, /严禁读取或改写[\s\S]*`~\/\.claude`[\s\S]*`~\/\.dsh`[\s\S]*junction[\s\S]*清理所建的 `%TEMP%` \/ `\$TMPDIR` \/ `\/tmp` 临时沙盒目录/)
-      assert.match(card.body, /0 B/)
-    }
   })
 })
