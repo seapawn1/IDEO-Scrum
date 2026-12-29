@@ -90,7 +90,7 @@ IDEO-Scrum 把产品、冲刺和探索工作写进 Markdown 日志，让新会�
 | 路径 | 内容 |
 | --- | --- |
 | `plugins/ideo-scrum/` | Claude Code 插件：三个角色命令、Stakeholder Agent、三个内核、模板、看板与 hook |
-| `dsh/`、`package.json`、`cordis.patch.yml` | DSH 适配与 bundle 元数据 |
+| `dsh/`、`package.json`、`cordis.patch.yml` | DSH 适配（`src/`、`locale/`、`test/`）与 bundle 元数据 |
 | `docs/` | 快速上手、词汇表、维护指南、项目参考与历史归档 |
 | `scrum/` | 本仓库的产品、活跃冲刺与 IDEO 日志 |
 | `scripts/` | 文档、打包、DSH、看板与本地体验检查 |

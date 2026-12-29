@@ -8,9 +8,9 @@ The main plugin under `plugins/ideo-scrum/` is the single methodology source. Cl
 
 | Area | Claude Code | DSH |
 | --- | --- | --- |
-| Roles, kernels, templates, and board | Marketplace manifest and plugin files | `dsh/index.js` and `cordis.patch.yml` |
+| Roles, kernels, templates, and board | Marketplace manifest and plugin files | `dsh/src/index.js` and `cordis.patch.yml` |
 | Stakeholder | `plugins/ideo-scrum/agents/stakeholder.md` | `preset-stakeholder` in `cordis.patch.yml` |
-| Commitments | `commitments.sh` hook | `dsh/commitments.js` context |
+| Commitments | `commitments.sh` and `hooks/lib/` | `dsh/src/commitments.js` context |
 | Package metadata | `plugin.json` and marketplace manifest | `package.json`, `cordis.patch.yml`, and `dsh/locale/` |
 
 The Stakeholder has the host tools configured for the role. Its boundary is to evaluate from an outside perspective without taking over implementation or Product Owner decisions.
@@ -22,6 +22,7 @@ Run the checks that match the changed files. The deterministic CI workflow runs 
 ```sh
 claude plugin validate --strict plugins/ideo-scrum
 claude plugin validate --strict .
+node --test dsh/test scripts/hooks_test
 node --test scripts/check_dsh.mjs
 node scripts/check_release.mjs
 node scripts/check_release.mjs --selftest
@@ -37,7 +38,7 @@ python -X utf8 -I plugins/ideo-scrum/board/scrum-board-server.py --selftest
 
 ## Repository rules and release
 
-[`AGENTS.md`](../AGENTS.md) is the shared repository rule file; [`CLAUDE.md`](../CLAUDE.md) imports it. Keep `package.json` free of scripts and dependencies, and keep `docs/`, `scrum/`, and repository tooling out of the DSH tarball. Do not change versions with content-only changes.
+[`AGENTS.md`](../AGENTS.md) is the shared repository rule file; [`CLAUDE.md`](../CLAUDE.md) imports it. Keep `package.json` free of scripts and dependencies, and keep `dsh/test/`, `docs/`, `scrum/`, and repository tooling out of the DSH tarball. Do not change versions with content-only changes.
 
 For a release, open a Release PR that aligns the plugin and package versions, both README version markers, and the newest changelog entry. The PR workflow runs the release checker. After authorized merge, an explicitly authorized matching `vX.Y.Z` tag starts `release.yml`, which verifies the tag and creates a GitHub Release. Routine Sprint closeout does not create a tag; existing tags are retained. Keep `main` branch protection disabled until `1.0.0`.
 

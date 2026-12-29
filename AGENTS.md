@@ -6,11 +6,11 @@ A plugin for Claude Code and DeepSeek Harness (DSH) that combines Design Thinkin
 
 | Area | Location | Purpose |
 | --- | --- | --- |
-| Plugin source | `plugins/ideo-scrum/` | Three kernels, three role commands, Stakeholder, templates, board, and commitments hook |
-| DSH bundle | `dsh/`, `package.json`, `cordis.patch.yml` | Registers the same methodology and roles in DSH |
+| Plugin source | `plugins/ideo-scrum/` | Three kernels, three role commands, Stakeholder, templates, board, and modular commitments hook (`hooks/lib/`) |
+| DSH bundle | `dsh/` (`src/`, `test/`, `locale/`), `package.json`, `cordis.patch.yml` | Registers the same methodology and roles in DSH |
 | Public and project docs | `docs/` | User guides, lasting specifications, and historical material under `docs/archive/` |
 | Work records | `scrum/` | Product log, derived board, and active Sprint / IDEO logs |
-| Checks | `scripts/` | Deterministic DSH, docs, packaging, and board checks |
+| Checks | `scripts/` | Deterministic DSH/hook tests (`check_dsh.mjs`, `hooks_test/`), docs, packaging, and modular `board_check/` |
 
 Use `scrum/ProductBacklog.md` and Git history for current product state. Active Sprint and IDEO work lives under `scrum/`.
 
@@ -18,7 +18,7 @@ Use `scrum/ProductBacklog.md` and Git history for current product state. Active 
 
 - The README describes the plugin, its file map, installation, and source authorization; do not put current repository status there.
 - The plugin version lives in `plugins/ideo-scrum/.claude-plugin/plugin.json`. For a release, keep `package.json` and both README version markers aligned, and verify the marketplace manifest still contains exactly the single core plugin.
-- `package.json` has no `scripts` or dependencies. Its `files` allowlist excludes `docs/`, `scrum/`, and repository tooling from the DSH bundle.
+- `package.json` has no `scripts` or dependencies. Its `files` allowlist excludes `dsh/test/`, `docs/`, `scrum/`, and repository tooling from the DSH bundle.
 - Keep plugin content self-contained. Relative references between skills must name the path, such as `../scrum-kernel/SKILL.md`.
 - Third-party excerpt files start with `> Source:` and `> License:` matching `ATTRIBUTION.md`. Register a new source in `ATTRIBUTION.md` before adding its material. The d.school sources are non-commercial.
 - When moving or renaming files, update all references in the same change and search for remaining old paths.
@@ -35,6 +35,7 @@ Run checks that cover the changed files. The standard local set is:
 ```sh
 claude plugin validate --strict plugins/ideo-scrum
 claude plugin validate --strict .
+node --test dsh/test scripts/hooks_test
 node --test scripts/check_dsh.mjs
 node scripts/check_release.mjs
 node scripts/check_release.mjs --selftest
