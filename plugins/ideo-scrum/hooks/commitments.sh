@@ -35,9 +35,9 @@ esac
 
 # Load all 8 cohesive library modules in order; fail closed silently (exit 0, empty stdout/stderr) if any is absent.
 for __mod in path json compact state tracks render routing handlers; do
-  __lib=$HOOK_DIR/lib/$__mod.sh
+  __lib=${HOOK_DIR%/}/lib/$__mod.sh
   [ -f "$__lib" ] && [ -r "$__lib" ] || exit 0
-  . "$__lib" 2>/dev/null || exit 0
+  command . "$__lib" 2>/dev/null || exit 0
 done
 
 # ---------- main ----------
