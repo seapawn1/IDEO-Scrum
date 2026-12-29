@@ -448,12 +448,17 @@ test('the log templates and board files stay packed as pure zero-comment skeleto
       }
     }
   }
+  const hookLibFiles = readdirSync(join(plugin, 'hooks', 'lib'))
+    .filter(name => name.endsWith('.sh'))
+    .sort()
+    .map(name => join(plugin, 'hooks', 'lib', name))
   const decoupledFiles = [
     ...roles.map(r => join(plugin, 'commands', `${r}.md`)),
     join(plugin, 'agents', 'stakeholder.md'),
     ...Object.values(moved).flat().map((name, index) => join(plugin, index < 3 ? 'template' : 'board', name)),
     join(plugin, 'hooks', 'hooks.json'),
     join(plugin, 'hooks', 'commitments.sh'),
+    ...hookLibFiles,
     ...kernels.map(k => skillFile(k)),
   ]
   for (const file of decoupledFiles) assert.doesNotMatch(readFileSync(file, 'utf8'), new RegExp(`${retiredRulesLayer}|${retiredSecondOpinion}|${retiredCompanion}`, 'i'), `${file} must stay pure-core`)
@@ -1503,13 +1508,12 @@ test('Sprint 33 (PBI-118 B1/M1/M2/M3/M4): DoD variants, code fences, chapter sco
   assert.doesNotMatch(rl1Js, /Outcome Done:/)
 
   // RL2: norm_dir preserves literal backslashes on POSIX paths containing `:` when OS and MSYSTEM are unset
-  const normProbePath = join(m3Root, 'norm-probe.sh')
-  writeFileSync(normProbePath, readFileSync(hookScript, 'utf8').replace(/\nmain 2>\/dev\/null\nexit 0\s*$/, '\n'))
+  const pathLibScript = join(plugin, 'hooks', 'lib', 'path.sh')
   const rl2Probe = spawnSync('sh', [
     '-c',
     '. "$1"; OS= MSYSTEM= norm_dir "$2"; printf "posix=%s\\n" "$__path"; OS= MSYSTEM= norm_dir "$3"; printf "drive=%s\\n" "$__path"; OS= MSYSTEM= norm_dir "$4"; printf "unc=%s\\n" "$__path"',
     'sh',
-    normProbePath,
+    pathLibScript,
     '/tmp/a:b\\c/',
     'C:\\repo\\sub\\',
     '\\\\srv\\share\\dir\\',
@@ -1843,7 +1847,7 @@ test('Sprint 47 (PBI-135): Monorepo single-session track locking, 5-event hook g
   const protoLogTok = 'PROTO_' + 'HOOK_LOG'
   const protoLaneTok = 'PROTO_' + 'ALLOW_THIRD_LANE'
 
-  await t.test('S47-01: 5-event hooks.json manifest, commitments.sh LF-only, zero prototype debug hooks & exact 2-line tail', () => {
+  await t.test('S47-01: 5-event hooks.json manifest, commitments.sh + 8 hooks/lib/*.sh LF-only, zero prototype/bashism leaks & exact 2-line tail', () => {
     const rawJsonText = readFileSync(hooksJsonPath, 'utf8')
     assert.equal(rawJsonText.charCodeAt(0) === 0xfeff, false, 'hooks.json must not carry UTF-8 BOM')
     const parsed = JSON.parse(rawJsonText)
@@ -1859,17 +1863,86 @@ test('Sprint 47 (PBI-135): Monorepo single-session track locking, 5-event hook g
         'sh "${CLAUDE_PLUGIN_ROOT}/hooks/commitments.sh"; exit 0',
       )
     }
-    const shBytes = readFileSync(hookScript)
-    assert.equal(shBytes.includes(13), false, 'commitments.sh must be LF-only')
-    const shText = shBytes.toString('utf8')
-    assert.equal(shText.includes(protoLogTok), false, 'debug hook log env must be stripped')
-    assert.equal(shText.includes(protoLaneTok), false, 'third-lane prototype flag must be stripped')
-    assert.doesNotMatch(shText, new RegExp(`\\b(?:${retiredWiki}|${retiredRulesLayer})\\b`, 'i'))
-    assert.equal(shText.includes('memory'), false)
-    assert.doesNotMatch(shText, /\/[^/\n]*\{[0-9]+,?[0-9]*\}[^/\n]*\//, 'commitments.sh awk regexes must avoid ERE {m,n} intervals for mawk portability')
-    assert.deepEqual(shText.trimEnd().split('\n').slice(-2), ['main 2>/dev/null', 'exit 0'])
-    const shSyntax = spawnSync('sh', ['-n', hookScript], { encoding: 'utf8' })
-    assert.equal(shSyntax.status, 0, shSyntax.stderr)
+    const hookLibDir = join(plugin, 'hooks', 'lib')
+    const expectedLibMods = ['compact.sh', 'handlers.sh', 'json.sh', 'path.sh', 'render.sh', 'routing.sh', 'state.sh', 'tracks.sh']
+    const actualLibMods = readdirSync(hookLibDir).filter(n => n.endsWith('.sh')).sort()
+    assert.deepEqual(actualLibMods, expectedLibMods, 'hooks/lib/ must contain the exact 8 expected POSIX sh modules')
+
+    const allHookSh = [hookScript, ...actualLibMods.map(n => join(hookLibDir, n))]
+    for (const shPath of allHookSh) {
+      const shBytes = readFileSync(shPath)
+      assert.equal(shBytes.includes(13), false, `${shPath} must be LF-only`)
+      const shText = shBytes.toString('utf8')
+      assert.equal(shText.includes(protoLogTok), false, `${shPath}: debug hook log env must be stripped`)
+      assert.equal(shText.includes(protoLaneTok), false, `${shPath}: third-lane prototype flag must be stripped`)
+      assert.doesNotMatch(shText, new RegExp(`\\b(?:${retiredWiki}|${retiredRulesLayer})\\b`, 'i'), `${shPath}: retired token leak`)
+      assert.equal(shText.includes('memory'), false, `${shPath}: retired memory token leak`)
+      assert.doesNotMatch(shText, /\/[^/\n]*\{[0-9]+,?[0-9]*\}[^/\n]*\//, `${shPath}: awk regexes must avoid ERE {m,n} intervals for mawk portability`)
+      assert.doesNotMatch(shText, /(^|[;&|(\s])find\s/m, `${shPath}: must avoid external find command`)
+      assert.doesNotMatch(shText, /(^|[;&|(\s])local\s/m, `${shPath}: must avoid non-POSIX local keyword`)
+      const shSyntax = spawnSync('sh', ['-n', shPath], { encoding: 'utf8' })
+      assert.equal(shSyntax.status, 0, `${shPath} syntax error: ${shSyntax.stderr}`)
+    }
+    const entryText = readFileSync(hookScript, 'utf8')
+    assert.deepEqual(entryText.trimEnd().split('\n').slice(-2), ['main 2>/dev/null', 'exit 0'])
+  })
+
+  await t.test('S53-01: commitments.sh loads all 8 hooks/lib/*.sh modules via 0-fork $0 resolution and fails safe (exit 0, empty stdout/stderr) when any single module is missing', () => {
+    const hookLibDir = join(plugin, 'hooks', 'lib')
+    const mods = ['path', 'json', 'compact', 'state', 'tracks', 'render', 'routing', 'handlers']
+    const expectedFns = [
+      'norm_dir',
+      'parse_hook_json',
+      'detect_transcript_role',
+      'create_track_lock_once',
+      'discover_tracks',
+      'render_commitments_for_track',
+      'parse_slash_role_prompt_text',
+      'handle_session_start',
+      'main',
+    ]
+
+    // 1. Copy hooks/ to a temp directory and prove all 8 modules load via real $0 resolution (without relying on CLAUDE_PLUGIN_ROOT)
+    const stage = nextDir('s53-load')
+    const stageLib = join(stage, 'lib')
+    mkdirSync(stageLib, { recursive: true })
+    for (const m of mods) {
+      writeFileSync(join(stageLib, `${m}.sh`), readFileSync(join(hookLibDir, `${m}.sh`)))
+    }
+    const probeScript = join(stage, 'commitments.sh')
+    const entryRaw = readFileSync(hookScript, 'utf8')
+    const fnCheckTail = expectedFns.map(fn => `command -v ${fn} >/dev/null 2>&1 && printf "%s\\n" "${fn}"`).join('\n')
+    writeFileSync(probeScript, entryRaw.replace(/\nmain 2>\/dev\/null\nexit 0\s*$/, `\n${fnCheckTail}\nexit 0\n`))
+    const loadRes = spawnSync('sh', [probeScript], {
+      cwd: root,
+      encoding: 'utf8',
+      env: { ...process.env, CLAUDE_PLUGIN_ROOT: '/nonexistent/should-not-be-used' },
+    })
+    assert.equal(loadRes.status, 0, loadRes.stderr)
+    assert.deepEqual(loadRes.stdout.replace(/\r\n/g, '\n').trim().split('\n'), expectedFns)
+
+    // 2. Deliberately remove each of the 8 modules one at a time and verify silent fail-safe (exit 0, empty stdout & stderr)
+    const pd = nextDir('s53-missing-pd')
+    for (const dropMod of mods) {
+      const mdir = nextDir(`s53-miss-${dropMod}`)
+      const mlib = join(mdir, 'lib')
+      mkdirSync(mlib, { recursive: true })
+      const mEntry = join(mdir, 'commitments.sh')
+      writeFileSync(mEntry, entryRaw)
+      for (const m of mods) {
+        if (m === dropMod) continue
+        writeFileSync(join(mlib, `${m}.sh`), readFileSync(join(hookLibDir, `${m}.sh`)))
+      }
+      const res = spawnSync('sh', [mEntry], {
+        cwd: root,
+        input: JSON.stringify({ hook_event_name: 'SessionStart', session_id: `miss-${dropMod}`, source: 'startup' }),
+        encoding: 'utf8',
+        env: { ...process.env, CLAUDE_PLUGIN_DATA: pd, IDEO_SCRUM_COMMITMENTS: '' },
+      })
+      assert.equal(res.status, 0, `missing ${dropMod}.sh must fail safe with exit 0 (stderr: ${res.stderr})`)
+      assert.equal(res.stdout, '', `missing ${dropMod}.sh must emit empty stdout`)
+      assert.equal(res.stderr, '', `missing ${dropMod}.sh must emit empty stderr`)
+    }
   })
 
   await t.test('S47-02 (T-06a): real repository single-root raw-byte parity (including trailing LF) with dsh/commitments.js & silent UPS', () => {
