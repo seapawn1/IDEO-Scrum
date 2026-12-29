@@ -185,13 +185,13 @@ flowchart TD
 - **用户故事**：作为使用 IDEO 五模式的 PO，我想保留「独立文件夹 + `IdeoBacklog.md`」的组织方式，同时取消它必须落在 `scrum/` 下的硬限制，并明确声明 IDEO 模板与五模式高度灵活、可按需裁剪组合，以便在任何位置和场景都能直接从实际需要的模式切入而不被五章固定套路绑死
 - **精化**：**2026-12-28 PO 提出并补充确认入库；2026-12-29 分诊并入 `fb-056`**：① **目录位置灵活**：保留「文件夹（`ideo-<suffix>/`）+ `IdeoBacklog.md`（及可选同级原型）」的结构形态，取消必须放在 `<track>/scrum/` 下的硬性限定，按探索所处地位与上下文灵活放置——涵盖独立探索、跨产品探索、以及按 `fb-056` 直接嵌套在活跃冲刺目录内（`scrum/sprint-*/ideo-*/`）；② **模板与模式可自由组合裁剪**：显式声明并强调 IDEO 极强灵活性——不限使用场景与入口位置，日志**不必**从 `Empathize` 起步、也**不必**五章全齐（可直接从 `Define` 开始，也可直接删掉不需要的模式章如跳过/删去 `Ideate` 直奔 `Prototype`，怎么顺手怎么组合）；③ **开放点**：实施时需同步评估 `plugins/ideo-scrum/board/scrum-board-server.py`（扩展发现规则支持嵌套 `scrum/sprint-*/ideo-*/` 及裁剪后非固定五模式解析）、冲刺收官删夹与嵌套未应用原型的保留边界、`template/ideo-backlog-template.md` 头部 `For:` 相对路径与裁剪说明，以及主插件 `ideo-kernel` 表述。
 
-### PBI-153：整理清理 IDEO-Scrum 仓库冗余文档，让项目回归轻量健康
+### PBI-153：整理清理 IDEO-Scrum 仓库冗余文档、角色卡与 `AGENTS.md`，让项目回归轻量健康
 
 - **状态**：待选
-- **规模**：待估
-- **位置**：仓库整体结构与外围文档（如 `docs/`、`raws/` 及其他可清理文档资产）
-- **用户故事**：作为维护 IDEO-Scrum 仓库的 PO，我想整理并删减仓内不再需要或过重的文档与资产，以便整个项目更清爽、舒适、易于持续维护
-- **精化**：**2026-12-28 PO 提出并确认入库**：以精简冗余文档、恢复仓库轻量健康为主，暂不过度精化；PO 倾向与 `PBI-154` 合并实施（随伴生 Wiki 剥离一并清理过时配套文档与校验脚本）。**2026-12-29 PO 补充拍板**：整理仓库时，将暂留于 `scrum/ideo-wiki-simplification/ideo-scrum-wiki-zh/` 的 30 篇中文译稿（迁入前剥离 `README.md` 中的本机盘符路径）与 `raws/` 一并归档进 `docs/`，供 PO 日后手写与维护正式 Wiki 时作参考原料。
+- **规模**：M
+- **位置**：仓库整体结构、外围文档与仓内指令（`docs/`、`raws/`、`.claude/agents/`、`AGENTS.md`）
+- **用户故事**：作为维护 IDEO-Scrum 仓库的 PO，我想删掉不再需要的仓内角色卡与冗余文档、归档历史参考原料，并把 `AGENTS.md` 洗回清爽简洁状态，以便整个项目更清爽、舒适、易于持续维护
+- **精化**：**2026-12-28 PO 提出；2026-12-29 PO 深度精化定案（随 Sprint 52 实施）**：① **归档历史原料入 `docs/archive/`**：将顶层 `raws/`（15 篇）与暂留于 `scrum/ideo-wiki-simplification/ideo-scrum-wiki-zh/` 的 30 篇中文译稿（迁入前剥离 `README.md` 中的 5 处本机盘符路径）统一归档至 `docs/archive/raws/` 与 `docs/archive/ideo-scrum-wiki-zh/`，供日后手写维护正式 Wiki 参考；既有 `docs/{ExpertNotes,monorepo-scrum-design,pr-ci-dod-agents-guide}.md` 保留原位；② **全删 `.claude/agents/`**：删除 `first-time-user.md`、`public-reader.md`、`veteran-user.md` 全部 3 个本仓自用角色卡，同步清理活文档、`ProductBacklog.md`（收官刷新）与脚本中的死引用；③ **大幅精简清洗 `AGENTS.md`**：删掉多余/过重的历史 Review 流程定论（如强制先跑 Codex 再 Stakeholder、五层重型测试套路、大改约定五步链、已撤伴生 Wiki 段落等），仅保留清晰精简的纯核心仓边界与必要校验命令；④ 同步清理 `README*.md`、`docs/{quick-start*,maintaining*,glossary}.md` 伴生死链并瘦身，确保 `docs/` 零文件进入 npm 分发包。
 
 ### PBI-155：简化 Scrum/IDEO 模板 Gate 格式为复选框
 
@@ -200,3 +200,11 @@ flowchart TD
 - **位置**：纯骨架模板与只读看板
 - **用户故事**：作为使用 IDEO-Scrum 模板的 PO，我想把 Sprint/IDEO 日志中的 Gate 简化为复选框格式（默认同意人为 PO、可选末尾简洁签名），同时保持看板只读，以便签发门禁更直观简洁、不用反复手写冗长句式
 - **精化**：**2026-12-29 PO 分诊立项（来源：`fb-053`；PO 确认重要但回头单独深想再做，不塞进本批）**：PO 已于 2026-12-28 拍板选 A——仅改 `.md` 模板为复选框，`scrum-board-server.py` 与静态 `ScrumBoard.html` 维持只读，暂不做看板直接点签回写。实施范围涵盖 `sprint-backlog-template.md`、`ideo-backlog-template.md`、看板解析与渲染（`scrum-board-server.py`、`scrum-board-template.html`）及 `scripts/board_check/` 校验规则；需明确两项细节：① `Gate (How → Increment)` 的 `git scope` 简洁留痕方式；② 退回/拒绝语义（现行 `GATE_REFUSE_LEAD_RE`）与 `## 3. How` 完成列 `✓` 的视觉区分。
+
+### PBI-156：架构模块化重构——重组 `dsh/` 目录并按职责拆分巨型钩子 `commitments.sh` 与 `scripts/` 测试套件
+
+- **状态**：待选
+- **规模**：L
+- **位置**：DSH 分发底座、主插件钩子与仓内校验测试基建（`dsh/`、`plugins/ideo-scrum/hooks/`、`scripts/`）
+- **用户故事**：作为维护 IDEO-Scrum 仓库并与 AI 协作的 PO，我想把 `dsh/` 重组为清晰的 `src/` + `test/` + `cordis.patch.yml` 结构，并把超长的单体钩子 `commitments.sh` 与巨型脚本/测试套件（如 `check_dsh.mjs`）模块化拆分，以便 AI 修改或排障时只读对应小模块、不再被数千行巨型文件占满上下文
+- **精化**：**2026-12-29 PO 在 Sprint 52 精化期间提出并拍板紧接排入 Sprint 53**（先由 Sprint 52 撤净伴生 Wiki 死代码，再对纯粹核心做结构重构，避免返工；参照 `SeaPawn-Plugins` Sprint 15 重构范式）：① **重组 `dsh/` 目录**：将散落脚本收归 `dsh/src/`，DSH 相关测试收归 `dsh/test/`，评估并将 `cordis.patch.yml` 迁入 `dsh/cordis.patch.yml`（同步 `package.json` `exports`/`files`/`dsh.bundle.patch`）；② **模块化拆分 `plugins/ideo-scrum/hooks/commitments.sh`**（3,200+ 行单体 POSIX `sh`）：按职责拆分为清晰可独立读改的子模块/库文件（同时严守 POSIX `sh`、LF 行尾、零 `find` 与 CC `plugin-validator` 校验）；③ **模块化拆分 `scripts/` 巨型脚本与测试**（如 233 KB `check_dsh.mjs` 等）：按校验域拆成独立测试/校验模块与统一入口，同步 `.github/workflows/ci.yml` 保持确定性 CI 全绿。
