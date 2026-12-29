@@ -427,28 +427,88 @@ def run_live(ctx):
     if not any("unreadable workspace directory scrum/sprint-01-alpha" in e for e in flaky_errs):
         failures.append("Round-2 P2 #7 board_check failed to surface nested listdir OSError: %r" % flaky_errs)
 
-    # 8n. Sprint 53 (PBI-156): verify importlib.util.spec_from_file_location facade parity with stranger_test/{driver,verify}.py
+    # 8n. Sprint 53 (PBI-156): verify cold-start `python -X utf8 -I -B` importlib.util.spec_from_file_location
+    # facade parity with stranger_test/{driver,verify}.py, full public API symbol inventory, and multi-worktree isolation.
     check_py = HERE / 'check.py'
-    for mod_name in ('bc', 'board_check_check'):
-        spec = importlib.util.spec_from_file_location(mod_name, check_py)
-        loaded = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(loaded)
-        required_syms = (
-            'TEMPLATE', 'REPO', 'HERE', 'reference_data', 'make_page', 'check_page',
-            'read_project', 'discover', 'split_page', 'check_data', 'render_counts', 'selftest', 'main',
-        )
-        missing = [s for s in required_syms if not hasattr(loaded, s)]
-        cases += 1
-        if missing:
-            failures.append('Sprint 53 importlib facade (%s) missing symbols: %r' % (mod_name, missing))
-        else:
-            fac_tpl = loaded.TEMPLATE.read_text(encoding='utf-8')
-            fac_data = loaded.reference_data(acme, ACME_SUMM, generated='2026-12-13 18:00')
-            fac_page = loaded.make_page(fac_data, fac_tpl)
-            fac_errs, fac_warns = loaded.check_page(fac_page, acme, fac_tpl)
+    full_public_syms = (
+        'HERE', 'REPO', 'TEMPLATE', 'PLACEHOLDER', 'LEGACY_DOCS_DIR', 'LEGACY_SPRINT_ARCHIVE_DIR',
+        'BLOCK_RE', 'LOG_FILES', 'PRODUCT_LOG', 'PATHS', 'GROUPS', 'IDEO_MODES', 'SPRINT_GATE_SPECS',
+        'ACME_SUMM', 'match_pbi_field', 'match_sprint_gate', 'match_ideo_gate', 'git', 'git_raw',
+        'norm_nl', 'inspect_workspace_path', 'is_safe_folder_id', 'is_safe_ideo_id', 'discover',
+        'read_log', 'find_product_log', 'iter_unfenced', 'is_table_sep_row', 'is_valid_table',
+        'commitments', 'sprint_header', 'now_line', 'split_header_segments', 'waiting_line',
+        'ideo_header', 'resolve_ideo_target', 'split_table_row', 'parse_table_rows', 'table_after',
+        'sprint_selected_items', 'is_gate_signed', 'sprint_gates', 'ideo_gates', 'extract_product_name',
+        'parse_product_items', 'split_gfm_table_row', 'extract_how_table_blocks', 'how_slices',
+        'attribute_slices_to_pbis', 'work_item_table', 'map_labels', 'squash', 'read_project',
+        'split_page', 'check_page', 'eq', 'expected_item_group', 'in_map', 'stop_warnings',
+        'check_data', 'render_counts', 'reference_data', 'make_page', 'build_fixture', 'run_node_dom',
+        'selftest', 'main',
+    )
+    alt_repo = pathlib.Path(tmp) / 'alt_worktree'
+    alt_bc = alt_repo / 'scripts' / 'board_check'
+    alt_bc.mkdir(parents=True, exist_ok=True)
+    for py_file in HERE.glob('*.py'):
+        shutil.copy2(py_file, alt_bc / py_file.name)
+    cold_probe = (
+        "import importlib.util, json, pathlib, sys\n"
+        "check_py = pathlib.Path(sys.argv[1])\n"
+        "alt_check_py = pathlib.Path(sys.argv[2])\n"
+        "acme_dir = pathlib.Path(sys.argv[3])\n"
+        "syms = json.loads(sys.argv[4])\n"
+        "summ = json.loads(sys.argv[5])\n"
+        "results = []\n"
+        "loaded_mods = []\n"
+        "for mod_name in ('bc', 'board_check_check'):\n"
+        "    spec = importlib.util.spec_from_file_location(mod_name, check_py)\n"
+        "    mod = importlib.util.module_from_spec(spec)\n"
+        "    spec.loader.exec_module(mod)\n"
+        "    loaded_mods.append(mod)\n"
+        "    missing = [s for s in syms if not hasattr(mod, s)]\n"
+        "    tpl_txt = mod.TEMPLATE.read_text(encoding='utf-8')\n"
+        "    data = mod.reference_data(acme_dir, summ, generated='2026-12-13 18:00')\n"
+        "    page = mod.make_page(data, tpl_txt)\n"
+        "    errs, warns = mod.check_page(page, acme_dir, tpl_txt)\n"
+        "    results.append({'mod': mod_name, 'missing': missing, 'errs': errs, 'warns': warns, 'here': str(mod.HERE.resolve())})\n"
+        "spec_alt = importlib.util.spec_from_file_location('bc_alt', alt_check_py)\n"
+        "mod_alt = importlib.util.module_from_spec(spec_alt)\n"
+        "spec_alt.loader.exec_module(mod_alt)\n"
+        "out = {\n"
+        "    'results': results,\n"
+        "    'main_here': str(loaded_mods[0].HERE.resolve()),\n"
+        "    'alt_here': str(mod_alt.HERE.resolve()),\n"
+        "    'alt_tpl': str(mod_alt.TEMPLATE.resolve()),\n"
+        "    'main_tpl': str(loaded_mods[0].TEMPLATE.resolve()),\n"
+        "}\n"
+        "print(json.dumps(out))\n"
+    )
+    probe_proc = subprocess.run(
+        [
+            sys.executable, '-X', 'utf8', '-I', '-B', '-c', cold_probe,
+            str(check_py), str(alt_bc / 'check.py'), str(acme),
+            json.dumps(list(full_public_syms)), json.dumps(ACME_SUMM, ensure_ascii=False),
+        ],
+        cwd=tmp, capture_output=True, text=True, encoding='utf-8', env=_clean_git_env(),
+    )
+    cases += 1
+    if probe_proc.returncode != 0:
+        failures.append('Sprint 53 cold-start -I -B facade probe failed (rc=%s): %s' % (probe_proc.returncode, probe_proc.stderr))
+    else:
+        probe_out = json.loads(probe_proc.stdout)
+        for item in probe_out['results']:
             cases += 1
-            if fac_errs or fac_warns:
-                failures.append('Sprint 53 importlib facade (%s) round-trip failed: errs=%r warns=%r' % (mod_name, fac_errs, fac_warns))
+            if item['missing']:
+                failures.append('Sprint 53 cold-start facade (%s) missing symbols: %r' % (item['mod'], item['missing']))
+            cases += 1
+            if item['errs'] or item['warns']:
+                failures.append('Sprint 53 cold-start facade (%s) round-trip failed: errs=%r warns=%r' % (item['mod'], item['errs'], item['warns']))
+        cases += 1
+        if (
+            probe_out['main_here'] == probe_out['alt_here']
+            or probe_out['alt_here'] != str(alt_bc.resolve())
+            or probe_out['main_tpl'] == probe_out['alt_tpl']
+        ):
+            failures.append('Sprint 53 multi-worktree sys.modules isolation failed: %r' % probe_out)
 
     ctx['cases'] += cases
 

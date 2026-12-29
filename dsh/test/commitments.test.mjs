@@ -98,4 +98,3 @@ test('replay the core kernel and Sprint reload hints as a named context, only fo
   dispose()
   assert.equal(contexts.size, 0)
 })
-

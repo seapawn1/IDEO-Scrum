@@ -19,9 +19,20 @@ import pathlib
 import sys
 
 # Bootstrap scripts/ onto sys.path so `python -X utf8 -I` and importlib.util.spec_from_file_location resolve board_check.*
-_SCRIPTS_DIR = str(pathlib.Path(__file__).resolve().parents[1])
-if _SCRIPTS_DIR not in sys.path:
-    sys.path.insert(0, _SCRIPTS_DIR)
+# If another worktree/checkout's board_check package is already cached in sys.modules, evict stale entries to prevent
+# cross-checkout contamination of HERE/TEMPLATE across multiple checkouts loaded in one Python process.
+_HERE = pathlib.Path(__file__).resolve().parent
+_SCRIPTS_DIR = str(_HERE.parent)
+_existing_pkg = sys.modules.get("board_check")
+_existing_file = getattr(_existing_pkg, "__file__", None)
+if _existing_pkg is not None and (
+    not _existing_file or pathlib.Path(_existing_file).resolve().parent != _HERE
+):
+    for _k in [k for k in sys.modules if k == "board_check" or k.startswith("board_check.")]:
+        del sys.modules[_k]
+if _SCRIPTS_DIR in sys.path:
+    sys.path.remove(_SCRIPTS_DIR)
+sys.path.insert(0, _SCRIPTS_DIR)
 
 from board_check.constants import *  # noqa: F401,F403 — public facade re-export
 from board_check.discovery import (  # noqa: F401

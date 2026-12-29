@@ -190,7 +190,7 @@ test('keep the loaded Sprint Backlog excerpt identical to its SGEP reference', (
   assert.match(centralAttribution, /plugins\/ideo-scrum\/skills\/sprint-kernel\/SKILL\.md/)
 })
 
-test('single-plugin bundle, Config, Stakeholder wiring, icon and locale exports agree', () => {
+test('single-plugin bundle, Config, Stakeholder wiring, icon and locale exports agree', async () => {
   const read = path => readFileSync(join(root, path))
   const manifest = JSON.parse(read('package.json'))
   const mainPluginJson = JSON.parse(read('plugins/ideo-scrum/.claude-plugin/plugin.json'))
@@ -198,6 +198,11 @@ test('single-plugin bundle, Config, Stakeholder wiring, icon and locale exports 
   assert.equal(manifest.version, mainPluginJson.version)
   assert.deepEqual(marketplace.plugins.map(p => [p.name, p.source]), [['ideo-scrum', './plugins/ideo-scrum']])
   assert.ok(!manifest.dependencies && !manifest.scripts)
+  assert.equal(manifest.exports['.'], './dsh/src/index.js')
+  const rootExportPath = join(root, manifest.exports['.'])
+  assert.equal(existsSync(rootExportPath), true, 'package.json exports["."] target must exist on disk')
+  const resolvedRootExport = await import(pathToFileURL(rootExportPath).href)
+  assert.equal(resolvedRootExport.apply, dshIndexMod.apply, 'package.json exports["."] must resolve to dsh/src/index.js')
   assert.ok(!manifest.files.some(f => f.startsWith('raws')))
   assert.ok(manifest.files.includes('plugins/ideo-scrum/agents/'))
   assert.equal(manifest.files.some(f => f.includes(retiredCompanion)), false)
@@ -376,6 +381,10 @@ test('S53-02: scripts/check_dsh.mjs aggregator imports the exact on-disk *.test.
 
   for (const rel of onDisk) {
     const body = readFileSync(join(root, rel), 'utf8')
-    assert.match(body, /\btest\(/, `${rel} must register at least one test()`)
+    const stripped = body.replace(
+      /\/\*[\s\S]*?\*\/|\/\/[^\n]*|'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`/g,
+      m => (m.startsWith('/') ? ' ' : '""'),
+    )
+    assert.match(stripped, /\btest\(/, `${rel} must register at least one uncommented test()`)
   }
 })

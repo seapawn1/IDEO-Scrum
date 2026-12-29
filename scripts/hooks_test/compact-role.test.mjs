@@ -307,4 +307,3 @@ test('Sprint 44 (PBI-134): SessionStart(compact) role-aware conditional check, .
   assert.match(perfMainOut, /active role: developer/)
   assert.ok(elapsedMs < 3000, `expected <3000 ms for commitments.sh on ~8 MB transcript, got ${elapsedMs} ms`)
 })
-

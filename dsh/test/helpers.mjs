@@ -138,4 +138,3 @@ export function collectParts(skills, baseName) {
   }
   return parts
 }
-

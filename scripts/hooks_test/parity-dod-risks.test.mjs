@@ -334,4 +334,3 @@ test('PBI-113: commitments.sh and dsh/commitments.js extract §1.3 DoD anchors, 
   assert.equal(readCommitments(tplFix.dir), '')
   assert.equal(runHook(tplFix.dir, 'SessionStart', { CLAUDE_PLUGIN_DATA: stateBase }, 'chunk-empty-tpl'), '')
 })
-

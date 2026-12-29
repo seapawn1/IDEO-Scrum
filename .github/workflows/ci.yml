@@ -42,9 +42,19 @@ jobs:
           echo "npm: $(npm -v)"
           echo "python: $(python --version 2>&1)"
           echo "git: $(git --version)"
-          echo "sh: $(readlink -f "$(command -v sh)")"
-          echo "awk: $(readlink -f "$(command -v awk)")"
+          sh_real="$(readlink -f /bin/sh)"
+          awk_real="$(readlink -f "$(command -v awk)")"
+          echo "sh: $sh_real"
+          echo "awk: $awk_real"
           awk -W version 2>&1 || awk --version 2>&1 || true
+          case "$sh_real" in
+            */dash) ;;
+            *) echo "::error::Expected /bin/sh -> dash on ubuntu-latest, got $sh_real" >&2; exit 1 ;;
+          esac
+          if ! { case "$awk_real" in */mawk) true ;; *) false ;; esac || awk -W version 2>&1 | grep -qi mawk; }; then
+            echo "::error::Expected awk -> mawk on ubuntu-latest, got $awk_real" >&2
+            exit 1
+          fi
           echo "sprint-* tags total: $(git tag -l 'sprint-*' | wc -l)"
           echo "sprint-* tags >= S28: $(git tag -l 'sprint-*' | awk -F- '$2 + 0 >= 28 { c++ } END { print c + 0 }')"
           echo "Note: DSH tests use the fallback schema; strict Claude plugin validation remains a local DoD check."
@@ -59,15 +69,19 @@ jobs:
           def parse_log(p):
               txt = pathlib.Path(p).read_text(encoding="utf-8", errors="replace")
               names = sorted(m.group(1) for line in txt.splitlines() if (m := re.match(r"^\s*✔\s+(.+?)\s+\([\d.]+ms\)\s*$", line)))
-              fail = re.search(r"^ℹ fail (\d+)$", txt, re.M)
-              skip = re.search(r"^ℹ skipped (\d+)$", txt, re.M)
-              assert fail and int(fail.group(1)) == 0, f"{p}: non-zero fail ({fail})"
-              assert skip and int(skip.group(1)) == 0, f"{p}: non-zero skipped ({skip})"
+              counts = {k: int(v) for k, v in re.findall(r"^ℹ (tests|pass|fail|cancelled|skipped|todo) (\d+)$", txt, re.M)}
+              for key in ("tests", "pass", "fail", "cancelled", "skipped", "todo"):
+                  assert key in counts, f"{p}: missing summary counter {key!r} ({counts})"
+              assert counts["fail"] == 0, f"{p}: non-zero fail ({counts})"
+              assert counts["skipped"] == 0, f"{p}: non-zero skipped ({counts})"
+              assert counts["cancelled"] == 0, f"{p}: non-zero cancelled ({counts})"
+              assert counts["todo"] == 0, f"{p}: non-zero todo ({counts})"
+              assert counts["tests"] == counts["pass"] == len(names) >= 73, f"{p}: counter/name mismatch ({counts}, len={len(names)})"
               return names
           tmp = pathlib.Path(os.environ["RUNNER_TEMP"])
           d, a = parse_log(tmp / "dsh-dir.log"), parse_log(tmp / "dsh-agg.log")
-          assert len(d) >= 69 and d == a, f"entrypoint mismatch: dir={len(d)} agg={len(a)}"
-          print(f"Dual-entrypoint parity verified: {len(d)} identical tests (0 fail, 0 skipped).")
+          assert d == a, f"entrypoint mismatch: only_dir={set(d)-set(a)} only_agg={set(a)-set(d)}"
+          print(f"Dual-entrypoint parity verified: {len(d)} identical tests (0 fail, 0 skipped, 0 cancelled, 0 todo).")
           PY
 
       - name: 2/8 Release metadata checker and selftest

@@ -431,4 +431,3 @@ def work_item_table(text):
     """Backward-compatible wrapper returning the 3-column `## 3. How` slices list."""
     slices, _, _ = how_slices(text)
     return slices
-

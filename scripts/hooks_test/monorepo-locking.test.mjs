@@ -18,6 +18,7 @@ test('Sprint 47 (PBI-135) — locking & events: manifest, module loading, single
   const {
     hookScript,
     hooksJsonPath,
+    rmRetry,
     nextDir,
     wf,
     makePb,
@@ -126,6 +127,54 @@ test('Sprint 47 (PBI-135) — locking & events: manifest, module loading, single
       assert.equal(res.status, 0, `missing ${dropMod}.sh must fail safe with exit 0 (stderr: ${res.stderr})`)
       assert.equal(res.stdout, '', `missing ${dropMod}.sh must emit empty stdout`)
       assert.equal(res.stderr, '', `missing ${dropMod}.sh must emit empty stderr`)
+    }
+
+    // 3. Exercise the `command . "$__lib" 2>/dev/null || exit 0` runtime failure path (present readable file returning nonzero)
+    {
+      const rdir = nextDir('s53-return1')
+      const rlib = join(rdir, 'lib')
+      mkdirSync(rlib, { recursive: true })
+      const rEntry = join(rdir, 'commitments.sh')
+      writeFileSync(rEntry, entryRaw)
+      for (const m of mods) {
+        writeFileSync(
+          join(rlib, `${m}.sh`),
+          m === 'render'
+            ? 'printf "dirty-stderr\\n" >&2\nreturn 1\n'
+            : readFileSync(join(hookLibDir, `${m}.sh`)),
+        )
+      }
+      const res = spawnSync('sh', [rEntry], {
+        cwd: root,
+        input: JSON.stringify({ hook_event_name: 'SessionStart', session_id: 'ret1-render', source: 'startup' }),
+        encoding: 'utf8',
+        env: { ...process.env, CLAUDE_PLUGIN_DATA: pd, IDEO_SCRUM_COMMITMENTS: '' },
+      })
+      assert.equal(res.status, 0, `nonzero-returning lib must fail safe with exit 0 (stderr: ${res.stderr})`)
+      assert.equal(res.stdout, '', 'nonzero-returning lib must emit empty stdout')
+      assert.equal(res.stderr, '', 'nonzero-returning lib must suppress stderr')
+    }
+
+    // 4. Non-regular file (directory in place of a lib module) must fail safe cleanly via `[ -f "$__lib" ]`
+    {
+      const ddir = nextDir('s53-dirlib')
+      const dlib = join(ddir, 'lib')
+      mkdirSync(dlib, { recursive: true })
+      const dEntry = join(ddir, 'commitments.sh')
+      writeFileSync(dEntry, entryRaw)
+      for (const m of mods) {
+        if (m === 'tracks') mkdirSync(join(dlib, `${m}.sh`))
+        else writeFileSync(join(dlib, `${m}.sh`), readFileSync(join(hookLibDir, `${m}.sh`)))
+      }
+      const res = spawnSync('sh', [dEntry], {
+        cwd: root,
+        input: JSON.stringify({ hook_event_name: 'SessionStart', session_id: 'dir-tracks', source: 'startup' }),
+        encoding: 'utf8',
+        env: { ...process.env, CLAUDE_PLUGIN_DATA: pd, IDEO_SCRUM_COMMITMENTS: '' },
+      })
+      assert.equal(res.status, 0, `directory lib entry must fail safe with exit 0 (stderr: ${res.stderr})`)
+      assert.equal(res.stdout, '', 'directory lib entry must emit empty stdout')
+      assert.equal(res.stderr, '', 'directory lib entry must emit empty stderr')
     }
   })
 
