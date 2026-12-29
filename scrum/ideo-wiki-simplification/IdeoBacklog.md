@@ -1,8 +1,8 @@
 # IDEO Backlog — wiki-simplification
 
 > Opened: 2026-12-29T01:31:00+08:00 | Question: 面向多项目、多 AI 角色日常协作，伴生 Wiki 该保留哪些真护栏、砍掉哪些繁琐规则，并以怎样的极简骨架组织，才能让 AI 按需查准、按情境灵活执行，而不再机械套流程？ | For: ../ProductBacklog.md | Owner: SeaPawn + Scrum Master
-> Now: Ideate（分支 `ideo-wiki-simplification`）— 已按 PO 纠偏废除外层头脑风暴；正在并行跑两路 Opus 子代理执行第一步（GitHub/AI 生态先例扫描 + 跨领域结构类比与抽象模型），多路发散暂缓
-> Waiting for PO: 等待两路 Opus 跨领域扫描与类比结果汇总后共同审阅
+> Now: Close（分支 `ideo-wiki-simplification`）— PO 拍板终止公私混装，将个人工作约定技能移出公开仓至 `seapawn-plugins`、`IDEO-Scrum` 回归纯粹状态；进入统一 Review + Retro 收口并转向冲刺
+> Waiting for PO: None
 
 ## 1. Empathize
 
@@ -119,18 +119,130 @@ Gate (Define → Ideate): 2026-12-29T01:47:52+08:00 — PO 通过 Define 并明�
 ### 方法与步骤调整（2026-12-29T01:49:12+08:00 PO 纠偏）
 
 - **已废除**：外层头脑风暴（PO 明确指出系历史误导，即刻取消；后续修订方法论/规约时一并清理）。
-- **当前第一步（先做这步，多路独立骨架发散暂缓）**：并行派发两路 **Opus** 只读子代理执行 `Cross-Domain Reference Scan`（`methods/cross-domain-reference-scan.md`）：
-  1. **同类/近邻开源生态扫描**：检索 GitHub 与公开实践中的极简 AI Agent 技能/工作约定/渐进披露框架，提炼 4-column `Borrow / Leave behind` 先例卡（既看巧结构，也看臃肿反面教材）。
-  2. **跨领域结构类比与抽象模型**：跳出软件/AI 语境，对「高智能自主执行者在极严 token/注意力预算下如何兼顾硬底线与情境自主判断」做跨领域深层类比，提炼 3–4 套可迁移抽象骨架模型。
+- **当前第一步（已完成两路 Opus 调研，多路独立骨架发散暂缓）**：并行派发两路 **Opus** 只读子代理执行 `Cross-Domain Reference Scan`（`methods/cross-domain-reference-scan.md`）：
+  1. **同类/近邻开源生态扫描**：已完成（见下）。
+  2. **跨领域结构类比与抽象模型**：已完成（见下）。
+- **PO 协作方式关键纠偏（2026-12-29T01:51:55+08:00）**：逐篇通读 30 篇中译本做减法极其消耗精力、效率太低；改用**「零基做加法 + 整份极简短稿一次性审阅」**——定好骨架后，由 AI 零基起草 3 分钟可读完的极简中文/双语原型稿，并附一张 10 行「大类舍弃清单」，PO 只需整份通读一遍划错补漏，后续靠实战迭代。
+
+#### GitHub / AI 技能生态先例扫描卡片（Opus，2026-12-29T01:58:11+08:00）
+
+| # | 项目 / 来源 | 核心结构机制 | Borrow（可迁移机制） | Leave behind（应舍弃包袱） |
+| --- | --- | --- | --- | --- |
+| 1 | **Anthropic Agent Skills 规范 & 官方最佳实践** (`agentskills/agentskills`、Claude Docs) | 三级渐进披露（metadata → `SKILL.md` → 扁平 `references/`）；**严格 1-Hop 上限**（禁 `SKILL.md → A → B` 链式跳）；**自由度分层**（「窄桥」硬约束 vs「开阔地」启发裁量） | `SKILL.md` 作紧凑入口 + 单层扁平参考（≤1 hop）；用「窄桥 / 开阔地」显式隔离硬护栏与模型自主裁量 | 规范允许 `1024 chars` 描述与 `500 lines` 正文，相对 DSH `<8,192 cp` 单块与 `≤500 cp` 描述偏宽，需主动压至 1/3 |
+| 2 | **`obra/superpowers`** (`writing-skills/SKILL.md`、`discovery.md`) | 按动词动作命名；常驻引导 `<500 words`；`description <500 chars` **只写 `Use when...` 触发条件、严禁写流程摘要**（防模型偷看摘要跳过正文）；**禁用 `@path`**（防急切展开吞上下文），改纯文本相对路径按需 `Read`；红线用 `Iron Law` + 借口对照短表 | 触发探针式 `description`（≤500 chars，零流程摘要）；禁 `@` 用按需 `Read`；仅极少数易违红线用极短 `Iron Law` | 小改动也强套红绿 TDD + 多轮 subagent review 的重型流水线；复杂跨 10+ 宿主 hook 注入层 |
+| 3 | **`garrytan/gstack`**（单人 Founder 多角色虚拟团队） | 按动作触发角色（9 技能启动总计仅 **701 tokens**）；用**负向权限边界**锁死职责（谁严禁改代码 / 严禁 commit/push / merge 权留人）；模型能力追平后直接砍掉低 ROI 角色（`/qa` 等） | 极短 `Role / Owns / Never Does` 负向权限矩阵定义 Master / Developer / Supporter；低 ROI 仪式果断删 | 60+ 顶层目录扩张、构建安装脚本与改全局宿主配置 |
+| 4 | **`Fission-AI/OpenSpec`**（对比 `github/spec-kit`） | 扁平最多 4 文件；摒弃 `spec-kit` 重型瀑布阶段门（`fluid not waterfall`），允许小改动直通、按需读写单层状态文档 | 流式轻门禁，小改动免全套仪式；约定/状态与业务代码解耦 | 依赖 CLI 生成器与 `SHALL/WHEN/THEN` 八股文 |
+| 5 | **`AGENTS.md` + HumanLayer (`<60 lines`) + ETH Zurich 2026 论文** (`arXiv:2602.11988`) | 实证前沿 LLM 稳定遵循约 **150–200 条**指令（系统提示已占 ~50）；大而全上下文引发**过度服从与注意力稀释**，成本升 **19%–23%**、任务成功率反**降 ~3%**，唯有精炼人写不可推断约束带来 **+4%** 正收益；入口压至 **30–60 行（<3 KB）** + `When X -> Read Y.md` 单跳指针 | 每条规则必过「不写它 AI 会不会真犯错」测试；删除通用常识与目录导览，人工单点维护纯 Markdown | `/init` 自动生成全景说明书、lint 风格复述、双向引用网 |
+| 6 | **【反面警示】`bmad-code-org/BMAD-METHOD`** | 早期 11+ 角色与多层 step-files 导致 ~80% token 耗在角色设定与检查表（写代码前即耗 100K+ tokens），小修被迫跑满全套仪式；v7 实战收敛出 **Fast Lane（按改动规模直通）** + 简短纯文本状态块 | **Fast Lane vs Full Ceremonies** 规模分级直通，小 diff 明确免仪式 | 拟人化角色背景故事（Persona Lore）、多轮跨会话校验仪式与庞大业务仓内目录 |
+
+- **2025–2026 开源生态 5 条共性结构规律（与跨领域类比高度收敛）**：
+  1. **硬护栏与情境判断物理切开**（硬红线 `<30%` 篇幅，祈使句只留给真不可妥协处；测试深度/审查强度显式写成规模启发，绝不写祈使清单）。
+  2. **严格 `≤ 1 Hop` 星型拓扑 + 纯 `Read` 惰性加载**（中心 `SKILL.md` 3–6.5 KB 单块防裁剪 + 3–5 份扁平同级文件，零二级跳、零 `@file` 预展开）。
+  3. **按「当下动作」分片，不按「理论分类学」分片**（单次任务最多 `SKILL.md` + 1 份动作文件）。
+  4. **`description ≤ 500 chars` 只做触发探针，绝不塞流程摘要**。
+  5. **用 3–5 行 `Role / Owns / Never Does` 负向权限矩阵取代长篇角色说明书**，保单点人工可维护性。
+
+#### 跨领域结构类比卡片（Opus，2026-12-29T01:51:13+08:00）
+
+| # | 领域与载体 | 核心机制 | Borrow（可迁移机制） | Leave behind（应舍弃包袱） |
+| --- | --- | --- | --- | --- |
+| 1 | **民航驾驶舱**：Memory Items + QRH vs. FCOM | 三层介质物理拆分：生死红线零翻页记忆 + 按征兆/动作单跳翻阅的 QRH + 退居地面的 FCOM | **常驻红线 + 动作触发式单跳卡片（1 hop）**，彻底剥离长篇背景解释 | 双机长口令复诵仪式与死板机械故障分支树 |
+| 2 | **现代军事指挥**：Mission Command (`Auftragstaktik`) + Pocket RoE | 命令只给终态意图、现场怎么打下放给前线；塑封 RoE 口袋卡只锁禁止越权线与请示上限 | **正向给意图、负向锁边界（Negative Bounding）** + 显式比例裁量权（Proportionality） | 多级参谋层层转译与战时静默失联接管链 |
+| 3 | **外科医学**：WHO Surgical Safety Checklist (`DO-CONFIRM`) vs. 临床指南 | 区分扼杀直觉的 `READ-DO` 菜谱与只在不可逆切点停顿 30 秒核对致命漏项的 `DO-CONFIRM` | **不可逆切点门禁（`DO-CONFIRM` Pause Points）**：日常自由施工，仅在提交/合并/跨角色派发/外部副作用放 3–5 条安检项 | 多工种唱名签字留痕与防御性免责文书 |
+| 4 | **宪制与协议标准**：宪法负面清单 + IETF RFC 2119 规范分层 | 宪法极简只管权力边界；语法硬隔离 `MUST/MUST NOT`（绝对不变量）与 `SHOULD/MAY`（可依理跳过） | **显式规范强度标签**：极少数 `MUST/MUST NOT` 一票否决，重型流程降级为带阈值的 `WHEN <threshold> -> SHOULD` | 判例法考古（把历史踩坑史塞进规则正文）与修宪摩擦 |
+| 5 | **高压后厨 / SRE**：Station `Mise en Place` Sheet（工位开档单） | 不发整本菜谱，只在工位贴单页开档单（本工位职责、必检项、出餐线），条目完全解耦、随时增删 | **原子化扁平清单（1 行 = 1 独立规则）**：零跨文件网状引用，支持单人 PO 像改菜单一样增删重排 | 固定流水线肌肉动作规范（不能固化软件解题手势） |
+
+#### 提炼出的 4 套可迁移抽象骨架原型（Opus）
+
+| 原型 | 结构与跳数 | 如何防 AI 过度合规 | 单人 PO 策展演进方式 | 主要权衡 / 失效模式 |
+| --- | --- | --- | --- | --- |
+| **A. 双层驾驶舱（Cockpit Spine + Action Cards）** | 1 份常驻主干（≤5 KB：全局红线+授权上限+触发路由）+ N 张互不引用的动作触发卡（≤3 KB）；**0–1 跳** | 常驻主干写明比例裁量条款；未命中高危动作不加载重流程卡 | 主干即优先级表；增删场景只改单卡或单行，卡片间零双链 | 触发词模糊可能漏读；需硬锁卡片数上限（如 ≤6）防膨胀 |
+| **B. 单页交战规则契约（Single-Sheet RoE + Normative Tiers）** | **纯单文件 0 跳**（硬锁 ≤7,000 chars），按强度硬切三区：`MUST/MUST NOT` → `ASK PO BEFORE` → `SCALE TO DIFF` | 把重型检验关进 Tier 3 并绑规模阈值，语法赋予小改动合法跳过权 | 极致单页排行榜，上下拖动升降级或删行；字数上限倒逼「进一退一」 | 容量天花板硬，复杂机械流程（如 worktree 拓扑）可能放不下 |
+| **C. 切点门禁清单（Phase-Gate `DO-CONFIRM`）** | 按工作流不可逆切点组织，中间过程为「零规则自由区」；**0–1 跳** | 从全过程 `READ-DO` 改为关口 `DO-CONFIRM`，每关自带小改动免检通道 | 复盘只需问「在哪个 Gate 加一条 15 字安检项」，单点热插拔 | 对贯穿全周期的隐性品味约束较弱；Gate 塞多易退化成打勾疲劳 |
+| **D. 宪章 + 角色工位单（Constitution + Role Station Sheets）** | 1 份共享物理护栏宪章（≤3 KB）+ 每角色 1 张专属工位单（≤3 KB）；**启动 1 跳，运行 0 跳** | 物理隔离视野：小修 Developer 根本看不到重型治理/多方会审条款 | 某角色跑偏只需改对应工位单；跨项目整套原样搬移 | 角色交界协议若未在宪章唯一锚定，易出现双不管地带 |
 
 ### Proposal
 
-Gate (Ideate → <Next mode or Close>): Pending
+PO 拍板直接收敛、不另起新架构（2026-12-29T15:32:40+08:00）：
+
+1. **保留既有域目录架构，彻底移除 `_index.md`**：变为纯粹的 Skill——`SKILL.md` 作为唯一入口直接单跳引用子文件（`roles/`、`artifacts/`、`workflows/`），取消二级目录跳转、`[[wikilinks]]` 网状互链与 `architecture/` 仓内实现细节（仅保留 1 句 `only-po-human` 偏离与开关说明在 `SKILL.md`）。
+2. **体量削减 ≥ 80%（29 篇 / 161 KB → 11 篇 / 等效英文 ≤ ~28 KB）**：合并重叠主题，清零 `[RAW-NN]`、`S28..S37`、`(was ...)` 考古噪音与本仓私有脚本/CSS/DSH 源码细节，且不复述主插件 `commands/` 与三核已有守则。
+3. **显式切分「硬底线」与「按情境裁量」**：保留工作树、提交纪律、角色边界、Master 授权/L3 红线、建验分离、看板格式契约、无归档收官等硬约束；把测试深度（按 diff 规模与风险比例裁量）、Stakeholder 二档沙盒、Retro 落位（memory / DoD / `AGENTS.md` / `docs/` 按适用性归位）与 IDEO 模式裁剪交还 AI 常识判断，并删除已被废除的外层头脑风暴。
+4. **桌面端批注驱动迭代**：先在 `prototype/` 产出中文版核心 Wiki 初稿（保留英文专名与字面量），由 PO 在 CC 桌面端直接对文件批量划行评论，AI 按评论集中整理收口；定稿进入 Sprint 交付时再转成等量英文正式稿。
+
+Gate (Ideate → Prototype): 2026-12-29T15:32:40+08:00 — PO 拍板沿用原架构、去 `_index.md` 改为纯 Skill 直引，直接产出初稿原型供桌面端批量评论
 
 ## 4. Prototype
 
-Gate (Prototype → <Next mode or Close>): Pending
+### 原型位置与实测指标（2026-12-29T15:39:00+08:00）
+
+- **位置**：`scrum/ideo-wiki-simplification/prototype/`（正式 `plugins/` 保持 `0 B` 未改；中文原型初稿，保留英文专名与协议字面量，供 PO 在 CC 桌面端直接批量评论，定稿进 Sprint 再转英文）。
+- **结构**：沿用既有 `SKILL.md` + `roles/` + `artifacts/` + `workflows/`，**彻底删除 `_index.md`、`architecture/` 与 `[[wikilink]]` 图谱**，`SKILL.md` 单跳直连 10 份子文件（10/10 完整覆盖、零考古/仓私货残留）。
+- **体量对比（实测）**：
+  - 现行英文 Wiki：**29 文件 / 1,226 行 / 160,970 B**（~40K tokens）
+  - 本版中文初稿：**11 文件 / 383 行 / 22,789 cp（43,600 B）**；`SKILL.md` `description` **363 chars**（≤ 500），正文 **3,405 cp**（远低于 DSH `7,200 cp` 单片预算）；10 份子文件均在 `1,541–2,613 cp`（远低于 `8,192 cp` 剪枝线）。
+  - **换算英文估算**：~42–48 KB（约削减 **70%–73%** token），距离 PO 的 **≥ 80%（英文 ≤ ~32 KB）** 目标还余约 1/4 的减法空间——本版刻意先保住全部 9 类高价值跨项目实操，留给 PO 这一波桌面端划行评论精准砍肉、避免盲删错砍。
+
+### 旧 29 篇 → 新 11 篇映射
+
+| 原型文件 | 合并自旧节点 | 核心变化 |
+| --- | --- | --- |
+| `SKILL.md` | `SKILL.md` + `_index.md` + `departures.md` + `dual-host-architecture.md`（仅开关） | 去 `_index.md`，保留 `only-po-human` 与硬底线/常识裁量总纲 + 1-Hop 动作直达表 |
+| `roles/roles-and-boundaries.md` | `five-roles` + `context-protection` + `supporter-relay` | 五角色 `Owns / Never Does` 矩阵 + SM 护上下文 + Supporter 原话转述 |
+| `roles/delegation-and-escalation.md` | `delegation-and-authority` + `escalation-tiers` + `timed-waiting` | Master 100% 书面授权 + L1/L2/L3（沉默永不授权 L3）+ `second-opinion` + 可选定时等待 |
+| `roles/stakeholders.md` | `stakeholder-review` + `stakeholder-sandbox` | 一档只读 + 二档沙盒**改为按需**（去一刀切强制）+ 4 条沙盒硬红线 |
+| `artifacts/workspace-and-logs.md` | `scrum-workspace` + `product-log` + `commitments-and-dod` | 零归档目录 + 扁平 `## 3` / `max+1` + 固定承诺与钩子表头契约 |
+| `artifacts/board-and-templates.md` | `stateless-board` + `board-extraction` + `terms-and-templates` | 看板运行边界 + 4 条防报错格式契约 + 先落盘再审阅与定稿文本不动 |
+| `workflows/sprint-planning-and-gates.md` | `stage-gates` + `sprint-setup-and-splitting` + `team-and-refinement` + `lightweight-how-and-build` | 1:1 分支、5 道门与规划期零源码改动、Pre-`What` 工作树、`What` 与 3 列 `How`（允许小冲刺轻跑） |
+| `workflows/build-and-handoff.md` | `increment-and-handback` + `session-handoff` | 有界施工、逐文件 `git add`、Ch 5 前硬停与返修边界、磁盘交接与并行防冲突 |
+| `workflows/verification-and-test.md` | `independent-test` | 建验分离 + **按 diff 大小与风险比例裁量测试深度**（绝不默认全套）+ 冻结 SHA 三本账 |
+| `workflows/closeout-and-retro.md` | `sprint-close-and-retro` | 统一收官（留未应用 IDEO 原型）+ **Retro 按适用性分流至 DoD/`AGENTS.md`/`docs`/memory** + 拆工作树与 push 红线 |
+| `workflows/ideo-discovery.md` | `ideo-discovery-and-prototypes` + `ideate-brainstorm-chain` | 3 档分流、自由裁剪五模式、**已废除外层头脑风暴**、多路线隔离纯框架发散与原型隔离 |
+
+### 本初稿已直接砍掉 / 移出的大类（供 PO 扫一眼防误删）
+
+1. `_index.md` 二级总目录、539 处 `[[wikilink]]` 互链、`architecture/` 3 篇仓内实现说明（DSH 分片/CC hook awk 实现细节）。
+2. 全库 1,033 处 `[RAW-NN]`、418 处 `S28..S37`、20 处 `(was X until ...)` 考古标记。
+3. 本仓私有细节（`ToolResultPruner`、`dsh plugin add`、`board_check` 内部正则、CSS `.panel`/`.closed`、`raws/` 维护、`veteran-user`、7 篇 MIT 方法写作与 `ATTRIBUTION.md` 跳数）。
+4. 与主插件 `commands/` 及三核 `SKILL.md` 重复的角色宣言、内核加载顺序与每次进阶段必重读全套 `events/`/`references/` 复述。
+5. 过度机械化条款：默认 5 层测试套餐、交互改动一刀切必跑二档沙盒、Retro 禁止写 `CLAUDE.md`/`AGENTS.md`、已被废除的外层头脑风暴、1–2 文件微改强制派 review 子代理与强制 Workflow 管线。
+
+### PO 批注修订记录
+
+#### 批注波次 #1（2026-12-29T15:41:23+08:00，基于 `ideo-scrum-wiki-zh/SKILL.md`）
+- **删除项**：`<= 6,144 B` / `## Related nodes` 说明、`L0/L1/RAW/S28+` 溯源与 `CONFLICT:` 段落、`有意偏离` 强制记录、`宿主开关` 段落，全部移除。
+- **入口目录**：删 `_index.md`，各条目按域分级直接列在 `SKILL.md` 下（当年 Sprint 39 拆 `_index.md` 仅因 21 节点目录塞进 `SKILL.md` 涨到 `14,206 B` 触发 ~10 KB 截断与 DSH 2-chunk 拆分；精简后该前提已消失）。
+- **Supporter 重定位**：看板已自动化维护，**Supporter 不再维护看板**，定位聚焦为「保障整体运营通畅的零决策秘书」。
+- **Stakeholder 去分档与正常工具集**：Stakeholder 仅为**可选的 Review 外部视角**（非每次必上）；**彻底取消一档 / 二档分级**（避免误导 AI 每次必上）；PO 同时提出 `stakeholder` Agent 不应只开放 4 个受限工具，应具备全部正常命令/工具（属主插件 `plugins/ideo-scrum/agents/stakeholder.md` 及 DSH 预设范围，记入待落实清单，后续在 Sprint 落地时同步核对防误改工作树边界）。
+- **已即时同步**：上述 6 项已同步刷新到 `prototype/` 对应文件（`SKILL.md`、`roles/roles-and-boundaries.md`、`roles/stakeholders.md`、`artifacts/board-and-templates.md`、`workflows/{build-and-handoff,verification-and-test,closeout-and-retro}.md`）。
+
+#### 批注波次 #2（2026-12-29T15:45:01+08:00，基于 `_index.md` 迁移）
+- 删去冗余的「按本技能 Base directory 阅读对应文件」说明句（宿主已自带路径解析指令，纯浪费 token）。
+- `prototype/SKILL.md` 的目录区改用更紧凑的分域单行列表，直接替代原 `_index.md`。
+- PO 确认转向直接批注并由 AI 实时修订 `prototype/` 原型（旧 29 篇原件与 30 篇中译本均原封未删，仅作对照备份）。
+
+#### 批注波次 #3 与方向收口（2026-12-29T16:03:21+08:00 ～ 16:06:30+08:00）
+- **第二意见及 PO 裁决**：独立只读 `second-opinion`（请求 `fable` / `max`）给出「AI 扫 29 篇原子清点 → 编译短稿 → 独立审查 → CI 卡总量」方案，并抓出 `AGENTS.md:42`（强制二档沙盒 Stakeholder）与 `AGENTS.md:62`（Retro 仅写 memory）两处直接冲突。PO 明确否决 AI 多轮编译整合方案（指出「AI 跑再多最后也是一堆 slop」），决定：**把未来真正手写并重点维护完整 Wiki 的问题留给以后，当前先由 PO 亲自挑出真认可的小洞察，交由 AI 组织成真正极简的「最小可用 Wiki」原型**（AI 仅在末尾提醒可能漏掉的少数机械格式契约）。
+- **已执行 PO 书面授权改动**：依 PO「改掉就可以，我授权了」同步修正 `AGENTS.md:42`（按 diff/风险比例选测、Stakeholder 可选且不分档）与 `AGENTS.md:61-62`（Retro 按适用性归位 DoD/`AGENTS.md`/`docs/`/项目记忆），改动暂留当前分支工作树。
+- **暂存占位极简壳（`prototype/`）**：已清空旧 11 篇 / 41 KB 压缩打包版，先写了一版 4 文件 / 88 行 / 4,386 字（7.4 KB，较旧 161 KB 削减 95.4%）的极简占位壳（`SKILL.md` + `roles/roles.md` + `artifacts/logs.md` + `workflows/sprint.md`）；后续按 PO 亲挑的小洞察清单重写替换。
+- **`PBI-153` 仓库整理同步拍板（2026-12-29T16:06:30+08:00）**：后续做仓库整理（`PBI-153`）时，将 `ideo-scrum-wiki-zh/` 中文译稿与 `raws/` 合并归档入 `docs/`，留作 PO 日后手写并重点维护完整 Wiki 的原始参考库（已核验 `package.json` `files` 不含 `docs/`、`scripts/check_docs.py` 不受新增子目录影响；迁入前需剥离 `ideo-scrum-wiki-zh/README.md` 中的本机盘符路径）。
+
+#### 批注波次 #4（2026-12-29T16:14:00+08:00，基于 roles 节点洞察）
+- **移除 Stakeholder 独立详页**：PO 明确两篇 `stakeholder-review.md` / `stakeholder-sandbox.md` 以及一档/二档划分都无必要；Stakeholder 只在 `roles/roles.md` 用一句话声明为**可选 Review 外部视角**。
+- **Developer 与工作载体**：记录一般经验——冲刺通常伴随分支、工作树与 `SprintBacklog.md`；IDEO 探索也可按需使用工作树/分支与 `IdeoBacklog.md`，不把工作树写成 Developer 专属本质。
+- **PO / Master 授权关系重写**：删掉 L1/L2/L3 分档，极简写清 PO 未放权时由 PO 拍板；PO 放权且不在线时，Master 可主动按需召独立 `second-opinion`（只读 `advisor`）取另一视角后结合事实共同决策；不是每次强制第二意见。Supporter 定位压成「PO 的秘书，协助维持整体协作与运营通畅」。
+- **落地**：`prototype/roles/roles.md` 已重写为上述极简边界与放权说明；`prototype/roles/stakeholders.md` 已删除（其 4,386 字中 4,079 字现存）。
+
+#### 批注波次 #5：最小可用原型收口与公私剥离定案（2026-12-29T16:20:00+08:00 ～ 16:54:11+08:00）
+- PO 明确：Sprint/IDEO 统一收官重要，但只需保留一两句方向，不展开合入、PR、分支清理等机械细节。
+- 已将 `artifacts/logs.md` 与 `workflows/sprint.md` 压成最小重点版（`prototype/` 共 4 文件 / 4,079 字）：只保留 PO 明确认可的日志契约、工作树/建验分离/比例测试、简洁收官与灵活 IDEO。
+- **核心方向顿悟与最终定案（2026-12-29T16:46:00+08:00 ～ 16:54:11+08:00）**：PO 确认应直接把个人工作约定技能从 `IDEO-Scrum` 公开仓移出，放到私有的 `seapawn-plugins` 下维护（「我们就应该直接把这个技能给删了，但是应该把这个东西移动到我们的 seapwn 的 plugins 下面去……然后到时候 Scrum 这个项目还是保持着一个非常漂亮的状态」），不在 IDEO 内越界施工，先收口 IDEO 并转入 Sprint 交付。
+- **收口保留物**：`IdeoBacklog.md` 存史后在收官提交中删除；未应用的 `prototype/`（4 文件极简原型，作迁往 `seapawn-plugins` 种子）与 `ideo-scrum-wiki-zh/`（30 篇中译本唯一副本，待下个 Sprint 随 `PBI-153` 与 `raws/` 一并归入 `docs/`）暂留 `scrum/ideo-wiki-simplification/`。
+
+Gate (Prototype → Close): 2026-12-29T16:54:11+08:00 — PO 确认按 Review + Retro 清单执行 IDEO 收口，删除 `IdeoBacklog.md`、保留 `prototype/` 与 `ideo-scrum-wiki-zh/`，回写 `ProductBacklog.md` 与 `AGENTS.md` 并合入 `main` 转入冲刺
 
 ## 5. Test
 
-Gate (Test → <Next mode or Close>): Pending
+（本轮在 Prototype 阶段已触发核心架构方向顿悟并收敛，按 PO 决定跳过独立原型实测、直接收口转入 Sprint 交付。）
+
+Gate (Test → Close): 2026-12-29T16:54:11+08:00 — 经 PO 确认跳过正式原型测试，以方向收敛直接收口
