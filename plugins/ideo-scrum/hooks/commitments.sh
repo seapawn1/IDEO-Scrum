@@ -3208,7 +3208,7 @@ handle_post_tool_use() {
 handle_subagent_start() {
   # Seam B & R-12 filter: skip advisor, pure search, built-in docs, statusline, blind-test stranger/reader personas, and empty internal agent_type.
   case $agent_type in
-    '' | Explore | claude-code-guide | statusline-setup | second-opinion:* | \
+    '' | Explore | claude-code-guide | statusline-setup | *:advisor | advisor | \
     first-time-* | *stranger* | *reader*)
       return 0
       ;;

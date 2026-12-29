@@ -28,7 +28,7 @@ flowchart TD
     PRE --> PERSIST
     PERSIST --> REHY
 
-    REHY --> SUB["SubagentStart：向执行子代理与 stakeholder 注入<br/>跳过 second-opinion / Explore / claude-code-guide"]
+    REHY --> SUB["SubagentStart：向执行子代理与 stakeholder 注入<br/>跳过 advisor / Explore / claude-code-guide"]
     REHY --> START["PreToolUse(start_session)：校验 Active Scrum track<br/>放行 offer 提议卡与 none 非 Scrum 辅会话"]
 ```
 
@@ -82,7 +82,7 @@ flowchart TD
    - **硬不变量 #3**：任何选轨失败、切分支致锁定轨道消失或新 Worktree 缺目标产品时显式报错（纳入 `.fp` 去重），**绝不静默回退仓根或其他产品**。
 5. **低频护栏、统一资格校验与总开关边界**
    - 零 `Read`/`Edit`/`Bash` 钩子；所有阻断走 CC 官方 JSON 决策协议（避 `; exit 0` 包装吞退出码）。
-   - `SubagentStart`：通过 JSON `additionalContext` 向开发/执行子代理与 **`ideo-scrum:stakeholder`**（全新空白上下文、精准对准目标产品 Outcome Done）注入父轨客观承诺；跳过 `second-opinion:advisor`、`Explore`、`claude-code-guide`、`statusline-setup`；`PostToolUse(Skill)` 见非空 `agent_id` 绝不改写父 `.track` 或 `.fp`。
+   - `SubagentStart`：通过 JSON `additionalContext` 向开发/执行子代理与 **`ideo-scrum:stakeholder`**（全新空白上下文、精准对准目标产品 Outcome Done）注入父轨客观承诺；跳过 `*:advisor | advisor`、`Explore`、`claude-code-guide`、`statusline-setup`；`PostToolUse(Skill)` 见非空 `agent_id` 绝不改写父 `.track` 或 `.fp`。
    - `PreToolUse(mcp__ccd_session__start_session)`：同查 `prompt` 与 `background` 是否携带与父轨一致的 `Active Scrum track: <locked_track>`；放行无 prompt/background 的 `offer` 提议卡与 `Active Scrum track: none` 非 Scrum 辅会话。
    - **统一资格校验与路径规范化**：发现、显式选轨、压缩与派工共享同一谓词——拒绝 `..`、盘符、前导 `/` 与 `//`（免 Windows 2.3s UNC 阻塞）、全路径含中间目录非符号链接/Windows Junction、禁跨嵌套 `.git`（自动排除 `.claude/worktrees/*` 与 submodule）；支持 `\` 折 `/`、去 `./` 与尾 `/`、去无空格中文标点（`plugins/sensor，开始`）、含空格目录（`"packages/Product A"` 与 Skill 非引号入参）及尾缀 `/scrum`。默认排除 13+ 类测试/构建/隐藏目录段，并支持仓根**可选权威清单 `.ideo-scrum-tracks`**（畸形项显式告警，绝不静默落回单根快车道）。
    - **`IDEO_SCRUM_COMMITMENTS=off`**（裁剪前后空白）：静默全部多轨名片、注入与新护栏，仅保留现行压缩角色提醒。
@@ -96,7 +96,7 @@ flowchart TD
 - **`5. Test` 独立对抗压测（`T-06`–`T-18`，33 项确定性用例 + 3 组隔离真机无头实测）**：
   - 首轮直接压测原型初稿取得 28/33 PASS，真实捕获 **6 项缺陷**（`D-1` 已锁态重复全量 BFS 致大仓 `1.25s`；`D-2` 单根反向过渡未拒切轨；`D-3` 中文标点/含空格路径/`/scrum` 尾缀失败；`D-4` 畸形 `.ideo-scrum-tracks` 静默落回单根；`D-5` `PostToolUse` 断轨删 `.fp` 致重复告警；`D-6` `IDEO_SCRUM_COMMITMENTS` 空白未裁剪）。
   - 修补可抛弃原型后二轮复测 **33/33 PASS（0 FAIL）**，大仓锁后延迟由 **`1.25s` → `0.378s`**，主仓日志修改对子会话 **`0 B` 零波及**（`T-09c`），Sprint Goal/Risks `0→1→修改→未变→0` 全自动刷新（`T-10d`），6 路并发先写胜出与 `>200` 驱逐免疫（`T-13`）全过。
-  - 3 组隔离真机无头实测全 **PASS**：`L-01`（锁轨 → 同步改子冲刺目标与仓根日志 → `--resume` → 真实 `/compact` 全程零根泄露）、`L-02`（`off` 总开关 4 事件全 `0 B`）、`L-03`（与真实 `plugins/ideo-scrum-wiki` 双插件同载零循环零冲突）。
+  - 3 组隔离真机无头实测全 **PASS**：`L-01`（锁轨 → 同步改子冲刺目标与仓根日志 → `--resume` → 真实 `/compact` 全程零根泄露）、`L-02`（`off` 总开关 4 事件全 `0 B`）、`L-03`（与历史双插件构建同时加载时零循环零冲突）。
 
 ---
 

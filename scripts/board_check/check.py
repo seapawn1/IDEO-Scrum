@@ -36,7 +36,10 @@ LEGACY_SPRINT_ARCHIVE_DIR = "scrum/" + "sprint"
 BLOCK_RE = re.compile(r'(<script type="application/json" id="board-data">)(.*?)(</script>\s*<script>)', re.S)
 LOG_FILES = {"sprint": "SprintBacklog.md", "ideo": "IdeoBacklog.md"}
 PRODUCT_LOG = "scrum/ProductBacklog.md"
-PATHS = {k: re.compile(r"^scrum/(%s-[^/]+)/%s$" % (k, v)) for k, v in LOG_FILES.items()}
+PATHS = {
+    "sprint": re.compile(r"^scrum/(sprint-[^/]+)/SprintBacklog\.md$"),
+    "ideo": re.compile(r"^scrum/((?:sprint-[^/]+/)?ideo-[^/]+)/IdeoBacklog\.md$"),
+}
 GROUPS = ("sprint", "next", "later")
 LATER_STATUS_RE = re.compile(r"以后|\blater\b", re.I)
 WORK_ITEM_COL_RE = re.compile(r"^(?:work[ \t]+item|工作项)$", re.I)
@@ -268,6 +271,15 @@ def is_safe_folder_id(ident, prefix):
     return len(ident) > len(prefix)
 
 
+def is_safe_ideo_id(ident):
+    if not isinstance(ident, str):
+        return False
+    parts = ident.split("/")
+    if len(parts) == 1:
+        return is_safe_folder_id(parts[0], "ideo-")
+    return len(parts) == 2 and is_safe_folder_id(parts[0], "sprint-") and is_safe_folder_id(parts[1], "ideo-")
+
+
 def _git_branches(root):
     raw = git_raw(root, "for-each-ref", "--sort=refname", "--format=%(refname)%09%(objectname)%00", "refs/heads")
     if not raw:
@@ -297,6 +309,8 @@ def discover(root, security_errors=None):
     root = pathlib.Path(root)
     found = {}
     blocked = set()
+    scrum_list_failed = False
+    failed_nested_sprints = set()
     scrum_dir, err = inspect_workspace_path(root, "scrum", expect_dir=True)
     if err:
         if security_errors is not None:
@@ -305,8 +319,11 @@ def discover(root, security_errors=None):
     if scrum_dir is not None:
         try:
             entries = sorted(os.listdir(scrum_dir))
-        except OSError:
+        except OSError as e:
             entries = []
+            scrum_list_failed = True
+            if security_errors is not None:
+                security_errors.append("unreadable workspace directory scrum: %s" % e)
         for entry in entries:
             if entry in ("sprint", LEGACY_DOCS_DIR):
                 continue
@@ -331,6 +348,40 @@ def discover(root, security_errors=None):
             if log_file is not None:
                 rel = "scrum/%s/%s" % (entry, log_name)
                 found[(kind, entry)] = {"path": rel, "source": "working copy", "commit": ""}
+            if kind == "sprint":
+                try:
+                    nested_entries = sorted(os.listdir(sub_dir))
+                except OSError as e:
+                    nested_entries = []
+                    failed_nested_sprints.add(entry)
+                    if security_errors is not None:
+                        security_errors.append("unreadable workspace directory scrum/%s: %s" % (entry, e))
+                for nested in nested_entries:
+                    if not is_safe_folder_id(nested, "ideo-"):
+                        continue
+                    nested_dir, nested_err = inspect_workspace_path(root, ("scrum", entry, nested), expect_dir=True)
+                    if nested_err:
+                        blocked.add(("ideo", "%s/%s" % (entry, nested)))
+                        if security_errors is not None:
+                            security_errors.append(nested_err)
+                        continue
+                    if nested_dir is None:
+                        continue
+                    nested_file, nested_file_err = inspect_workspace_path(
+                        root, ("scrum", entry, nested, "IdeoBacklog.md"), expect_dir=False
+                    )
+                    if nested_file_err:
+                        blocked.add(("ideo", "%s/%s" % (entry, nested)))
+                        if security_errors is not None:
+                            security_errors.append(nested_file_err)
+                        continue
+                    if nested_file is not None:
+                        nested_id = "%s/%s" % (entry, nested)
+                        found[("ideo", nested_id)] = {
+                            "path": "scrum/%s/%s/IdeoBacklog.md" % (entry, nested),
+                            "source": "working copy",
+                            "commit": "",
+                        }
     if (root / ".git").exists():
         best = {}
         for branch, sha in _git_branches(root):
@@ -345,9 +396,15 @@ def discover(root, security_errors=None):
                     continue
                 for kind, pat in PATHS.items():
                     m = pat.match(rel)
-                    if m and is_safe_folder_id(m.group(1), kind + "-"):
-                        key = (kind, m.group(1))
+                    ident = m.group(1) if m else ""
+                    safe = is_safe_ideo_id(ident) if kind == "ideo" else is_safe_folder_id(ident, "sprint-")
+                    if m and safe:
+                        key = (kind, ident)
                         if key in found or key in blocked:
+                            continue
+                        if scrum_list_failed or (
+                            kind == "ideo" and "/" in ident and ident.split("/", 1)[0] in failed_nested_sprints
+                        ):
                             continue
                         if key not in best or stamp > best[key][0] or (stamp == best[key][0] and branch < best[key][1]):
                             best[key] = (stamp, branch, sha, rel)
@@ -592,16 +649,33 @@ def resolve_ideo_target(ident, for_raw, open_sprint_ids):
     clean = (for_raw or "").strip()
     if len(clean) >= 2 and clean.startswith("`") and clean.endswith("`") and "`" not in clean[1:-1]:
         clean = clean[1:-1].strip()
-    if clean == "../ProductBacklog.md":
-        return "product", warns
-    m = re.match(r"^\.\./(sprint-[^/]+)/SprintBacklog\.md$", clean)
-    if m:
-        sp_id = m.group(1)
-        if sp_id in open_sprint_ids:
-            return sp_id, warns
-        warns.append("ideo %s: For %r points to %s, which is not an open Sprint (target is unattached)" % (ident, for_raw, sp_id))
-        return "unattached", warns
-    warns.append("ideo %s: For %r does not match ../ProductBacklog.md or an open Sprint (target is unattached)" % (ident, for_raw))
+    nested_sprint = ident.split("/", 1)[0] if "/" in ident else ""
+    if nested_sprint:
+        if clean == "../../ProductBacklog.md":
+            return "product", warns
+        if clean == "../SprintBacklog.md":
+            if nested_sprint in open_sprint_ids:
+                return nested_sprint, warns
+            warns.append("ideo %s: For %r points to %s, which is not an open Sprint (target is unattached)" % (ident, for_raw, nested_sprint))
+            return "unattached", warns
+        m = re.match(r"^\.\./\.\./(sprint-[^/]+)/SprintBacklog\.md$", clean)
+        if m:
+            sp_id = m.group(1)
+            if sp_id in open_sprint_ids:
+                return sp_id, warns
+            warns.append("ideo %s: For %r points to %s, which is not an open Sprint (target is unattached)" % (ident, for_raw, sp_id))
+            return "unattached", warns
+    else:
+        if clean == "../ProductBacklog.md":
+            return "product", warns
+        m = re.match(r"^\.\./(sprint-[^/]+)/SprintBacklog\.md$", clean)
+        if m:
+            sp_id = m.group(1)
+            if sp_id in open_sprint_ids:
+                return sp_id, warns
+            warns.append("ideo %s: For %r points to %s, which is not an open Sprint (target is unattached)" % (ident, for_raw, sp_id))
+            return "unattached", warns
+    warns.append("ideo %s: For %r does not match a ProductBacklog.md or open Sprint (target is unattached)" % (ident, for_raw))
     return "unattached", warns
 
 
@@ -796,8 +870,8 @@ def sprint_gates(text):
 
 
 def ideo_gates(text):
-    """Extract the 5 non-linear IDEO mode Gates outside code fences; last match wins per mode."""
-    by_mode = {mode: {"mode": mode, "signed": False, "next": "", "text": ""} for mode in IDEO_MODES}
+    """Extract only the IDEO mode Gates present outside code fences; last match wins per mode."""
+    by_mode = {}
     for line in iter_unfenced(text):
         if line is None:
             continue
@@ -813,7 +887,7 @@ def ideo_gates(text):
             by_mode[mode] = {"mode": mode, "signed": False, "next": "", "text": val}
         else:
             by_mode[mode] = {"mode": mode, "signed": is_gate_signed(val), "next": raw_next, "text": val}
-    return [by_mode[mode] for mode in IDEO_MODES]
+    return [by_mode[mode] for mode in IDEO_MODES if mode in by_mode]
 
 
 def extract_product_name(statement):
@@ -1598,7 +1672,7 @@ def in_map(text, labels):
 
 
 def stop_warnings(text):
-    """A map stop is a few words (ideo-scrum-wiki artifacts/stateless-board.md): flag a label copied whole."""
+    """A map stop is a few words from the board rules: flag a label copied whole."""
     out = []
     if len(text) > 30:
         out.append("is %d characters long; cut it to a few words" % len(text))
@@ -1806,7 +1880,7 @@ def check_data(D, P, errors, warnings):
             errors.append("ideos contains a non-object entry")
             continue
         iid = x.get("id")
-        if not is_safe_folder_id(iid, "ideo-"):
+        if not is_safe_ideo_id(iid):
             errors.append("ideos: invalid folder id %r" % iid)
             continue
         if iid in idata:
@@ -2730,6 +2804,17 @@ def selftest():
         zh_pill = next((p for p in dom_res["ideoPills"] if p["name"] == "看板调研"), None)
         if not zh_pill or zh_pill["href"] != zh_hash:
             failures.append("Chinese IDEO pill hash encoding failed: %r" % zh_pill)
+        zh_data = copy.deepcopy(dom_data)
+        zh_data["ideos"] = [{
+            "id": "sprint-01-alpha/ideo-cropped", "question": "裁剪模式",
+            "for": "../SprintBacklog.md", "target": "sprint-01-alpha", "now": "Define",
+            "gates": [{"mode": "Empathize", "signed": True, "next": "Define", "text": "Signed"}],
+            "source": "working copy", "stale": False,
+        }]
+        zh_nested, _ = run_node_dom(tpl, zh_data, next_hash="#sprint-01-alpha%2Fideo-cropped")
+        nested_card = next((c for c in zh_nested["cards"] if not c["hidden"] and "裁剪模式" in c["text"]), None)
+        if not nested_card or not any(l["href"] == "sprint-01-alpha/ideo-cropped/IdeoBacklog.md" for l in nested_card["links"]):
+            failures.append("nested IDEO card link must include both validated path segments: %r" % nested_card)
         if dom_res["view"] != "card":
             failures.append("hashchange routing to Chinese IDEO card failed: view=%r" % dom_res["view"])
         visible_cards = [c for c in dom_res["cards"] if not c["hidden"]]
@@ -2740,7 +2825,6 @@ def selftest():
             want_rel = "ideo-%E7%9C%8B%E6%9D%BF%E8%B0%83%E7%A0%94/IdeoBacklog.md"
             if ("<script>alert(1)</script>" not in vc["text"]
                     or "无独立承诺" in vc["text"]
-                    or "Empathize" not in vc["text"]
                     or not any(l["href"] == "#product" for l in vc["links"])
                     or not any(l["href"] == want_rel for l in vc["links"])):
                 failures.append("Chinese IDEO card content / retired " + "ideo" + "NoGate / 5-mode Gate / link mismatch: %r" % vc)
@@ -3124,8 +3208,8 @@ def selftest():
         id_g = s40_ref["ideos"][0]["gates"]
         if ([(g["mode"], g["signed"], g["next"]) for g in id_g]
                 != [("Empathize", True, "Define"), ("Define", True, "Prototype"),
-                    ("Ideate", False, ""), ("Prototype", False, "Test"), ("Test", False, "")]):
-            failures.append("Sprint 40 IDEO non-linear 5-mode Gate last-match-wins failed: %r" % id_g)
+                    ("Prototype", False, "Test"), ("Test", False, "")]):
+            failures.append("Sprint 40 IDEO cropped-mode Gate last-match-wins failed: %r" % id_g)
         check("Sprint 40 full zh/en chunked log + 5-Gate + IDEO loop passes", s40_ref, project=s40_proj, forbid_warning=True)
         mutate("Sprint 40 unsplit em-dash product.name rejected",
                lambda d: d["product"].update(name="IDEO-Scrum——面向单人与 AI 协同的方法论插件。"),
@@ -3148,8 +3232,8 @@ def selftest():
             failures.append("Sprint 40 single-PBI rollup + .pn.done failed: %r" % s40_dom["routeItems"])
         if not s40_dom["spNodes"][0]["chips"][0]["full"] or "Gate 3/5" not in s40_dom["spNodes"][0]["metaText"]:
             failures.append("Sprint 40 overview single-PBI chip / Gate 3/5 badge failed: %r" % s40_dom["spNodes"][0])
-        if len(s40_dom["gateStrips"]) != 2 or len(s40_dom["gateStrips"][0]) != 5 or len(s40_dom["gateStrips"][1]) != 5:
-            failures.append("Sprint 40 5-Gate / 5-Mode DOM strips count mismatch: %r" % s40_dom["gateStrips"])
+        if len(s40_dom["gateStrips"]) != 2 or len(s40_dom["gateStrips"][0]) != 5 or len(s40_dom["gateStrips"][1]) != 4:
+            failures.append("Sprint 40 Sprint/IDEO cropped-mode DOM strips count mismatch: %r" % s40_dom["gateStrips"])
 
         # 8c. Legacy unmigrated format hard errors (7-col directly under ## 3, inline 3.2, legacy 3.1, unpromoted ####, unnumbered subheads, 4-col How, 3-col Slice).
         leg7 = build_fixture("acme", pathlib.Path(tmp) / "leg7")
@@ -3503,7 +3587,7 @@ def selftest():
             "## 2. Define\n\n### 2.1 Point of View\n| User | Need | Insight |\n| --- | --- | --- |\n| PO | 内联读完探索脉络 | 跨多文件翻阅破坏心流 |\n\n"
             "### 2.2 How Might We\n| # | How Might We |\n| --- | --- |\n| HMW-1 | 如何在主日志内联呈现独立方案卡？ |\n\n"
             "Gate (Define → Ideate): 2026-12-24 — PO 放行\n\n"
-            "## 3. Ideate\n外层头脑风暴碰撞品味底线。\n\n### Proposal\n- **Lane A (Rational choice)**: 纯骨架 `### Proposal`。\n- **Lane B (Most likely to delight)**: 原型留存免幽灵胶囊。\n\n"
+            "## 3. Ideate\n跨领域先例与隔离发散碰撞品味底线。\n\n### Proposal\n- **Lane A (Rational choice)**: 纯骨架 `### Proposal`。\n- **Lane B (Most likely to delight)**: 原型留存免幽灵胶囊。\n\n"
             "Gate (Ideate → Prototype): 2026-12-24 — PO 选定合流方案\n\n"
             "## 4. Prototype\n原型位于 `prototype/card.html`。\n\nGate (Prototype → Test): Pending\n\n"
             "## 5. Test\n\nGate (Test → Close): Pending\n",
@@ -4003,6 +4087,126 @@ def selftest():
             or [x["id"] for x in dom_m8_restore["ovPbis"]] != ["PBI-9", "PBI-10"]
         ):
             failures.append("Sprint 50 M8 requestedTrackKey restoration after temporary disappearance failed: %r" % dom_m8_restore)
+
+        # 8m. Sprint 52 remediation (P1-03 & P2 #7): nested working-copy + branch-only IDEO check_page(),
+        # nested For: resolution, Unicode live-link single-encoding, spaced folders, and IDEO stale/staleReason preservation.
+        s52_proj = build_fixture("acme", pathlib.Path(tmp) / "s52_nested_ideo_e2e")
+        shutil.rmtree(s52_proj / "scrum/ideo-checkout-flow")
+        s52_home = pathlib.Path(tmp) / "s52_home"
+        s52_home.mkdir(parents=True, exist_ok=True)
+        s52_env = _clean_git_env(s52_home)
+
+        def git_s52(*a):
+            subprocess.run(["git", "-C", str(s52_proj), *a], check=True, capture_output=True, env=s52_env)
+
+        git_s52("init", "-q", "-b", "main")
+        git_s52("config", "user.email", "t@t")
+        git_s52("config", "user.name", "t")
+        git_s52("add", ".")
+        git_s52("commit", "-qm", "base")
+
+        # Branch-only nested IDEO pointing to sibling sprint-02-beta via ../../sprint-02-beta/SprintBacklog.md
+        git_s52("checkout", "-qb", "ideo-nested-br", "main")
+        br_nested_dir = s52_proj / "scrum/sprint-01-alpha/ideo-branch-only"
+        br_nested_dir.mkdir(parents=True)
+        (br_nested_dir / "IdeoBacklog.md").write_text(
+            "# IDEO — Branch Nested\n\n"
+            "> Opened: 2026-12-29 | Question: 分支嵌套探索 | For: ../../sprint-02-beta/SprintBacklog.md | Now: Define | Waiting for PO: None\n\n"
+            "## 1. Empathize\nNotes.\n\nGate (Empathize → Define): 2026-12-29 — Signed\n\n"
+            "## 2. Define\nNotes.\n\nGate (Define → Ideate): Pending\n",
+            encoding="utf-8",
+        )
+        git_s52("add", ".")
+        git_s52("commit", "-qm", "branch-only nested ideo")
+        git_s52("checkout", "-q", "main")
+
+        # Working-copy nested IDEO pointing to enclosing sprint-01-alpha via ../SprintBacklog.md
+        wc_nested_dir = s52_proj / "scrum/sprint-01-alpha/ideo-wc-nested"
+        wc_nested_dir.mkdir(parents=True)
+        (wc_nested_dir / "IdeoBacklog.md").write_text(
+            "# IDEO — WC Nested\n\n"
+            "> Opened: 2026-12-29 | Question: 工作树嵌套探索 | For: ../SprintBacklog.md | Now: Ideate | Waiting for PO: None\n\n"
+            "## 3. Ideate\n\n### Proposal\n精简嵌套探索。\n\nGate (Ideate → Close): Pending\n",
+            encoding="utf-8",
+        )
+        s52_ref = reference_data(s52_proj, ACME_SUMM, generated="2026-12-29 22:00")
+        s52_wc = ideo_data(s52_ref, "sprint-01-alpha/ideo-wc-nested")
+        s52_br = ideo_data(s52_ref, "sprint-01-alpha/ideo-branch-only")
+        cases += 3
+        if not s52_wc or s52_wc["target"] != "sprint-01-alpha" or s52_wc["source"] != "working copy":
+            failures.append("Sprint 52 P1-03 working-copy nested IDEO discovery mismatch: %r" % s52_wc)
+        if not s52_br or s52_br["target"] != "sprint-02-beta" or not s52_br["source"].startswith("branch ideo-nested-br @ "):
+            failures.append("Sprint 52 P1-03 branch-only nested IDEO discovery mismatch: %r" % s52_br)
+        s52_errs, s52_warns = check_page(make_page(s52_ref, tpl), s52_proj, tpl)
+        if s52_errs or s52_warns:
+            failures.append("Sprint 52 P1-03 end-to-end check_page failed for nested working-copy + branch-only IDEOs: errs=%r warns=%r" % (s52_errs, s52_warns))
+
+        # Nested relative For: rejection of ../ProductBacklog.md
+        bad_for_t, bad_for_w = resolve_ideo_target("sprint-01-alpha/ideo-bad", "../ProductBacklog.md", {"sprint-01-alpha", "sprint-02-beta"})
+        ok_prod_t, ok_prod_w = resolve_ideo_target("sprint-01-alpha/ideo-ok", "../../ProductBacklog.md", {"sprint-01-alpha", "sprint-02-beta"})
+        cases += 1
+        if bad_for_t != "unattached" or not bad_for_w or ok_prod_t != "product" or ok_prod_w:
+            failures.append("Sprint 52 P2 #7f board_check nested For resolution failed: bad=%r ok=%r" % ((bad_for_t, bad_for_w), (ok_prod_t, ok_prod_w)))
+
+        # Template live-mode single-encoding for Unicode, spaced folders, and stale/staleReason preservation on IDEO card
+        s52_live_dom_data = copy.deepcopy(zh_ref)
+        s52_live_dom_data["live"] = True
+        s52_live_dom_data["fingerprint"] = "s52live123456789"
+        s52_live_dom_data["ideos"] = [
+            {
+                "id": "ideo-调研",
+                "question": "中文路径不双重编码",
+                "for": "../ProductBacklog.md",
+                "target": "product",
+                "now": "Empathize",
+                "waiting": "None",
+                "gates": [{"mode": "Empathize", "signed": True, "next": "Define", "text": "Signed"}],
+                "source": "working copy",
+                "stale": True,
+                "staleReason": "partial save in progress",
+            },
+            {
+                "id": "sprint-01 demo/ideo-user flow",
+                "question": "空格目录名对齐后端校验",
+                "for": "../../ProductBacklog.md",
+                "target": "product",
+                "now": "Define",
+                "waiting": "None",
+                "gates": [{"mode": "Define", "signed": False, "next": "Ideate", "text": "Pending"}],
+                "source": "working copy",
+                "stale": False,
+                "staleReason": "",
+            },
+        ]
+        dom_s52_uni, _ = run_node_dom(tpl, s52_live_dom_data, protocol="http:", next_hash="#ideo-%E8%B0%83%E7%A0%94")
+        dom_s52_sp, _ = run_node_dom(tpl, s52_live_dom_data, protocol="http:", next_hash="#sprint-01%20demo%2Fideo-user%20flow")
+        uni_card = next((c for c in dom_s52_uni["cards"] if not c["hidden"]), None)
+        sp_card = next((c for c in dom_s52_sp["cards"] if not c["hidden"]), None)
+        cases += 3
+        want_uni_href = "/log?track=.&file=ideo-%E8%B0%83%E7%A0%94%2FIdeoBacklog.md"
+        want_sp_href = "/log?track=.&file=sprint-01%20demo%2Fideo-user%20flow%2FIdeoBacklog.md"
+        if not uni_card or not any(l["href"] == want_uni_href for l in uni_card["links"]) or any("%25" in l["href"] for l in uni_card["links"]):
+            failures.append("Sprint 52 P2 #7a Unicode live link double-encoded or missing: %r" % uni_card)
+        if not uni_card or "partial save in progress" not in uni_card["text"]:
+            failures.append("Sprint 52 P2 #7c mountBoard dropped IDEO stale/staleReason: %r" % uni_card)
+        if not sp_card or not any(l["href"] == want_sp_href for l in sp_card["links"]):
+            failures.append("Sprint 52 P2 #7b spaced folder live link rejected by frontend validation: %r" % sp_card)
+
+        # Round-2 P2 #7: nested os.listdir OSError must surface an error instead of silently substituting an older branch copy
+        orig_listdir_s52 = os.listdir
+        s52_sp1_resolved = str((s52_proj / "scrum/sprint-01-alpha").resolve())
+        try:
+            def flaky_s52_listdir(p):
+                if str(pathlib.Path(p).resolve()) == s52_sp1_resolved:
+                    raise OSError("simulated nested directory read failure")
+                return orig_listdir_s52(p)
+            os.listdir = flaky_s52_listdir
+            flaky_errs, _ = check_page(make_page(s52_ref, tpl), s52_proj, tpl)
+        finally:
+            os.listdir = orig_listdir_s52
+        cases += 1
+        if not any("unreadable workspace directory scrum/sprint-01-alpha" in e for e in flaky_errs):
+            failures.append("Round-2 P2 #7 board_check failed to surface nested listdir OSError: %r" % flaky_errs)
     finally:
         if os.name == "nt":
             jpath = pathlib.Path(tmp) / "m10link/scrum/ideo-outside"

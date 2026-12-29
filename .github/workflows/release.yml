@@ -1,0 +1,91 @@
+name: Release
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.claude-plugin/marketplace.json'
+      - 'CHANGELOG.md'
+      - 'README.md'
+      - 'README.zh-CN.md'
+      - 'package.json'
+      - 'plugins/ideo-scrum/.claude-plugin/plugin.json'
+      - 'scripts/check_release.mjs'
+      - '.github/workflows/release.yml'
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release-pr-check:
+    if: github.event_name == 'pull_request'
+    name: Release PR Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Check version and changelog alignment
+        run: node scripts/check_release.mjs
+
+  create-github-release:
+    if: github.event_name == 'push'
+    name: Create GitHub Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout immutable commit with full history
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+
+      - name: Verify tag points to checked-out commit reachable from main
+        run: |
+          set -euo pipefail
+          git fetch --force --no-tags origin "+refs/heads/main:refs/remotes/origin/main" "+refs/tags/${GITHUB_REF_NAME}:refs/tags/${GITHUB_REF_NAME}"
+          tag_commit=$(git rev-parse --verify "refs/tags/${GITHUB_REF_NAME}^{commit}")
+          if [ "$tag_commit" != "$GITHUB_SHA" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} resolves to ${tag_commit}, expected ${GITHUB_SHA}."
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" refs/remotes/origin/main; then
+            echo "::error::The tagged commit ${GITHUB_SHA} must already be reachable from refs/remotes/origin/main."
+            exit 1
+          fi
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Verify tag and release metadata
+        run: node scripts/check_release.mjs --tag "$GITHUB_REF_NAME"
+
+      - name: Re-verify remote tag and create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git fetch --force --no-tags origin "+refs/tags/${GITHUB_REF_NAME}:refs/tags/${GITHUB_REF_NAME}"
+          remote_tag_commit=$(git rev-parse --verify "refs/tags/${GITHUB_REF_NAME}^{commit}")
+          if [ "$remote_tag_commit" != "$GITHUB_SHA" ]; then
+            echo "::error::Remote tag ${GITHUB_REF_NAME} moved to ${remote_tag_commit}, expected ${GITHUB_SHA}."
+            exit 1
+          fi
+          gh release create "$GITHUB_REF_NAME" --generate-notes --verify-tag

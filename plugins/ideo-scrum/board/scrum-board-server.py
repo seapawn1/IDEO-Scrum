@@ -141,6 +141,11 @@ SPRINT_GATE_LINE_RES = (
 
 IDEO_MODES = ("Empathize", "Define", "Ideate", "Prototype", "Test")
 IDEO_MODE_MAP = {m.lower(): m for m in IDEO_MODES}
+_IDEO_MODE_HEADING_RE = re.compile(
+    r"^##\s+(?:[1-5](?:\.|、)?\s+)?(?:(?:Empathize|Define|Ideate|Prototype|Test)\b|共情|同理|定义|构思|发散|原型|测试)",
+    re.I,
+)
+_PENDING_PREFIX_RE = re.compile(r"^(?:p|pe|pen|pend|pendi|pendin)$", re.I)
 _IDEO_GATE_CORE = (
     r"(?:Gate|阶段门)[ \t]*[（(][ \t]*"
     r"(Empathize|Define|Ideate|Prototype|Test)[ \t]*(?:→|->)[ \t]*([^）)\n]+?)"
@@ -247,6 +252,15 @@ def is_safe_folder_id(ident: str, prefix: str) -> bool:
     if ident in (".", "..") or ".." in ident or UNSAFE_FOLDER_RE.search(ident):
         return False
     return len(ident) > len(prefix)
+
+
+def is_safe_ideo_id(ident: str) -> bool:
+    if not isinstance(ident, str):
+        return False
+    parts = ident.split("/")
+    if len(parts) == 1:
+        return is_safe_folder_id(parts[0], "ideo-")
+    return len(parts) == 2 and is_safe_folder_id(parts[0], "sprint-") and is_safe_folder_id(parts[1], "ideo-")
 
 
 def normalize_track_arg(raw: str) -> str | None:
@@ -841,20 +855,43 @@ def resolve_ideo_target(ident: str, for_raw: str, open_sprint_ids: set[str]) -> 
     clean = (for_raw or "").strip()
     if len(clean) >= 2 and clean.startswith("`") and clean.endswith("`") and "`" not in clean[1:-1]:
         clean = clean[1:-1].strip()
-    if clean == "../ProductBacklog.md":
-        return "product", warns
-    m = re.match(r"^\.\./(sprint-[^/]+)/SprintBacklog\.md$", clean)
-    if m:
-        sp_id = m.group(1)
-        if sp_id in open_sprint_ids:
-            return sp_id, warns
-        warns.append(
-            "ideo %s: For %r points to %s, which is not an open Sprint (target is unattached)"
-            % (ident, for_raw, sp_id)
-        )
-        return "unattached", warns
+    nested_sprint = ident.split("/", 1)[0] if "/" in ident else ""
+    if nested_sprint:
+        if clean == "../../ProductBacklog.md":
+            return "product", warns
+        if clean == "../SprintBacklog.md":
+            if nested_sprint in open_sprint_ids:
+                return nested_sprint, warns
+            warns.append(
+                "ideo %s: For %r points to %s, which is not an open Sprint (target is unattached)"
+                % (ident, for_raw, nested_sprint)
+            )
+            return "unattached", warns
+        m = re.match(r"^\.\./\.\./(sprint-[^/]+)/SprintBacklog\.md$", clean)
+        if m:
+            sp_id = m.group(1)
+            if sp_id in open_sprint_ids:
+                return sp_id, warns
+            warns.append(
+                "ideo %s: For %r points to %s, which is not an open Sprint (target is unattached)"
+                % (ident, for_raw, sp_id)
+            )
+            return "unattached", warns
+    else:
+        if clean == "../ProductBacklog.md":
+            return "product", warns
+        m = re.match(r"^\.\./(sprint-[^/]+)/SprintBacklog\.md$", clean)
+        if m:
+            sp_id = m.group(1)
+            if sp_id in open_sprint_ids:
+                return sp_id, warns
+            warns.append(
+                "ideo %s: For %r points to %s, which is not an open Sprint (target is unattached)"
+                % (ident, for_raw, sp_id)
+            )
+            return "unattached", warns
     warns.append(
-        "ideo %s: For %r does not match ../ProductBacklog.md or an open Sprint (target is unattached)"
+        "ideo %s: For %r does not match a ProductBacklog.md or open Sprint (target is unattached)"
         % (ident, for_raw)
     )
     return "unattached", warns
@@ -896,11 +933,11 @@ def is_gate_signed(val: str) -> bool:
         if not rest:
             return True
         head = re.split(r"[；;。\n]", rest, maxsplit=1)[0].strip().strip("*_`~").strip()
-        if head and GATE_REFUSE_LEAD_RE.match(head):
+        if head and (GATE_REFUSE_LEAD_RE.match(head) or _PENDING_PREFIX_RE.fullmatch(head)):
             return False
         return True
     head = re.split(r"[；;。\n]", s, maxsplit=1)[0].strip().strip("*_`~").strip()
-    if not head or GATE_REFUSE_LEAD_RE.match(head):
+    if not head or GATE_REFUSE_LEAD_RE.match(head) or _PENDING_PREFIX_RE.fullmatch(head):
         return False
     return True
 
@@ -922,7 +959,7 @@ def sprint_gates(text: str) -> list[dict]:
 
 
 def ideo_gates(text: str) -> list[dict]:
-    by_mode = {mode: {"mode": mode, "signed": False, "next": "", "text": ""} for mode in IDEO_MODES}
+    by_mode: dict[str, dict] = {}
     for line in iter_unfenced(text):
         if line is None:
             continue
@@ -938,7 +975,7 @@ def ideo_gates(text: str) -> list[dict]:
             by_mode[mode] = {"mode": mode, "signed": False, "next": "", "text": val}
         else:
             by_mode[mode] = {"mode": mode, "signed": is_gate_signed(val), "next": raw_next, "text": val}
-    return [by_mode[mode] for mode in IDEO_MODES]
+    return [by_mode[mode] for mode in IDEO_MODES if mode in by_mode]
 
 
 def extract_product_name(statement: str) -> str:
@@ -1886,19 +1923,19 @@ class WatcherSnapshotState:
                                 empty_errors=[],
                             )
         elif self.kind == "ideo" and self.last_good is not None:
-            mode_idxs = [i for i, ln in enumerate(unfenced_lines) if re.match(r"^##\s+\S", ln)]
-            if not mode_idxs:
+            all_h2_idxs = [i for i, ln in enumerate(unfenced_lines) if re.match(r"^##\s+\S", ln)]
+            if not all_h2_idxs:
                 return self._hold_or_empty(
                     "transient partial write (header-only IdeoBacklog.md missing unfenced ## mode sections)",
                     empty_errors=[],
                 )
-            after_last_mode = [ln.strip() for ln in unfenced_lines[mode_idxs[-1] + 1 :] if ln.strip()]
-            if not after_last_mode:
+            after_last_h2 = [ln.strip() for ln in unfenced_lines[all_h2_idxs[-1] + 1 :] if ln.strip()]
+            if not after_last_h2:
                 return self._hold_or_empty(
-                    "transient partial write (IdeoBacklog.md truncated immediately after ## mode heading)",
+                    "transient partial write (IdeoBacklog.md truncated immediately after ## heading)",
                     empty_errors=[],
                 )
-            last_ideo_ln = after_last_mode[-1]
+            last_ideo_ln = after_last_h2[-1]
             if re.match(r"^(?:[-*>][ \t]*)?\*{0,2}(?:Gate|阶段门)\b", last_ideo_ln, re.I) and not re.search(
                 r"[:：]", last_ideo_ln
             ):
@@ -1906,29 +1943,37 @@ class WatcherSnapshotState:
                     "transient partial write (incomplete trailing mode Gate line in IdeoBacklog.md)",
                     empty_errors=[],
                 )
-            if self.last_good.get("_has_final_gate"):
-                has_final_now = False
-                for ln in unfenced_lines:
-                    s_ln = ln.strip()
-                    for pat in IDEO_GATE_LINE_RES:
-                        gm = pat.match(s_ln)
-                        if gm and gm.group(1).lower() in ("test", "测试"):
-                            has_final_now = True
-                            break
-                    if has_final_now:
-                        break
-                if not has_final_now:
+            gm_tail = match_ideo_gate(last_ideo_ln)
+            if gm_tail is not None:
+                tail_val = gm_tail[2].strip().strip("*_`~").strip()
+                if not tail_val or _PENDING_PREFIX_RE.fullmatch(tail_val):
                     return self._hold_or_empty(
-                        "transient partial write (closing Test mode Gate line missing in IdeoBacklog.md)",
+                        "transient partial write (incomplete trailing mode Gate value in IdeoBacklog.md)",
                         empty_errors=[],
                     )
-            elif self.last_good.get("_present_gate_count", 0) > 0:
+            mode_idxs = [i for i in all_h2_idxs if _IDEO_MODE_HEADING_RE.match(unfenced_lines[i])] or all_h2_idxs
+            lm_start = mode_idxs[-1]
+            lm_end = next((i for i in all_h2_idxs if i > lm_start), len(unfenced_lines))
+            last_mode_body = [ln.strip() for ln in unfenced_lines[lm_start + 1 : lm_end] if ln.strip()]
+            if not last_mode_body:
+                return self._hold_or_empty(
+                    "transient partial write (IdeoBacklog.md truncated immediately after ## mode heading)",
+                    empty_errors=[],
+                )
+            if self.last_good.get("_present_gate_count", 0) > 0:
                 any_gate_now = any(
-                    any(pat.match(ln.strip()) for pat in IDEO_GATE_LINE_RES) for ln in unfenced_lines
+                    match_ideo_gate(ln.strip()) for ln in unfenced_lines
                 )
                 if not any_gate_now:
                     return self._hold_or_empty(
                         "transient partial write (closing mode Gate line missing in IdeoBacklog.md)",
+                        empty_errors=[],
+                    )
+                if self.last_good.get("_last_mode_has_gate") and not any(
+                    match_ideo_gate(ln) for ln in last_mode_body
+                ):
+                    return self._hold_or_empty(
+                        "transient partial write (closing mode Gate line missing in final ## mode section of IdeoBacklog.md)",
                         empty_errors=[],
                     )
 
@@ -2188,6 +2233,16 @@ class BoardMonitorEngine:
         self._git_blob_cache[key] = raw
         return raw, None
 
+    def _safe_file_token(self, rel_parts: tuple[str, ...], track_root_real: pathlib.Path) -> tuple:
+        safe_p, sec_err = inspect_workspace_path(self.project_root, rel_parts, expect_dir=False)
+        if sec_err:
+            return ("unsafe", sec_err)
+        if safe_p is None:
+            return (None,)
+        if not safe_p.is_relative_to(track_root_real):
+            return ("unsafe", "workspace path escapes track root: %s" % "/".join(rel_parts))
+        return _file_stat_digest(safe_p)
+
     def _workspace_fs_token(self, topo: dict, tracks_list: list[str], git_tok: tuple) -> tuple:
         parts: list[tuple] = [
             ("tracks", tuple(tracks_list)),
@@ -2196,15 +2251,41 @@ class BoardMonitorEngine:
             ("git", git_tok),
         ]
         for trk in tracks_list:
-            scrum_dir = self.project_root / "scrum" if trk == "." else self.project_root / trk / "scrum"
+            track_parts = () if trk == "." else tuple(trk.split("/"))
+            scrum_parts = (*track_parts, "scrum")
+            if track_parts:
+                track_dir, track_err = inspect_workspace_path(self.project_root, track_parts, expect_dir=True)
+                if track_err:
+                    parts.append((trk, "track_unsafe", track_err))
+                    continue
+                if track_dir is None:
+                    parts.append((trk, "dir", None))
+                    continue
+                track_root_real = track_dir
+            else:
+                try:
+                    rst = os.lstat(self.project_root)
+                    if _is_link_or_junction(self.project_root, rst) or not stat.S_ISDIR(rst.st_mode):
+                        parts.append((trk, "track_unsafe", "project root is not a real directory"))
+                        continue
+                    track_root_real = self.project_root.resolve(strict=True)
+                except OSError:
+                    parts.append((trk, "dir", None))
+                    continue
+            scrum_dir, scrum_err = inspect_workspace_path(self.project_root, scrum_parts, expect_dir=True)
+            if scrum_err:
+                parts.append((trk, "dir_unsafe", scrum_err))
+                continue
+            if scrum_dir is None or not scrum_dir.is_relative_to(track_root_real):
+                parts.append((trk, "dir", None))
+                continue
             try:
                 st_sd = os.lstat(scrum_dir)
                 parts.append((trk, "dir", st_sd.st_mtime_ns))
             except OSError:
                 parts.append((trk, "dir", None))
                 continue
-            pb = scrum_dir / "ProductBacklog.md"
-            parts.append((trk, "pb", *_file_stat_digest(pb)))
+            parts.append((trk, "pb", *self._safe_file_token((*scrum_parts, "ProductBacklog.md"), track_root_real)))
             try:
                 entries = sorted(os.listdir(scrum_dir))
             except OSError as e:
@@ -2214,12 +2295,49 @@ class BoardMonitorEngine:
                 kind = "sprint" if ent.startswith("sprint-") else ("ideo" if ent.startswith("ideo-") else "")
                 if not kind or not is_safe_folder_id(ent, kind + "-"):
                     continue
-                lf = scrum_dir / ent / LOG_FILES[kind]
+                ent_parts = (*scrum_parts, ent)
+                ent_dir, ent_err = inspect_workspace_path(self.project_root, ent_parts, expect_dir=True)
+                if ent_err:
+                    parts.append((trk, ent, "unsafe", ent_err))
+                    continue
+                if ent_dir is None or not ent_dir.is_relative_to(track_root_real):
+                    parts.append((trk, ent, None))
+                    continue
                 try:
-                    st_d = os.lstat(scrum_dir / ent)
-                    parts.append((trk, ent, st_d.st_mode, *_file_stat_digest(lf)))
+                    st_d = os.lstat(ent_dir)
                 except OSError:
                     parts.append((trk, ent, None))
+                    continue
+                parts.append((trk, ent, st_d.st_mode, *self._safe_file_token((*ent_parts, LOG_FILES[kind]), track_root_real)))
+                if kind == "sprint":
+                    try:
+                        nested_entries = sorted(os.listdir(ent_dir))
+                    except OSError as e:
+                        parts.append((trk, ent, "listdir_err", type(e).__name__))
+                        nested_entries = []
+                    for nested in nested_entries:
+                        if not is_safe_folder_id(nested, "ideo-"):
+                            continue
+                        nested_id = "%s/%s" % (ent, nested)
+                        nested_parts = (*ent_parts, nested)
+                        nested_dir, nested_err = inspect_workspace_path(self.project_root, nested_parts, expect_dir=True)
+                        if nested_err:
+                            parts.append((trk, nested_id, "unsafe", nested_err))
+                            continue
+                        if nested_dir is None or not nested_dir.is_relative_to(track_root_real):
+                            parts.append((trk, nested_id, None))
+                            continue
+                        try:
+                            nested_stat = os.lstat(nested_dir)
+                        except OSError:
+                            parts.append((trk, nested_id, None))
+                            continue
+                        parts.append((
+                            trk,
+                            nested_id,
+                            nested_stat.st_mode,
+                            *self._safe_file_token((*nested_parts, LOG_FILES["ideo"]), track_root_real),
+                        ))
         return tuple(parts)
 
     def _read_working_bytes(self, rel_parts: tuple[str, ...]) -> tuple[bytes | None, str | None, str | None]:
@@ -2271,22 +2389,30 @@ class BoardMonitorEngine:
         pb_tree_err: str | None = None
         if not pb_source and not pb_sec_err and branches:
             best_pb = None
+            pb_failed_branches: list[tuple[int, str]] = []
             for bname, sha, stamp in branches:
                 ok_tree, tree_paths = self._git_tree_paths(sha, pb_git_path)
                 if not ok_tree:
                     pb_tree_err = "transient git ls-tree failure for %s" % sha[:7]
+                    pb_failed_branches.append((stamp, bname))
                     continue
                 if pb_git_path in tree_paths:
                     if best_pb is None or stamp > best_pb[0] or (stamp == best_pb[0] and bname < best_pb[1]):
                         best_pb = (stamp, bname, sha)
+            if best_pb is not None and any(
+                fs > best_pb[0] or (fs == best_pb[0] and fb < best_pb[1]) for fs, fb in pb_failed_branches
+            ):
+                best_pb = None
             if best_pb is not None:
                 pb_source = "branch %s @ %s" % (best_pb[1], best_pb[2][:7])
                 pb_bytes, pb_read_err = self._git_blob(best_pb[2], pb_git_path)
             elif pb_tree_err and pb_watcher.last_good is not None:
-                pb_source = "working copy"
+                pb_source = pb_watcher.last_good.get("_source", "working copy")
                 pb_read_err = pb_tree_err
+            if pb_tree_err:
+                stale_reasons.append("ProductBacklog.md: %s" % pb_tree_err)
 
-        def parse_pb(text: str) -> tuple[dict, list[str]]:
+        def parse_pb(text: str, _src: str = pb_source) -> tuple[dict, list[str]]:
             c = commitments(text)
             p_items, p_errs = parse_product_items(text)
             stmt = c.get("product", "")
@@ -2296,6 +2422,7 @@ class BoardMonitorEngine:
                 "goal": c.get("product_goal", ""),
                 "raw_items": p_items,
                 "map": extract_backbone_map(text),
+                "_source": _src,
             }, p_errs
 
         if pb_source:
@@ -2316,14 +2443,15 @@ class BoardMonitorEngine:
         # 2. Discover active Sprint & IDEO logs for this track (workspace first, then local refs/heads/)
         found: dict[tuple[str, str], dict] = {}
         blocked: set[tuple[str, str]] = set()
-        dir_list_err: str | None = None
+        scrum_list_err: str | None = None
+        nested_list_errs: dict[str, str] = {}
         scrum_dir, _ = inspect_workspace_path(self.project_root, scrum_parts, expect_dir=True)
         if scrum_dir is not None and not scrum_err:
             try:
                 entries = sorted(os.listdir(scrum_dir))
             except OSError as e:
                 entries = []
-                dir_list_err = str(e)
+                scrum_list_err = str(e)
             for entry in entries:
                 kind = "sprint" if entry.startswith("sprint-") else ("ideo" if entry.startswith("ideo-") else "")
                 if not kind or not is_safe_folder_id(entry, kind + "-"):
@@ -2349,25 +2477,98 @@ class BoardMonitorEngine:
                         "source": "working copy",
                         "sha": "",
                     }
+                if kind == "sprint":
+                    try:
+                        nested_entries = sorted(os.listdir(sub_dir))
+                    except OSError as e:
+                        nested_entries = []
+                        nested_list_errs[entry] = str(e)
+                    for nested in nested_entries:
+                        if not is_safe_folder_id(nested, "ideo-"):
+                            continue
+                        nested_dir, nested_err = inspect_workspace_path(
+                            self.project_root, (*scrum_parts, entry, nested), expect_dir=True
+                        )
+                        if nested_err:
+                            blocked.add(("ideo", "%s/%s" % (entry, nested)))
+                            sec_errors.append(nested_err)
+                            continue
+                        if nested_dir is None:
+                            continue
+                        nested_parts = (*scrum_parts, entry, nested, "IdeoBacklog.md")
+                        nested_path, nested_file_err = inspect_workspace_path(
+                            self.project_root, nested_parts, expect_dir=False
+                        )
+                        if nested_file_err:
+                            blocked.add(("ideo", "%s/%s" % (entry, nested)))
+                            sec_errors.append(nested_file_err)
+                            continue
+                        if nested_path is not None:
+                            nested_id = "%s/%s" % (entry, nested)
+                            found[("ideo", nested_id)] = {
+                                "git_path": "%s/%s/%s/%s" % (scrum_prefix, entry, nested, LOG_FILES["ideo"]),
+                                "parts": nested_parts,
+                                "source": "working copy",
+                                "sha": "",
+                            }
+
+        prev_pat = re.compile(
+            r"^%s/(?:(sprint-[^/]+)/SprintBacklog\.md|((?:sprint-[^/]+/)?ideo-[^/]+)/IdeoBacklog\.md)$"
+            % re.escape(scrum_prefix)
+        )
+        # Preserve prior active watchers BEFORE branch fallback if working-copy os.listdir failed,
+        # so an older committed branch copy never silently replaces a live working-copy log as current.
+        if scrum_list_err or nested_list_errs:
+            for (w_trk, w_gpath), prev_w in list(self._watchers.items()):
+                if w_trk != trk or prev_w.last_good is None:
+                    continue
+                pm = prev_pat.match(w_gpath)
+                if not pm:
+                    continue
+                p_kind = "sprint" if pm.group(1) else "ideo"
+                p_ident = pm.group(1) or pm.group(2)
+                w_err = scrum_list_err
+                if not w_err and p_kind == "ideo" and "/" in p_ident:
+                    w_err = nested_list_errs.get(p_ident.split("/", 1)[0])
+                if not w_err:
+                    continue
+                if (p_kind, p_ident) not in found and (p_kind, p_ident) not in blocked:
+                    found[(p_kind, p_ident)] = {
+                        "git_path": w_gpath,
+                        "parts": tuple(w_gpath.split("/")),
+                        "source": prev_w.last_good.get("_source", "working copy"),
+                        "sha": "",
+                        "transient_err": "transient directory scan error (%s)" % w_err,
+                    }
 
         branch_tree_err: str | None = None
         if branches:
             pat_map = {
-                k: re.compile(r"^%s/(%s-[^/]+)/%s$" % (re.escape(scrum_prefix), k, re.escape(v)))
-                for k, v in LOG_FILES.items()
+                "sprint": re.compile(r"^%s/(sprint-[^/]+)/SprintBacklog\.md$" % re.escape(scrum_prefix)),
+                "ideo": re.compile(
+                    r"^%s/((?:sprint-[^/]+/)?ideo-[^/]+)/IdeoBacklog\.md$" % re.escape(scrum_prefix)
+                ),
             }
             best_logs: dict[tuple[str, str], tuple[int, str, str, str]] = {}
+            failed_branches: list[tuple[int, str]] = []
             for bname, sha, stamp in branches:
                 ok_tree, tree_paths = self._git_tree_paths(sha, scrum_prefix)
                 if not ok_tree:
                     branch_tree_err = "transient git ls-tree failure for %s" % sha[:7]
+                    failed_branches.append((stamp, bname))
                     continue
                 for rel_entry in tree_paths:
                     for kind, pat in pat_map.items():
                         m = pat.match(rel_entry)
-                        if m and is_safe_folder_id(m.group(1), kind + "-"):
-                            key = (kind, m.group(1))
+                        ident = m.group(1) if m else ""
+                        safe = is_safe_ideo_id(ident) if kind == "ideo" else is_safe_folder_id(ident, "sprint-")
+                        if m and safe:
+                            key = (kind, ident)
                             if key in found or key in blocked:
+                                continue
+                            if scrum_list_err or (
+                                kind == "ideo" and "/" in ident and ident.split("/", 1)[0] in nested_list_errs
+                            ):
                                 continue
                             if (
                                 key not in best_logs
@@ -2375,7 +2576,11 @@ class BoardMonitorEngine:
                                 or (stamp == best_logs[key][0] and bname < best_logs[key][1])
                             ):
                                 best_logs[key] = (stamp, bname, sha, rel_entry)
-            for key, (_stamp, bname, sha, rel_entry) in best_logs.items():
+            for key, (cand_stamp, bname, sha, rel_entry) in best_logs.items():
+                if failed_branches and any(
+                    fs > cand_stamp or (fs == cand_stamp and fb < bname) for fs, fb in failed_branches
+                ):
+                    continue
                 found[key] = {
                     "git_path": rel_entry,
                     "parts": tuple(rel_entry.split("/")),
@@ -2383,13 +2588,15 @@ class BoardMonitorEngine:
                     "sha": sha,
                 }
 
-        # Preserve prior active watchers as stale if os.listdir or git ls-tree hit a transient error
-        transient_disc_err = dir_list_err or branch_tree_err
-        if transient_disc_err:
-            prev_pat = re.compile(
-                r"^%s/(?:(sprint-[^/]+)/SprintBacklog\.md|(ideo-[^/]+)/IdeoBacklog\.md)$"
-                % re.escape(scrum_prefix)
-            )
+        if scrum_list_err:
+            stale_reasons.append("scrum/: transient directory scan error (%s)" % scrum_list_err)
+        for sp_dir_name, n_err in sorted(nested_list_errs.items()):
+            stale_reasons.append("%s: transient nested directory scan error (%s)" % (sp_dir_name, n_err))
+        if branch_tree_err:
+            stale_reasons.append("git branches: %s" % branch_tree_err)
+
+        # Preserve prior active watchers as stale if git ls-tree hit a transient error
+        if branch_tree_err:
             for (w_trk, w_gpath), prev_w in list(self._watchers.items()):
                 if w_trk != trk or prev_w.last_good is None:
                     continue
@@ -2402,9 +2609,9 @@ class BoardMonitorEngine:
                     found[(p_kind, p_ident)] = {
                         "git_path": w_gpath,
                         "parts": tuple(w_gpath.split("/")),
-                        "source": "working copy",
+                        "source": prev_w.last_good.get("_source", "working copy"),
                         "sha": "",
-                        "transient_err": "transient directory/git scan error (%s)" % transient_disc_err,
+                        "transient_err": "transient directory/git scan error (%s)" % branch_tree_err,
                     }
 
         # 3. Parse Sprints with WatcherSnapshotState
@@ -2455,6 +2662,7 @@ class BoardMonitorEngine:
                     "items": sel_items,
                     "blocks": blocks_objs,
                     "warnings": sh_warns + how_warns + attr_warns + sp_warns,
+                    "_source": info["source"],
                 }, (how_errs + attr_errs)
 
             sp_snap = sp_watcher.ingest_raw(sp_bytes, parse_sp, read_error=sp_rerr)
@@ -2485,7 +2693,7 @@ class BoardMonitorEngine:
                     "gates": sp_snap.get("gates", []),
                     "items": sp_snap.get("items", []),
                     "blocks": sp_snap.get("blocks", []),
-                    "source": info["source"],
+                    "source": sp_snap.get("_source") or info["source"],
                     "stale": bool(sp_snap.get("stale")),
                     "staleReason": sp_snap.get("staleReason", ""),
                 })
@@ -2524,6 +2732,14 @@ class BoardMonitorEngine:
                     for pat in IDEO_GATE_LINE_RES
                     if pat.match(ln)
                 ]
+                all_h2_cur = [i for i, ln in enumerate(unf_ideo) if re.match(r"^##\s+\S", ln)]
+                mode_idxs_cur = [i for i in all_h2_cur if _IDEO_MODE_HEADING_RE.match(unf_ideo[i])] or all_h2_cur
+                if mode_idxs_cur:
+                    lm_start = mode_idxs_cur[-1]
+                    lm_end = next((i for i in all_h2_cur if i > lm_start), len(unf_ideo))
+                    last_mode_has_gate = any(match_ideo_gate(ln) for ln in unf_ideo[lm_start + 1 : lm_end])
+                else:
+                    last_mode_has_gate = False
                 return {
                     "id": _id,
                     "question": hdr["question"],
@@ -2534,6 +2750,8 @@ class BoardMonitorEngine:
                     "warnings": h_warns,
                     "_has_final_gate": any(m in ("test", "测试") for m in gate_modes_seen),
                     "_present_gate_count": len(gate_modes_seen),
+                    "_last_mode_has_gate": last_mode_has_gate,
+                    "_source": info["source"],
                 }, []
 
             id_snap = id_watcher.ingest_raw(id_bytes, parse_id, read_error=id_rerr)
@@ -2551,11 +2769,8 @@ class BoardMonitorEngine:
                 "target": target,
                 "now": id_snap.get("now", ""),
                 "waiting": id_snap.get("waiting", ""),
-                "gates": id_snap.get(
-                    "gates",
-                    [{"mode": m, "signed": False, "next": "", "text": ""} for m in IDEO_MODES],
-                ),
-                "source": info["source"],
+                "gates": id_snap.get("gates", []),
+                "source": id_snap.get("_source") or info["source"],
                 "stale": bool(id_snap.get("stale")),
                 "staleReason": id_snap.get("staleReason", ""),
             })
@@ -2585,7 +2800,7 @@ class BoardMonitorEngine:
                 "name": pname,
                 "statement": stmt,
                 "goal": pb_snap.get("goal", ""),
-                "source": pb_source or "working copy",
+                "source": pb_snap.get("_source") or pb_source or "working copy",
                 "map": pb_snap.get("map", []),
             },
             "items": items_out,
@@ -2829,8 +3044,11 @@ class BoardMonitorEngine:
                 folder, leaf = fparts
                 if leaf == "SprintBacklog.md" and is_safe_folder_id(folder, "sprint-"):
                     allowed_file = True
-                elif leaf == "IdeoBacklog.md" and is_safe_folder_id(folder, "ideo-"):
+                elif leaf == "IdeoBacklog.md" and is_safe_ideo_id(folder):
                     allowed_file = True
+            elif len(fparts) == 3 and fparts[-1] == "IdeoBacklog.md":
+                folder = "/".join(fparts[:-1])
+                allowed_file = is_safe_ideo_id(folder)
         if not allowed_file:
             return 403, "text/plain; charset=utf-8", b"Forbidden: route restricted to active Scrum logs\n"
 
@@ -3376,7 +3594,7 @@ def selftest() -> int:
             if is_win_junction and link_track.exists():
                 subprocess.run(["cmd", "/c", "rmdir", str(link_track)], capture_output=True)
 
-        # 6. Sprint 50 Test remediation regressions (H1..H4, M1..M6, L1, veteran-user #2)
+        # 6. Sprint 50 Test remediation regressions (H1..H4, M1..M6, L1, regression case 2)
         # H1: untagged slice with empty selected PBIs formats error cleanly without TypeError
         _, h1_errs, _ = attribute_slices_to_pbis([("1", "孤立切片", False, 12)], [], set(), ident="sprint-01-h1")
         check(
@@ -3450,6 +3668,59 @@ def selftest() -> int:
             s_m3_base["stale"] is False and len(s_m3_base["items"]) == 1 and s_m3_base["ideos"][0]["gates"][0]["signed"] is True,
             str(s_m3_base),
         )
+        # PBI-152: nested Sprint IDEO logs are discovered, resolve ../SprintBacklog.md, and may be cropped.
+        nested_dir = single / "scrum" / "sprint-01-demo" / "ideo-nested"
+        nested_dir.mkdir(parents=True, exist_ok=True)
+        (nested_dir / "IdeoBacklog.md").write_text(
+            "# IDEO Backlog — nested\n\n"
+            "> Opened: 2026-12-24 | Question: nested crop | For: ../SprintBacklog.md | Owner: Dev\n"
+            "> Now: Define\n\n"
+            "## 1. Empathize\n\nGate (Empathize → Define): 2026-12-24 — Signed\n\n"
+            "## 2. Define\n\nGate (Define → Ideate): Pending\n\n",
+            encoding="utf-8",
+        )
+        outside_ideo = single / "outside" / "ideo-not-discovered" / "IdeoBacklog.md"
+        outside_ideo.parent.mkdir(parents=True, exist_ok=True)
+        outside_ideo.write_text("# outside\\n", encoding="utf-8")
+        s_m3_nested = eng_h3.get_live_snapshot()
+        nested_cards = [x for x in s_m3_nested["ideos"] if x["id"] == "sprint-01-demo/ideo-nested"]
+        check(
+            "pbi152_nested_cropped_ideo_is_live",
+            len(nested_cards) == 1
+            and nested_cards[0]["target"] == "sprint-01-demo"
+            and nested_cards[0]["stale"] is False
+            and len(nested_cards[0]["gates"]) == 2
+            and not any(x["id"] == "ideo-not-discovered" for x in s_m3_nested["ideos"]),
+            str(s_m3_nested),
+        )
+        nested_file = nested_dir / "IdeoBacklog.md"
+        nested_file.write_text(
+            "# IDEO Backlog — nested\n\n"
+            "> Opened: 2026-12-24 | Question: nested crop | For: ../SprintBacklog.md | Owner: Dev\n"
+            "> Now: Test\n\n"
+            "## 1. Empathize\n\nGate (Empathize → Define): Signed\n\n"
+            "## 2. Define\n\nGate (Define → Ideate): Signed\n\n"
+            "## 5. Test\n\nGate (Test → Close): Signed\n",
+            encoding="utf-8",
+        )
+        eng_h3.get_live_snapshot()
+        nested_file.write_text(
+            "# IDEO Backlog — nested\n\n"
+            "> Opened: 2026-12-24 | Question: nested crop | For: ../SprintBacklog.md | Owner: Dev\n"
+            "> Now: Define\n\n"
+            "## 1. Empathize\n\nGate (Empathize → Define): Signed\n\n"
+            "## 2. Define\n\nGate (Define → Ideate): Pending\n",
+            encoding="utf-8",
+        )
+        cropped_after_full = eng_h3.get_live_snapshot()
+        cropped_card = next(x for x in cropped_after_full["tracks"][0]["ideos"] if x["id"] == "sprint-01-demo/ideo-nested")
+        check(
+            "pbi152_crop_without_test_gate_is_not_stale",
+            cropped_card["stale"] is False and len(cropped_card["gates"]) == 2,
+            str(cropped_card),
+        )
+        shutil.rmtree(nested_dir, ignore_errors=True)
+        shutil.rmtree(outside_ideo.parent.parent, ignore_errors=True)
         # M3a: PB truncated right after `## 3.` heading with 0 items
         pb_file.write_text(
             "# Product Backlog\n\n### 1.1 Product\n| 承诺 | SoloApp——面向本地开发的轻量产品。 |\n| --- | --- |\n\n"
@@ -3582,7 +3853,7 @@ def selftest() -> int:
                 rc = main(cli_args)
             return rc, buf_out.getvalue(), buf_err.getvalue()
 
-        # H4, M6, L1 & veteran-user #2: --write-static default path, child-only Monorepo refusal, stale refusal, and invalid-manifest dedup
+        # H4, M6, L1 & regression case 2: --write-static default path, child-only Monorepo refusal, stale refusal, and invalid-manifest dedup
         rc_l1, _, _ = run_cli_quiet(["--project", str(single), "--write-static"])
         default_board_html = single / "scrum" / "ScrumBoard.html"
         check("l1_write_static_default_path", rc_l1 == 0 and default_board_html.is_file(), "rc=%d" % rc_l1)
@@ -3608,7 +3879,7 @@ def selftest() -> int:
         check("m6_write_static_rejects_stale_snapshot", rc_m6 != 0 and "stale" in err_m6 and not stale_out.exists(), "rc=%d err=%r" % (rc_m6, err_m6))
         sp_file.write_text(orig_sp, encoding="utf-8")
 
-        # veteran-user #2: invalid .ideo-scrum-tracks deduplicates top-level warnings vs errors
+        # regression case 2: invalid .ideo-scrum-tracks deduplicates top-level warnings vs errors
         (mono / ".ideo-scrum-tracks").write_text("# empty\n", encoding="utf-8")
         snap_inv_man = BoardMonitorEngine(mono).get_live_snapshot()
         check(
@@ -3617,6 +3888,373 @@ def selftest() -> int:
             "errors=%r warnings=%r" % (snap_inv_man["errors"], snap_inv_man["warnings"]),
         )
         (mono / ".ideo-scrum-tracks").unlink()
+
+        # P1-01: _workspace_fs_token validates every directory component & track containment BEFORE enumerating/hashing
+        sec_repo = tmp / "p1_01_sec_repo"
+        outside_sec = tmp / "p1_01_outside"
+        (sec_repo / "scrum" / "sprint-01-real" / "ideo-filelink").mkdir(parents=True)
+        (sec_repo / "scrum" / "ProductBacklog.md").write_text(_sample_pb("SecPB"), encoding="utf-8")
+        (sec_repo / "scrum" / "sprint-01-real" / "SprintBacklog.md").write_text(_sample_sprint("PBI-1"), encoding="utf-8")
+        (outside_sec / "outside_sprint" / "ideo-ext").mkdir(parents=True)
+        (outside_sec / "outside_sprint" / "SprintBacklog.md").write_text(_sample_sprint("PBI-1"), encoding="utf-8")
+        (outside_sec / "outside_sprint" / "ideo-ext" / "IdeoBacklog.md").write_text(full_ideo, encoding="utf-8")
+        (outside_sec / "outside_ideo").mkdir(parents=True)
+        (outside_sec / "outside_ideo" / "IdeoBacklog.md").write_text(full_ideo, encoding="utf-8")
+        (outside_sec / "outside_log.md").write_text(full_ideo, encoding="utf-8")
+
+        def _make_dir_link(link_p: pathlib.Path, target_p: pathlib.Path) -> tuple[bool, bool]:
+            if os.name == "nt":
+                r = subprocess.run(["cmd", "/c", "mklink", "/J", str(link_p), str(target_p)], capture_output=True)
+                return r.returncode == 0, r.returncode == 0
+            try:
+                os.symlink(target_p, link_p)
+                return True, False
+            except OSError:
+                return False, False
+
+        linked_sprint = sec_repo / "scrum" / "sprint-99-link"
+        linked_nested_ideo = sec_repo / "scrum" / "sprint-01-real" / "ideo-link"
+        linked_final_log = sec_repo / "scrum" / "sprint-01-real" / "ideo-filelink" / "IdeoBacklog.md"
+        win_junctions: list[pathlib.Path] = []
+        ok_sp_l, is_j_sp = _make_dir_link(linked_sprint, outside_sec / "outside_sprint")
+        if is_j_sp:
+            win_junctions.append(linked_sprint)
+        ok_id_l, is_j_id = _make_dir_link(linked_nested_ideo, outside_sec / "outside_ideo")
+        if is_j_id:
+            win_junctions.append(linked_nested_ideo)
+        file_symlink_real = False
+        try:
+            os.symlink(outside_sec / "outside_log.md", linked_final_log)
+            file_symlink_real = True
+        except OSError:
+            linked_final_log.write_text(full_ideo, encoding="utf-8")
+
+        hashed_paths: list[str] = []
+        orig_digest = globals()["_file_stat_digest"]
+        orig_is_link = globals()["_is_link_or_junction"]
+        try:
+            def spy_digest(p: pathlib.Path) -> tuple:
+                hashed_paths.append(str(p))
+                return orig_digest(p)
+
+            def spy_is_link(p: pathlib.Path | str, st: os.stat_result) -> bool:
+                if not file_symlink_real and pathlib.Path(p) == linked_final_log:
+                    return True
+                return orig_is_link(p, st)
+
+            globals()["_file_stat_digest"] = spy_digest
+            globals()["_is_link_or_junction"] = spy_is_link
+            snap_sec = BoardMonitorEngine(sec_repo).get_live_snapshot()
+        finally:
+            globals()["_file_stat_digest"] = orig_digest
+            globals()["_is_link_or_junction"] = orig_is_link
+            for jp in win_junctions:
+                if os.path.lexists(jp):
+                    subprocess.run(["cmd", "/c", "rmdir", str(jp)], capture_output=True)
+
+        outside_str = str(outside_sec.resolve())
+        hashed_bad = [
+            hp for hp in hashed_paths
+            if outside_str in hp
+            or "sprint-99-link" in hp
+            or "ideo-link" in hp
+            or "ideo-filelink" in hp
+        ]
+        check(
+            "p1_01_fs_token_never_hashes_linked_dirs_or_files",
+            (not ok_sp_l or any("sprint-99-link" in e for e in snap_sec["errors"]))
+            and (not ok_id_l or any("ideo-link" in e for e in snap_sec["errors"]))
+            and any("ideo-filelink" in e for e in snap_sec["errors"])
+            and hashed_bad == [],
+            "hashed_bad=%r errors=%r" % (hashed_bad, snap_sec["errors"]),
+        )
+
+        # P2 #7d: unfinished final IDEO mode section holds stale even if earlier Gate exists; initially empty 0B IDEO has gates==[]
+        p2_ideo_proj = tmp / "p2_ideo_partial"
+        (p2_ideo_proj / "scrum" / "ideo-part").mkdir(parents=True)
+        (p2_ideo_proj / "scrum" / "ideo-empty0").mkdir(parents=True)
+        (p2_ideo_proj / "scrum" / "ProductBacklog.md").write_text(_sample_pb("PartPB"), encoding="utf-8")
+        p2_part_f = p2_ideo_proj / "scrum" / "ideo-part" / "IdeoBacklog.md"
+        p2_part_f.write_text(
+            "# IDEO — part\n\n> Question: 增量保存测试 | For: ../ProductBacklog.md | Now: Define\n\n"
+            "## 1. Empathize\nNotes.\n\nGate (Empathize → Define): 2026-12-29 — Signed\n\n"
+            "## 2. Define\nNotes.\n\nGate (Define → Ideate): Pending\n",
+            encoding="utf-8",
+        )
+        (p2_ideo_proj / "scrum" / "ideo-empty0" / "IdeoBacklog.md").write_text("", encoding="utf-8")
+        eng_p2_ideo = BoardMonitorEngine(p2_ideo_proj)
+        snap_p2_base = eng_p2_ideo.get_live_snapshot()
+        empty0_card = next(x for x in snap_p2_base["ideos"] if x["id"] == "ideo-empty0")
+        check(
+            "p2_7d_initially_empty_ideo_does_not_fabricate_5_gates",
+            empty0_card["stale"] is True and empty0_card["gates"] == [],
+            str(empty0_card),
+        )
+        p2_part_f.write_text(
+            "# IDEO — part\n\n> Question: 增量保存测试 | For: ../ProductBacklog.md | Now: Define\n\n"
+            "## 1. Empathize\nNotes.\n\nGate (Empathize → Define): 2026-12-29 — Signed\n\n"
+            "## 2. Define\nHalf-written body before Gate line...\n",
+            encoding="utf-8",
+        )
+        snap_p2_partial = eng_p2_ideo.get_live_snapshot()
+        part_card = next(x for x in snap_p2_partial["ideos"] if x["id"] == "ideo-part")
+        check(
+            "p2_7d_unfinished_final_mode_section_holds_stale",
+            part_card["stale"] is True
+            and len(part_card["gates"]) == 2
+            and part_card["gates"][0]["signed"] is True,
+            str(part_card),
+        )
+        p2_part_f.write_text(
+            "# IDEO — part\n\n> Question: 增量保存测试 | For: ../ProductBacklog.md | Now: Define\n\n"
+            "## 1. Empathize\nNotes.\n\nGate (Empathize → Define): 2026-12-29 — Signed\n\n"
+            "## 2. Define\nCompleted notes.\n\nGate (Define → Ideate): 2026-12-29 — Signed\n",
+            encoding="utf-8",
+        )
+        snap_p2_rec = eng_p2_ideo.get_live_snapshot()
+        part_rec = next(x for x in snap_p2_rec["ideos"] if x["id"] == "ideo-part")
+        check(
+            "p2_7d_recovers_after_final_mode_gate_written",
+            part_rec["stale"] is False and part_rec["gates"][1]["signed"] is True,
+            str(part_rec),
+        )
+
+        # P2 #7e: transient nested os.listdir OSError must NOT silently fall back to older branch snapshot marked current
+        p2_nest_repo = tmp / "p2_nested_listdir_branch"
+        p2_nest_sp = p2_nest_repo / "scrum" / "sprint-01-demo"
+        p2_nest_id = p2_nest_sp / "ideo-nested"
+        p2_nest_id.mkdir(parents=True)
+        (p2_nest_repo / "scrum" / "ProductBacklog.md").write_text(_sample_pb("NestPB"), encoding="utf-8")
+        (p2_nest_sp / "SprintBacklog.md").write_text(_sample_sprint("PBI-1"), encoding="utf-8")
+        p2_nest_file = p2_nest_id / "IdeoBacklog.md"
+        p2_nest_file.write_text(
+            "# IDEO — nested\n\n> Question: branch vs wc | For: ../SprintBacklog.md | Now: Empathize\n\n"
+            "## 1. Empathize\nOld branch copy.\n\nGate (Empathize → Define): Pending\n",
+            encoding="utf-8",
+        )
+        subprocess.run(["git", "init", "-q", "-b", "main", str(p2_nest_repo)], check=True, env=_clean_git_env())
+        subprocess.run(["git", "-C", str(p2_nest_repo), "config", "user.email", "t@example.com"], check=True, env=_clean_git_env())
+        subprocess.run(["git", "-C", str(p2_nest_repo), "config", "user.name", "Tester"], check=True, env=_clean_git_env())
+        subprocess.run(["git", "-C", str(p2_nest_repo), "add", "."], check=True, env=_clean_git_env())
+        subprocess.run(["git", "-C", str(p2_nest_repo), "commit", "-qm", "commit older nested ideo"], check=True, env=_clean_git_env())
+        p2_nest_file.write_text(
+            "# IDEO — nested\n\n> Question: branch vs wc | For: ../SprintBacklog.md | Now: Prototype\n\n"
+            "## 1. Empathize\nNewer working copy.\n\nGate (Empathize → Define): 2026-12-29 — Signed\n",
+            encoding="utf-8",
+        )
+        eng_p2_nest = BoardMonitorEngine(p2_nest_repo)
+        snap_n_warm = eng_p2_nest.get_live_snapshot()
+        orig_listdir_n = os.listdir
+        nest_sp_resolved = str(p2_nest_sp.resolve())
+        try:
+            def flaky_nested_listdir(p):
+                if str(pathlib.Path(p).resolve()) == nest_sp_resolved:
+                    raise OSError("simulated nested sprint dir lock")
+                return orig_listdir_n(p)
+
+            os.listdir = flaky_nested_listdir  # type: ignore[assignment]
+            snap_n_err = eng_p2_nest.get_live_snapshot()
+            snap_n_cold = BoardMonitorEngine(p2_nest_repo).get_live_snapshot()
+        finally:
+            os.listdir = orig_listdir_n  # type: ignore[assignment]
+        warm_card = next((x for x in snap_n_err["ideos"] if x["id"] == "sprint-01-demo/ideo-nested"), None)
+        cold_card = next((x for x in snap_n_cold["ideos"] if x["id"] == "sprint-01-demo/ideo-nested"), None)
+        check(
+            "p2_7e_nested_listdir_error_holds_wc_stale_without_branch_fallback",
+            snap_n_warm["ideos"][0]["now"] == "Prototype"
+            and snap_n_err["stale"] is True
+            and warm_card is not None
+            and warm_card["now"] == "Prototype"
+            and warm_card["stale"] is True
+            and warm_card["source"] == "working copy"
+            and snap_n_cold["stale"] is True
+            and (cold_card is None or cold_card["stale"] is True),
+            "warm=%r cold=%r snap_cold=%r" % (warm_card, cold_card, snap_n_cold),
+        )
+        snap_n_rec = eng_p2_nest.get_live_snapshot()
+        check(
+            "p2_7e_nested_listdir_recovers_clean",
+            snap_n_rec["stale"] is False and snap_n_rec["ideos"][0]["now"] == "Prototype",
+            str(snap_n_rec),
+        )
+
+        # P2 #7f: nested relative For: resolution (reject ../ProductBacklog.md inside sprint-*/ideo-*/, accept ../../sprint-02/SprintBacklog.md)
+        t_bad_prod, w_bad_prod = resolve_ideo_target("sprint-01/ideo-x", "../ProductBacklog.md", {"sprint-01", "sprint-02"})
+        t_ok_prod, w_ok_prod = resolve_ideo_target("sprint-01/ideo-x", "../../ProductBacklog.md", {"sprint-01", "sprint-02"})
+        t_ok_sp2, w_ok_sp2 = resolve_ideo_target("sprint-01/ideo-x", "../../sprint-02/SprintBacklog.md", {"sprint-01", "sprint-02"})
+        t_bad_sp2, w_bad_sp2 = resolve_ideo_target("sprint-01/ideo-x", "../sprint-02/SprintBacklog.md", {"sprint-01", "sprint-02"})
+        t_top_bad, w_top_bad = resolve_ideo_target("ideo-top", "../../ProductBacklog.md", {"sprint-01"})
+        check(
+            "p2_7f_nested_relative_for_resolution",
+            t_bad_prod == "unattached" and bool(w_bad_prod)
+            and t_ok_prod == "product" and not w_ok_prod
+            and t_ok_sp2 == "sprint-02" and not w_ok_sp2
+            and t_bad_sp2 == "unattached" and bool(w_bad_sp2)
+            and t_top_bad == "unattached" and bool(w_top_bad),
+            "bad_prod=%r ok_prod=%r ok_sp2=%r bad_sp2=%r top_bad=%r"
+            % ((t_bad_prod, w_bad_prod), (t_ok_prod, w_ok_prod), (t_ok_sp2, w_ok_sp2), (t_bad_sp2, w_bad_sp2), (t_top_bad, w_top_bad)),
+        )
+
+        # P2 #7a/#7b: Unicode & space folder names work through /log endpoint
+        uni_dir = single / "scrum" / "ideo-调研"
+        sp_space_dir = single / "scrum" / "sprint-01 demo" / "ideo-user flow"
+        uni_dir.mkdir(parents=True, exist_ok=True)
+        sp_space_dir.mkdir(parents=True, exist_ok=True)
+        (uni_dir / "IdeoBacklog.md").write_text(full_ideo, encoding="utf-8")
+        (sp_space_dir / "IdeoBacklog.md").write_text(full_ideo, encoding="utf-8")
+        st_u, _, b_u = eng_h3.resolve_active_log_bytes(".", "ideo-调研/IdeoBacklog.md")
+        st_sp, _, b_sp = eng_h3.resolve_active_log_bytes(".", "sprint-01 demo/ideo-user flow/IdeoBacklog.md")
+        check(
+            "p2_7ab_unicode_and_spaced_log_routes",
+            st_u == 200 and b"ux-flow" in b_u and st_sp == 200 and b"ux-flow" in b_sp,
+            "st_u=%d st_sp=%d" % (st_u, st_sp),
+        )
+        shutil.rmtree(uni_dir, ignore_errors=True)
+        shutil.rmtree(single / "scrum" / "sprint-01 demo", ignore_errors=True)
+
+        # Round-2 P2 #4: trailing non-mode ## Notes must NOT trigger stale; truncated Pending prefix ("Pen") must NOT be signed & holds stale
+        check(
+            "r2_p2_4_pending_prefix_not_signed",
+            is_gate_signed("Pen") is False
+            and is_gate_signed("Pend") is False
+            and is_gate_signed("P") is False
+            and is_gate_signed("2026-12-29 — Pen") is False
+            and is_gate_signed("PO") is True
+            and is_gate_signed("2026-12-29 — PO") is True,
+            "pending prefix signing check failed",
+        )
+        p2_part_f.write_text(
+            "# IDEO — part\n\n> Question: 增量保存测试 | For: ../ProductBacklog.md | Now: Define\n\n"
+            "## 1. Empathize\nNotes.\n\nGate (Empathize → Define): 2026-12-29 — Signed\n\n"
+            "## 2. Define\nCompleted notes.\n\nGate (Define → Ideate): 2026-12-29 — Signed\n\n"
+            "## Notes\nAppendix outside the five modes.\n",
+            encoding="utf-8",
+        )
+        snap_notes = eng_p2_ideo.get_live_snapshot()
+        notes_card = next(x for x in snap_notes["ideos"] if x["id"] == "ideo-part")
+        check(
+            "r2_p2_4_non_mode_notes_section_not_stale",
+            notes_card["stale"] is False and len(notes_card["gates"]) == 2 and notes_card["gates"][1]["signed"] is True,
+            str(notes_card),
+        )
+        p2_part_f.write_text(
+            "# IDEO — part\n\n> Question: 增量保存测试 | For: ../ProductBacklog.md | Now: Define\n\n"
+            "## 1. Empathize\nNotes.\n\nGate (Empathize → Define): 2026-12-29 — Signed\n\n"
+            "## 2. Define\nCompleted notes.\n\nGate (Define → Ideate): Pen",
+            encoding="utf-8",
+        )
+        snap_pen = eng_p2_ideo.get_live_snapshot()
+        pen_card = next(x for x in snap_pen["ideos"] if x["id"] == "ideo-part")
+        check(
+            "r2_p2_4_truncated_pending_prefix_holds_stale",
+            pen_card["stale"] is True and "Gate value" in pen_card["staleReason"],
+            str(pen_card),
+        )
+
+        # Round-2 P2 #5 & #6: branch-only IDEO preserves branch source on listdir error; transient newest-branch git ls-tree failure does NOT let older branch win
+        r2_git_repo = tmp / "r2_branch_only_and_lstree"
+        (r2_git_repo / "scrum" / "sprint-01-live").mkdir(parents=True)
+        (r2_git_repo / "scrum" / "ProductBacklog.md").write_text(_sample_pb("R2BranchPB"), encoding="utf-8")
+        (r2_git_repo / "scrum" / "sprint-01-live" / "SprintBacklog.md").write_text(_sample_sprint("PBI-1"), encoding="utf-8")
+        env_git_r2 = _clean_git_env()
+        subprocess.run(["git", "init", "-q", "-b", "main", str(r2_git_repo)], check=True, env=env_git_r2)
+        subprocess.run(["git", "-C", str(r2_git_repo), "config", "user.email", "t@example.com"], check=True, env=env_git_r2)
+        subprocess.run(["git", "-C", str(r2_git_repo), "config", "user.name", "Tester"], check=True, env=env_git_r2)
+        subprocess.run(["git", "-C", str(r2_git_repo), "add", "."], check=True, env=env_git_r2)
+        subprocess.run(["git", "-C", str(r2_git_repo), "commit", "-qm", "base"], check=True, env={**env_git_r2, "GIT_COMMITTER_DATE": "2026-12-20T10:00:00Z", "GIT_AUTHOR_DATE": "2026-12-20T10:00:00Z"})
+
+        # Older branch (2026-12-21)
+        subprocess.run(["git", "-C", str(r2_git_repo), "checkout", "-qb", "ideo-old", "main"], check=True, env=env_git_r2)
+        br_id_dir = r2_git_repo / "scrum" / "sprint-01-live" / "ideo-br"
+        br_id_dir.mkdir(parents=True)
+        (br_id_dir / "IdeoBacklog.md").write_text(
+            "# IDEO — br\n\n> Question: branch race | For: ../SprintBacklog.md | Now: OlderBranch\n\n"
+            "## 1. Empathize\nOld.\n\nGate (Empathize → Define): Pending\n",
+            encoding="utf-8",
+        )
+        subprocess.run(["git", "-C", str(r2_git_repo), "add", "."], check=True, env=env_git_r2)
+        subprocess.run(["git", "-C", str(r2_git_repo), "commit", "-qm", "old ideo branch"], check=True, env={**env_git_r2, "GIT_COMMITTER_DATE": "2026-12-21T10:00:00Z", "GIT_AUTHOR_DATE": "2026-12-21T10:00:00Z"})
+
+        # Newer branch (2026-12-22)
+        subprocess.run(["git", "-C", str(r2_git_repo), "checkout", "-qb", "ideo-new", "ideo-old"], check=True, env=env_git_r2)
+        (br_id_dir / "IdeoBacklog.md").write_text(
+            "# IDEO — br\n\n> Question: branch race | For: ../SprintBacklog.md | Now: NewerBranch\n\n"
+            "## 1. Empathize\nNew.\n\nGate (Empathize → Define): 2026-12-22 — Signed\n",
+            encoding="utf-8",
+        )
+        subprocess.run(["git", "-C", str(r2_git_repo), "add", "."], check=True, env=env_git_r2)
+        subprocess.run(["git", "-C", str(r2_git_repo), "commit", "-qm", "new ideo branch"], check=True, env={**env_git_r2, "GIT_COMMITTER_DATE": "2026-12-22T10:00:00Z", "GIT_AUTHOR_DATE": "2026-12-22T10:00:00Z"})
+        new_sha = subprocess.run(["git", "-C", str(r2_git_repo), "rev-parse", "ideo-new"], capture_output=True, text=True, check=True, env=env_git_r2).stdout.strip()
+        subprocess.run(["git", "-C", str(r2_git_repo), "checkout", "-q", "main"], check=True, env=env_git_r2)
+
+        eng_r2 = BoardMonitorEngine(r2_git_repo)
+        snap_r2_warm = eng_r2.get_live_snapshot()
+        r2_warm_card = next(x for x in snap_r2_warm["ideos"] if x["id"] == "sprint-01-live/ideo-br")
+
+        # P2 #5: transient nested listdir OSError preserves original branch source (never rewrites to "working copy")
+        orig_listdir_r2 = os.listdir
+        r2_sp_resolved = str((r2_git_repo / "scrum" / "sprint-01-live").resolve())
+        try:
+            def flaky_r2_listdir(p):
+                if str(pathlib.Path(p).resolve()) == r2_sp_resolved:
+                    raise OSError("simulated nested dir lock")
+                return orig_listdir_r2(p)
+            os.listdir = flaky_r2_listdir  # type: ignore[assignment]
+            snap_r2_ld = eng_r2.get_live_snapshot()
+        finally:
+            os.listdir = orig_listdir_r2  # type: ignore[assignment]
+        r2_ld_card = next(x for x in snap_r2_ld["ideos"] if x["id"] == "sprint-01-live/ideo-br")
+        check(
+            "r2_p2_5_listdir_error_preserves_branch_only_source",
+            r2_warm_card["source"].startswith("branch ideo-new @ ")
+            and r2_ld_card["stale"] is True
+            and r2_ld_card["source"] == r2_warm_card["source"]
+            and r2_ld_card["now"] == "NewerBranch",
+            "warm=%r ld=%r" % (r2_warm_card, r2_ld_card),
+        )
+        # Recover clean before testing P2 #6
+        _ = eng_r2.get_live_snapshot()
+
+        # P2 #6: transient git ls-tree failure on newest branch must NOT let older branch win (both warm & cold) and must recover on next poll
+        eng_r2._git_trees_cache.clear()
+        orig_tree_paths = eng_r2._git_tree_paths
+        fail_new = True
+
+        def flaky_tree_paths(sha: str, prefix: str):
+            if fail_new and sha == new_sha:
+                return False, []
+            return orig_tree_paths(sha, prefix)
+
+        eng_r2._git_tree_paths = flaky_tree_paths  # type: ignore[method-assign]
+        eng_r2._last_fs_token = None  # force re-evaluation on transient git call
+        snap_r2_warm_fail = eng_r2.get_live_snapshot()
+        warm_fail_card = next(x for x in snap_r2_warm_fail["ideos"] if x["id"] == "sprint-01-live/ideo-br")
+
+        eng_r2_cold = BoardMonitorEngine(r2_git_repo)
+        orig_cold_tree = eng_r2_cold._git_tree_paths
+        eng_r2_cold._git_tree_paths = (lambda sha, prefix: (False, []) if (fail_new and sha == new_sha) else orig_cold_tree(sha, prefix))  # type: ignore[method-assign]
+        snap_r2_cold_fail = eng_r2_cold.get_live_snapshot()
+        cold_fail_card = next((x for x in snap_r2_cold_fail["ideos"] if x["id"] == "sprint-01-live/ideo-br"), None)
+
+        fail_new = False
+        snap_r2_warm_rec = eng_r2.get_live_snapshot()
+        snap_r2_cold_rec = eng_r2_cold.get_live_snapshot()
+        warm_rec_card = next(x for x in snap_r2_warm_rec["ideos"] if x["id"] == "sprint-01-live/ideo-br")
+        cold_rec_card = next(x for x in snap_r2_cold_rec["ideos"] if x["id"] == "sprint-01-live/ideo-br")
+        check(
+            "r2_p2_6_lstree_failure_never_lets_older_branch_win_and_recovers",
+            snap_r2_warm_fail["stale"] is True
+            and warm_fail_card["now"] == "NewerBranch"
+            and warm_fail_card["stale"] is True
+            and warm_fail_card["source"].startswith("branch ideo-new @ ")
+            and snap_r2_cold_fail["stale"] is True
+            and (cold_fail_card is None or cold_fail_card["stale"] is True)
+            and snap_r2_warm_rec["stale"] is False
+            and warm_rec_card["now"] == "NewerBranch"
+            and snap_r2_cold_rec["stale"] is False
+            and cold_rec_card["now"] == "NewerBranch",
+            "wf=%r cf=%r wr=%r cr=%r" % (warm_fail_card, cold_fail_card, warm_rec_card, cold_rec_card),
+        )
 
     print(
         json.dumps(

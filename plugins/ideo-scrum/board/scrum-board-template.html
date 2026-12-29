@@ -336,17 +336,32 @@
 
   /* ---- pure helpers ---- */
   function hashHref(id) { return '#' + encodeURIComponent(String(id || '')); }
-  function isSafeFolder(id) {
+  function isSafeSeg(seg, prefix) {
+    if (typeof seg !== 'string' || !seg.startsWith(prefix)) { return false; }
+    if (seg === '.' || seg === '..' || seg.indexOf('..') >= 0 || /[\/\\\x00-\x1f\x7f]/.test(seg)) { return false; }
+    return seg.length > prefix.length;
+  }
+  function isSafeFolder(id, file) {
     var s = String(id || '');
-    return Boolean(s && s !== '.' && s.indexOf('..') < 0 && !/[\/\\\x00-\x1f\x7f]/.test(s));
+    if (!s || /^\/+|\/+$/.test(s)) { return false; }
+    var parts = s.split('/');
+    if (file === 'SprintBacklog.md') {
+      return parts.length === 1 && isSafeSeg(parts[0], 'sprint-');
+    }
+    if (file === 'IdeoBacklog.md') {
+      if (parts.length === 1) { return isSafeSeg(parts[0], 'ideo-'); }
+      return parts.length === 2 && isSafeSeg(parts[0], 'sprint-') && isSafeSeg(parts[1], 'ideo-');
+    }
+    if (parts.length === 1) { return isSafeSeg(parts[0], 'sprint-') || isSafeSeg(parts[0], 'ideo-'); }
+    return parts.length === 2 && isSafeSeg(parts[0], 'sprint-') && isSafeSeg(parts[1], 'ideo-');
   }
   function safeFolderLog(id, file) {
-    return isSafeFolder(id) ? (encodeURIComponent(String(id)) + '/' + file) : '';
+    return isSafeFolder(id, file) ? (String(id).split('/').map(encodeURIComponent).join('/') + '/' + file) : '';
   }
   function numOf(id) { var m = /(\d+)\s*$/.exec(String(id)); return m ? m[1] : String(id); }
   function shortOf(t) { t = String(t || ''); var s = t.split(/——| — /)[0].trim(); return s || t; }
   function sprintName(s) { var m = /^sprint-(\d+)/i.exec(String(s.id)); return m ? 'Sprint ' + m[1] : String(s.id); }
-  function ideoShortName(x) { var s = String(x.id || '').replace(/^ideo-/i, ''); return s || String(x.id || ''); }
+  function ideoShortName(x) { var raw = String(x.id || ''), s = raw.split('/').pop().replace(/^ideo-/i, ''); return s || raw; }
   function goalShort(s) {
     var g = String(s.goal || ''), i = g.search(/：|: /);
     return i > 0 && i <= 24 ? g.slice(0, i) : '';
@@ -453,7 +468,7 @@
     if (isHttpLive) {
       var rel = '';
       if (!folderId) { rel = leafFile; }
-      else if (isSafeFolder(folderId)) { rel = String(folderId) + '/' + leafFile; }
+      else if (isSafeFolder(folderId, leafFile)) { rel = String(folderId) + '/' + leafFile; }
       if (!rel) { return ''; }
       return '/log?track=' + encodeURIComponent(resolvedTrackKey || '.') + '&file=' + encodeURIComponent(rel);
     }
@@ -878,6 +893,7 @@
   function ideoCard(x) {
     var c = card(x.id);
     add(c, bar(S.ideo + ' · ' + ideoShortName(x), 'var(--ideo)'));
+    if (x.stale) { add(c, h('p', 'wait', x.staleReason || S.notHere)); }
     add(c, add(layer(S.ideoQ), h('div', 'ideo-q', x.question || '—'), waitBox(x.waiting)));
     var ig = gateStrip(x.gates, true);
     if (ig) { add(c, add(layer(S.ideoModes), ig)); }
@@ -979,6 +995,7 @@
       var copy = dict();
       copy.id = x.id; copy.question = x.question; copy['for'] = x['for']; copy.target = x.target;
       copy.now = x.now; copy.waiting = x.waiting; copy.gates = x.gates; copy.source = x.source;
+      copy.stale = Boolean(x.stale); copy.staleReason = String(x.staleReason || '');
       copy._t = (x.target === 'product' || own(sprintById, x.target)) ? x.target : 'unattached';
       return copy;
     });

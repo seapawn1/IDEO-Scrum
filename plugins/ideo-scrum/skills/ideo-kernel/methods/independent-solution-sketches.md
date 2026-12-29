@@ -9,7 +9,7 @@
 
 ## Use Before
 
-After framing the POV, HMWs, Design Guidelines, and outer Product Owner taste baselines (via on-demand `methods/brainstorming.md` and story-grounded `methods/cross-domain-reference-scan.md`) when `Ideate` or Sprint `How` needs genuinely distinct, cold-readable competing proposals.
+After framing the POV, HMWs, Design Guidelines, and Product Owner taste baselines (via story-grounded `methods/cross-domain-reference-scan.md` or direct PO conversation) when `Ideate` or Sprint `How` needs genuinely distinct, cold-readable competing proposals.
 
 ## Method
 
@@ -45,4 +45,4 @@ When dispatching two or more parallel subagents for competing routes, enforce st
 
 ## Do Not Use When
 
-- Do not skip outer `methods/brainstorming.md` when PO taste baselines are still unexplored, and do not run multi-agent sketches for trivial one-path changes with no real tradeoff.
+- Do not skip aligning Product Owner taste baselines (via `methods/cross-domain-reference-scan.md` or direct PO conversation) before dispatching sketches, and do not run multi-agent sketches for trivial one-path changes with no real tradeoff.
