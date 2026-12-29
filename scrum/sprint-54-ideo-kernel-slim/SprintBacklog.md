@@ -1,8 +1,8 @@
 # Sprint Backlog — Sprint 54 (ideo-kernel-slim)
 
 > Started: 2026-12-30 | Branch: claude/sprint-54-ideo-kernel-slim-f2d4b3 | PO: SeaPawn | SM: Master | Dev: Developer (Sprint 54)
-> Now: Increment — Slice 1–2 与全量本地确定性自检已通过（代码基线 `7361762`），停在 `Gate (Increment → Test)` 待独立验收
-> Waiting for PO: 待 Master / PO 签发 `Gate (Increment → Test)` 并开展独立 `## 5. Test`
+> Now: Test 独立验收全部通过 — `ideo-kernel` 仅留 1–3 条并删第 3 条 Sprint 尾句、`v0.10.4` 全量对齐、`AGENTS.md` 全套确定性校验绿灯，停在 `Gate (Test → Close)` / Sprint Review 门前
+> Waiting for PO: 进入 Sprint Review & Retro — 请审阅 diff 并决定签发 `Gate (Test → Close)`、本地合入 `refs/heads/claude/sprint-54-ideo-kernel-slim-f2d4b3` 至 `S:\IDEO-Scrum` `main` 及后续 `v0.10.4` 发版/PR/Tag 授权
 
 ## 1. Why
 
@@ -88,8 +88,26 @@ Gate (How → Increment): 2026-12-30T03:16+08:00 — PO 明确批准直接开冲
 | 实包清单预演 | `npm pack --dry-run --json --ignore-scripts` | PASS（`@seapawn/ideo-scrum@0.10.4`，85 entries，220,764 B / 697,084 B unpacked） |
 | 本期冲刺日志解析检查 | `board_check.check.read_project('.')` | PASS（0 security_errors，0 format_errors，0 warnings） |
 
-Gate (Increment → Test): Pending
+Gate (Increment → Test): 2026-12-30T03:39+08:00 — PO 全权授权 Master 推进至 Review 前闭环；Slice 1–2（`1b95a4a`、`7361762`）与自检证据（`b955613`）齐全
 
 ## 5. Test
+
+### 5.1 Master 独立核验（`2026-12-30T03:39+08:00`）
+
+- **改动范围与逐行 diff 核验**：
+  - `git diff 2d7124a..1b95a4a -- plugins/ideo-scrum/skills/ideo-kernel/SKILL.md`：`## Use Protocol` 仅留第 1–3 条、整段删除第 4–6 条，第 3 条精准删去 `or staging an expert-interview ritual; after drafting a goal, pair fragile premises with checkable failure questions (../sprint-kernel/methods/risk-questions.md)` 并收尾于 `...instead of guessing.`。
+  - `git diff 1b95a4a..7361762`：`plugins/ideo-scrum/.claude-plugin/plugin.json`、`package.json`、`README.md`、`README.zh-CN.md` 全部由 `0.10.3` 统一对齐为 `0.10.4`，`CHANGELOG.md` 顶部新增 `## [0.10.4] — 2026-12-30` 条目。
+  - 仓内全文检索已删第 4–6 条与第 3 条尾句短语：除 `ProductBacklog.md`/`SprintBacklog.md` 外零残留；冻结文件（`AGENTS.md`、`CLAUDE.md`、`scrum/ProductBacklog.md`、`plugins/ideo-scrum/skills/sprint-kernel/SKILL.md`）均为 `0 B` diff。
+- **全套确定性校验（Master 独立重跑，锚定 `b955613`）**：
+  - `claude plugin validate --strict plugins/ideo-scrum` & `.`：PASS（0 errors）
+  - `node --test scripts/check_dsh.mjs`：PASS（73/73，0 fail / 0 skip，215.8s）
+  - `node --test scripts/hooks_test/monorepo-security.test.mjs`：PASS（21/21，0 fail / 0 skip，60.6s；首轮并发压测时 `S47-26` `dtMs < 1500` 瞬时波动已单跑复现排除，确认为本机并行 CPU 争用而非回归）
+  - `node scripts/check_release.mjs`（含 `--tag v0.10.4`）& `--selftest`：PASS（`ok: true`, `version: "0.10.4"`；12/12 cases）
+  - `node scripts/check_pack.mjs` & `--selftest`：PASS（`@seapawn/ideo-scrum@0.10.4`, 85 entries, 4 skillReferenceFiles；37/37 cases）
+  - `python -X utf8 -I scripts/check_docs.py` & `--selftest`：PASS（7 docs, 53 links, 0 errors；17/17 cases）
+  - `python -X utf8 -I scripts/board_check/check.py selftest`：PASS（248/248 cases）
+  - `python -X utf8 -I plugins/ideo-scrum/board/scrum-board-server.py --selftest`：PASS（67/67 cases）
+  - `npm pack --dry-run --json --ignore-scripts`：PASS（`@seapawn/ideo-scrum 0.10.4`, 85 files）
+- **验收结论**：**PASS** — 满足 Sprint Goal、全部 AC 与 DoD，未执行 `git push` / PR / 打 tag / 合并，止步 `Gate (Test → Close)` 待 PO Sprint Review & Retro。
 
 Gate (Test → Close): Pending
