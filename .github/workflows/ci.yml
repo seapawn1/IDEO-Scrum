@@ -67,7 +67,7 @@ jobs:
       - name: 1/8 DSH and hook contract tests (dual entrypoints + parity)
         run: |
           set -o pipefail
-          NO_COLOR=1 node --test --test-reporter=spec dsh/test scripts/hooks_test | tee "$RUNNER_TEMP/dsh-dir.log"
+          NO_COLOR=1 node --test --test-reporter=spec "dsh/test/*.test.mjs" "scripts/hooks_test/*.test.mjs" | tee "$RUNNER_TEMP/dsh-dir.log"
           NO_COLOR=1 node --test --test-reporter=spec scripts/check_dsh.mjs | tee "$RUNNER_TEMP/dsh-agg.log"
           python -X utf8 -I - <<'PY'
           import os, pathlib, re

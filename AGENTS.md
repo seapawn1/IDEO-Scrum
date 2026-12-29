@@ -35,7 +35,7 @@ Run checks that cover the changed files. The standard local set is:
 ```sh
 claude plugin validate --strict plugins/ideo-scrum
 claude plugin validate --strict .
-node --test dsh/test scripts/hooks_test
+node --test "dsh/test/*.test.mjs" "scripts/hooks_test/*.test.mjs"
 node --test scripts/check_dsh.mjs
 node scripts/check_release.mjs
 node scripts/check_release.mjs --selftest

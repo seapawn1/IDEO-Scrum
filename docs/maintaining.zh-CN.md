@@ -22,7 +22,7 @@ Stakeholder 使用为该角色配置的宿主工具。它的边界是从外部�
 ```sh
 claude plugin validate --strict plugins/ideo-scrum
 claude plugin validate --strict .
-node --test dsh/test scripts/hooks_test
+node --test "dsh/test/*.test.mjs" "scripts/hooks_test/*.test.mjs"
 node --test scripts/check_dsh.mjs
 node scripts/check_release.mjs
 node scripts/check_release.mjs --selftest
