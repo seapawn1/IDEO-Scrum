@@ -23,6 +23,8 @@ Stakeholder 使用为该角色配置的宿主工具。它的边界是从外部�
 claude plugin validate --strict plugins/ideo-scrum
 claude plugin validate --strict .
 node --test scripts/check_dsh.mjs
+node scripts/check_release.mjs
+node scripts/check_release.mjs --selftest
 node scripts/check_pack.mjs
 node scripts/check_pack.mjs --selftest
 python -X utf8 -I scripts/check_docs.py
@@ -37,6 +39,6 @@ python -X utf8 -I plugins/ideo-scrum/board/scrum-board-server.py --selftest
 
 [`AGENTS.md`](../AGENTS.md) 是共用仓库规约；[`CLAUDE.md`](../CLAUDE.md) 导入它。`package.json` 不加 scripts 或依赖，DSH tarball 不包含 `docs/`、`scrum/` 与仓库工具。纯内容修改不改版本号。
 
-发版时同步更新插件版本、两份 README 版本标记、包元数据与更新记录。通过 Release 工作流发起 Release PR，审阅生成改动与检查结果，并按要求获得授权后合并。推送 `v*` tag 会启动独立的 GitHub Release 工作流。日常冲刺收官不打 tag，既有 tag 保留。
+发版时开 Release PR，同步插件与包版本、两份 README 版本标记及最新 changelog 条目。PR 工作流会运行发版校验器。经授权合并后，只有得到明确授权的匹配 `vX.Y.Z` tag 才会启动 `release.yml`；该工作流核对 tag 并创建 GitHub Release。日常冲刺收官不打 tag，既有 tag 保留。`1.0.0` 前不启用 `main` 分支保护。
 
 原始测试输出放仓库外。提交证据时不得包含服务商地址、凭据或令牌。

@@ -23,6 +23,8 @@ Run the checks that match the changed files. The deterministic CI workflow runs 
 claude plugin validate --strict plugins/ideo-scrum
 claude plugin validate --strict .
 node --test scripts/check_dsh.mjs
+node scripts/check_release.mjs
+node scripts/check_release.mjs --selftest
 node scripts/check_pack.mjs
 node scripts/check_pack.mjs --selftest
 python -X utf8 -I scripts/check_docs.py
@@ -37,6 +39,6 @@ python -X utf8 -I plugins/ideo-scrum/board/scrum-board-server.py --selftest
 
 [`AGENTS.md`](../AGENTS.md) is the shared repository rule file; [`CLAUDE.md`](../CLAUDE.md) imports it. Keep `package.json` free of scripts and dependencies, and keep `docs/`, `scrum/`, and repository tooling out of the DSH tarball. Do not change versions with content-only changes.
 
-For a release, update the plugin version, both README version markers, package metadata, and changelog entry together. Open a Release PR through the release workflow, review the generated changes and checks, and merge only with the required authorization. A `v*` tag starts the separate GitHub Release workflow. Routine Sprint closeout does not create a tag; existing tags are retained.
+For a release, open a Release PR that aligns the plugin and package versions, both README version markers, and the newest changelog entry. The PR workflow runs the release checker. After authorized merge, an explicitly authorized matching `vX.Y.Z` tag starts `release.yml`, which verifies the tag and creates a GitHub Release. Routine Sprint closeout does not create a tag; existing tags are retained. Keep `main` branch protection disabled until `1.0.0`.
 
 Keep raw test output outside the repository. Do not include provider addresses, credentials, or tokens in committed evidence.

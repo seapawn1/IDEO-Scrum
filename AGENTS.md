@@ -17,12 +17,13 @@ Use `scrum/ProductBacklog.md` and Git history for current product state. Active 
 ## Repository rules
 
 - The README describes the plugin, its file map, installation, and source authorization; do not put current repository status there.
-- The plugin version lives in `plugins/ideo-scrum/.claude-plugin/plugin.json`. Keep the marketplace manifest, `package.json`, and both README version markers aligned when making an authorized release version change.
+- The plugin version lives in `plugins/ideo-scrum/.claude-plugin/plugin.json`. For a release, keep `package.json` and both README version markers aligned, and verify the marketplace manifest still contains exactly the single core plugin.
 - `package.json` has no `scripts` or dependencies. Its `files` allowlist excludes `docs/`, `scrum/`, and repository tooling from the DSH bundle.
 - Keep plugin content self-contained. Relative references between skills must name the path, such as `../scrum-kernel/SKILL.md`.
 - Third-party excerpt files start with `> Source:` and `> License:` matching `ATTRIBUTION.md`. Register a new source in `ATTRIBUTION.md` before adding its material. The d.school sources are non-commercial.
 - When moving or renaming files, update all references in the same change and search for remaining old paths.
 - Preserve existing historical tags. Routine Sprint closeout does not create a tag; release or milestone tags require an explicit request.
+- A Release PR aligns the plugin, package, README versions, and newest changelog entry. Run `node scripts/check_release.mjs`; after authorized merge, an explicitly authorized matching `vX.Y.Z` tag runs the GitHub Release workflow. Do not enable `main` branch protection before `1.0.0`.
 - Do not push, publish, or write to an external service without explicit authorization.
 - `AGENTS.md` and `CLAUDE.md` changes require Product Owner authorization. `CLAUDE.md` remains a one-line import of `AGENTS.md`.
 - Keep raw test output outside the repository. Never commit provider addresses, credentials, or tokens.
@@ -35,6 +36,8 @@ Run checks that cover the changed files. The standard local set is:
 claude plugin validate --strict plugins/ideo-scrum
 claude plugin validate --strict .
 node --test scripts/check_dsh.mjs
+node scripts/check_release.mjs
+node scripts/check_release.mjs --selftest
 node scripts/check_pack.mjs
 node scripts/check_pack.mjs --selftest
 python -X utf8 -I scripts/check_docs.py
