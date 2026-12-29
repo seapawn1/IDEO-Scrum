@@ -104,6 +104,13 @@ Gate (What → How): 2026-12-29T18:45:49+08:00 — PO 确认 Sprint 52 全部精
 
 | Done | Slice | Actionable Plan |
 | :---: | --- | --- |
+|  | 伴生插件与 DSH 运行时撤除（PBI-154） | 删除 `plugins/ideo-scrum-wiki/`、`scripts/wiki_lint.py` 及伴生清单/打包/CI/行尾规则；净化 `dsh/{index.js,chunks.js,locale/*}`、`scripts/check_dsh.mjs`、`scripts/check_pack.mjs`，保留 `scrum/ideo-wiki-simplification/prototype/` 原样；运行对应自测、`npm pack` 检查与主插件/根清单严格校验。 |
+|  | 全权限 Stakeholder 与主核旧词清理（PBI-154） | 移除主 `stakeholder.md` 的工具限制；在 `cordis.patch.yml` 解锁 DSH 文件工具并按平台挂载 shell/web 工具，更新全权限表述与静态断言；清理主核、方法卡、词汇表及校验夹具中的外层头脑风暴旧词；运行 `check_dsh.mjs`、严格校验与 plugin-validator。 |
+|  | 多轨 advisor 通用跳过（PBI-151） | 将 `commitments.sh` 的旧匹配改为通用 `*:advisor \| advisor`，同步 monorepo 设计文档；为 `S47-34` 补齐 `advisor`/`second-opinion:advisor`/`custom:advisor` 正例与 `advisor-x`/其他类型负例；运行 DSH 测试、严格校验与 hook validator。 |
+|  | IDEO 任意落位、嵌套与裁剪看板（PBI-152） | 更新 `ideo-kernel` 与 IDEO 模板，明确独立/跨产品/`scrum/sprint-*/ideo-*/` 嵌套及五模式自由裁剪；同步服务端、HTML、`board_check` 的发现、指纹、refs、瞬态恢复、`/log` 白名单、`For:` 解析与动态 Gate；补嵌套/裁剪正负例并运行两套 selftest，保持既有回归全绿。 |
+|  | 仓内角色卡删除、原料归档与规约清洗（PBI-153） | 删除 `.claude/agents/` 三张角色卡并清理死引用；将 `raws/` 与中文译稿迁入 `docs/archive/`，脱敏盘符样例并移除 `.gitattributes` 旧规则；重写 `check_docs.py` 的 departures 外部依赖，清理双语文档/ATTRIBUTION/脚本引用，按 PO 授权精简 `AGENTS.md`；保留三个既有 docs 文件与 prototype 原样。 |
+|  | 单插件 CI、PR 模板与 Release PR（PBI-141） | 新增 PR 模板、零依赖发版一致性 selftest 与 `v*` Release workflow；移除 CI 的 Wiki 检查并加入 board server selftest；在 `AGENTS.md` 补齐 PR/CI/Release PR 规约，注明 `driver.py selftest` 仅本地预检、1.0.0 前不启用分支保护；施工期不改版本、不 push、不打 tag。 |
+|  | 全量收口核验（PBI-154/153/151/152/141） | 逐项运行更新后的确定性校验、双插件/根严格校验、打包检查、文档与看板 selftest；扫描活文件旧值、归档盘符、角色卡死链与 npm 包内容；确认 `scrum/ProductBacklog.md`、`scrum/ScrumBoard.html`、prototype 与非 How 章节保持 0 B diff，并记录失败项后再交 Gate。 |
 
 Gate (How → Increment): Pending
 
