@@ -114,6 +114,7 @@ Gate (How → Increment): 2026-12-29T23:14:30+08:00 — Master 依 PO 2026-12-29
 - **边界与运行态声明**：
   - 冻结文件对比 `4f58b4d` 均为 **`0 B` diff**：`scrum/ProductBacklog.md`、`scrum/ScrumBoard.html`、`plugins/ideo-scrum/board/scrum-board-server.py`、`cordis.patch.yml`、`plugins/ideo-scrum/.claude-plugin/plugin.json`；
   - 本机无 DSH `0.2.x` 运行态，DSH 侧经 Node ESM 合约与 `apply()` 模拟测试验证（`cordis.patch.yml` 保持仓根未动）。
+- **审阅返修（`1f95223`）**：吸收 `GPT-6.3 Astra` 全量 6 项 P2 + 2 项卫生项（`monorepo-locking` 解构 `rmRetry`、`ci.yml` 全 6 项计数与 `dash`/`mawk` 强校验、`S53-02` 剥离注释/字串、`package.json exports["."]` 双端强校、`board_check` 多 worktree `sys.modules` 隔离与冷启动 `-I -B` 63 符号门面、`S53-01` 增 `command .` 返回非零与目录占位 lib 容错、`check_pack` 归并多重 `./`、清 7 处 EOF 空行），复验 `dsh/test + monorepo-locking` 32/32、其余裁剪文件 14/14、`check_pack` 85/0 + `--selftest` 37/37、`board_check selftest` 248/248、`driver.py` ok、`git diff --check main..HEAD` 0 输出。
 
 Gate (Increment → Test): 2026-12-30T00:05:00+08:00 — Master 依 PO 2026-12-29T19:05:16+08:00 全权授权签发通过，冻结产物代码基线 `56aaf28`（含增量证据 `6e69147`，全部冻结文件 `0 B` diff），正式进入 Master 独立三层 5. Test
 
