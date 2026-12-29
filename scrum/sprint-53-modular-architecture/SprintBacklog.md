@@ -1,7 +1,7 @@
 # Sprint Backlog — Sprint 53 (modular-architecture)
 
 > Started: 2026-12-29 | Branch: claude/sprint-53-modular-architecture-cccc0f | PO: SeaPawn | SM: Master | Dev: IDEO-Scrum # [dev]-Sprint 53
-> Now: How — 已吸收独立 second-opinion（fable/max）审阅意见补强 1. Why 与 2. What 并签发 Gate (What → How)，交 Developer 拟定 ## 3. How
+> Now: Increment — Master 已审阅 5 片 How 并签发 Gate (How → Increment)，交 Developer 按切片本地施工
 > Waiting for PO: None（PO 已于 2026-12-29T19:05:16+08:00 全权授权 Sprint 53 至 PR 合并本地收官，Review & Retro 留待三期结束后统一主持）
 
 ## 1. Why
@@ -45,6 +45,8 @@ flowchart TD
 
 ### 2.2 Refinement
 
+选中条目：PBI-156
+
 - **唯一选入条目**：`PBI-156`（独立估模：`L`），纯架构机械重构——只改文件位置、导入路径与兼容门面，**零行为偏移、零版本号改动、不预做 `PBI-124` 或 `PBI-155` 的任何产品/解析/渲染语义调整、不动暂缓的 `PBI-100` `baseUrl`**。
 - **Master 依 PO 全权授权并结合独立 `second-opinion`（`fable` / `max`）审阅拍板的边界决策**：
   1. **`cordis.patch.yml` 留在仓根不动 + 路径闭包白名单**：规避无法在本机实测验证的 DSH `0.2.x` `baseUrl` 风险；`dsh/` 源码收拢至 `dsh/src/`，DSH 测试落 `dsh/test/`；`package.json` `files` 删除 `"dsh/"`、显式保留 `"cordis.patch.yml"` 并加入 `"dsh/src/"` 与 `"dsh/locale/"`；`check_pack.mjs` 强制闭包规则（除根部 `cordis.patch.yml` 外，所有入包 `dsh/` 路径必须匹配 `dsh/src/**` 或 `dsh/locale/**`，拒绝 `dsh/test/**`、旧 `dsh/*.js` 及任何其他 `dsh/*`）。
@@ -77,7 +79,7 @@ Gate (What → How): 2026-12-29T23:08:30+08:00 — Master 依 PO 2026-12-29T19:0
 |  | S4: `scripts/board_check/` 拆包与 `importlib` 门面兼容 (PBI-156) | 将 4,288 行 `check.py` 拆分为 `scripts/board_check/{__init__,constants,discovery,parser,how_table,validator,fixtures_helper,selftest_core,selftest_rules,selftest_live}.py` 与薄 CLI/门面 `check.py`（零解析/渲染/校验语义变更，不碰 `PBI-124`/`PBI-155`）；在 `check.py` 顶部引导 `HERE.parent` 入 `sys.path` 以兼容 Python `-I` 隔离模式与 `spec_from_file_location`，顶层完整 re-export 公开符号（覆盖 `stranger_test/driver.py` 的 `TEMPLATE`/`reference_data`/`make_page` 与 `verify.py` 的 `TEMPLATE`/`check_page` 及 `read_project`/`discover`/`selftest`/`main`）；在 `selftest` 中新增 `importlib.util.spec_from_file_location` 真实加载契约用例；在 `python -X utf8 -I` 下跑通 `selftest`（`≥242`）、`ref`、`check`，并验证 Windows 本地 `python -X utf8 -I -B scripts/stranger_test/driver.py selftest` 零修改全绿。 |
 |  | S5: CI、维护文档与 `AGENTS.md` 同步及全量回归收口 (PBI-156) | 更新 `.github/workflows/ci.yml` 覆盖 `node --test dsh/test scripts/hooks_test`、`node --test scripts/check_dsh.mjs`（含双入口集合等价校验）及 `board_check/check.py` 的 `selftest` + 基于 `fixtures/acme` 与仓外临时文件的 `ref`/`check`（避免冲刺期冻结的 `scrum/ScrumBoard.html` 误红）；同步更新 `AGENTS.md`、`README.md`、`README.zh-CN.md`、`docs/maintaining.md`、`docs/maintaining.zh-CN.md`（严守双语结构与代码块一致）及 `docs/monorepo-scrum-design.md` 活路径处；全量跑通本地确定性校验矩阵（含 `check_release`、`check_docs`、`check_pack`、`scrum-board-server --selftest`、`driver.py selftest`、`claude plugin validate --strict` 与 Haiku `plugin-validator`）并核验冻结文件 `0 B` diff。 |
 
-Gate (How → Increment): Pending
+Gate (How → Increment): 2026-12-29T23:14:30+08:00 — Master 依 PO 2026-12-29T19:05:16+08:00 全权授权签发通过，放行 5 片垂直切片本地施工；Git 范围限定仅在隔离工作树分支 `claude/sprint-53-modular-architecture-cccc0f` 按逻辑切片本地提交，保持 `scrum/ProductBacklog.md`、`scrum/ScrumBoard.html`、`plugins/ideo-scrum/board/scrum-board-server.py` `0 B` diff，不改版本号、不打 tag、不 `git push`、不开 PR，保持 `## 5. Test` 留空并停在 `Gate (Increment → Test)` 前
 
 ## 4. Increment
 
