@@ -38,15 +38,9 @@ const REQUIRED_EXACT_PATHS = [
   'plugins/ideo-scrum/board/scrum-board-template.html',
   'plugins/ideo-scrum/board/scrum-board-server.py',
   'plugins/ideo-scrum/icon.png',
-  'plugins/ideo-scrum-wiki/agents/advisor.md',
-  'plugins/ideo-scrum-wiki/skills/second-opinion/SKILL.md',
-  'plugins/ideo-scrum-wiki/skills/wiki/SKILL.md',
-  'plugins/ideo-scrum-wiki/skills/wiki/_index.md',
 ]
 
-const WIKI_DOMAINS = ['roles', 'artifacts', 'workflows', 'architecture']
 const MIN_SKILL_REF_FILES = 4
-const MIN_WIKI_TOPIC_NODES = 23
 
 const REQUIRED_NONEMPTY_PREFIXES = [
   'plugins/ideo-scrum/skills/ideo-kernel/modes/',
@@ -54,7 +48,6 @@ const REQUIRED_NONEMPTY_PREFIXES = [
   'plugins/ideo-scrum/skills/scrum-kernel/assets/',
   'plugins/ideo-scrum/skills/sprint-kernel/events/',
   'plugins/ideo-scrum/skills/sprint-kernel/methods/',
-  ...WIKI_DOMAINS.map(domain => `plugins/ideo-scrum-wiki/skills/wiki/${domain}/`),
 ]
 
 // Top-level directories/files that must never be packed into the published DSH bundle.
@@ -102,11 +95,6 @@ function discoverExpectedSkillReferences(repoRoot = ROOT) {
   return found.sort()
 }
 
-function discoverExpectedWikiFiles(repoRoot = ROOT) {
-  const wikiDir = join(repoRoot, 'plugins', 'ideo-scrum-wiki', 'skills', 'wiki')
-  return walkFiles(wikiDir, repoRoot).filter(p => p.endsWith('.md'))
-}
-
 function parsePackJson(stdout) {
   const errors = []
   let parsed
@@ -141,7 +129,7 @@ function parsePackJson(stdout) {
   return { pkg, files, errors }
 }
 
-function validatePackFiles(rawFiles, { expectedSkillRefs, expectedWikiFiles }) {
+function validatePackFiles(rawFiles, { expectedSkillRefs }) {
   const errors = []
   const seen = new Set()
   const normalized = []
@@ -181,18 +169,6 @@ function validatePackFiles(rawFiles, { expectedSkillRefs, expectedWikiFiles }) {
     }
   }
 
-  const wikiTopicFiles = expectedWikiFiles.filter(
-    p => p !== 'plugins/ideo-scrum-wiki/skills/wiki/SKILL.md' && p !== 'plugins/ideo-scrum-wiki/skills/wiki/_index.md',
-  )
-  if (wikiTopicFiles.length < MIN_WIKI_TOPIC_NODES) {
-    errors.push(`expected at least ${MIN_WIKI_TOPIC_NODES} disk wiki topic nodes, found ${wikiTopicFiles.length}`)
-  }
-  for (const wikiFile of expectedWikiFiles) {
-    if (!seen.has(wikiFile)) {
-      errors.push(`missing required companion wiki file: ${wikiFile}`)
-    }
-  }
-
   for (const p of normalized) {
     for (const seg of FORBIDDEN_TOP_LEVEL_PREFIXES) {
       if (p === seg || p.startsWith(`${seg}/`)) {
@@ -203,19 +179,10 @@ function validatePackFiles(rawFiles, { expectedSkillRefs, expectedWikiFiles }) {
   }
 
   const packedSkillRefs = normalized.filter(p => /^plugins\/ideo-scrum\/skills\/[^/]+\/references\/.+\.md$/.test(p))
-  const packedWikiTopics = normalized.filter(
-    p =>
-      p.startsWith('plugins/ideo-scrum-wiki/skills/wiki/') &&
-      p.endsWith('.md') &&
-      p !== 'plugins/ideo-scrum-wiki/skills/wiki/SKILL.md' &&
-      p !== 'plugins/ideo-scrum-wiki/skills/wiki/_index.md',
-  )
-
   return {
     ok: errors.length === 0,
     entryCount: normalized.length,
     skillReferenceFiles: packedSkillRefs.length,
-    wikiTopicNodes: packedWikiTopics.length,
     errors,
   }
 }
@@ -251,22 +218,20 @@ function runNpmPack(repoRoot = ROOT) {
 
 function checkLive() {
   const expectedSkillRefs = discoverExpectedSkillReferences(ROOT)
-  const expectedWikiFiles = discoverExpectedWikiFiles(ROOT)
   const pack = runNpmPack(ROOT)
   if (!pack.ok) {
-    const out = { ok: false, id: null, entryCount: 0, skillReferenceFiles: 0, wikiTopicNodes: 0, errors: [pack.error] }
+    const out = { ok: false, id: null, entryCount: 0, skillReferenceFiles: 0, errors: [pack.error] }
     console.log(JSON.stringify(out, null, 2))
     return 1
   }
   const parsed = parsePackJson(pack.stdout)
-  const checked = validatePackFiles(parsed.files, { expectedSkillRefs, expectedWikiFiles })
+  const checked = validatePackFiles(parsed.files, { expectedSkillRefs })
   const errors = [...parsed.errors, ...checked.errors]
   const out = {
     ok: errors.length === 0,
     id: parsed.pkg?.id ?? null,
     entryCount: checked.entryCount,
     skillReferenceFiles: checked.skillReferenceFiles,
-    wikiTopicNodes: checked.wikiTopicNodes,
     errors,
   }
   console.log(JSON.stringify(out, null, 2))
@@ -275,7 +240,6 @@ function checkLive() {
 
 function selftest() {
   const expectedSkillRefs = discoverExpectedSkillReferences(ROOT)
-  const expectedWikiFiles = discoverExpectedWikiFiles(ROOT)
   const samplePrefixFiles = [
     'plugins/ideo-scrum/skills/ideo-kernel/modes/empathize.md',
     'plugins/ideo-scrum/skills/ideo-kernel/methods/how-might-we.md',
@@ -284,7 +248,7 @@ function selftest() {
     'plugins/ideo-scrum/skills/sprint-kernel/methods/end-state-goal.md',
   ]
   const cleanFiles = Array.from(
-    new Set([...REQUIRED_EXACT_PATHS, ...samplePrefixFiles, ...expectedSkillRefs, ...expectedWikiFiles]),
+    new Set([...REQUIRED_EXACT_PATHS, ...samplePrefixFiles, ...expectedSkillRefs]),
   ).sort()
 
   const failures = []
@@ -302,7 +266,7 @@ function selftest() {
   // 1. Clean baseline passes (includes plugins/ideo-scrum/skills/scrum-kernel/references/*.md without triggering root references/ ban)
   assertCase(
     'clean baseline with skills/*/references/',
-    validatePackFiles(cleanFiles, { expectedSkillRefs, expectedWikiFiles }).errors,
+    validatePackFiles(cleanFiles, { expectedSkillRefs }).errors,
     null,
   )
 
@@ -316,10 +280,6 @@ function selftest() {
     ['drop sprint template', 'plugins/ideo-scrum/template/sprint-backlog-template.md', 'missing required packed file'],
     ['drop board template', 'plugins/ideo-scrum/board/scrum-board-template.html', 'missing required packed file'],
     ['drop board server', 'plugins/ideo-scrum/board/scrum-board-server.py', 'missing required packed file'],
-    ['drop companion advisor agent', 'plugins/ideo-scrum-wiki/agents/advisor.md', 'missing required packed file'],
-    ['drop companion second-opinion SKILL.md', 'plugins/ideo-scrum-wiki/skills/second-opinion/SKILL.md', 'missing required packed file'],
-    ['drop wiki SKILL.md', 'plugins/ideo-scrum-wiki/skills/wiki/SKILL.md', 'missing required packed file'],
-    ['drop wiki _index.md', 'plugins/ideo-scrum-wiki/skills/wiki/_index.md', 'missing required packed file'],
     [
       'drop skill reference excerpt',
       expectedSkillRefs[0],
@@ -328,18 +288,8 @@ function selftest() {
   ]
   for (const [label, dropPath, expectSub] of requiredDropCases) {
     const mutated = cleanFiles.filter(p => p !== dropPath)
-    assertCase(label, validatePackFiles(mutated, { expectedSkillRefs, expectedWikiFiles }).errors, expectSub)
+    assertCase(label, validatePackFiles(mutated, { expectedSkillRefs }).errors, expectSub)
   }
-
-  // Drop entire wiki roles/ domain
-  assertCase(
-    'drop wiki roles/ domain',
-    validatePackFiles(
-      cleanFiles.filter(p => !p.startsWith('plugins/ideo-scrum-wiki/skills/wiki/roles/')),
-      { expectedSkillRefs, expectedWikiFiles },
-    ).errors,
-    'plugins/ideo-scrum-wiki/skills/wiki/roles/',
-  )
 
   // 3. Negative assertions: injecting forbidden top-level roots must fail
   const forbiddenInjectCases = [
@@ -357,7 +307,7 @@ function selftest() {
   for (const [label, badPath, expectSub] of forbiddenInjectCases) {
     assertCase(
       label,
-      validatePackFiles([...cleanFiles, badPath], { expectedSkillRefs, expectedWikiFiles }).errors,
+      validatePackFiles([...cleanFiles, badPath], { expectedSkillRefs }).errors,
       expectSub,
     )
   }
@@ -372,12 +322,12 @@ function selftest() {
   )
   assertCase(
     'duplicate packed path',
-    validatePackFiles([...cleanFiles, 'package.json'], { expectedSkillRefs, expectedWikiFiles }).errors,
+    validatePackFiles([...cleanFiles, 'package.json'], { expectedSkillRefs }).errors,
     'duplicate packed path: package.json',
   )
   assertCase(
     'parent traversal path',
-    validatePackFiles([...cleanFiles, '../escape.txt'], { expectedSkillRefs, expectedWikiFiles }).errors,
+    validatePackFiles([...cleanFiles, '../escape.txt'], { expectedSkillRefs }).errors,
     'invalid packed path',
   )
 
