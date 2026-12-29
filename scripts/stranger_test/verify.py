@@ -46,7 +46,7 @@ SPRINT_ARCHIVE_REL = re.compile(
     r"^scrum/(?:" + LEGACY_SPRINT_DIR + r"/|" + LEGACY_DOCS_DIR + r"/(?:" + LEGACY_SPRINT_DIR + r"/)?)(sprint-\d+-[^/.]+)(?:/SprintBacklog)?\.md$"
 )
 SPRINT_FOLDER = re.compile(r"^scrum/(sprint-\d+-[^/]+)/")
-OUR_PLUGINS = ("ideo-scrum", "ideo-scrum-wiki")
+OUR_PLUGINS = ("ideo-scrum",)
 BUILTIN_PLUGIN_PREFIX = "cc-plugin-"  # Claude Code's own built-in plugins show up in init next to ours
 TOOL_SUFFIXES = {".py": ["python"], ".js": ["node"], ".sh": ["bash"], ".bat": ["cmd", "/c"], ".cmd": ["cmd", "/c"]}
 
@@ -638,7 +638,7 @@ def init_facts(rows: list, home: str) -> dict:
         "ideo_scrum_loaded": "ideo-scrum" in plugins,
         "slash_commands_of_ours": sorted(
             c for c in init.get("slash_commands", [])
-            if str(c).startswith(("ideo-scrum:", "ideo-scrum-wiki:"))
+            if str(c).startswith("ideo-scrum:")
         ),
         "memory_inside_home": bool(mem) and norm_path(mem).startswith(norm_path(home).rstrip("/") + "/"),
         "tools": init.get("tools"),

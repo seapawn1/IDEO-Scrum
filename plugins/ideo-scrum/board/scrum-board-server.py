@@ -3434,7 +3434,7 @@ def selftest() -> int:
             if is_win_junction and link_track.exists():
                 subprocess.run(["cmd", "/c", "rmdir", str(link_track)], capture_output=True)
 
-        # 6. Sprint 50 Test remediation regressions (H1..H4, M1..M6, L1, veteran-user #2)
+        # 6. Sprint 50 Test remediation regressions (H1..H4, M1..M6, L1, regression case 2)
         # H1: untagged slice with empty selected PBIs formats error cleanly without TypeError
         _, h1_errs, _ = attribute_slices_to_pbis([("1", "孤立切片", False, 12)], [], set(), ident="sprint-01-h1")
         check(
@@ -3693,7 +3693,7 @@ def selftest() -> int:
                 rc = main(cli_args)
             return rc, buf_out.getvalue(), buf_err.getvalue()
 
-        # H4, M6, L1 & veteran-user #2: --write-static default path, child-only Monorepo refusal, stale refusal, and invalid-manifest dedup
+        # H4, M6, L1 & regression case 2: --write-static default path, child-only Monorepo refusal, stale refusal, and invalid-manifest dedup
         rc_l1, _, _ = run_cli_quiet(["--project", str(single), "--write-static"])
         default_board_html = single / "scrum" / "ScrumBoard.html"
         check("l1_write_static_default_path", rc_l1 == 0 and default_board_html.is_file(), "rc=%d" % rc_l1)
@@ -3719,7 +3719,7 @@ def selftest() -> int:
         check("m6_write_static_rejects_stale_snapshot", rc_m6 != 0 and "stale" in err_m6 and not stale_out.exists(), "rc=%d err=%r" % (rc_m6, err_m6))
         sp_file.write_text(orig_sp, encoding="utf-8")
 
-        # veteran-user #2: invalid .ideo-scrum-tracks deduplicates top-level warnings vs errors
+        # regression case 2: invalid .ideo-scrum-tracks deduplicates top-level warnings vs errors
         (mono / ".ideo-scrum-tracks").write_text("# empty\n", encoding="utf-8")
         snap_inv_man = BoardMonitorEngine(mono).get_live_snapshot()
         check(

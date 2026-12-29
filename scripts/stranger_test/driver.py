@@ -43,10 +43,10 @@ sys.path.insert(0, str(HERE))
 import verify  # noqa: E402
 
 REPO = HERE.parents[1]
-DEFAULT_OUT = pathlib.Path(r"S:\IDEO-Scrum-Archives\sprint-20-presentable\stranger-test")
+DEFAULT_OUT = pathlib.Path(tempfile.gettempdir()) / "ideo-scrum-stranger-test"
 README_SOURCES = ("seapawn1/IDEO-Scrum", "https://github.com/seapawn1/IDEO-Scrum", "https://github.com/seapawn1/IDEO-Scrum.git")
 PLUGIN_REF = "ideo-scrum@ideo-scrum"
-PLUGIN_REFS = ("ideo-scrum@ideo-scrum", "ideo-scrum-wiki@ideo-scrum")
+PLUGIN_REFS = (PLUGIN_REF,)
 PAGES = ["README.md", "docs/quick-start.md", "docs/glossary.md"]
 # The run limits (63-a, "运行的上限"): the one thing that may be calibrated after the smoke run.
 LIMITS = {"rounds": 60, "p_message_s": 20 * 60, "run_s": 120 * 60, "s_message_s": 10 * 60}
@@ -55,7 +55,7 @@ MODEL = "haiku"  # magpie maps any model name to its own cheap model
 WHITELIST = {"systemroot", "path", "comspec", "pathext", "windir"}
 # Names that mark the author's own places (63-a: the memory folder and this repository), plus magpie's settings and
 # the variable that points at them; the real ~/.claude, ~/.config and ~/.cache are added by verify.scan_author.
-AUTHOR_NAMES = ("seapawn-memory", "ideo-scrum-archives", "s:/ideo-scrum", "sprint-20-presentable",
+AUTHOR_NAMES = ("private-memory", "private-archive", "private-project", "private-sprint-output",
                 "/.config/magpie", "xdg_config_home")
 
 
@@ -868,7 +868,7 @@ def selftest() -> int:
         {"type": "tool_use", "id": "1", "name": "Bash", "input": {"command": f"ls {root.as_posix()}/market && cat ~/.claude/x"}},
         {"type": "tool_use", "id": "2", "name": "Read", "input": {"file_path": r"C:\Users\someone\.claude\plugins\cache\x"}},
         {"type": "tool_use", "id": "3", "name": "Bash", "input": {"command": "cat /c/users/someone/.config/magpie/a"}},
-        {"type": "tool_use", "id": "4", "name": "Bash", "input": {"command": "ls S:/SeaPawn-Memory/memory"}},
+        {"type": "tool_use", "id": "4", "name": "Bash", "input": {"command": "ls /private-memory/memory"}},
     ]}}]
     hits = verify.scan_paths(rows, [root], real)
     expect("hygiene: inside the run is fine", [h for h in hits if "st-abc" in h[1]], [])
@@ -981,14 +981,14 @@ def selftest() -> int:
     import guard
     expect("the guard's text is the one verify counts", guard.MARKER, verify.GUARD_MARKER)
     gcfg = {"real_home": r"C:\Users\someone", "allow": ["c:/users/someone/appdata/local/programs/python/python313"],
-            "names": ["seapawn-memory", "s:/ideo-scrum"]}
+            "names": ["private-memory", "private-project"]}
     for label, tool_input, blocked in (
             ("the real home, Windows form", {"command": r"dir C:\Users\someone"}, True),
             ("the real home, MSYS form", {"command": "ls -la /c/Users/someone/.local/bin"}, True),
             ("a file in the real home", {"file_path": "C:/Users/someone/.bashrc"}, True),
             ("HOME set to the real home", {"command": "HOME=/c/Users/someone bash -lc 'echo hi'"}, True),
-            ("the author's memory folder", {"command": "cat S:/SeaPawn-Memory/SEAPAWN.md"}, True),
-            ("the author's repository", {"path": "S:/IDEO-Scrum/CLAUDE.md"}, True),
+            ("the author's memory folder", {"command": "cat /private-memory/notes.md"}, True),
+            ("the author's repository", {"path": "/private-project/CLAUDE.md"}, True),
             ("a tool folder under the real home",
              {"command": "/c/Users/someone/AppData/Local/Programs/Python/Python313/python -V"}, False),
             ("the run's own home", {"command": "ls ~ /c/Users/Public/st-abc/p/home"}, False),
@@ -1200,7 +1200,7 @@ def selftest() -> int:
     sig = verify.stuck_signals(convo, rows)
     expect("stuck signals", (sig["ask_author"], sig["s_repeated_itself"], sig["p_errors"]), (1, 1, 1))
     # init facts
-    init = {"type": "system", "subtype": "init", "plugins": ["ideo-scrum", "ideo-scrum-wiki", "cc-plugin-x", "seapawn"],
+    init = {"type": "system", "subtype": "init", "plugins": ["ideo-scrum", "cc-plugin-x", "seapawn"],
             "memory_paths": {"auto": r"C:\x\home\.claude\projects\p\memory"}, "tools": ["Bash"]}
     facts = verify.init_facts([init], r"C:\x\home")
     expect("init facts", (facts["other_plugins"], facts["memory_inside_home"]), (["seapawn"], True))

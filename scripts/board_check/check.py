@@ -1649,7 +1649,7 @@ def in_map(text, labels):
 
 
 def stop_warnings(text):
-    """A map stop is a few words (ideo-scrum-wiki artifacts/stateless-board.md): flag a label copied whole."""
+    """A map stop is a few words from the board rules: flag a label copied whole."""
     out = []
     if len(text) > 30:
         out.append("is %d characters long; cut it to a few words" % len(text))
