@@ -1,7 +1,7 @@
 # Sprint Backlog — Sprint 52 (pure-core)
 
-> Started: 2026-12-29 | Branch: claude/sprint-52-pure-core-4967de | PO: SeaPawn | SM: Master (S:\SeaPawn) | Dev: IDEO-Scrum # [dev]-Sprint 52
-> Now: Increment — Gate (How → Increment) 已由 Master 依 PO 2026-12-29 全权授权签发，Developer 按 7 条切片施工
+> Started: 2026-12-29 | Branch: claude/sprint-52-pure-core-4967de | PO: SeaPawn | SM: Master | Dev: IDEO-Scrum # [dev]-Sprint 52
+> Now: Test（返修中）— Gate (Increment → Test) 已签，冻结初版交付 a040996（日志 40379fd）；Layer ①/③ 全绿，Layer ② codex-review 检出 6 项 P1 与多处 P2，交 Developer 返修后复验
 > Waiting for PO: None（PO 全权授权至三期 PR 合并本地收官，留待统一开 Review & Retro）
 
 ## 1. Why
@@ -120,7 +120,7 @@ Gate (How → Increment): 2026-12-29T19:15:30+08:00 — Master 依 PO 2026-12-29
 - **自检证据**：DSH `66/66`；主插件与根目录 strict validation 通过；docs 53 links/0 errors、selftest `13/13`；board `234/234`、server `54/54`；pack 85 entries/0 errors、selftest `26/26`；release checker 与匹配的 `v0.10.2` 检查通过、selftest `8/8`；两个 workflow YAML 解析通过。
 - **范围**：ProductBacklog、看板与四个 prototype 均为 `0 B` diff；Ch1/Ch2 和全部 Gate 行未改；`## 5. Test` 正文留空。本地未改版本号、未创建 tag、未 push、未开 PR，停在 `Gate (Increment → Test)` 前。
 
-Gate (Increment → Test): Pending
+Gate (Increment → Test): 2026-12-29T21:48:00+08:00 — Master 依 PO 2026-12-29T19:05:16+08:00 全权授权签发，冻结初版交付提交 a040996（日志 40379fd）进入独立 5. Test（codex-review 检出 6 P1 + 关键 P2，先交 Developer 返修再复验）
 
 ## 5. Test
 
