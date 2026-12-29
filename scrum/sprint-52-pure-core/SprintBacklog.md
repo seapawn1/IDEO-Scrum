@@ -1,7 +1,7 @@
 # Sprint Backlog — Sprint 52 (pure-core)
 
 > Started: 2026-12-29 | Branch: claude/sprint-52-pure-core-4967de | PO: SeaPawn | SM: Master | Dev: IDEO-Scrum # [dev]-Sprint 52
-> Now: Test（返修中）— Gate (Increment → Test) 已签，冻结初版交付 a040996（日志 40379fd）；Layer ①/③ 全绿，Layer ② codex-review 检出 6 项 P1 与多处 P2，交 Developer 返修后复验
+> Now: Close — 三层独立 5. Test 与两轮 max 档 codex-review 返修全部复验通过（024d8bd），已签 Gate (Test → Close)，推送开 PR 验云端 Ubuntu CI 后合入收官
 > Waiting for PO: None（PO 全权授权至三期 PR 合并本地收官，留待统一开 Review & Retro）
 
 ## 1. Why
@@ -127,4 +127,27 @@ Gate (Increment → Test): 2026-12-29T21:48:00+08:00 — Master 依 PO 2026-12-2
 
 ## 5. Test
 
-Gate (Test → Close): Pending
+**独立验收方**：Master（非施工方）；**验证基线**：初冻 `a040996`（日志 `40379fd`），经两轮 `max` 档 `codex-review` 驱动返修（一轮 `b4f0d70`→`8620829`；二轮收尾 `024d8bd` / 日志 `830e41b`）后于终态 `024d8bd` 独立全量复验通过。
+
+### 三层验证台账
+
+| 层级 | 执行命令 / 通道 | 结果 |
+| --- | --- | --- |
+| **① DSH 与多轨钩子合约** | `node --test scripts/check_dsh.mjs`（含恢复的 6 组核心回归、Standard Schema v1、`S47-34` 完整正负例、`cordis.patch.yml` 平台谓词与 `.py`/非 `.md` 资源链接校验） | **PASS（69/69 通过，0 失败，0 跳过）** |
+| **① 双语文档、看板、打包、发版与隔离测试** | `check_docs.py` + `--selftest`、`board_check/check.py selftest`、`scrum-board-server.py --selftest`、`check_pack.mjs` + `--selftest`、`check_release.mjs`（+ `--tag v0.10.2` + `--selftest`）、`stranger_test/driver.py selftest` | **全绿**：docs 53 链 0 错 / `17/17`；board_check `242/242`；board-server `67/67`；pack 85 条目 0 错 / `28/28`；release `v0.10.2` 实检 + `12/12`；`driver.py selftest` 纯 JSON PASS |
+| **① CC 严格校验与结构校验器** | `claude plugin validate --strict plugins/ideo-scrum`、`.` 与独立 `plugin-dev:plugin-validator`（Haiku） | **PASS（0 阻塞错误）**；`commitments.sh` `sh -n` / `dash -n` / 纯 LF / 零 `find` / 零 bashism 通过；`ideo-kernel` `description` `1,021` 字符（≤ 1,024） |
+| **① 冻结边界与脱敏扫查** | `git diff main` + `git grep`（活文件旧值 & 归档盘符） | **PASS**：`scrum/ProductBacklog.md`、`scrum/ScrumBoard.html`、`scrum/ideo-wiki-simplification/prototype/` 均 `0 B` diff；活文件对 `ideo-scrum-wiki` / `wiki-trigger` / `wiki_lint` / `IDEO_SCRUM_RULES` / `.claude/agents` 归零；`docs/archive/` 45 文件本机盘符归零 |
+| **② 两轮跨家族 Diff 审计** | `codex-review`（`GPT-6.3 Astra` / `max` 只读沙盒）：一审 `cr-20261229T133650Z-edf39d4a`（`main..a040996`）+ 二审 `cr-20261229T142222Z-dd7b54e7`（`40d13d3..8620829`）+ Master 逐行审 `024d8bd` | **0 P0**；一审 6 P1 + 17 P2（另 Master 补 `AGENTS.md:53` Retro 路由）于 `b4f0d70`→`8620829` 修复；二审核销 5/6 P1 与绝大多数 P2，余 1 行 P1（`release.yml:67` `refs/remotes/origin/main`）与 7 处小边界 P2 于 `024d8bd` 逐一闭环并经 Master 逐行复核确认 |
+| **③ 定向运行态探针** | 临时项目实跑 `scrum-board-server.py` HTTP 探针 + 隔离 `claude-magpie.cmd` 单插件启动探针 | **PASS**：① 实时 HTTP 发现嵌套 `sprint-01-demo/ideo-nested-crop` 与 2 模式裁剪 IDEO（`stale: false`、动态 2 门），`/log` 与 `/scrum` 3 段放行 HTTP 200，4 路路径穿越与非日志路径全部拦截 HTTP 403；② 单插件隔离启动 `rc=0`，暴露 3 核 / 3 角色 / 全权限 `ideo-scrum:stakeholder`，`hook_errors: []` |
+
+### §1.2 风险问题逐项核销
+
+| 风险 | 结论 | 证据 |
+| --- | :---: | --- |
+| 整包撤除伴生插件牵动多处硬耦合 | **yes** | `check_dsh` 69/69、`check_docs` 53/0 + 17/17、`board_check` 242/242、`board-server` 67/67、`check_pack` 85/0 + 28/28、`check_release` 12/12、双 `strict` 校验与 Haiku validator 全绿，活文件旧引用归零 |
+| 拉满 `stakeholder.md` 与 DSH `cordis.patch.yml` 权限后的边界与校验 | **yes** | CC 移除 `tools`/`disallowedTools`、DSH 解锁文件与按平台挂 shell/web 且未触碰 `PBI-100` 的 `baseUrl`，`stakeholder.md` 守则清晰界定外部评测边界，`check_dsh` 精确断言平台谓词通过 |
+| `PBI-152` 嵌套/裁剪 IDEO 击穿看板解析或安全防线 | **yes** | 实时 HTTP 探针 + `board_check` 242/242 + `board-server` 67/67 验通嵌套/裁剪发现、动态 Gate、软链防线、非模式尾章与瞬时失败保护 |
+| `PBI-153` 归档与删 `.claude/agents/` 残留盘符/死链或打进 npm 包 | **yes** | 活文件与 `docs/archive/` 扫描归零，`check_pack` 85 条目 0 错确认 `docs/` 0 文件入包 |
+| `main` 领先远端未推提交的 PR 基线对齐 | **yes** | PO 2026-12-29T19:05:16+08:00 已授权 Master 先推齐 `main` 基线、再推分支开 PR 跑云端 Ubuntu CI 并合并收官（不打新版本 tag / 不自动发版） |
+
+Gate (Test → Close): 2026-12-29T22:46:00+08:00 — Master 依 PO 2026-12-29T19:05:16+08:00 全权授权签发通过，推齐基线开 PR 验云端 Ubuntu CI 后合并收官
