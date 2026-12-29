@@ -249,6 +249,15 @@ def is_safe_folder_id(ident: str, prefix: str) -> bool:
     return len(ident) > len(prefix)
 
 
+def is_safe_ideo_id(ident: str) -> bool:
+    if not isinstance(ident, str):
+        return False
+    parts = ident.split("/")
+    if len(parts) == 1:
+        return is_safe_folder_id(parts[0], "ideo-")
+    return len(parts) == 2 and is_safe_folder_id(parts[0], "sprint-") and is_safe_folder_id(parts[1], "ideo-")
+
+
 def normalize_track_arg(raw: str) -> str | None:
     """Normalize a raw track path token identically to commitments.sh normalize_track_arg()."""
     if not isinstance(raw, str) or not raw:
@@ -841,8 +850,17 @@ def resolve_ideo_target(ident: str, for_raw: str, open_sprint_ids: set[str]) -> 
     clean = (for_raw or "").strip()
     if len(clean) >= 2 and clean.startswith("`") and clean.endswith("`") and "`" not in clean[1:-1]:
         clean = clean[1:-1].strip()
-    if clean == "../ProductBacklog.md":
+    nested_sprint = ident.split("/", 1)[0] if "/" in ident else ""
+    if clean == "../ProductBacklog.md" or (nested_sprint and clean == "../../ProductBacklog.md"):
         return "product", warns
+    if nested_sprint and clean == "../SprintBacklog.md":
+        if nested_sprint in open_sprint_ids:
+            return nested_sprint, warns
+        warns.append(
+            "ideo %s: For %r points to %s, which is not an open Sprint (target is unattached)"
+            % (ident, for_raw, nested_sprint)
+        )
+        return "unattached", warns
     m = re.match(r"^\.\./(sprint-[^/]+)/SprintBacklog\.md$", clean)
     if m:
         sp_id = m.group(1)
@@ -854,7 +872,7 @@ def resolve_ideo_target(ident: str, for_raw: str, open_sprint_ids: set[str]) -> 
         )
         return "unattached", warns
     warns.append(
-        "ideo %s: For %r does not match ../ProductBacklog.md or an open Sprint (target is unattached)"
+        "ideo %s: For %r does not match a ProductBacklog.md or open Sprint (target is unattached)"
         % (ident, for_raw)
     )
     return "unattached", warns
@@ -922,7 +940,7 @@ def sprint_gates(text: str) -> list[dict]:
 
 
 def ideo_gates(text: str) -> list[dict]:
-    by_mode = {mode: {"mode": mode, "signed": False, "next": "", "text": ""} for mode in IDEO_MODES}
+    by_mode: dict[str, dict] = {}
     for line in iter_unfenced(text):
         if line is None:
             continue
@@ -938,7 +956,7 @@ def ideo_gates(text: str) -> list[dict]:
             by_mode[mode] = {"mode": mode, "signed": False, "next": "", "text": val}
         else:
             by_mode[mode] = {"mode": mode, "signed": is_gate_signed(val), "next": raw_next, "text": val}
-    return [by_mode[mode] for mode in IDEO_MODES]
+    return [by_mode[mode] for mode in IDEO_MODES if mode in by_mode]
 
 
 def extract_product_name(statement: str) -> str:
@@ -1906,23 +1924,7 @@ class WatcherSnapshotState:
                     "transient partial write (incomplete trailing mode Gate line in IdeoBacklog.md)",
                     empty_errors=[],
                 )
-            if self.last_good.get("_has_final_gate"):
-                has_final_now = False
-                for ln in unfenced_lines:
-                    s_ln = ln.strip()
-                    for pat in IDEO_GATE_LINE_RES:
-                        gm = pat.match(s_ln)
-                        if gm and gm.group(1).lower() in ("test", "测试"):
-                            has_final_now = True
-                            break
-                    if has_final_now:
-                        break
-                if not has_final_now:
-                    return self._hold_or_empty(
-                        "transient partial write (closing Test mode Gate line missing in IdeoBacklog.md)",
-                        empty_errors=[],
-                    )
-            elif self.last_good.get("_present_gate_count", 0) > 0:
+            if self.last_good.get("_present_gate_count", 0) > 0:
                 any_gate_now = any(
                     any(pat.match(ln.strip()) for pat in IDEO_GATE_LINE_RES) for ln in unfenced_lines
                 )
@@ -2220,6 +2222,21 @@ class BoardMonitorEngine:
                     parts.append((trk, ent, st_d.st_mode, *_file_stat_digest(lf)))
                 except OSError:
                     parts.append((trk, ent, None))
+                if kind == "sprint":
+                    try:
+                        nested_entries = sorted(os.listdir(scrum_dir / ent))
+                    except OSError:
+                        nested_entries = []
+                    for nested in nested_entries:
+                        if not is_safe_folder_id(nested, "ideo-"):
+                            continue
+                        nested_id = "%s/%s" % (ent, nested)
+                        nested_log = scrum_dir / ent / nested / LOG_FILES["ideo"]
+                        try:
+                            nested_stat = os.lstat(scrum_dir / ent / nested)
+                            parts.append((trk, nested_id, nested_stat.st_mode, *_file_stat_digest(nested_log)))
+                        except OSError:
+                            parts.append((trk, nested_id, None))
         return tuple(parts)
 
     def _read_working_bytes(self, rel_parts: tuple[str, ...]) -> tuple[bytes | None, str | None, str | None]:
@@ -2349,12 +2366,48 @@ class BoardMonitorEngine:
                         "source": "working copy",
                         "sha": "",
                     }
+                if kind == "sprint":
+                    try:
+                        nested_entries = sorted(os.listdir(sub_dir))
+                    except OSError as e:
+                        nested_entries = []
+                        dir_list_err = str(e)
+                    for nested in nested_entries:
+                        if not is_safe_folder_id(nested, "ideo-"):
+                            continue
+                        nested_dir, nested_err = inspect_workspace_path(
+                            self.project_root, (*scrum_parts, entry, nested), expect_dir=True
+                        )
+                        if nested_err:
+                            blocked.add(("ideo", "%s/%s" % (entry, nested)))
+                            sec_errors.append(nested_err)
+                            continue
+                        if nested_dir is None:
+                            continue
+                        nested_parts = (*scrum_parts, entry, nested, "IdeoBacklog.md")
+                        nested_path, nested_file_err = inspect_workspace_path(
+                            self.project_root, nested_parts, expect_dir=False
+                        )
+                        if nested_file_err:
+                            blocked.add(("ideo", "%s/%s" % (entry, nested)))
+                            sec_errors.append(nested_file_err)
+                            continue
+                        if nested_path is not None:
+                            nested_id = "%s/%s" % (entry, nested)
+                            found[("ideo", nested_id)] = {
+                                "git_path": "%s/%s/%s/%s" % (scrum_prefix, entry, nested, LOG_FILES["ideo"]),
+                                "parts": nested_parts,
+                                "source": "working copy",
+                                "sha": "",
+                            }
 
         branch_tree_err: str | None = None
         if branches:
             pat_map = {
-                k: re.compile(r"^%s/(%s-[^/]+)/%s$" % (re.escape(scrum_prefix), k, re.escape(v)))
-                for k, v in LOG_FILES.items()
+                "sprint": re.compile(r"^%s/(sprint-[^/]+)/SprintBacklog\.md$" % re.escape(scrum_prefix)),
+                "ideo": re.compile(
+                    r"^%s/((?:sprint-[^/]+/)?ideo-[^/]+)/IdeoBacklog\.md$" % re.escape(scrum_prefix)
+                ),
             }
             best_logs: dict[tuple[str, str], tuple[int, str, str, str]] = {}
             for bname, sha, stamp in branches:
@@ -2365,8 +2418,10 @@ class BoardMonitorEngine:
                 for rel_entry in tree_paths:
                     for kind, pat in pat_map.items():
                         m = pat.match(rel_entry)
-                        if m and is_safe_folder_id(m.group(1), kind + "-"):
-                            key = (kind, m.group(1))
+                        ident = m.group(1) if m else ""
+                        safe = is_safe_ideo_id(ident) if kind == "ideo" else is_safe_folder_id(ident, "sprint-")
+                        if m and safe:
+                            key = (kind, ident)
                             if key in found or key in blocked:
                                 continue
                             if (
@@ -2387,7 +2442,7 @@ class BoardMonitorEngine:
         transient_disc_err = dir_list_err or branch_tree_err
         if transient_disc_err:
             prev_pat = re.compile(
-                r"^%s/(?:(sprint-[^/]+)/SprintBacklog\.md|(ideo-[^/]+)/IdeoBacklog\.md)$"
+                r"^%s/(?:(sprint-[^/]+)/SprintBacklog\.md|((?:sprint-[^/]+/)?ideo-[^/]+)/IdeoBacklog\.md)$"
                 % re.escape(scrum_prefix)
             )
             for (w_trk, w_gpath), prev_w in list(self._watchers.items()):
@@ -2829,8 +2884,11 @@ class BoardMonitorEngine:
                 folder, leaf = fparts
                 if leaf == "SprintBacklog.md" and is_safe_folder_id(folder, "sprint-"):
                     allowed_file = True
-                elif leaf == "IdeoBacklog.md" and is_safe_folder_id(folder, "ideo-"):
+                elif leaf == "IdeoBacklog.md" and is_safe_ideo_id(folder):
                     allowed_file = True
+            elif len(fparts) == 3 and fparts[-1] == "IdeoBacklog.md":
+                folder = "/".join(fparts[:-1])
+                allowed_file = is_safe_ideo_id(folder)
         if not allowed_file:
             return 403, "text/plain; charset=utf-8", b"Forbidden: route restricted to active Scrum logs\n"
 
@@ -3450,6 +3508,59 @@ def selftest() -> int:
             s_m3_base["stale"] is False and len(s_m3_base["items"]) == 1 and s_m3_base["ideos"][0]["gates"][0]["signed"] is True,
             str(s_m3_base),
         )
+        # PBI-152: nested Sprint IDEO logs are discovered, resolve ../SprintBacklog.md, and may be cropped.
+        nested_dir = single / "scrum" / "sprint-01-demo" / "ideo-nested"
+        nested_dir.mkdir(parents=True, exist_ok=True)
+        (nested_dir / "IdeoBacklog.md").write_text(
+            "# IDEO Backlog — nested\n\n"
+            "> Opened: 2026-12-24 | Question: nested crop | For: ../SprintBacklog.md | Owner: Dev\n"
+            "> Now: Define\n\n"
+            "## 1. Empathize\n\nGate (Empathize → Define): 2026-12-24 — Signed\n\n"
+            "## 2. Define\n\nGate (Define → Ideate): Pending\n\n",
+            encoding="utf-8",
+        )
+        outside_ideo = single / "outside" / "ideo-not-discovered" / "IdeoBacklog.md"
+        outside_ideo.parent.mkdir(parents=True, exist_ok=True)
+        outside_ideo.write_text("# outside\\n", encoding="utf-8")
+        s_m3_nested = eng_h3.get_live_snapshot()
+        nested_cards = [x for x in s_m3_nested["ideos"] if x["id"] == "sprint-01-demo/ideo-nested"]
+        check(
+            "pbi152_nested_cropped_ideo_is_live",
+            len(nested_cards) == 1
+            and nested_cards[0]["target"] == "sprint-01-demo"
+            and nested_cards[0]["stale"] is False
+            and len(nested_cards[0]["gates"]) == 2
+            and not any(x["id"] == "ideo-not-discovered" for x in s_m3_nested["ideos"]),
+            str(s_m3_nested),
+        )
+        nested_file = nested_dir / "IdeoBacklog.md"
+        nested_file.write_text(
+            "# IDEO Backlog — nested\n\n"
+            "> Opened: 2026-12-24 | Question: nested crop | For: ../SprintBacklog.md | Owner: Dev\n"
+            "> Now: Test\n\n"
+            "## 1. Empathize\n\nGate (Empathize → Define): Signed\n\n"
+            "## 2. Define\n\nGate (Define → Ideate): Signed\n\n"
+            "## 5. Test\n\nGate (Test → Close): Signed\n",
+            encoding="utf-8",
+        )
+        eng_h3.get_live_snapshot()
+        nested_file.write_text(
+            "# IDEO Backlog — nested\n\n"
+            "> Opened: 2026-12-24 | Question: nested crop | For: ../SprintBacklog.md | Owner: Dev\n"
+            "> Now: Define\n\n"
+            "## 1. Empathize\n\nGate (Empathize → Define): Signed\n\n"
+            "## 2. Define\n\nGate (Define → Ideate): Pending\n",
+            encoding="utf-8",
+        )
+        cropped_after_full = eng_h3.get_live_snapshot()
+        cropped_card = next(x for x in cropped_after_full["tracks"][0]["ideos"] if x["id"] == "sprint-01-demo/ideo-nested")
+        check(
+            "pbi152_crop_without_test_gate_is_not_stale",
+            cropped_card["stale"] is False and len(cropped_card["gates"]) == 2,
+            str(cropped_card),
+        )
+        shutil.rmtree(nested_dir, ignore_errors=True)
+        shutil.rmtree(outside_ideo.parent.parent, ignore_errors=True)
         # M3a: PB truncated right after `## 3.` heading with 0 items
         pb_file.write_text(
             "# Product Backlog\n\n### 1.1 Product\n| 承诺 | SoloApp——面向本地开发的轻量产品。 |\n| --- | --- |\n\n"

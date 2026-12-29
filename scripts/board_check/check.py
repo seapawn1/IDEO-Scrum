@@ -36,7 +36,10 @@ LEGACY_SPRINT_ARCHIVE_DIR = "scrum/" + "sprint"
 BLOCK_RE = re.compile(r'(<script type="application/json" id="board-data">)(.*?)(</script>\s*<script>)', re.S)
 LOG_FILES = {"sprint": "SprintBacklog.md", "ideo": "IdeoBacklog.md"}
 PRODUCT_LOG = "scrum/ProductBacklog.md"
-PATHS = {k: re.compile(r"^scrum/(%s-[^/]+)/%s$" % (k, v)) for k, v in LOG_FILES.items()}
+PATHS = {
+    "sprint": re.compile(r"^scrum/(sprint-[^/]+)/SprintBacklog\.md$"),
+    "ideo": re.compile(r"^scrum/((?:sprint-[^/]+/)?ideo-[^/]+)/IdeoBacklog\.md$"),
+}
 GROUPS = ("sprint", "next", "later")
 LATER_STATUS_RE = re.compile(r"以后|\blater\b", re.I)
 WORK_ITEM_COL_RE = re.compile(r"^(?:work[ \t]+item|工作项)$", re.I)
@@ -268,6 +271,15 @@ def is_safe_folder_id(ident, prefix):
     return len(ident) > len(prefix)
 
 
+def is_safe_ideo_id(ident):
+    if not isinstance(ident, str):
+        return False
+    parts = ident.split("/")
+    if len(parts) == 1:
+        return is_safe_folder_id(parts[0], "ideo-")
+    return len(parts) == 2 and is_safe_folder_id(parts[0], "sprint-") and is_safe_folder_id(parts[1], "ideo-")
+
+
 def _git_branches(root):
     raw = git_raw(root, "for-each-ref", "--sort=refname", "--format=%(refname)%09%(objectname)%00", "refs/heads")
     if not raw:
@@ -331,6 +343,37 @@ def discover(root, security_errors=None):
             if log_file is not None:
                 rel = "scrum/%s/%s" % (entry, log_name)
                 found[(kind, entry)] = {"path": rel, "source": "working copy", "commit": ""}
+            if kind == "sprint":
+                try:
+                    nested_entries = sorted(os.listdir(sub_dir))
+                except OSError:
+                    nested_entries = []
+                for nested in nested_entries:
+                    if not is_safe_folder_id(nested, "ideo-"):
+                        continue
+                    nested_dir, nested_err = inspect_workspace_path(root, ("scrum", entry, nested), expect_dir=True)
+                    if nested_err:
+                        blocked.add(("ideo", "%s/%s" % (entry, nested)))
+                        if security_errors is not None:
+                            security_errors.append(nested_err)
+                        continue
+                    if nested_dir is None:
+                        continue
+                    nested_file, nested_file_err = inspect_workspace_path(
+                        root, ("scrum", entry, nested, "IdeoBacklog.md"), expect_dir=False
+                    )
+                    if nested_file_err:
+                        blocked.add(("ideo", "%s/%s" % (entry, nested)))
+                        if security_errors is not None:
+                            security_errors.append(nested_file_err)
+                        continue
+                    if nested_file is not None:
+                        nested_id = "%s/%s" % (entry, nested)
+                        found[("ideo", nested_id)] = {
+                            "path": "scrum/%s/%s/IdeoBacklog.md" % (entry, nested),
+                            "source": "working copy",
+                            "commit": "",
+                        }
     if (root / ".git").exists():
         best = {}
         for branch, sha in _git_branches(root):
@@ -345,8 +388,10 @@ def discover(root, security_errors=None):
                     continue
                 for kind, pat in PATHS.items():
                     m = pat.match(rel)
-                    if m and is_safe_folder_id(m.group(1), kind + "-"):
-                        key = (kind, m.group(1))
+                    ident = m.group(1) if m else ""
+                    safe = is_safe_ideo_id(ident) if kind == "ideo" else is_safe_folder_id(ident, "sprint-")
+                    if m and safe:
+                        key = (kind, ident)
                         if key in found or key in blocked:
                             continue
                         if key not in best or stamp > best[key][0] or (stamp == best[key][0] and branch < best[key][1]):
@@ -592,8 +637,14 @@ def resolve_ideo_target(ident, for_raw, open_sprint_ids):
     clean = (for_raw or "").strip()
     if len(clean) >= 2 and clean.startswith("`") and clean.endswith("`") and "`" not in clean[1:-1]:
         clean = clean[1:-1].strip()
-    if clean == "../ProductBacklog.md":
+    nested_sprint = ident.split("/", 1)[0] if "/" in ident else ""
+    if clean == "../ProductBacklog.md" or (nested_sprint and clean == "../../ProductBacklog.md"):
         return "product", warns
+    if nested_sprint and clean == "../SprintBacklog.md":
+        if nested_sprint in open_sprint_ids:
+            return nested_sprint, warns
+        warns.append("ideo %s: For %r points to %s, which is not an open Sprint (target is unattached)" % (ident, for_raw, nested_sprint))
+        return "unattached", warns
     m = re.match(r"^\.\./(sprint-[^/]+)/SprintBacklog\.md$", clean)
     if m:
         sp_id = m.group(1)
@@ -796,8 +847,8 @@ def sprint_gates(text):
 
 
 def ideo_gates(text):
-    """Extract the 5 non-linear IDEO mode Gates outside code fences; last match wins per mode."""
-    by_mode = {mode: {"mode": mode, "signed": False, "next": "", "text": ""} for mode in IDEO_MODES}
+    """Extract only the IDEO mode Gates present outside code fences; last match wins per mode."""
+    by_mode = {}
     for line in iter_unfenced(text):
         if line is None:
             continue
@@ -813,7 +864,7 @@ def ideo_gates(text):
             by_mode[mode] = {"mode": mode, "signed": False, "next": "", "text": val}
         else:
             by_mode[mode] = {"mode": mode, "signed": is_gate_signed(val), "next": raw_next, "text": val}
-    return [by_mode[mode] for mode in IDEO_MODES]
+    return [by_mode[mode] for mode in IDEO_MODES if mode in by_mode]
 
 
 def extract_product_name(statement):
@@ -2730,6 +2781,17 @@ def selftest():
         zh_pill = next((p for p in dom_res["ideoPills"] if p["name"] == "看板调研"), None)
         if not zh_pill or zh_pill["href"] != zh_hash:
             failures.append("Chinese IDEO pill hash encoding failed: %r" % zh_pill)
+        zh_data = copy.deepcopy(dom_data)
+        zh_data["ideos"] = [{
+            "id": "sprint-01-alpha/ideo-cropped", "question": "裁剪模式",
+            "for": "../SprintBacklog.md", "target": "sprint-01-alpha", "now": "Define",
+            "gates": [{"mode": "Empathize", "signed": True, "next": "Define", "text": "Signed"}],
+            "source": "working copy", "stale": False,
+        }]
+        zh_nested, _ = run_node_dom(tpl, zh_data, next_hash="#sprint-01-alpha%2Fideo-cropped")
+        nested_card = next((c for c in zh_nested["cards"] if not c["hidden"] and "裁剪模式" in c["text"]), None)
+        if not nested_card or not any(l["href"] == "sprint-01-alpha/ideo-cropped/IdeoBacklog.md" for l in nested_card["links"]):
+            failures.append("nested IDEO card link must include both validated path segments: %r" % nested_card)
         if dom_res["view"] != "card":
             failures.append("hashchange routing to Chinese IDEO card failed: view=%r" % dom_res["view"])
         visible_cards = [c for c in dom_res["cards"] if not c["hidden"]]
@@ -2740,7 +2802,6 @@ def selftest():
             want_rel = "ideo-%E7%9C%8B%E6%9D%BF%E8%B0%83%E7%A0%94/IdeoBacklog.md"
             if ("<script>alert(1)</script>" not in vc["text"]
                     or "无独立承诺" in vc["text"]
-                    or "Empathize" not in vc["text"]
                     or not any(l["href"] == "#product" for l in vc["links"])
                     or not any(l["href"] == want_rel for l in vc["links"])):
                 failures.append("Chinese IDEO card content / retired " + "ideo" + "NoGate / 5-mode Gate / link mismatch: %r" % vc)
@@ -3124,8 +3185,8 @@ def selftest():
         id_g = s40_ref["ideos"][0]["gates"]
         if ([(g["mode"], g["signed"], g["next"]) for g in id_g]
                 != [("Empathize", True, "Define"), ("Define", True, "Prototype"),
-                    ("Ideate", False, ""), ("Prototype", False, "Test"), ("Test", False, "")]):
-            failures.append("Sprint 40 IDEO non-linear 5-mode Gate last-match-wins failed: %r" % id_g)
+                    ("Prototype", False, "Test"), ("Test", False, "")]):
+            failures.append("Sprint 40 IDEO cropped-mode Gate last-match-wins failed: %r" % id_g)
         check("Sprint 40 full zh/en chunked log + 5-Gate + IDEO loop passes", s40_ref, project=s40_proj, forbid_warning=True)
         mutate("Sprint 40 unsplit em-dash product.name rejected",
                lambda d: d["product"].update(name="IDEO-Scrum——面向单人与 AI 协同的方法论插件。"),
@@ -3148,8 +3209,8 @@ def selftest():
             failures.append("Sprint 40 single-PBI rollup + .pn.done failed: %r" % s40_dom["routeItems"])
         if not s40_dom["spNodes"][0]["chips"][0]["full"] or "Gate 3/5" not in s40_dom["spNodes"][0]["metaText"]:
             failures.append("Sprint 40 overview single-PBI chip / Gate 3/5 badge failed: %r" % s40_dom["spNodes"][0])
-        if len(s40_dom["gateStrips"]) != 2 or len(s40_dom["gateStrips"][0]) != 5 or len(s40_dom["gateStrips"][1]) != 5:
-            failures.append("Sprint 40 5-Gate / 5-Mode DOM strips count mismatch: %r" % s40_dom["gateStrips"])
+        if len(s40_dom["gateStrips"]) != 2 or len(s40_dom["gateStrips"][0]) != 5 or len(s40_dom["gateStrips"][1]) != 4:
+            failures.append("Sprint 40 Sprint/IDEO cropped-mode DOM strips count mismatch: %r" % s40_dom["gateStrips"])
 
         # 8c. Legacy unmigrated format hard errors (7-col directly under ## 3, inline 3.2, legacy 3.1, unpromoted ####, unnumbered subheads, 4-col How, 3-col Slice).
         leg7 = build_fixture("acme", pathlib.Path(tmp) / "leg7")

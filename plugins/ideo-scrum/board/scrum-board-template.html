@@ -338,15 +338,21 @@
   function hashHref(id) { return '#' + encodeURIComponent(String(id || '')); }
   function isSafeFolder(id) {
     var s = String(id || '');
-    return Boolean(s && s !== '.' && s.indexOf('..') < 0 && !/[\/\\\x00-\x1f\x7f]/.test(s));
+    if (!s || s === '.' || s.indexOf('..') >= 0 || /[\\\x00-\x1f\x7f]/.test(s) || /^\/+|\/+$/ .test(s)) { return false; }
+    var parts = s.split('/');
+    if (parts.length > 2) { return false; }
+    for (var i = 0; i < parts.length; i++) {
+      if (!/^[\p{L}\p{N}][\p{L}\p{N}._-]*$/u.test(parts[i])) { return false; }
+    }
+    return true;
   }
   function safeFolderLog(id, file) {
-    return isSafeFolder(id) ? (encodeURIComponent(String(id)) + '/' + file) : '';
+    return isSafeFolder(id) ? (String(id).split('/').map(encodeURIComponent).join('/') + '/' + file) : '';
   }
   function numOf(id) { var m = /(\d+)\s*$/.exec(String(id)); return m ? m[1] : String(id); }
   function shortOf(t) { t = String(t || ''); var s = t.split(/——| — /)[0].trim(); return s || t; }
   function sprintName(s) { var m = /^sprint-(\d+)/i.exec(String(s.id)); return m ? 'Sprint ' + m[1] : String(s.id); }
-  function ideoShortName(x) { var s = String(x.id || '').replace(/^ideo-/i, ''); return s || String(x.id || ''); }
+  function ideoShortName(x) { var raw = String(x.id || ''), s = raw.split('/').pop().replace(/^ideo-/i, ''); return s || raw; }
   function goalShort(s) {
     var g = String(s.goal || ''), i = g.search(/：|: /);
     return i > 0 && i <= 24 ? g.slice(0, i) : '';
@@ -453,7 +459,7 @@
     if (isHttpLive) {
       var rel = '';
       if (!folderId) { rel = leafFile; }
-      else if (isSafeFolder(folderId)) { rel = String(folderId) + '/' + leafFile; }
+      else if (isSafeFolder(folderId)) { rel = safeFolderLog(folderId, leafFile); }
       if (!rel) { return ''; }
       return '/log?track=' + encodeURIComponent(resolvedTrackKey || '.') + '&file=' + encodeURIComponent(rel);
     }
@@ -878,6 +884,7 @@
   function ideoCard(x) {
     var c = card(x.id);
     add(c, bar(S.ideo + ' · ' + ideoShortName(x), 'var(--ideo)'));
+    if (x.stale) { add(c, h('p', 'wait', x.staleReason || S.notHere)); }
     add(c, add(layer(S.ideoQ), h('div', 'ideo-q', x.question || '—'), waitBox(x.waiting)));
     var ig = gateStrip(x.gates, true);
     if (ig) { add(c, add(layer(S.ideoModes), ig)); }

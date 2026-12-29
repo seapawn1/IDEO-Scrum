@@ -1,6 +1,6 @@
 # IDEO Backlog — <suffix>
 
-> Opened: <date> | Question: <question> | For: <../ProductBacklog.md or ../sprint-NN-<suffix>/SprintBacklog.md> | Owner: <who>
+> Opened: <date> | Question: <question> | For: <../ProductBacklog.md, ../SprintBacklog.md, or ../../ProductBacklog.md> | Owner: <who>
 > Now: <current mode and next step>
 > Waiting for PO: <pending questions, or None>
 
