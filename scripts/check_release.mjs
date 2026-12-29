@@ -12,7 +12,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url))
-const SEMVER = /^\d+\.\d+\.\d+$/
+const SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/
 
 function validateRelease(data, tag = '') {
   const errors = []
@@ -103,6 +103,14 @@ function selftest() {
     ['newest changelog mismatch fails', { ...clean, changelogVersions: ['1.2.2', '1.2.3'] }, '', true],
     ['mismatched tag fails', clean, 'v1.2.2', true],
     ['matching tag passes', clean, 'v1.2.3', false],
+    ['leading zero version fails', {
+      ...clean,
+      pluginVersion: '01.2.3',
+      packageVersion: '01.2.3',
+      readmeEnVersion: '01.2.3',
+      readmeZhVersion: '01.2.3',
+      changelogVersions: ['01.2.3'],
+    }, 'v01.2.3', true],
   ]
   const failures = []
   for (const [label, data, tag, shouldFail] of cases) {

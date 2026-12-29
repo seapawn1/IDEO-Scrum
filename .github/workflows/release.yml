@@ -49,10 +49,19 @@ jobs:
     permissions:
       contents: write
     steps:
-      - name: Checkout tag
+      - name: Checkout tag and full history
         uses: actions/checkout@v4
         with:
           ref: ${{ github.ref }}
+          fetch-depth: 0
+
+      - name: Verify tagged commit is reachable from main
+        run: |
+          git fetch --no-tags origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" FETCH_HEAD; then
+            echo "::error::The tagged commit must already be reachable from main."
+            exit 1
+          fi
 
       - name: Setup Node.js 22
         uses: actions/setup-node@v4
