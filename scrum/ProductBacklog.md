@@ -143,7 +143,7 @@ flowchart TD
 - **规模**：待估
 - **位置**：伴生插件与分发契约（`plugins/ideo-scrum-wiki/`、`.claude-plugin/marketplace.json`、`dsh/`、`package.json`、主插件 `plugins/ideo-scrum/` 相关清理与外部仓 `seapawn-plugins`）
 - **用户故事**：作为与多个 AI 角色协作的 PO，我想把带有个人偏好与细节要求的伴生工作约定从公开的 `IDEO-Scrum` 仓库剥离并迁入私有 `seapawn-plugins`，让公开的 `IDEO-Scrum` 保持纯粹干净，同时保留可按需演进的极简个人工作约定。
-- **精化**：**2026-12-28T20:40:32+08:00 立项；2026-12-29 经 `ideo-wiki-simplification` IDEO 探索收口定案**：29 篇 / 161 KB 百科式伴生 Wiki 不仅 token 沉重、维护耗神，还把情境做法写成普适指令压制 AI 常识判断（如按 diff 可自选的测试被逼成全套）。PO 最终拍板**直接从公开仓删掉该工作约定技能、将其移至私有 `seapawn-plugins` 维护**，让 `IDEO-Scrum` 保持纯粹漂亮的状态。**本轮已沉淀共识**：① 4 文件极简原型保留在 `scrum/ideo-wiki-simplification/prototype/` 作迁入 `seapawn-plugins` 种子（去 `_index.md`、`SKILL.md` 直引、PO/Master 二态授权+按需 `second-opinion`、Supporter 聚焦运营通畅不再维护看板、Stakeholder 仅作可选 Review 外部视角且取消一档/二档分档、按 diff/风险比例选测、Retro 按适用性归位、收官仅留简洁方向）；② 同步清理主插件 `ideo-kernel` 中已被 PO 废除的「外层头脑风暴」措辞，并评估 `plugins/ideo-scrum/agents/stakeholder.md` 是否放开正常工具集；③ **待 Sprint Planning 拍板的开放点**：从 `IDEO-Scrum` 撤出**整个伴生插件 `plugins/ideo-scrum-wiki/`**（含 `second-opinion` 与 `advisor`，同步清理 `dsh/`、`marketplace.json`、`package.json`、`scripts/wiki_lint.py`、`check_pack.mjs` 与 `check_dsh.mjs`），还是**仅删除 `skills/wiki/`** 而保留 `second-opinion` + `advisor`。仓库整理（`PBI-153`）与发版 PR（`PBI-141`）仍分项跟踪。
+- **精化**：**2026-12-28T20:40:32+08:00 立项；2026-12-29 经 `ideo-wiki-simplification` 收口并完成分诊定案（来源：`fb-052`、`fb-054`）**：29 篇 / 161 KB 百科式伴生 Wiki 不仅 token 沉重、维护耗神，还把情境做法写成普适指令压制 AI 常识判断（如按 diff 可自选的测试被逼成全套）。PO 拍板**从公开仓整包撤出伴生插件 `plugins/ideo-scrum-wiki/`**（含 `skills/wiki/`、`second-opinion` 与 `advisor`，同步清理 `dsh/`、`marketplace.json`、`package.json`、`scripts/wiki_lint.py`、`check_pack.mjs` 与 `check_dsh.mjs`），让 `IDEO-Scrum` 回归单插件纯粹框架。**本轮已沉淀共识与落地范围**：① 4 文件极简原型保留在 `scrum/ideo-wiki-simplification/prototype/` 作为种子移交私有 `SeaPawn-Plugins`（对应 `PBI-039`，`second-opinion` 留 `SeaPawn-Plugins` 独立维护）；② 同步清理主插件 `ideo-kernel` 中已被 PO 废除的「外层头脑风暴」措辞；③ 落实 `fb-054`：放开主插件 `plugins/ideo-scrum/agents/stakeholder.md` 的正常工具集（不再只给 4 个受限只读工具，同步 DSH 预设并明确 Stakeholder 负责端到端体验测试、代码 diff 审查交专门 review 模型，同时保留不误改真实工作树的边界约束）。仓库整理（`PBI-153`）与发版 PR（`PBI-141`）仍分项跟踪。
 
 ### PBI-124：看板系统重新设计
 
@@ -151,7 +151,7 @@ flowchart TD
 - **规模**：待估
 - **位置**：插件：`plugins/ideo-scrum/board/`、`plugins/ideo-scrum/icon.png`、看板约定与 `scripts/board_check/`
 - **用户故事**：作为 PO，我想重新设计整个看板系统的整体视觉模板与插件图标，并厘清跨宿主与公私工作台的远期架构边界，以便看板与插件在视觉与宿主形态演进上统一简洁
-- **精化**：来源：2026-12-10 PO 提出（2026-12-12 PO 由「以后」调为「待选」）。整体重做看板视觉与 HTML 模板，届时拟借助 Claude Design 设计；**2026-12-12 PO 补充**：更新看板系统时一并重新设计插件图标 `plugins/ideo-scrum/icon.png`（届时同步检视 DSH 图标导出与伴生插件图标视觉一致性）；**2026-12-23 PO 并入 `fb-030`**：设计时须一并权衡三条远期边界——(a) CC 端静态 HTML 看板去留（是否远期精简并专做 DSH 原生交互看板）；(b) 通用插件看板 vs SeaPawn 自用专属看板的拆分（共享底层解析还是彻底分开）；(c) 个人自用工作台（番茄、反馈、日记等）留 `SeaPawn` 私有工作区，不掺入对外通用插件。**2026-12-24 去重分流**：原挂在本条下的「本地常驻服务端实时扫描自动刷新（`fb-006`）」与「单/多 `scrum/` 轨道自动发现及活跃 Sprint 实时监测（`fb-048`、`fb-038` 扩容诉求）」已由 PO 拍板单列为 `PBI-149` 并于 Sprint 50 交付落地，本条聚焦整体视觉模板重做、图标重设计与 `fb-030` 远期宿主形态重构。
+- **精化**：来源：2026-12-10 PO 提出（2026-12-12 PO 由「以后」调为「待选」；**2026-12-29 PO 明确本批暂不做**）。整体重做看板视觉与 HTML 模板，届时拟借助 Claude Design 设计；**2026-12-12 PO 补充**：更新看板系统时一并重新设计插件图标 `plugins/ideo-scrum/icon.png`（届时同步检视 DSH 图标导出与伴生插件图标视觉一致性）；**2026-12-23 PO 并入 `fb-030`**：设计时须一并权衡三条远期边界——(a) CC 端静态 HTML 看板去留（是否远期精简并专做 DSH 原生交互看板）；(b) 通用插件看板 vs SeaPawn 自用专属看板的拆分（共享底层解析还是彻底分开）；(c) 个人自用工作台（番茄、反馈、日记等）留 `SeaPawn` 私有工作区，不掺入对外通用插件。**2026-12-24 去重分流**：原挂在本条下的「本地常驻服务端实时扫描自动刷新（`fb-006`）」与「单/多 `scrum/` 轨道自动发现及活跃 Sprint 实时监测（`fb-048`、`fb-038` 扩容诉求）」已由 PO 拍板单列为 `PBI-149` 并于 Sprint 50 交付落地，本条聚焦整体视觉模板重做、图标重设计与 `fb-030` 远期宿主形态重构。
 
 ### PBI-100：DSH 深度原生插件重构
 
@@ -159,15 +159,7 @@ flowchart TD
 - **规模**：L
 - **位置**：分发：DSH（①② 入口与宿主适配）
 - **用户故事**：作为用 DSH 的熟手，我想把 DSH 重构为深度原生插件（含自定义模式与 Web UI，同时共用核心方法论正文），以便摆脱组合式分发限制、发挥 DSH 原生能力
-- **精化**：2026-12-12 PO 由「以后」调为「待选」；原第一步「现行薄壳原型解耦与截断修复」已于 Sprint 32 / `PBI-112` 完成。本条聚焦深度原生 Cordis 插件重构：自定义 Web UI、专属 `IDEO-Scrum` 模式、原生配置与钩子。**底线**：核心方法论正文继续单源共用，不分裂两套规则；涉及大量 tradeoff 待后续细聊。**2026-12-22 PO 分诊并入三项输入**：① **`fb-014`**：评估移除或放宽 `package.json` 的 `engines.dsh` 版本门禁（当前 `<0.3.0` 硬上限在 DSH `0.3.0-rc.x` 被跳过）；② **`fb-015`**：评估 1.0.0 采用 npm 分发与预编译产物（规避 `pnpm>=10` `prepare`/`allowBuilds` 阻力）；③ **`fb-021`**：角色分权薄 UI 插件方向（借壳 `dsh-timeline` 四机制与右侧栏/停靠条，同时严守 Git Markdown 唯一真源、不另存状态）。
-
-### PBI-133：修复 DSH 0.3.0-rc.4 Stakeholder 预设因 `baseUrl` 指向 profile 目录报 `ENOENT`
-
-- **状态**：待选
-- **规模**：S
-- **位置**：分发：DSH（①② 入口与宿主适配）
-- **用户故事**：作为用 DSH 的熟手，我想在 DSH `0.3.0-rc.4` 中启用 `@seapawn/ideo-scrum` 时 Stakeholder 预设能正常加载而不报 `ENOENT`，以便在 DSH 内顺利召唤只读 Stakeholder 评审
-- **精化**：**2026-12-22 PO 核实后立项（来源：`fb-018`，已核实属实）**：`cordis.patch.yml:17` 使用 `new URL('./plugins/ideo-scrum/agents/stakeholder.md', baseUrl)`，在 `@deepseek-ai/dsh-agent-preset` 子插件上下文中 `baseUrl` 指向用户 profile 目录（`~/.dsh/profiles/web/`）而非 `@seapawn/ideo-scrum` 包根，导致加载即报 `ENOENT` 标红失败。同步核查 `package.json` `exports`（缺 `./package.json` 等导出）及 `scripts/check_dsh.mjs:368` 静态字面量断言，并在隔离 DSH `0.3.0-rc.4` profile 实机验通。
+- **精化**：2026-12-12 PO 由「以后」调为「待选」（**2026-12-29 PO 明确本批暂不做，并将原 `PBI-133` 直接并入本条**）；原第一步「现行薄壳原型解耦与截断修复」已于 Sprint 32 / `PBI-112` 完成。本条聚焦深度原生 Cordis 插件重构：自定义 Web UI、专属 `IDEO-Scrum` 模式、原生配置与钩子。**底线**：核心方法论正文继续单源共用，不分裂两套规则；涉及大量 tradeoff 待后续细聊。**已并入四项输入**：① **`fb-014`**：评估移除或放宽 `package.json` 的 `engines.dsh` 版本门禁（当前 `<0.3.0` 硬上限在 DSH `0.3.0-rc.x` 被跳过）；② **`fb-015`**：评估 1.0.0 采用 npm 分发与预编译产物（规避 `pnpm>=10` `prepare`/`allowBuilds` 阻力）；③ **`fb-021`**：角色分权薄 UI 插件方向（借壳 `dsh-timeline` 四机制与右侧栏/停靠条，同时严守 Git Markdown 唯一真源、不另存状态）；④ **`fb-018`（2026-12-29 原 `PBI-133` 并入）**：修复 DSH `0.3.0-rc.4` 中 `cordis.patch.yml:17` 使用 `new URL('./plugins/ideo-scrum/agents/stakeholder.md', baseUrl)` 因 `baseUrl` 指向 profile 目录（`~/.dsh/profiles/web/`）而非包根导致 Stakeholder 预设报 `ENOENT` 加载失败，同步核查 `package.json` `exports`（补 `'./package.json'`）及 `scripts/check_dsh.mjs:368` 静态字面量断言并在隔离 DSH profile 实机验通。
 
 ### PBI-141：为 IDEO-Scrum 仓库建立 GitHub PR 与 CI 自动化维护流程
 
@@ -175,23 +167,23 @@ flowchart TD
 - **规模**：待估
 - **位置**：仓库工程基建（`.github/workflows/`、PR 模板／分支保护约定、`AGENTS.md` 与校验脚本）
 - **用户故事**：作为维护 IDEO-Scrum 仓库的 PO，我想把本仓库改造成基于 GitHub PR 与自动化 CI 的维护方式，以便每次改动在合并进 `main` 前由 CI 自动跑全套确定性校验、提升质量防线并减轻本地手动门禁负担
-- **精化**：**2026-12-22 PO 提出并确认入库**：目标是为本仓建立标准的 GitHub PR + CI 维护流程——在 `.github/workflows/` 落地快速确定性 CI（覆盖 `wiki_lint`、`board_check selftest`、`check_docs`、`driver selftest`、`check_dsh.mjs`、`npm pack --dry-run` 及清单校验等），并同步更新本仓 `AGENTS.md` 与合入维护约定。**2026-12-23 PO 并入 `fb-029`**（面向整个 IDEO-Scrum 插件/市场仓补齐 GitHub PR、CI、常驻自动化测试资产与合并冲突角色分工，要点见 `fb-029` 原文）。**2026-12-23 Sprint 46（[PR #1](https://github.com/seapawn1/IDEO-Scrum/pull/1) / `f5898ad`）已完成阶段 1**：落地 `.github/workflows/ci.yml`（5 组 7 入口快速确定性云端 CI，`ubuntu-latest` + `fetch-depth: 0`）、`scripts/check_pack.mjs`（含 27 项 `--selftest`）、受控红灯→修绿自证与首个完整 PR 合并闭环，并沉淀职责边界指南至 `docs/pr-ci-dod-agents-guide.md`。**剩余阶段 2（留待后续冲刺）**：在 `ideo-scrum-wiki` 落地 `fb-029`（含 PR 模式下「开 PR 即通过 `Gate (Increment → Test)`」去重、三类合并冲突分工与收官流程对齐）、更新本仓 `AGENTS.md`、评估 `driver.py selftest` 与是否开启公开仓 `main` 分支保护。**2026-12-28 PO 补充**：补齐 GitHub CI / PR 流程中的 **Release PR（发版 PR）** 环节，并预计随本批极简 Wiki 骨架重构（`PBI-154`）与仓库整理（`PBI-153`）一并做掉。
+- **精化**：**2026-12-22 PO 提出并确认入库**：目标是为本仓建立标准的 GitHub PR + CI 维护流程——在 `.github/workflows/` 落地快速确定性 CI（覆盖 `wiki_lint`、`board_check selftest`、`check_docs`、`driver selftest`、`check_dsh.mjs`、`npm pack --dry-run` 及清单校验等），并同步更新本仓 `AGENTS.md` 与合入维护约定。**2026-12-23 PO 并入 `fb-029`**（面向整个 IDEO-Scrum 插件/市场仓补齐 GitHub PR、CI、常驻自动化测试资产与合并冲突角色分工，要点见 `fb-029` 原文）。**2026-12-23 Sprint 46（[PR #1](https://github.com/seapawn1/IDEO-Scrum/pull/1) / `f5898ad`）已完成阶段 1**：落地 `.github/workflows/ci.yml`（5 组 7 入口快速确定性云端 CI，`ubuntu-latest` + `fetch-depth: 0`）、`scripts/check_pack.mjs`（含 27 项 `--selftest`）、受控红灯→修绿自证与首个完整 PR 合并闭环，并沉淀职责边界指南至 `docs/pr-ci-dod-agents-guide.md`。**2026-12-29 分诊收束剩余阶段 2**：随 `PBI-154` 撤出伴生 Wiki，原 `fb-029` 中的通用个人 PR/CI、防测试软腐烂与合并冲突分工分流至 `SeaPawn-Plugins` `PBI-039`；本条剩余工作收敛为——补齐 **Release PR（发版 PR）** 与 PR 模板、更新本仓 `AGENTS.md` 合入维护约定，并评估 `driver.py selftest` 与是否开启公开仓 `main` 分支保护，随本批（`PBI-154`/`PBI-153`）一并收尾关闭。
 
-### PBI-151：伴生第二意见跨钩子收尾——主核多轨 `SubagentStart` 通用跳过 `*:advisor` 与无头 `IDEO_SCRUM_RULES=off` 禁令对称
+### PBI-151：伴生第二意见跨钩子收尾——主核多轨 `SubagentStart` 通用跳过 `*:advisor`
 
 - **状态**：待选
 - **规模**：S
-- **位置**：双插件钩子边界（`plugins/ideo-scrum/hooks/commitments.sh`、`plugins/ideo-scrum-wiki/hooks/wiki-trigger.sh`、`docs/monorepo-scrum-design.md` 与 `scripts/check_dsh.mjs`）
-- **用户故事**：作为在多产品 Monorepo 与无头对照环境使用 IDEO-Scrum 的熟手，我想让主核 `commitments.sh` 多轨 `SubagentStart` 以无插件名耦合的通用模式跳过外部 `advisor` 子代理、并在伴生 `wiki-trigger.sh` 的 `IDEO_SCRUM_RULES=off` 提示中同步禁调 `second-opinion` 与 `advisor`，以便多轨会话去偏第二意见与无头对照臂完全零串扰
-- **精化**：**2026-12-27 Sprint 51 Review 由 `veteran-user` 第二档沙盒实跑发现转入（`NB-01`、`NB-02`；Sprint 51 因严守主插件 `plugins/ideo-scrum/` `0 B` 红线未越界修改）**：① 将 `plugins/ideo-scrum/hooks/commitments.sh:3211` 多轨 `SubagentStart` 中的旧 `second-opinion:*` 放宽为不出现 `ideo-scrum-wiki` 字样的通用 `*:advisor | advisor`（同步 `docs/monorepo-scrum-design.md` 与 `scripts/check_dsh.mjs` `S47-34` 断言）；② 在 `plugins/ideo-scrum-wiki/hooks/wiki-trigger.sh` 的 `IDEO_SCRUM_RULES=off` `SessionStart` 对照臂提示中同步补齐禁调 `ideo-scrum-wiki:second-opinion` 与 `ideo-scrum-wiki:advisor`（与 DSH `offContextText` 完全对称）。**2026-12-29 依赖注记**：若 `PBI-154` 撤出整个 `plugins/ideo-scrum-wiki/` 伴生插件，则第 ② 项随之消解，仅剩第 ① 项通用 `*:advisor | advisor` 放宽。
+- **位置**：主核多轨钩子边界（`plugins/ideo-scrum/hooks/commitments.sh`、`docs/monorepo-scrum-design.md` 与 `scripts/check_dsh.mjs`）
+- **用户故事**：作为在多产品 Monorepo 环境使用 IDEO-Scrum 的熟手，我想让主核 `commitments.sh` 多轨 `SubagentStart` 以无插件名耦合的通用模式跳过外部 `advisor` 子代理，以便多轨会话去偏第二意见完全零串扰
+- **精化**：**2026-12-27 Sprint 51 Review 由 `veteran-user` 实跑发现转入（`NB-01`、`NB-02`；Sprint 51 因严守主插件 `plugins/ideo-scrum/` `0 B` 红线未越界修改）**：① 将 `plugins/ideo-scrum/hooks/commitments.sh:3211` 多轨 `SubagentStart` 中的旧 `second-opinion:*` 放宽为不出现伴生插件字样的通用 `*:advisor | advisor`（同步 `docs/monorepo-scrum-design.md` 与 `scripts/check_dsh.mjs` `S47-34` 断言）；② **2026-12-29 定案消解**：随 `PBI-154` 整包撤出 `plugins/ideo-scrum-wiki/`，原第 ② 项（`wiki-trigger.sh` 的 `IDEO_SCRUM_RULES=off` 对照臂）随之消解，本条仅剩第 ① 项。
 
 ### PBI-152：强化 IDEO 灵活性——取消 `ideo-<suffix>/` 必放 `scrum/` 硬限制，明确模板按需裁剪与自由组合
 
 - **状态**：待选
 - **规模**：待估
-- **位置**：插件核心、模板、看板与伴生规约（`plugins/ideo-scrum/skills/ideo-kernel/SKILL.md`、`plugins/ideo-scrum/template/ideo-backlog-template.md`、`plugins/ideo-scrum/board/scrum-board-server.py` 及伴生 Wiki 相关节点）
+- **位置**：插件核心、模板与看板（`plugins/ideo-scrum/skills/ideo-kernel/SKILL.md`、`plugins/ideo-scrum/template/ideo-backlog-template.md`、`plugins/ideo-scrum/board/scrum-board-server.py`）
 - **用户故事**：作为使用 IDEO 五模式的 PO，我想保留「独立文件夹 + `IdeoBacklog.md`」的组织方式，同时取消它必须落在 `scrum/` 下的硬限制，并明确声明 IDEO 模板与五模式高度灵活、可按需裁剪组合，以便在任何位置和场景都能直接从实际需要的模式切入而不被五章固定套路绑死
-- **精化**：**2026-12-28 PO 提出并补充确认入库**：① **目录位置灵活**：保留「文件夹（`ideo-<suffix>/`）+ `IdeoBacklog.md`（及可选同级原型）」的结构形态，取消必须放在 `<track>/scrum/` 下的硬性限定，按探索所处地位与上下文灵活放置（如独立探索、跨产品探索、或归属某产品/某 Sprint 下）；② **模板与模式可自由组合裁剪**：显式声明并强调 IDEO 极强灵活性——不限使用场景与入口位置，日志**不必**从 `Empathize` 起步、也**不必**五章全齐（可直接从 `Define` 开始，也可直接删掉不需要的模式章如跳过/删去 `Ideate` 直奔 `Prototype`，怎么顺手怎么组合）；③ **开放点**：实施时需同步评估 `plugins/ideo-scrum/board/scrum-board-server.py`（当前既仅扫 `<track>/scrum/ideo-*/IdeoBacklog.md`，又默认按固定五模式 `IDEO_MODES` 及 `Test` 闭合 Gate 解析）、`template/ideo-backlog-template.md` 头部 `For:` 相对路径与裁剪说明，以及关掉 Wiki 后主插件 `ideo-kernel` 的表述。
+- **精化**：**2026-12-28 PO 提出并补充确认入库；2026-12-29 分诊并入 `fb-056`**：① **目录位置灵活**：保留「文件夹（`ideo-<suffix>/`）+ `IdeoBacklog.md`（及可选同级原型）」的结构形态，取消必须放在 `<track>/scrum/` 下的硬性限定，按探索所处地位与上下文灵活放置——涵盖独立探索、跨产品探索、以及按 `fb-056` 直接嵌套在活跃冲刺目录内（`scrum/sprint-*/ideo-*/`）；② **模板与模式可自由组合裁剪**：显式声明并强调 IDEO 极强灵活性——不限使用场景与入口位置，日志**不必**从 `Empathize` 起步、也**不必**五章全齐（可直接从 `Define` 开始，也可直接删掉不需要的模式章如跳过/删去 `Ideate` 直奔 `Prototype`，怎么顺手怎么组合）；③ **开放点**：实施时需同步评估 `plugins/ideo-scrum/board/scrum-board-server.py`（扩展发现规则支持嵌套 `scrum/sprint-*/ideo-*/` 及裁剪后非固定五模式解析）、冲刺收官删夹与嵌套未应用原型的保留边界、`template/ideo-backlog-template.md` 头部 `For:` 相对路径与裁剪说明，以及主插件 `ideo-kernel` 表述。
 
 ### PBI-153：整理清理 IDEO-Scrum 仓库冗余文档，让项目回归轻量健康
 
@@ -200,3 +192,11 @@ flowchart TD
 - **位置**：仓库整体结构与外围文档（如 `docs/`、`raws/` 及其他可清理文档资产）
 - **用户故事**：作为维护 IDEO-Scrum 仓库的 PO，我想整理并删减仓内不再需要或过重的文档与资产，以便整个项目更清爽、舒适、易于持续维护
 - **精化**：**2026-12-28 PO 提出并确认入库**：以精简冗余文档、恢复仓库轻量健康为主，暂不过度精化；PO 倾向与 `PBI-154` 合并实施（随伴生 Wiki 剥离一并清理过时配套文档与校验脚本）。**2026-12-29 PO 补充拍板**：整理仓库时，将暂留于 `scrum/ideo-wiki-simplification/ideo-scrum-wiki-zh/` 的 30 篇中文译稿（迁入前剥离 `README.md` 中的本机盘符路径）与 `raws/` 一并归档进 `docs/`，供 PO 日后手写与维护正式 Wiki 时作参考原料。
+
+### PBI-155：简化 Scrum/IDEO 模板 Gate 格式为复选框
+
+- **状态**：待选
+- **规模**：S
+- **位置**：纯骨架模板与只读看板
+- **用户故事**：作为使用 IDEO-Scrum 模板的 PO，我想把 Sprint/IDEO 日志中的 Gate 简化为复选框格式（默认同意人为 PO、可选末尾简洁签名），同时保持看板只读，以便签发门禁更直观简洁、不用反复手写冗长句式
+- **精化**：**2026-12-29 PO 分诊立项（来源：`fb-053`）**：PO 已于 2026-12-28 拍板选 A——仅改 `.md` 模板为复选框，`scrum-board-server.py` 与静态 `ScrumBoard.html` 维持只读，暂不做看板直接点签回写。实施范围涵盖 `sprint-backlog-template.md`、`ideo-backlog-template.md`、看板解析与渲染（`scrum-board-server.py`、`scrum-board-template.html`）及 `scripts/board_check/` 校验规则；需明确两项细节：① `Gate (How → Increment)` 的 `git scope` 简洁留痕方式；② 退回/拒绝语义（现行 `GATE_REFUSE_LEAD_RE`）与 `## 3. How` 完成列 `✓` 的视觉区分。
