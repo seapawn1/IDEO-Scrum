@@ -162,7 +162,7 @@ flowchart TD
 
 ### PBI-160：调整冲刺模板结构——`Refinement` 居中承接 `Why` 与 `What` 并衔接 `Map`/`HMW`
 
-- **状态**：待选
+- **状态**：在 sprint-56-refinement-stakeholder
 - **规模**：待估
 - **位置**：插件：`plugins/ideo-scrum/template/sprint-backlog-template.md`、`plugins/ideo-scrum/skills/sprint-kernel/`、双端钩子与看板解析
 - **用户故事**：作为 PO 与 AI 团队，我想把冲刺日志模板里的 `Refinement` 放在 `Why` 与 `What` 之间承前启后、并在 `What` 中衔接 `Map` 与 `HMW`，以便复杂条目先经精化对齐再自然引出后续发散与方案，减少直接掉进平庸 `How` 的卡手体验
@@ -170,7 +170,7 @@ flowchart TD
 
 ### PBI-161：精简 `ideo-kernel` 使用协议并将 `Sprint Stage` 与 `Refinement` 对齐
 
-- **状态**：待选
+- **状态**：在 sprint-56-refinement-stakeholder
 - **规模**：待估
 - **位置**：插件：`plugins/ideo-scrum/skills/ideo-kernel/SKILL.md` 及相关校验
 - **用户故事**：作为 PO 与 AI 会话，我想精简 `ideo-kernel` 的使用协议、将方法目录中原标 `Why` 的 `Sprint Stage` 改为 `Refinement` 呼应新冲刺结构，并去掉正文里对「4 篇原创方法」的反复区分，以便内核更短更顺读、与冲刺新节拍对齐
@@ -178,7 +178,7 @@ flowchart TD
 
 ### PBI-162：前移 Stakeholder 至冲刺前中段并给 `stakeholder.md` 本体微调减负
 
-- **状态**：待选
+- **状态**：在 sprint-56-refinement-stakeholder
 - **规模**：待估
 - **位置**：插件：`plugins/ideo-scrum/agents/stakeholder.md`、`plugins/ideo-scrum/skills/sprint-kernel/SKILL.md`、`plugins/ideo-scrum/commands/{master,developer}.md`、`dsh/src/index.js`
 - **用户故事**：作为 PO 与 AI 团队，我想在冲刺前中段（`Refinement`、风险前提检查与关键方案取舍）接通 Stakeholder 召唤链路，并把 `stakeholder.md` 本体调顺减负，以便需要外部视角时能低成本、低摩擦地尽早暴露 satisfaction gap，而不是拖到收尾才想起
