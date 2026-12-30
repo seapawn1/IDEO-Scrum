@@ -182,12 +182,4 @@ flowchart TD
 - **规模**：待估
 - **位置**：插件：`plugins/ideo-scrum/agents/stakeholder.md`、`plugins/ideo-scrum/skills/sprint-kernel/SKILL.md`、`plugins/ideo-scrum/commands/{master,developer}.md`、`dsh/src/index.js`
 - **用户故事**：作为 PO 与 AI 团队，我想在冲刺前中段（`Refinement`、风险前提检查与关键方案取舍）接通 Stakeholder 召唤链路，并把 `stakeholder.md` 本体调顺减负，以便需要外部视角时能低成本、低摩擦地尽早暴露 satisfaction gap，而不是拖到收尾才想起
-- **精化**：**2026-12-30 PO 拍板立项（整合 2026-12-30 熟手 Stakeholder 独立审阅一手证据）**：① **主插件调用链必改**：在 `sprint-kernel/SKILL.md` 接住 SGEP `Refinement` 原文中的 Stakeholder 参与及前中段关键节点；在 `commands/master.md`（Code of Conduct）与 `commands/developer.md` 补齐精炼行为线索；放宽 `dsh/src/index.js:66` 提示语支持按当下问题动态赋身份而不限于 `§2.1` 角色卡表；② **`agents/stakeholder.md` 本体微调**：拓宽 `# Code of Conduct` 第 25–26 行（*every review* / *inspect the deliverable*）覆盖前中段形成性咨询（问题、风险、Refinement、方案草稿）；③ **熟手 Stakeholder 一手实测补充（待开工精化拍板）**：(a) 第 6 行改为**默认不无条件预载双内核**（仅评审对象涉及方法论规约本身时按需加载），消减前段短咨询冷启动税（实测单次短审因强制加载双内核耗 160 s / 107k tokens，DSH 端另叠分片重载）；(b) 第 29 行正向写明前段/中途 PO/SM/Dev 皆可拉起形成性咨询、正式 Sprint Review 仅 PO/SM 发起；(c) 验收对照须含「机械小改不打扰」负例防保姆噪音；与 `PBI-163` 配套。来源：2026-12-30 PO 拍板与熟手 Stakeholder 审阅。
-
-### PBI-163：在私有伴生 `ideo-scrum-wiki` 中补齐 Stakeholder 主动召唤动机
-
-- **状态**：待选
-- **规模**：XS
-- **位置**：外部私有仓：`seapawn-plugins`（伴生插件 `ideo-scrum-wiki` `roles/roles.md`）
-- **用户故事**：作为 PO，我想在伴生 `ideo-scrum-wiki` 里把召唤 Stakeholder 的主动动机写清楚，以便 AI 在自己不够确定、需要第三方视角或寻求外部异见时都能自然想到拉出贴合身份的 Stakeholder，而不仅限于 PO 不在线或收尾验收
-- **精化**：**2026-12-30 PO 拍板立项**：当前 `ideo-scrum-wiki` 的 `roles/roles.md` 已写按当下动作动态赋身份及放权/开工前/Test 场景，但缺少核心**召唤动机**；拟补充明确动机——凡是需要第三方参与、自己不够确定、怕陷入单一视角盲区或想寻求外部异见/核验假设时（无论在 Why/Risk、Refinement 还是 How 取舍），均可主动拉出贴合当下动作的 Stakeholder 碰撞（同时守住机械小改不滥用打扰的边界）。落地位置为外部私有伴生插件仓，与公开主插件侧 `PBI-162` 配套。来源：2026-12-30 PO 拍板。
+- **精化**：**2026-12-30 PO 拍板立项（整合 2026-12-30 熟手 Stakeholder 独立审阅一手证据）**：① **主插件调用链必改**：在 `sprint-kernel/SKILL.md` 接住 SGEP `Refinement` 原文中的 Stakeholder 参与及前中段关键节点；在 `commands/master.md`（Code of Conduct）与 `commands/developer.md` 补齐精炼行为线索；放宽 `dsh/src/index.js:66` 提示语支持按当下问题动态赋身份而不限于 `§2.1` 角色卡表；② **`agents/stakeholder.md` 本体微调**：拓宽 `# Code of Conduct` 第 25–26 行（*every review* / *inspect the deliverable*）覆盖前中段形成性咨询（问题、风险、Refinement、方案草稿）；③ **熟手 Stakeholder 一手实测补充（待开工精化拍板）**：(a) 第 6 行改为**默认不无条件预载双内核**（仅评审对象涉及方法论规约本身时按需加载），消减前段短咨询冷启动税（实测单次短审因强制加载双内核耗 160 s / 107k tokens，DSH 端另叠分片重载）；(b) 第 29 行正向写明前段/中途 PO/SM/Dev 皆可拉起形成性咨询、正式 Sprint Review 仅 PO/SM 发起；(c) 验收对照须含「机械小改不打扰」负例防保姆噪音；配套私有 `ideo-scrum-wiki` 召唤动机（原 `PBI-163`）已于 `SeaPawn-Plugins` Sprint 21 合入落地。来源：2026-12-30 PO 拍板与熟手 Stakeholder 审阅。
