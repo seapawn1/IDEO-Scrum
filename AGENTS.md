@@ -24,7 +24,7 @@ Use `scrum/ProductBacklog.md` and Git history for current product state. Active 
 - When moving or renaming files, update all references in the same change and search for remaining old paths.
 - Preserve existing historical tags. Routine Sprint closeout does not create a tag; release or milestone tags require an explicit request.
 - A Release PR aligns the plugin, package, README versions, and newest changelog entry. Run `node scripts/check_release.mjs`; after authorized merge, an explicitly authorized matching `vX.Y.Z` tag runs the GitHub Release workflow. Do not enable `main` branch protection before `1.0.0`.
-- During Increment, commit locally in the Sprint branch (do not push half-finished drafts). When handing off into `## 5. Test` (or pushing Test-remediation fixes to an open Sprint PR), pushing the Sprint feature branch and opening/updating its PR for CI is pre-authorized by the Product Owner. Do not push directly to `main`, merge PRs, create/push tags, publish, or write to other external services without explicit authorization.
+- During Increment, commit locally in the Sprint branch (do not push half-finished drafts). When handing off into `## Test` (or pushing Test-remediation fixes to an open Sprint PR), pushing the Sprint feature branch and opening/updating its PR for CI is pre-authorized by the Product Owner. Do not push directly to `main`, merge PRs, create/push tags, publish, or write to other external services without explicit authorization.
 - `AGENTS.md` and `CLAUDE.md` changes require Product Owner authorization. `CLAUDE.md` remains a one-line import of `AGENTS.md`.
 - Keep raw test output outside the repository. Never commit provider addresses, credentials, or tokens.
 
