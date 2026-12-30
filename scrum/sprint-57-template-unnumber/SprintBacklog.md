@@ -1,8 +1,8 @@
 # Sprint Backlog — Sprint 57 (template-unnumber)
 
 > Started: 2026-12-30 | Branch: claude/sprint-57-template-unnumber-3d4da1 | PO: SeaPawn | SM: Master | Dev: Developer
-> Now: S1–S4、PO 增补与 Master 独立 Test 定向返工（P0-1 / P1-1..P1-3）均已完成并推送至 PR #9，停在 Gate (Increment → Test) 前交 Master 复验
-> Waiting for PO: None（PO 全权授权 Master 统筹 ## Test 独立验收，PR 合并前向 PO 总汇报）
+> Now: Master 独立 Test 验收通过（PR #9 云端 CI 全绿、本地专属校验与不变量全过、1 P0 + 3 P1 对抗缺陷全部闭环），停在 Gate (Test → Close) 前待 PO 批准合并收官
+> Waiting for PO: 请审阅 PR #9 验收结果，批准后合并 PR #9 并执行 Sprint 57 收官（删除活跃冲刺夹、关闭 PBI-164）
 
 ## Why
 
@@ -145,8 +145,20 @@ flowchart TD
 - **P1-3（`## Product` 下乱序三级标题扫描）**：修复 `scrum-board-server.py` `_has_closed_1row_table_under()` 与 `tracks.sh` `read_product_card()` 在 `## Product` 下先遇 `### Product Goal` 或 `### Summary` 时提前终止导致假 `stale`、漏拦后方未闭合表或丢失多轨名片的问题。
 - **回归测试与边界**：在 `scrum-board-server.py --selftest`、`scripts/board_check/selftest_rules.py`、`scripts/hooks_test/{parity-dod-risks,monorepo-regressions}.test.mjs` 与 `scripts/stranger_test/driver.py` 补齐全部正反回归（含斜杠停章 `## 待办/事项`、散文负例、旧标点、乱序 `### Product` 闭合/未闭合、扁平未闭合表与 POSIX `awk` `\/` 转义守卫）；零改动模板、技能、方法卡、`ProductBacklog.md`、`AGENTS.md` 与 `scrum/ScrumBoard.html`，`## Test` 保持完全留空。
 
-- [ ] Gate (Increment → Test)
+- [x] Gate (Increment → Test) — 2026-12-30 PR 模式（PR #9 开出并触发 Ubuntu CI 自动过门）
 
 ## Test
+
+- **审阅与证据提交对照**：首轮独立核验与纯静态对抗审 diff 基于 `167f84d`（覆盖 `5a7d384` + `08b2ea1` + PO 两处 `Map` 增补）；定向返工修复与复核基于源码终态 `c1dd0a6`（仅动 11 个解析/钩子/常量/测试与冲刺日志文件，模板/技能/方法卡/`ProductBacklog.md`/`AGENTS.md`/`ScrumBoard.html` 相对 `167f84d` 零改动）；本提交仅落盘 `## Test` 记录，不改任何源码或测试。
+- **PR #9 云端 Ubuntu CI（`c1dd0a6`）**：`Deterministic Checks` **SUCCESS**（`MERGEABLE` / `CLEAN`，run `52770282191` / job `163333031418`，覆盖全部确定性 DSH、hook、docs、pack、release、board 校验；按 Sprint 56 Retro 规则未在本地重复跑第 3/4 遍全量慢测）。
+- **Master 独立本地专属校验与不变量（`c1dd0a6` 复跑全部 PASS）**：
+  - `claude plugin validate --strict plugins/ideo-scrum` & `.`：**2/2 PASS**
+  - `python -X utf8 -I scripts/stranger_test/driver.py selftest`：**PASS**（`selftest: ok`, `failures: []`）
+  - `sh -n` + Git 索引纯 LF + POSIX `awk` 卫生（`0` `{m,n}`、`0` `[...]` 内非 ASCII、`/` 已转义为 `\/`）：**PASS**
+  - 方法卡与版权/分片不变量（`167f84d` 核验、`c1dd0a6` 零触碰沿用）：`sprint-map.md` 44 LF 行（≤ 50，`5–15 step` 保留、`Do Not Use When` 无括号明禁施工切片与校验步骤）、`sprint-backlog-template.md:29` 占位符纯骨架零注释、`sprint-kernel/` 零 `CC BY-NC-SA`、SGEP L39–59 与 `# Identity` 零漂移、活文件旧编号扫描零残留、`AGENTS.md`（相对 `19513fd`）与 `scrum/ScrumBoard.html` 零改动。
+- **纯静态对抗审 diff 与返工闭环（禁止子代理重跑全量测试）**：
+  - 首轮（`167f84d`）检出并经 Master 逐行核实 **1 P0 + 3 P1**（`P0-1` `render.sh`/`tracks.sh` 字符类内未转义 `/` 致 macOS/BusyBox `awk` 报错；`P1-1` `PB_PRODUCT/GOAL_HEADING_RE` 裸空格误命中、死中文否定前瞻与 `1.1、` 标点回退；`P1-2` `ARCHITECTURE/CHAPTER3_HEADING_RE` 裸空格误命中散文标题；`P1-3` `## Product` 下先见非 `### Product` H3 提前中止）。反测试腐烂核查 0 弱化/删测。
+  - 二轮（`c1dd0a6`）Master 逐行复核全部 6 个解析/钩子/常量文件 diff 与状态机分支：1 P0 + 3 P1 全部闭环、五端停章边界一致、正反回归齐备（`board_check` 315/315、`scrum-board-server --selftest` 92/92、`hooks_test` 63/63），无遗留 P0/P1。
+- **未覆盖项声明**：本次属确定性模板/解析器变更，不改 LLM 行为提示词，故未跑无头陌生人探针（已于 `Refinement` 冻结跳过）；外部仓 `SeaPawn-Plugins`（`ideo-scrum-wiki`）与 `SeaPawn`（`selfwiki`）旧章节词同步按 Retro #4 约定留待 Sprint 57 收官后执行。
 
 - [ ] Gate (Test → Close)
