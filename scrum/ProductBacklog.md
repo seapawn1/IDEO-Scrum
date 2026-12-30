@@ -167,3 +167,11 @@ flowchart TD
 - **位置**：插件：Gate 门禁签发与阻断机制（跨宿主交互、hook／看板／模板落点待精化定案）
 - **用户故事**：作为 PO，我想通过真正互动、按按钮式的体验自主签发 Sprint / IDEO 阶段门禁，AI 能主动询问并与我同步状态、未获签发时后续推进切实走不动，同时获权 AI（Master）也同样有权直接完成签发，以便门禁从静态文本勾选升级为有真实互动感与执行约束力的双向关卡
 - **精化**：**2026-12-30 PO 提出、补充并定调立项（承接昨日 `PBI-155` / `fb-053` 未达预期的痛点）**：Sprint 55（`v0.10.5`）将模板 Gate 简化为 Markdown 复选框并维持看板只读，尚未实现 PO 期望的互动感与硬阻断。**2026-12-30 Refinement PO 拍板分级与范围收窄**：① **P0 最本质痛点**：消除 Git 跟踪日志里的 Gate 小 diff 与零碎 commit，门禁状态改为冲刺运行态显式权限关卡（接受不随跨机器 `git clone` 携带进行中开关、且 `git log` 不逐条记勾选历史的取舍）；② **P1 第二级痛点**：(a) 防 AI 模糊打包越权——单次签发精准对应目标门禁，未签跨阶段走不动；(b) 单向拨动自动同步——PO 自主改完权限无需回聊天复述，AI 下一步动作自动读取并受约束；③ **明确边界**：本冲刺（Sprint 58）**仅聚焦 Claude Code（CC）**，DSH 暂缓留待后续照抄 CC；看板维持只读同步；现状已够用的「一键全权托付给 Master」与 Master 同权直签保留兼容、不破坏；④ **开放点（做法留待与 Developer 摸底汇合后在 `Refinement / What / How` 定案）**：CC 侧运行态权限载体与单机多 worktree/多会话同步机制、硬阻断粒度与防 Developer 自签边界、以及模板是否移除 `- [ ] Gate` 行与看板只读适配。
+
+### PBI-166：冲刺模板回归 5 章（`Refinement` 回 `What`、`Map & HMW` 合并、`Gate (Why → What)` 复归）与 `ideo-kernel` 映射回 `Why`
+
+- **状态**：待选
+- **规模**：待估
+- **位置**：模板、双内核、双端钩子、看板与公开文档（`plugins/ideo-scrum/template/sprint-backlog-template.md`、`skills/{ideo-kernel,sprint-kernel}/`、`hooks/`、`dsh/`、`board/`、`scripts/`、`docs/quick-start*.md`）
+- **用户故事**：作为使用 IDEO-Scrum 冲刺模板的 PO，我想把 `Refinement` 收回 `## What` 作为第一小节、将 `Map` 与 `HMW` 合并为第二小节 `### Map & HMW`、把首道门禁放回 `Why` 与 `What` 之间（`Gate (Why → What)`），并把 `ideo-kernel` 方法目录里的 `Sprint Stage` 用 `Why` 取代 `Refinement`，以便冲刺日志回归简洁的 5 章结构且方法索引与阶段定义完全自洽
+- **精化**：**2026-12-30 PO 拍板立项（承接 Sprint 56 / `PBI-160..161` 实战复盘后的结构回调）**：① **Sprint 模板骨架（保持无序号）**：回归 5 大章 `## Why → ## What → ## How → ## Increment → ## Test`；`## What` 下仅保留两小节——第一小节 `### Refinement`、第二小节 `### Map & HMW`（无第三小节，节内分列 Map 图与 HMW 项）；首道 Gate 沿用现行复选框格式放回 `## Why` 末行（`- [ ] Gate (Why → What)`），全篇仍为 5 道 Gate；② **`ideo-kernel` 与方法卡映射**：`ideo-kernel/SKILL.md` 中 Sprint 56 改为 `Refinement` 的 5 条方法 `Sprint Stage` 列改回 `Why`（`Refinement, What` → `Why, What`），同步核查对应方法卡 MIT 注解与 `sprint-kernel/SKILL.md` 阶段表及旧 `Gate (Refinement → What)` 引用；③ **兼容与并行边界**：看板（`scrum-board-server.py` / `scrum-board-template.html` / `board_check`）、双端钩子（`hooks/lib/` / `dsh/src/commitments.js`）与 `stranger_test` 保持对既有 6 章（含 `## Refinement` / `Gate (Refinement → What)`）与新 5 章双兼容；与并行推进的 Sprint 58（`PBI-165`）共用模板/看板/钩子文件，本项先合入 `main` 再由 Sprint 58 同步合流。
