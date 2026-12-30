@@ -188,7 +188,7 @@ def _is_past_chapter_1(htext: str, lvl: int, ch1_lvl: int, dod_lvl: int, is_spri
     if lvl <= 2:
         if is_sprint and (
             re.match(r"^(?:refinement|what|how|increment|test)(?:$|[^a-z])", htext, re.I)
-            or re.match(r"^精化(?:$|[ \t:：(（])", htext)
+            or re.match(r"^(?:精化|做什么|如何做|增量|测试)(?:$|[ \t:：(（])", htext)
         ):
             return True
         if not is_sprint and (

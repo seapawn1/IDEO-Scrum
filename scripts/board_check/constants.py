@@ -31,13 +31,14 @@ LIST_MARKER_RE = re.compile(r"^(?:[-*+]|\d+[.)])[ \t]")
 GATE_LEAD_RE = re.compile(r"^(?:[-*+][ \t]+\[[ xX]\][ \t]+)?\*{0,2}(?:Gate|阶段门)\s*[（(]", re.I)
 HOW_SECTION_RE = re.compile(
     r"^##[ \t]+(?:"
-    r"(?:[34]\.[ \t]*)?How(?=[ \t]*(?:$|[^A-Za-z0-9 \t]))"
-    r"|3\.(?![ \t]*(?:What|Refinement|HMW)(?:$|[^A-Za-z])|[ \t]*How[ \t]+[A-Za-z])"
+    r"(?:[34]\.[ \t]*)?How(?=[ \t]*(?:$|[^A-Za-z0-9 \t-])|[ \t]+-(?![A-Za-z0-9]))"
+    r"|(?:[34]\.[ \t]*)?(?:如何做|方案)(?=$|[ \t:：(（—–/-])"
+    r"|3\.(?![ \t]*(?:What|Refinement|HMW)(?:$|[^A-Za-z])|[ \t]*How(?:[ \t]+[A-Za-z]|-))"
     r")",
     re.M | re.I,
 )
 REFINEMENT_SECTION_RE = re.compile(
-    r"^##[ \t]+(?:(?:2(?:\.|[ \t]+))?(?:Refinement(?=[ \t]*(?:$|[^A-Za-z0-9 \t]))|精化(?=$|[ \t:：(（])))",
+    r"^##[ \t]+(?:(?:2(?:\.[ \t]*|[ \t]+))?(?:Refinement(?=[ \t]*(?:$|[^A-Za-z0-9 \t]))|精化(?=$|[ \t:：(（])))",
     re.I,
 )
 WHAT_OR_CH2_SECTION_RE = re.compile(

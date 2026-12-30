@@ -1438,9 +1438,14 @@ def selftest() -> int:
         verify._is_past_chapter_1("精化", 2, 0, 0, True),
         verify._is_past_chapter_1("精化：范围", 2, 0, 0, True),
         verify._is_past_chapter_1("精化（补充）", 2, 0, 0, True),
+        verify._is_past_chapter_1("做什么", 2, 0, 0, True),
+        verify._is_past_chapter_1("如何做：切片", 2, 0, 0, True),
+        verify._is_past_chapter_1("增量（自检）", 2, 0, 0, True),
+        verify._is_past_chapter_1("测试", 2, 0, 0, True),
         verify._is_past_chapter_1("Refinement", 3, 0, 0, True),
         verify._is_past_chapter_1("Refinement", 2, 0, 0, False),
-    ), (True, True, True, True, False, False))
+        verify._is_past_chapter_1("做什么", 2, 0, 0, False),
+    ), (True, True, True, True, True, True, True, True, False, False, False))
     print(json.dumps({"selftest": "failed" if failures else "ok", "failures": failures}, indent=2))
     return 1 if failures else 0
 

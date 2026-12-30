@@ -11,6 +11,7 @@ from board_check.constants import (
     HOW_SECTION_RE,
     LEGACY_SPRINT_ARCHIVE_DIR,
     PRODUCT_LOG,
+    REFINEMENT_SECTION_RE,
     REPO,
     TEMPLATE,
 )
@@ -938,16 +939,57 @@ def run_rules(ctx):
                 failures.append("Sprint 55 DOM (%s) IDEO gate tooltip mismatch: got=%r want=%r" % (lang_key, id_got, id_expect))
 
     # 8m. Sprint 56 (PBI-160 P0-1/P0-2/P0-3): unnumbered S1 template + legacy 5-chapter dual compatibility parity
-    # (1) P0-1: HOW_SECTION_RE rejects "## How Might We" / "## How to ..." / "## 3. What" / "## 3. How Might We"
-    s56_how_pos = ["## How", "## How   ", "## How (Slices)", "## How: Plan", "## How 方案", "## 3. How", "## 3. 方案", "## 4. How"]
-    s56_how_neg = ["## How Might We", "## How to use", "## However", "## How2", "## 3. What", "## 3. Refinement", "## 3. HMW", "## 3. How Might We"]
-    cases += 2
+    # (1) P0-1 + P1-1: HOW_SECTION_RE rejects "## How Might We" / "## How-to" / "## How to ..." / "## 3. What" / "## 3. How-to" and matches Chinese unnumbered/numbered headings
+    s56_how_pos = [
+        "## How", "## How   ", "## How (Slices)", "## How: Plan", "## How — Plan", "## How / 方案",
+        "## How - Plan", "## How 方案", "## 3. How", "## 3. 方案", "## 4. How",
+        "## 如何做", "## 如何做：切片", "## 方案", "## 方案（切片）", "## 4. 如何做", "## 4. 方案",
+    ]
+    s56_how_neg = [
+        "## How Might We", "## How to use", "## How-to", "## How-to Guide", "## How-To", "## How -to",
+        "## However", "## How2", "## 3. What", "## 3. Refinement", "## 3. HMW", "## 3. How Might We", "## 3. How-to",
+    ]
+    cases += 4
     for h in s56_how_pos:
         if not HOW_SECTION_RE.match(h) or not _sbs_mod.HOW_SECTION_RE.match(h):
-            failures.append("Sprint 56 P0-1 HOW_SECTION_RE missed valid heading %r" % (h,))
+            failures.append("Sprint 56 P0-1/P1-1 HOW_SECTION_RE missed valid heading %r" % (h,))
     for h in s56_how_neg:
         if HOW_SECTION_RE.match(h) or _sbs_mod.HOW_SECTION_RE.match(h):
-            failures.append("Sprint 56 P0-1 HOW_SECTION_RE false-matched %r" % (h,))
+            failures.append("Sprint 56 P0-1/P1-1 HOW_SECTION_RE false-matched %r" % (h,))
+
+    # P1-1 Chinese unnumbered ## 如何做 / ## 增量 & decoy ## How-to before ## How
+    s56_zh_how_doc = (
+        "## 如何做\n\n| Done | Slice | Actionable Plan |\n| :---: | --- | --- |\n"
+        "| ✓ | (PBI-1) 中文无序号切片 | 落地 |\n\n## 增量\n"
+    )
+    s56_howto_decoy_doc = (
+        "## How-to setup\n\n| Done | Slice | Actionable Plan |\n| :---: | --- | --- |\n"
+        "| ✓ | (PBI-1) Decoy How-to | Ignored |\n\n"
+        "## How\n\n| Done | Slice | Actionable Plan |\n| :---: | --- | --- |\n"
+        "| ✓ | (PBI-1) Real How | Kept |\n\n## Increment\n"
+    )
+    for tag, doc_text, want_slice in (
+        ("zh_unnumbered_how", s56_zh_how_doc, [("1", "(PBI-1) 中文无序号切片", True)]),
+        ("howto_decoy", s56_howto_decoy_doc, [("1", "(PBI-1) Real How", True)]),
+    ):
+        bc_h, bc_e, _ = how_slices(doc_text)
+        sbs_h_raw, sbs_e, _ = _sbs_mod._how_slices_with_lines(doc_text)
+        sbs_h = [(b[0], b[1], b[2]) for b in sbs_h_raw]
+        if bc_e or sbs_e or bc_h != want_slice or sbs_h != want_slice:
+            failures.append("Sprint 56 P1-1 %s failed: bc=(%r,%r) sbs=(%r,%r)" % (tag, bc_h, bc_e, sbs_h, sbs_e))
+
+    # P1-2: REFINEMENT_SECTION_RE matches ## 2. Refinement / ## 2. 精化 and prioritizes over ## 2. What
+    for rh in ("## Refinement", "## 2. Refinement", "## 2.Refinement", "## 2 Refinement", "## 精化", "## 2. 精化", "## 2. 精化：说明"):
+        if not REFINEMENT_SECTION_RE.match(rh) or not _sbs_mod.REFINEMENT_SECTION_RE.match(rh):
+            failures.append("Sprint 56 P1-2 REFINEMENT_SECTION_RE missed %r" % (rh,))
+    for p12_tag, p12_doc, want_pbi in (
+        ("2_dot_ref_priority", "## 2. What\nSelected PBIs: PBI-8\n\n## 2. Refinement\nSelected PBIs: PBI-3\n", ["PBI-3"]),
+        ("2_dot_zh_ref_priority", "## 2. What\nSelected PBIs: PBI-8\n\n## 2. 精化\n选中条目：PBI-4\n", ["PBI-4"]),
+    ):
+        bc_p12, bc_p12_w = sprint_selected_items(p12_doc, "sprint-56-p12")
+        sbs_p12, sbs_p12_w = _sbs_mod.sprint_selected_items(p12_doc, "sprint-56-p12")
+        if bc_p12 != want_pbi or sbs_p12 != want_pbi or bc_p12_w or sbs_p12_w:
+            failures.append("Sprint 56 P1-2 %s failed: bc=(%r,%r) sbs=(%r,%r)" % (p12_tag, bc_p12, bc_p12_w, sbs_p12, sbs_p12_w))
 
     # (2) P0-1 + P0-2 + P0-3: S1 unnumbered doc with decoy "## How Might We", empty ## Refinement -> populated ## What fallback,
     #     mixed Why->What + Refinement->What staying 5 gates (refinement-what wins), and empty doc defaulting to refinement-what.

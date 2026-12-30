@@ -38,7 +38,7 @@ function isPastChapter1(htext, level, ch1Level, dodLevel, isSprint) {
   if (level <= 2) {
     if (isSprint) {
       if (/^(?:refinement|what|how|increment|test)(?:$|[^a-z])/i.test(htext)) return true
-      if (/^精化(?:$|[ \t:：(（])/.test(htext)) return true
+      if (/^(?:精化|做什么|如何做|增量|测试)(?:$|[ \t:：(（])/.test(htext)) return true
     } else {
       if (/^(?:context|architecture|stakeholders|product backlog items|backlog items)(?:$|[^a-z])/i.test(htext)) return true
       if (/^(?:背景|上下文|架构|利益相关者)(?:$|[ \t:：(（])/.test(htext)) return true

@@ -369,7 +369,10 @@ test('PBI-113: commitments.sh and dsh/commitments.js extract §1.3 DoD anchors, 
     'Sprint Risks (sprint-56-s1): Real risk under Why',
   ].join('\n'))
 
-  for (const [idx, zhHeading] of ['## 精化', '## 精化：范围对齐', '## 精化（补充）'].entries()) {
+  for (const [idx, zhHeading] of [
+    '## 精化', '## 精化：范围对齐', '## 精化（补充）',
+    '## 做什么', '## 如何做：切片', '## 增量（自检）', '## 测试',
+  ].entries()) {
     s56Fix.put('scrum/ProductBacklog.md', '## 1. 产品\n### 1.1 产品\n| 承诺 | 无序号中文产品。 |\n| --- | --- |\n')
     s56Fix.put('scrum/sprint-56-s1/SprintBacklog.md', [
       '# Sprint Backlog — Sprint 56 (zh)',

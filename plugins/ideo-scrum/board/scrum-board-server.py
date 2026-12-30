@@ -71,20 +71,22 @@ LIST_MARKER_RE = re.compile(r"^(?:[-*+]|\d+[.)])[ \t]")
 GATE_LEAD_RE = re.compile(r"^(?:[-*+][ \t]+\[[ xX]\][ \t]+)?\*{0,2}(?:Gate|阶段门)\s*[（(]", re.I)
 HOW_SECTION_RE = re.compile(
     r"^##[ \t]+(?:"
-    r"(?:[34]\.[ \t]*)?How(?=[ \t]*(?:$|[^A-Za-z0-9 \t]))"
-    r"|3\.(?![ \t]*(?:What|Refinement|HMW)(?:$|[^A-Za-z])|[ \t]*How[ \t]+[A-Za-z])"
+    r"(?:[34]\.[ \t]*)?How(?=[ \t]*(?:$|[^A-Za-z0-9 \t-])|[ \t]+-(?![A-Za-z0-9]))"
+    r"|(?:[34]\.[ \t]*)?(?:如何做|方案)(?=$|[ \t:：(（—–/-])"
+    r"|3\.(?![ \t]*(?:What|Refinement|HMW)(?:$|[^A-Za-z])|[ \t]*How(?:[ \t]+[A-Za-z]|-))"
     r")",
     re.M | re.I,
 )
-INCREMENT_SECTION_RE = re.compile(
-    r"^##[ \t]+(?:"
-    r"(?:[45]\.[ \t]*)?Increment(?=[ \t]*(?:$|[^A-Za-z0-9 \t]))"
-    r"|4\.(?![ \t]*How(?=[ \t]*(?:$|[^A-Za-z0-9 \t])))"
-    r")",
-    re.M | re.I,
+_INCREMENT_HEADING_CORE = (
+    r"##[ \t]+(?:"
+    r"(?:[45]\.[ \t]*)?Increment(?=[ \t]*(?:$|[^A-Za-z0-9 \t-])|[ \t]+-(?![A-Za-z0-9]))"
+    r"|(?:[45]\.[ \t]*)?增量(?=$|[ \t:：(（—–/-])"
+    r"|4\.(?![ \t]*(?:How(?=[ \t]*(?:$|[^A-Za-z0-9 \t-])|[ \t]+-(?![A-Za-z0-9]))|(?:如何做|方案)(?=$|[ \t:：(（—–/-])))"
+    r")"
 )
+INCREMENT_SECTION_RE = re.compile(r"^" + _INCREMENT_HEADING_CORE, re.M | re.I)
 REFINEMENT_SECTION_RE = re.compile(
-    r"^##[ \t]+(?:(?:2(?:\.|[ \t]+))?(?:Refinement(?=[ \t]*(?:$|[^A-Za-z0-9 \t]))|精化(?=$|[ \t:：(（])))",
+    r"^##[ \t]+(?:(?:2(?:\.[ \t]*|[ \t]+))?(?:Refinement(?=[ \t]*(?:$|[^A-Za-z0-9 \t]))|精化(?=$|[ \t:：(（])))",
     re.I,
 )
 WHAT_OR_CH2_SECTION_RE = re.compile(
@@ -94,7 +96,8 @@ WHAT_OR_CH2_SECTION_RE = re.compile(
 _HOW_INC_CORE = r"(?:Gate|阶段门)[ \t]*[（(][ \t]*How[ \t]*(?:→|->)[ \t]*Increment[ \t]*[）)]"
 HOW_CLOSE_ANCHOR_RE = re.compile(
     r"^(?:"
-    r"##[ \t]+(?:(?:[45]\.[ \t]*)?Increment(?=[ \t]*(?:$|[^A-Za-z0-9 \t]))|4\.(?![ \t]*How(?=[ \t]*(?:$|[^A-Za-z0-9 \t]))))|"
+    + _INCREMENT_HEADING_CORE
+    + r"|"
     r"[-*+][ \t]+\[[ xX]\][ \t]+(?:\*\*" + _HOW_INC_CORE + r"\*\*|" + _HOW_INC_CORE + r")(?:[ \t]*[:：—–-][ \t]*\S.*|[ \t]*)$|"
     r"[-*+][ \t]+\[[ xX]\][ \t]+\*\*" + _HOW_INC_CORE + r"[ \t]*[:：]\*\*[ \t]*\S.*$|"
     r"(?:[-*>][ \t]*)?(?:\*\*" + _HOW_INC_CORE + r"(?:\*\*[ \t]*[:：]|[ \t]*[:：]\*\*)|" + _HOW_INC_CORE + r"[ \t]*[:：])[ \t]*\S.*$"
@@ -4573,22 +4576,41 @@ def selftest() -> int:
             str(id_rec),
         )
 
-        # Sprint 56 (PBI-160 P0-1/P0-2/P0-3): S1 unnumbered WatcherSnapshotState, ## How Might We guard, ## Increment anchor & emptyPlaceholder
+        # Sprint 56 (PBI-160 P0-1/P0-2/P0-3 + P1-1/P1-2): S1 unnumbered WatcherSnapshotState, ## How Might We / ## How-to guard, Chinese ## 如何做/## 增量/## 5. 增量, ## 2. Refinement & emptyPlaceholder
         check(
             "s56_p0_1_how_and_increment_anchors",
             bool(HOW_SECTION_RE.match("## How"))
+            and bool(HOW_SECTION_RE.match("## How — Plan"))
+            and bool(HOW_SECTION_RE.match("## How / 方案"))
             and bool(HOW_SECTION_RE.match("## 3. How"))
+            and bool(HOW_SECTION_RE.match("## 如何做"))
+            and bool(HOW_SECTION_RE.match("## 方案"))
+            and bool(HOW_SECTION_RE.match("## 4. 如何做"))
             and not HOW_SECTION_RE.match("## How Might We")
+            and not HOW_SECTION_RE.match("## How-to")
+            and not HOW_SECTION_RE.match("## How-to Guide")
             and not HOW_SECTION_RE.match("## 3. What")
             and not HOW_SECTION_RE.match("## 3. How Might We")
+            and not HOW_SECTION_RE.match("## 3. How-to")
             and bool(HOW_CLOSE_ANCHOR_RE.match("## Increment"))
             and bool(HOW_CLOSE_ANCHOR_RE.match("## 4. Increment"))
             and bool(HOW_CLOSE_ANCHOR_RE.match("## 5. Increment"))
+            and bool(HOW_CLOSE_ANCHOR_RE.match("## 增量"))
+            and bool(HOW_CLOSE_ANCHOR_RE.match("## 增量：自检"))
+            and bool(HOW_CLOSE_ANCHOR_RE.match("## 5. 增量"))
             and not HOW_CLOSE_ANCHOR_RE.match("## 4. How")
+            and not HOW_CLOSE_ANCHOR_RE.match("## 4. 如何做")
+            and not HOW_CLOSE_ANCHOR_RE.match("## 4. 方案")
             and _is_how_close_anchor("## Increment")
+            and _is_how_close_anchor("## 增量")
+            and _is_how_close_anchor("## 5. 增量")
             and not _is_how_close_anchor("## 4. How")
-            and not _is_how_close_anchor("## Incremental notes"),
-            "Sprint 56 P0-1 HOW_SECTION_RE / INCREMENT_SECTION_RE check failed",
+            and not _is_how_close_anchor("## 4. 如何做")
+            and not _is_how_close_anchor("## Incremental notes")
+            and not _is_how_close_anchor("## Increment-based")
+            and bool(REFINEMENT_SECTION_RE.match("## 2. Refinement"))
+            and bool(REFINEMENT_SECTION_RE.match("## 2. 精化")),
+            "Sprint 56 P0-1/P1-1/P1-2 HOW/INCREMENT/REFINEMENT regex check failed",
         )
         s56_proj = tmp / "s56_unnumbered_watcher"
         (s56_proj / "scrum" / "sprint-56-s1").mkdir(parents=True)
@@ -4647,6 +4669,25 @@ def selftest() -> int:
             sp56_rec["stale"] is False and [g["signed"] for g in sp56_rec["gates"]] == [True, True, True, True, False],
             str(sp56_rec),
         )
+        # P1-1 live WatcherSnapshotState: unnumbered Chinese ## 如何做 closed solely by ## 增量 (and 6-ch ## 4. 如何做 closed by ## 5. 增量) must NOT stick in stale=True
+        for zh_tag, how_hdr, inc_hdr in (("zh_unnumbered", "## 如何做", "## 增量"), ("zh_6ch", "## 4. 如何做", "## 5. 增量")):
+            s56_sp_f.write_text(
+                "# Sprint Backlog — Sprint 56 (zh)\n\n> Started: 2026-12-30 | Branch: sprint-56-s1\n> Now: 施工\n> Waiting for PO: None\n\n"
+                "## Why\n### 冲刺目标\n| 承诺 | 中文无序号看板不卡护快照。 |\n| --- | --- |\n\n"
+                "## 2. 精化\n选中条目：PBI-1\n\n- [x] 阶段门（Refinement → What）\n\n"
+                "## 做什么\n\n- [x] 阶段门（What → How）\n\n"
+                + how_hdr + "\n\n| 完成 | 切片 | 行动计划 |\n| :---: | --- | --- |\n| ✓ | (PBI-1) 中文切片 | 闭环 |\n\n"
+                + inc_hdr + "\n\n- [ ] 阶段门（Increment → Test）\n\n## 测试\n\n- [ ] 阶段门（Test → Close）\n",
+                encoding="utf-8",
+            )
+            sp56_zh_live = next(x for x in eng_s56.get_live_snapshot()["sprints"] if x["id"] == "sprint-56-s1")
+            check(
+                "s56_p1_1_watcher_" + zh_tag + "_clears_stale",
+                sp56_zh_live["stale"] is False
+                and sp56_zh_live["items"] == ["PBI-1"]
+                and len(sp56_zh_live["blocks"]) == 1,
+                str(sp56_zh_live),
+            )
 
     print(
         json.dumps(
