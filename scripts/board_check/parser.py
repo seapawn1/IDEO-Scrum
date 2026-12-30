@@ -20,11 +20,13 @@ from board_check.constants import (
     PLACEHOLDER_VAL_RE,
     PRODUCT_NAME_SPLIT_RE,
     PURE_DASH_RE,
+    REFINEMENT_SECTION_RE,
     SELECTED_PBIS_LINE_RE,
     SPRINT_GATE_MAP,
     SPRINT_GATE_SPECS,
     UNPROMOTED_PBI_RE,
     UNREGISTERED_NEW_RE,
+    WHAT_OR_CH2_SECTION_RE,
     WORK_ITEM_COL_RE,
     _PENDING_PREFIX_RE,
     _parse_ideo_gate,
@@ -309,40 +311,7 @@ def _consume_pbi_tokens(raw_text, ident, items, warns, seen, warned_new, strip_p
             items.append(tok)
 
 
-def sprint_selected_items(text, ident=""):
-    """Extract deduplicated PBI IDs across chapter 2 (`## 2. What`, covering `2.1` and `2.2`):
-    1. First valid table with a `PBI` column (`§2.2` Forecast table or legacy `§2.1` `| HMW | PBI |` table);
-    2. Fallback when chapter 2 has no `PBI`-column table: explicit `Selected PBIs:` / `选中条目：` lines.
-
-    Skips code fences, non-target tables, short rows, `<...>` placeholders, pure dash runs (`-`, `—`, `–`, `——`),
-    and unregistered `NEW` / `NEW-<n>` placeholders (emitting a non-blocking warning for `NEW`).
-    """
-    unfenced = list(iter_unfenced(text))
-    start_idx = None
-    start_is_h2 = False
-    for i, line in enumerate(unfenced):
-        if line is None:
-            continue
-        if re.match(r"^##\s*2(?:\b|\.)", line):
-            start_idx = i + 1
-            start_is_h2 = True
-            break
-        if re.match(r"^###\s*2\.[12]\b", line):
-            start_idx = i + 1
-            start_is_h2 = False
-            break
-    if start_idx is None:
-        return [], []
-
-    section_lines = []
-    for line in unfenced[start_idx:]:
-        if line is not None:
-            if start_is_h2 and re.match(r"^#{1,2}\s+", line):
-                break
-            if not start_is_h2 and re.match(r"^#{1,2}\s+(?!2(?:\b|\.))|^###\s+(?![2]\.)", line):
-                break
-        section_lines.append("" if line is None else line)
-
+def _extract_selected_from_section(section_lines, ident):
     tables = []
     cur = []
     for line in section_lines:
@@ -371,7 +340,7 @@ def sprint_selected_items(text, ident=""):
             if not raw:
                 continue
             _consume_pbi_tokens(raw, ident, items, warns, seen, warned_new, strip_parens=False)
-        return items, warns
+        return items, warns, True
 
     items, warns = [], []
     seen, warned_new = set(), set()
@@ -384,8 +353,53 @@ def sprint_selected_items(text, ident=""):
             matched_line = True
             _consume_pbi_tokens(m.group(1).strip(), ident, items, warns, seen, warned_new, strip_parens=True)
     if matched_line:
-        return items, warns
-    return [], []
+        return items, warns, True
+    return [], [], False
+
+
+def _slice_section_lines(unfenced, start_idx, stop_re):
+    section_lines = []
+    for line in unfenced[start_idx:]:
+        if line is not None and stop_re.match(line):
+            break
+        section_lines.append("" if line is None else line)
+    return section_lines
+
+
+def sprint_selected_items(text, ident=""):
+    """Extract selected PBI IDs from `## Refinement` / `## What` / legacy `## 2.` or `### 2.[12]` in priority order.
+
+    1. First tries `## Refinement` / `## 精化`, then `## What` / `## 2.`, then unparented `### 2.[12]` (preserving B2).
+    2. Within each candidate section, checks a GFM table with a `PBI` column first, then explicit `Selected PBIs:` / `选中条目：` lines.
+    """
+    unfenced = list(iter_unfenced(text))
+    h2_stop = re.compile(r"^#{1,2}\s+")
+    legacy_h3_stop = re.compile(r"^#{1,2}\s+(?!2(?:\b|\.))|^###\s+(?![2]\.)")
+
+    candidates = []
+    seen_starts = set()
+    for i, line in enumerate(unfenced):
+        if line is not None and REFINEMENT_SECTION_RE.match(line):
+            seen_starts.add(i)
+            candidates.append(_slice_section_lines(unfenced, i + 1, h2_stop))
+    for i, line in enumerate(unfenced):
+        if line is not None and i not in seen_starts and WHAT_OR_CH2_SECTION_RE.match(line):
+            seen_starts.add(i)
+            candidates.append(_slice_section_lines(unfenced, i + 1, h2_stop))
+    if not seen_starts:
+        for i, line in enumerate(unfenced):
+            if line is not None and re.match(r"^###\s*2\.[12]\b", line):
+                candidates.append(_slice_section_lines(unfenced, i + 1, legacy_h3_stop))
+                break
+
+    first_empty_hit = None
+    for sec_lines in candidates:
+        items, warns, matched = _extract_selected_from_section(sec_lines, ident)
+        if items:
+            return items, warns
+        if matched and first_empty_hit is None:
+            first_empty_hit = (items, warns)
+    return first_empty_hit if first_empty_hit is not None else ([], [])
 
 
 def is_gate_signed(val, checked=None):
@@ -431,8 +445,12 @@ def is_gate_signed(val, checked=None):
 
 
 def sprint_gates(text):
-    """Extract the 5 canonical Sprint Gates outside code fences; last match wins per transition."""
+    """Extract the 5 canonical Sprint Gates outside code fences; last match wins per transition.
+    Slot 0 accepts both new `Refinement -> What` (preferred when mixed, and default when absent)
+    and legacy `Why -> What`, always returning exactly 5 gates."""
     by_id = {gid: {"id": gid, "signed": False, "text": ""} for gid, _, _ in SPRINT_GATE_SPECS}
+    seen_ref_what = False
+    why_what_entry = None
     for line in iter_unfenced(text):
         if line is None:
             continue
@@ -443,8 +461,15 @@ def sprint_gates(text):
         if not gid:
             continue
         val = m[2].strip()
-        by_id[gid] = {"id": gid, "signed": is_gate_signed(val, checked=m[3]), "text": val}
-    return [by_id[gid] for gid, _, _ in SPRINT_GATE_SPECS]
+        entry = {"id": gid, "signed": is_gate_signed(val, checked=m[3]), "text": val}
+        if gid == "why-what":
+            why_what_entry = entry
+        else:
+            if gid == "refinement-what":
+                seen_ref_what = True
+            by_id[gid] = entry
+    slot0 = by_id["refinement-what"] if (seen_ref_what or why_what_entry is None) else why_what_entry
+    return [slot0] + [by_id[gid] for gid, _, _ in SPRINT_GATE_SPECS[1:]]
 
 
 def ideo_gates(text):

@@ -9,7 +9,7 @@
 
 ## Use Before
 
-When talking directly with a user, stakeholder, or the Product Owner (recounting real lived usage) before problem framing or Sprint `Why` is settled.
+When talking directly with a user, stakeholder, or the Product Owner (recounting real lived usage) before problem framing or Sprint `Refinement` is settled.
 
 ## Cleaned Transcription
 

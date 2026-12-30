@@ -25,7 +25,7 @@ You can translate your insights and observations into design guidelines by stati
 
 - Translate passive observations (*"users need to feel in control of destructive edits"*) into active, solution-independent imperatives (*"make every bulk change previewable and reversible"*).
 - Keep directives independent of medium or tech stack so they guide multiple distinct solution sketches.
-- Use the directives with the Product Owner as explicit guardrails during Sprint `What` refinement or `How` option review.
+- Use the directives with the Product Owner as explicit guardrails during Sprint `Refinement` / `What` framing or `How` option review.
 
 ## Do Not Use When
 

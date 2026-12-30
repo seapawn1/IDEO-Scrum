@@ -9,7 +9,7 @@
 
 ## Use Before
 
-At the opening of an unfamiliar, multi-layer initiative or Sprint `Why` discovery before committing time to backend schemas, indexers, or deep plumbing.
+At the opening of an unfamiliar, multi-layer initiative or Sprint `Refinement` discovery before committing time to backend schemas, indexers, or deep plumbing.
 
 ## Method
 

@@ -8,6 +8,7 @@ import shutil
 import subprocess
 
 from board_check.constants import (
+    HOW_SECTION_RE,
     LEGACY_SPRINT_ARCHIVE_DIR,
     PRODUCT_LOG,
     REPO,
@@ -935,6 +936,99 @@ def run_rules(ctx):
                 failures.append("Sprint 55 DOM (%s) Sprint gate tooltip mismatch: got=%r want=%r" % (lang_key, sp_got, sp_expect))
             if id_got != id_expect:
                 failures.append("Sprint 55 DOM (%s) IDEO gate tooltip mismatch: got=%r want=%r" % (lang_key, id_got, id_expect))
+
+    # 8m. Sprint 56 (PBI-160 P0-1/P0-2/P0-3): unnumbered S1 template + legacy 5-chapter dual compatibility parity
+    # (1) P0-1: HOW_SECTION_RE rejects "## How Might We" / "## How to ..." / "## 3. What" / "## 3. How Might We"
+    s56_how_pos = ["## How", "## How   ", "## How (Slices)", "## How: Plan", "## How 方案", "## 3. How", "## 3. 方案", "## 4. How"]
+    s56_how_neg = ["## How Might We", "## How to use", "## However", "## How2", "## 3. What", "## 3. Refinement", "## 3. HMW", "## 3. How Might We"]
+    cases += 2
+    for h in s56_how_pos:
+        if not HOW_SECTION_RE.match(h) or not _sbs_mod.HOW_SECTION_RE.match(h):
+            failures.append("Sprint 56 P0-1 HOW_SECTION_RE missed valid heading %r" % (h,))
+    for h in s56_how_neg:
+        if HOW_SECTION_RE.match(h) or _sbs_mod.HOW_SECTION_RE.match(h):
+            failures.append("Sprint 56 P0-1 HOW_SECTION_RE false-matched %r" % (h,))
+
+    # (2) P0-1 + P0-2 + P0-3: S1 unnumbered doc with decoy "## How Might We", empty ## Refinement -> populated ## What fallback,
+    #     mixed Why->What + Refinement->What staying 5 gates (refinement-what wins), and empty doc defaulting to refinement-what.
+    s56_empty_ref_doc = (
+        "# Sprint Backlog — Sprint 56 (s1)\n\n"
+        "> Started: 2026-12-30 | Branch: sprint-56-s1\n> Now: How\n> Waiting for PO: None\n\n"
+        "## Why\n### Sprint Goal\n| Commitment | Smooth front-end. |\n| --- | --- |\n\n"
+        "## Refinement\n\nJust notes, no PBI list here yet.\n\n"
+        "- [x] Gate (Refinement → What)\n\n"
+        "## What\n\n### Map\n\nSelected PBIs: PBI-1, PBI-2\n\n"
+        "## How Might We\n\n| Done | Slice | Actionable Plan |\n| :---: | --- | --- |\n| ✓ | (PBI-1) Decoy HMW | Must be ignored |\n\n"
+        "- [x] Gate (What → How)\n\n"
+        "## How\n\n| Done | Slice | Actionable Plan |\n| :---: | --- | --- |\n"
+        "| ✓ | (PBI-1) Real slice | Actual plan |\n"
+        "| | (PBI-2) Second slice | Follow-up |\n\n"
+        "- [x] Gate (How → Increment)\n\n"
+        "## Increment\n\n- [ ] Gate (Increment → Test)\n\n"
+        "## Test\n\n- [ ] Gate (Test → Close)\n"
+    )
+    bc_sel_fb, bc_sel_w = sprint_selected_items(s56_empty_ref_doc, "sprint-56-s1")
+    sbs_sel_fb, sbs_sel_w = _sbs_mod.sprint_selected_items(s56_empty_ref_doc, "sprint-56-s1")
+    bc_how_s56, bc_he_s56, _ = how_slices(s56_empty_ref_doc)
+    sbs_how_s56_raw, sbs_he_s56, _ = _sbs_mod._how_slices_with_lines(s56_empty_ref_doc)
+    sbs_how_s56 = [(b[0], b[1], b[2]) for b in sbs_how_s56_raw]
+    bc_g_s56 = sprint_gates(s56_empty_ref_doc)
+    sbs_g_s56 = _sbs_mod.sprint_gates(s56_empty_ref_doc)
+    cases += 5
+    if bc_sel_fb != ["PBI-1", "PBI-2"] or sbs_sel_fb != bc_sel_fb or bc_sel_w or sbs_sel_w:
+        failures.append("Sprint 56 P0-2 empty ## Refinement -> ## What fallback failed: bc=(%r,%r) sbs=(%r,%r)" % (bc_sel_fb, bc_sel_w, sbs_sel_fb, sbs_sel_w))
+    if bc_he_s56 or sbs_he_s56 or bc_how_s56 != [("1", "(PBI-1) Real slice", True), ("2", "(PBI-2) Second slice", False)] or sbs_how_s56 != bc_how_s56:
+        failures.append("Sprint 56 P0-1 decoy ## How Might We leaked into How slices: bc=(%r,%r) sbs=(%r,%r)" % (bc_how_s56, bc_he_s56, sbs_how_s56, sbs_he_s56))
+    want_g_s56 = [
+        {"id": "refinement-what", "signed": True, "text": ""},
+        {"id": "what-how", "signed": True, "text": ""},
+        {"id": "how-increment", "signed": True, "text": ""},
+        {"id": "increment-test", "signed": False, "text": ""},
+        {"id": "test-close", "signed": False, "text": ""},
+    ]
+    if bc_g_s56 != want_g_s56 or sbs_g_s56 != want_g_s56:
+        failures.append("Sprint 56 P0-3 S1 sprint_gates parity failed: bc=%r sbs=%r" % (bc_g_s56, sbs_g_s56))
+
+    # P0-2 Chinese ## 精化 & NEW warning preservation; P0-3 mixed Why->What + Refinement->What & empty doc default
+    s56_zh_ref_items, s56_zh_ref_warns = sprint_selected_items("## 精化\n\n选中条目：PBI-9、NEW\n\n## What\n", "sprint-56-zh")
+    s56_zh_sbs_items, s56_zh_sbs_warns = _sbs_mod.sprint_selected_items("## 精化\n\n选中条目：PBI-9、NEW\n\n## What\n", "sprint-56-zh")
+    if s56_zh_ref_items != ["PBI-9"] or s56_zh_sbs_items != ["PBI-9"] or len(s56_zh_ref_warns) != 1 or s56_zh_sbs_warns != s56_zh_ref_warns:
+        failures.append("Sprint 56 P0-2 Chinese ## 精化 extraction failed: bc=(%r,%r) sbs=(%r,%r)" % (s56_zh_ref_items, s56_zh_ref_warns, s56_zh_sbs_items, s56_zh_sbs_warns))
+    s56_mixed_g = "- [x] Gate (Why → What)\n- [ ] Gate (Refinement → What)\n- [x] Gate (What → How)\n"
+    bc_mix, sbs_mix = sprint_gates(s56_mixed_g), _sbs_mod.sprint_gates(s56_mixed_g)
+    bc_emp, sbs_emp = sprint_gates("# Empty Sprint\n"), _sbs_mod.sprint_gates("# Empty Sprint\n")
+    if (len(bc_mix) != 5 or bc_mix != sbs_mix or bc_mix[0] != {"id": "refinement-what", "signed": False, "text": ""}
+            or len(bc_emp) != 5 or bc_emp != sbs_emp or bc_emp[0]["id"] != "refinement-what"):
+        failures.append("Sprint 56 P0-3 mixed/empty 5-gate contract failed: mix=(%r,%r) emp=(%r,%r)" % (bc_mix, sbs_mix, bc_emp, sbs_emp))
+
+    # (3) P0-3 Node DOM pill label check (zh & en) for S1 refinement-what ("Ref→What") alongside legacy why-what ("Why→What")
+    for lang_key, pb_stmt in (("zh", "无序号验证——精简冲刺前段。"), ("en", "UnnumberedCheck — Smooth front-end.")):
+        s56_proj = pathlib.Path(tmp) / ("s56_dom_" + lang_key)
+        (s56_proj / "scrum/sprint-56-new").mkdir(parents=True)
+        (s56_proj / "scrum/ProductBacklog.md").write_text(
+            "# Product Backlog — Demo\n\n## 1. Product\n### 1.1 Product\n| Commitment | %s |\n| --- | --- |\n\n"
+            "### 1.2 Product Goal\n| Commitment | Smooth S1. |\n| --- | --- |\n\n"
+            "## 3. Product Backlog Items\n### PBI-1: Unnumbered\n- **Status**: in-sprint\n- **Size**: S\n" % pb_stmt,
+            encoding="utf-8",
+        )
+        (s56_proj / "scrum/sprint-56-new/SprintBacklog.md").write_text(
+            "# Sprint Backlog — Sprint 56 (new)\n\n"
+            "> Started: 2026-12-30 | Branch: sprint-56-new\n> Now: Increment\n> Waiting for PO: None\n\n"
+            "## Why\n### Sprint Goal\n| Commitment | Smooth S1. |\n| --- | --- |\n\n"
+            "## Refinement\nSelected PBIs: PBI-1\n\n- [x] Gate (Refinement → What)\n\n"
+            "## What\n### Map\n### HMW\n\n- [x] Gate (What → How)\n\n"
+            "## How\n| Done | Slice | Actionable Plan |\n| :---: | --- | --- |\n| ✓ | (PBI-1) S1 | Ship S1 |\n\n"
+            "- [x] Gate (How → Increment)\n\n"
+            "## Increment\n\n- [ ] Gate (Increment → Test)\n\n## Test\n\n- [ ] Gate (Test → Close)\n",
+            encoding="utf-8",
+        )
+        s56_ref = reference_data(s56_proj, {}, generated="2026-12-30 20:15")
+        check("Sprint 56 S1 unnumbered board (" + lang_key + ") passes validator", s56_ref, project=s56_proj, forbid_warning=True)
+        s56_dom, _ = run_node_dom(tpl, s56_ref)
+        cases += 1
+        sp_labels = [x["label"] for x in s56_dom["gateStrips"][0]] if s56_dom["gateStrips"] else []
+        if sp_labels != ["Ref→What", "What→How", "How→Inc", "Inc→Test", "Test→Close"]:
+            failures.append("Sprint 56 DOM (%s) S1 gate labels mismatch: %r" % (lang_key, sp_labels))
 
 
     ctx['cases'] += cases

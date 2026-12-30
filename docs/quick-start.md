@@ -29,13 +29,14 @@ The Scrum Master works with you on `scrum/ProductBacklog.md`: the product, Produ
 
 ## 3. Open a Sprint
 
-Ask the Scrum Master to open a Sprint and start Why. The Sprint has a branch and folder such as `scrum/sprint-01-<name>/`, and moves through five stages:
+Ask the Scrum Master to open a Sprint and start Why. The Sprint has a branch and folder such as `scrum/sprint-01-<name>/`, and moves through six sections with five Gates:
 
 | Stage | Work | Gate |
 | --- | --- | --- |
-| Why | Set the Sprint Goal and risk questions | `Why → What` |
-| What | Map the target experience and refine selected items | `What → How` |
-| How | Shape a lightweight plan | `How → Increment` |
+| Why | Set the Sprint Goal and risk questions | — |
+| Refinement | Select and clarify items, acceptance criteria, size, and test criteria | `Refinement → What` |
+| What | Map the target experience and write neutral HMWs when uncertain (skip on clear small fixes) | `What → How` |
+| How | Shape a lightweight plan (diverge first on uncertain items) | `How → Increment` |
 | Increment | Build and record developer checks | `Increment → Test` |
 | Test | Independently check the Increment | `Test → Close` |
 
@@ -43,7 +44,7 @@ Each Gate is a Markdown checkbox (`- [ ] Gate (...)` → `- [x] Gate (...)`) tha
 
 ## 4. Build and test
 
-A Developer builds the Increment and records self-checks in chapter 4. The Developer stops before `Gate (Increment → Test)`; chapter 5 stays blank until the Gate opens independent testing. Freeze the test method and pass criteria during What. The builder does not review their own formal Test.
+A Developer builds the Increment and records self-checks in `## Increment`. The Developer stops before `Gate (Increment → Test)`; `## Test` stays blank until the Gate opens independent testing. Freeze the test method and pass criteria during `Refinement`. The builder does not review their own formal Test.
 
 ## 5. Close
 
@@ -54,4 +55,4 @@ After Test passes and `Gate (Test → Close)` is signed, Review removes the acti
 - Ask where the work stands; the Scrum Master reads `Now` and `Waiting for PO` from the Sprint log.
 - Open the board with the local `scrum-board-server.py`, or ask the Scrum Master to write an offline snapshot.
 - For user needs or unresolved solution choices, ask for the relevant IDEO mode or open an IDEO log using the plugin template.
-- For an outside view, call the `stakeholder` agent with a role from the product log. The Stakeholder evaluates from that perspective and does not take over implementation or Product Owner decisions.
+- For an outside view at any stage (Refinement, risk checks, contested design choices, or Review), call the `stakeholder` agent with a role card from the product log or one specific identity fitted to the question. The Stakeholder evaluates from that perspective and does not take over implementation or Product Owner decisions.
