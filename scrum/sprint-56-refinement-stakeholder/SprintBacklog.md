@@ -126,6 +126,23 @@ flowchart TD
 
 > 行为对照验证（Risk #2 / Risk #4 `T1` 轻量探针）与对抗 diff 审阅留待 `## 5. Test` 由 Master 独立执行；`## 5. Test` 保持完全留空。
 
+### Test 返工补丁记录（2026-12-30，源码 `5166ab6`，针对 Master P1-1 / P1-2）
+
+- **改动范围（严格限于解析器/钩子/回归测试 8 文件，+119/-27）**：`plugins/ideo-scrum/board/scrum-board-server.py`、`scripts/board_check/constants.py`、`scripts/board_check/selftest_rules.py`、`plugins/ideo-scrum/hooks/lib/render.sh`、`dsh/src/commitments.js`、`scripts/hooks_test/parity-dod-risks.test.mjs`、`scripts/stranger_test/verify.py`、`scripts/stranger_test/driver.py`。skills / commands / agents / template / docs 及 `scrum/ScrumBoard.html` 全程 **0 改动**，Master `T1` 行为对照证据无漂移沿用。
+- **P1-1 收口**：`HOW_SECTION_RE` 增补无序号及 6 章中文 `## 如何做` / `## 方案` / `## 4. 如何做` 并收紧 `## How-to` / `## 3. How-to` 误匹配拒绝；提取共享 `_INCREMENT_HEADING_CORE` 统一 `INCREMENT_SECTION_RE` 与 `HOW_CLOSE_ANCHOR_RE`（支持 `## 增量` / `## 4. 增量` / `## 5. 增量` 且排除 `## 4. 如何做` / `## 4. 方案`），补齐中文 `WatcherSnapshotState` 闭合实测；三处 `_is_past_chapter_1`（`render.sh` POSIX `mawk` 八进制、`dsh/src/commitments.js`、`stranger_test/verify.py`）对等覆盖全部 5 个无序号中文后续标题（`精化|做什么|如何做|增量|测试`）。
+- **P1-2 收口**：`REFINEMENT_SECTION_RE`（`scrum-board-server.py` 与 `scripts/board_check/constants.py` 双处）改为 `2(?:\.[ \t]*|[ \t]+)`，确保 `## 2. Refinement` / `## 2. 精化` 正常命中且优先于 `## 2. What`。
+
+| 返工复验项（源码 `5166ab6`） | 结果 | 关键指标 / 说明 |
+| --- | :---: | --- |
+| `python -X utf8 -I scripts/board_check/check.py selftest` | **PASS** | **304/304** 通过（新增 P1-1 中文/How-to 与 P1-2 `## 2. Refinement` 对齐回归） |
+| `python -X utf8 -I plugins/ideo-scrum/board/scrum-board-server.py --selftest` | **PASS** | **82/82** 通过（新增中文无序号/6 章 `WatcherSnapshotState` 与 P1-1/P1-2 回归） |
+| `node --test "dsh/test/*.test.mjs" "scripts/hooks_test/*.test.mjs"` | **PASS** | **74/74** 通过（0 失败；覆盖 7 组中文后续标题双端钩子同构） |
+| `python -X utf8 -I scripts/stranger_test/driver.py selftest` | **PASS** | `selftest: ok`（`_is_past_chapter_1` 回归扩至 11 组） |
+| `python -X utf8 -I scripts/check_docs.py` | **PASS** | 53 链接 0 错 |
+| `node scripts/check_pack.mjs` | **PASS** | 85 entries，0 错 |
+| `claude plugin validate --strict plugins/ideo-scrum` & `.` | **PASS** | 2/2 通过 |
+| `sh -n` + LF 核查（`render.sh`）& `ScrumBoard.html` diff | **PASS** | 0 语法错，0 CRLF（17,932 B）；`scrum/ScrumBoard.html` 0 改动 |
+
 - [ ] Gate (Increment → Test)
 
 ## 5. Test
