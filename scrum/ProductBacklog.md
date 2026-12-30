@@ -162,7 +162,7 @@ flowchart TD
 
 ### PBI-164：将 `ProductBacklog` 与 `IdeoBacklog` 模板同步去序号以统一三份日志模板风格
 
-- **状态**：待选
+- **状态**：在 sprint-57-template-unnumber
 - **规模**：S
 - **位置**：插件：`plugins/ideo-scrum/template/{product,ideo}-backlog-template.md`、双端钩子与看板解析、`docs/` 及本仓 `scrum/ProductBacklog.md`
 - **用户故事**：作为 PO 与 AI 协作者，我想把 `ProductBacklog` 与 `IdeoBacklog` 两份模板也像 Sprint 56 的 `SprintBacklog` 一样去掉 `1. / 2. / 3.` 章节序号并保持双端解析兼容，以便三份核心日志模板风格彻底一致、不再因章节增删引发连环改号
