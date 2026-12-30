@@ -28,7 +28,7 @@ CELL_PIPE_RE = re.compile(r"(?<!\\)(?:\\\\)*\|")
 TRAILING_OUTER_PIPE_RE = re.compile(r"(?<!\\)(?:\\\\)*\|$")
 INLINE_CODE_SPAN_RE = re.compile(r"(`+)(?!`)(.*?)(?<!`)\1(?!`)")
 LIST_MARKER_RE = re.compile(r"^(?:[-*+]|\d+[.)])[ \t]")
-GATE_LEAD_RE = re.compile(r"^\*{0,2}(?:Gate|阶段门)\s*[（(]", re.I)
+GATE_LEAD_RE = re.compile(r"^(?:[-*+][ \t]+\[[ xX]\][ \t]+)?\*{0,2}(?:Gate|阶段门)\s*[（(]", re.I)
 NUMERIC_PAREN_PBI_RE = re.compile(r"(?<![A-Za-z0-9_])\(\s*(\d+(?:[ \t]*[,/，、;；][ \t]*\d+)*)\s*\)")
 COL2_LEGACY_TICK_RE = re.compile(
     r"^(?:(?:\([^)\n]+\)|\[[^\]\n]+\])[ \t,;/，、；]*)*\*{0,2}(?:✓|✔|✅|☑|\[[xX ]\])\*{0,2}"
@@ -85,6 +85,15 @@ _SPRINT_GATE_CORE = (
     r"(Why|What|How|Increment|Test)[ \t]*(?:→|->)[ \t]*(What|How|Increment|Test|Close)"
     r"[ \t]*[）)]"
 )
+_GATE_CHECKBOX_LEAD = r"^[-*+][ \t]+\[([ xX])\][ \t]+"
+_GATE_OPT_SEP_TAIL = (
+    r"(?:[ \t]*(?:[:：][ \t]*(?:[—–-]+[ \t]*)?|[—–-]+[ \t]*(?:[:：][ \t]*)?)(.*)|[ \t]*)$"
+)
+SPRINT_CHECKBOX_GATE_RES = (
+    re.compile(_GATE_CHECKBOX_LEAD + r"\*\*" + _SPRINT_GATE_CORE + r"\*\*" + _GATE_OPT_SEP_TAIL, re.I),
+    re.compile(_GATE_CHECKBOX_LEAD + r"\*\*" + _SPRINT_GATE_CORE + r"[ \t]*[:：]\*\*[ \t]*(?:[—–-]+[ \t]*)?(.*)$", re.I),
+    re.compile(_GATE_CHECKBOX_LEAD + _SPRINT_GATE_CORE + _GATE_OPT_SEP_TAIL, re.I),
+)
 SPRINT_GATE_LINE_RES = (
     re.compile(r"^(?:[-*>][ \t]*)?\*\*" + _SPRINT_GATE_CORE + r"\*\*[ \t]*[:：][ \t]*(.*)$", re.I),
     re.compile(r"^(?:[-*>][ \t]*)?\*\*" + _SPRINT_GATE_CORE + r"[ \t]*[:：]\*\*[ \t]*(.*)$", re.I),
@@ -92,10 +101,16 @@ SPRINT_GATE_LINE_RES = (
 )
 IDEO_MODES = ("Empathize", "Define", "Ideate", "Prototype", "Test")
 IDEO_MODE_MAP = {m.lower(): m for m in IDEO_MODES}
+_PENDING_PREFIX_RE = re.compile(r"^(?:p|pe|pen|pend|pendi|pendin)$", re.I)
 _IDEO_GATE_CORE = (
     r"(?:Gate|阶段门)[ \t]*[（(][ \t]*"
     r"(Empathize|Define|Ideate|Prototype|Test)[ \t]*(?:→|->)[ \t]*([^）)\n]+?)"
     r"[ \t]*[）)]"
+)
+IDEO_CHECKBOX_GATE_RES = (
+    re.compile(_GATE_CHECKBOX_LEAD + r"\*\*" + _IDEO_GATE_CORE + r"\*\*" + _GATE_OPT_SEP_TAIL, re.I),
+    re.compile(_GATE_CHECKBOX_LEAD + r"\*\*" + _IDEO_GATE_CORE + r"[ \t]*[:：]\*\*[ \t]*(?:[—–-]+[ \t]*)?(.*)$", re.I),
+    re.compile(_GATE_CHECKBOX_LEAD + _IDEO_GATE_CORE + _GATE_OPT_SEP_TAIL, re.I),
 )
 IDEO_GATE_LINE_RES = (
     re.compile(r"^(?:[-*>][ \t]*)?\*\*" + _IDEO_GATE_CORE + r"\*\*[ \t]*[:：][ \t]*(.*)$", re.I),
@@ -127,20 +142,38 @@ def match_pbi_field(line):
     return None
 
 
-def match_sprint_gate(line):
+def _parse_sprint_gate(line):
+    for rx in SPRINT_CHECKBOX_GATE_RES:
+        m = rx.match(line)
+        if m:
+            return m.group(2), m.group(3), (m.group(4) or ""), (m.group(1).lower() == "x")
     for rx in SPRINT_GATE_LINE_RES:
         m = rx.match(line)
         if m:
-            return m.group(1), m.group(2), m.group(3)
+            return m.group(1), m.group(2), m.group(3), None
     return None
 
 
-def match_ideo_gate(line):
+def _parse_ideo_gate(line):
+    for rx in IDEO_CHECKBOX_GATE_RES:
+        m = rx.match(line)
+        if m:
+            return m.group(2), m.group(3), (m.group(4) or ""), (m.group(1).lower() == "x")
     for rx in IDEO_GATE_LINE_RES:
         m = rx.match(line)
         if m:
-            return m.group(1), m.group(2), m.group(3)
+            return m.group(1), m.group(2), m.group(3), None
     return None
+
+
+def match_sprint_gate(line):
+    m = _parse_sprint_gate(line)
+    return (m[0], m[1], m[2]) if m else None
+
+
+def match_ideo_gate(line):
+    m = _parse_ideo_gate(line)
+    return (m[0], m[1], m[2]) if m else None
 HEADER_META_KEY_RE = re.compile(
     r"^(?:(?:Question|For|Now|Opened|Started|Closed|Archived|Updated|Status|Branch|"
     r"Product Owner|PO|Scrum Master|SM|Developers?|Owner|Author|Facilitator|Participants|"
