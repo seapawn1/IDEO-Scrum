@@ -152,14 +152,6 @@ flowchart TD
 - **用户故事**：作为用 DSH 的熟手，我想把 DSH 重构为深度原生插件（含自定义模式与 Web UI，同时共用核心方法论正文），以便摆脱组合式分发限制、发挥 DSH 原生能力
 - **精化**：2026-12-12 PO 由「以后」调为「待选」（**2026-12-29 PO 明确本批暂不做，并将原 `PBI-133` 直接并入本条**）；原第一步「现行薄壳原型解耦与截断修复」已于 Sprint 32 / `PBI-112` 完成。本条聚焦深度原生 Cordis 插件重构：自定义 Web UI、专属 `IDEO-Scrum` 模式、原生配置与钩子。**底线**：核心方法论正文继续单源共用，不分裂两套规则；涉及大量 tradeoff 待后续细聊。**已并入四项输入**：① **`fb-014`**：评估移除或放宽 `package.json` 的 `engines.dsh` 版本门禁（当前 `<0.3.0` 硬上限在 DSH `0.3.0-rc.x` 被跳过）；② **`fb-015`**：评估 1.0.0 采用 npm 分发与预编译产物（规避 `pnpm>=10` `prepare`/`allowBuilds` 阻力）；③ **`fb-021`**：角色分权薄 UI 插件方向（借壳 `dsh-timeline` 四机制与右侧栏/停靠条，同时严守 Git Markdown 唯一真源、不另存状态）；④ **`fb-018`（2026-12-29 原 `PBI-133` 并入）**：修复 DSH `0.3.0-rc.4` 中 `cordis.patch.yml:17` 使用 `new URL('./plugins/ideo-scrum/agents/stakeholder.md', baseUrl)` 因 `baseUrl` 指向 profile 目录（`~/.dsh/profiles/web/`）而非包根导致 Stakeholder 预设报 `ENOENT` 加载失败，同步核查 `package.json` `exports`（补 `'./package.json'`）及 `dsh/test/bundle.test.mjs` 静态字面量断言并在隔离 DSH profile 实机验通。
 
-### PBI-155：简化 Scrum/IDEO 模板 Gate 格式为复选框
-
-- **状态**：在 sprint-55-gate-simplify
-- **规模**：S
-- **位置**：纯骨架模板与只读看板
-- **用户故事**：作为使用 IDEO-Scrum 模板的 PO，我想把 Sprint/IDEO 日志中的 Gate 简化为复选框格式（默认同意人为 PO、可选末尾简洁签名），同时保持看板只读，以便签发门禁更直观简洁、不用反复手写冗长句式
-- **精化**：**2026-12-29 PO 分诊立项（来源：`fb-053`；PO 确认重要但回头单独深想再做，不塞进本批）**：PO 已于 2026-12-28 拍板选 A——仅改 `.md` 模板为复选框，`scrum-board-server.py` 与静态 `ScrumBoard.html` 维持只读，暂不做看板直接点签回写。实施范围涵盖 `sprint-backlog-template.md`、`ideo-backlog-template.md`、看板解析与渲染（`scrum-board-server.py`、`scrum-board-template.html`）及 `scripts/board_check/` 校验规则；需明确两项细节：① `Gate (How → Increment)` 的 `git scope` 简洁留痕方式；② 退回/拒绝语义（现行 `GATE_REFUSE_LEAD_RE`）与 `## 3. How` 完成列 `✓` 的视觉区分。
-
 ### PBI-158：体系化重写 IDEO-Scrum 开发者文档并双路分发至 `docs/` 与 CC/DSH `wiki` 插件技能
 
 - **状态**：待选

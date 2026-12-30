@@ -237,7 +237,7 @@
 <script type="application/json" id="board-data">
 {
  "lang": "zh",
- "generated": "2026-12-30 07:19",
+ "generated": "2026-12-30 08:43",
  "product": {
   "name": "IDEO-Scrum",
   "statement": "IDEO-Scrum——面向单人与 AI 协同的跨宿主方法论插件，以 Scrum Sprint 为唯一交付主轨、IDEO 五模式为按需探索工具箱，引导人与多 AI 会话把项目从想法推进到可验收增量。",
@@ -303,13 +303,6 @@
    "group": "next"
   },
   {
-   "id": "PBI-155",
-   "title": "简化 Scrum/IDEO 模板 Gate 格式为复选框",
-   "status": "在 sprint-55-gate-simplify",
-   "size": "S",
-   "group": "next"
-  },
-  {
    "id": "PBI-158",
    "title": "体系化重写 IDEO-Scrum 开发者文档并双路分发至 `docs/` 与 CC/DSH `wiki` 插件技能",
    "status": "待选",
@@ -368,6 +361,7 @@
       perItem: function (d, t) { return d ? ('✓ ' + d + ' / ' + t + ' 切片') : ('0 / ' + t + ' 切片'); },
       gateShort: { 'why-what': 'Why→What', 'what-how': 'What→How', 'how-increment': 'How→Inc', 'increment-test': 'Inc→Test', 'test-close': 'Test→Close' },
       gateCount: function (d, t) { return 'Gate ' + d + '/' + t; },
+      gateSigned: '已放行', gatePending: '待放行',
       waiting: '待 PO 拍板 · Waiting for PO', waitBadge: '等 PO',
       now: '现在 · Now', notHere: '不在这个工作区',
       emptyItems: '写好产品日志的条目，它们会从这里长出来', emptyNodes: '没有开着的冲刺',
@@ -394,6 +388,7 @@
       perItem: function (d, t) { return d ? ('✓ ' + d + ' / ' + t) : ('0 / ' + t); },
       gateShort: { 'why-what': 'Why→What', 'what-how': 'What→How', 'how-increment': 'How→Inc', 'increment-test': 'Inc→Test', 'test-close': 'Test→Close' },
       gateCount: function (d, t) { return 'Gate ' + d + '/' + t; },
+      gateSigned: 'Signed', gatePending: 'Pending',
       waiting: 'Waiting for PO', waitBadge: 'Waiting',
       now: 'Now', notHere: 'not in this working copy',
       emptyItems: 'Write items in the product log; they will grow from here.', emptyNodes: 'No Sprint is open.',
@@ -911,7 +906,7 @@
         ? (String(g.mode || '') + (g.signed && g.next ? ' → ' + g.next : ''))
         : (own(S.gateShort, g.id) ? S.gateShort[g.id] : String(g.id || ''));
       var el = h('span', 'gate' + (g.signed ? ' ok' : ''), label);
-      el.title = g.text || 'Pending';
+      el.title = g.text || (g.signed ? S.gateSigned : S.gatePending);
       box.appendChild(el);
     });
     return box;
