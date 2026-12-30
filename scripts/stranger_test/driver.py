@@ -1450,13 +1450,18 @@ def selftest() -> int:
         verify._is_past_chapter_1("产品待办列表", 2, 0, 0, False),
         verify._is_past_chapter_1("产品日志条目", 2, 0, 0, False),
         verify._is_past_chapter_1("待办", 2, 0, 0, False),
+        verify._is_past_chapter_1("待办/事项", 2, 0, 0, False),
         verify._is_past_chapter_1("待办事项（高优）", 2, 0, 0, False),
         verify._is_past_chapter_1("待办列表", 2, 0, 0, False),
         verify._is_past_chapter_1("待办状态说明", 2, 0, 0, False),
+        verify._is_past_chapter_1("待办 说明", 2, 0, 0, False),
+        verify._is_past_chapter_1("Architecture Decision Record", 2, 0, 0, False),
+        verify._is_past_chapter_1("Backlog Items Notes", 2, 0, 0, False),
+        verify._is_past_chapter_1("架构 原则讨论", 2, 0, 0, False),
         verify._is_past_chapter_1("产品待办", 2, 0, 0, True),
     ), (
         True, True, True, True, True, True, True, True, False, False, False,
-        True, True, True, True, True, True, True, False, False,
+        True, True, True, True, True, True, True, True, False, False, False, False, False, False,
     ))
     expect("verify_unnumbered_product_commitments_en_zh", (
         verify.product_commitments(

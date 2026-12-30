@@ -1,7 +1,7 @@
 # Sprint Backlog — Sprint 57 (template-unnumber)
 
 > Started: 2026-12-30 | Branch: claude/sprint-57-template-unnumber-3d4da1 | PO: SeaPawn | SM: Master | Dev: Developer
-> Now: S1–S4 与 PO 增补（`sprint-map.md`、`sprint-backlog-template.md`、`### Map` 体验视角重写）均已完成并推送至 PR #9，停在 Gate (Increment → Test) 前交 Master 独立验收
+> Now: S1–S4、PO 增补与 Master 独立 Test 定向返工（P0-1 / P1-1..P1-3）均已完成并推送至 PR #9，停在 Gate (Increment → Test) 前交 Master 复验
 > Waiting for PO: None（PO 全权授权 Master 统筹 ## Test 独立验收，PR 合并前向 PO 总汇报）
 
 ## Why
@@ -137,6 +137,13 @@ flowchart TD
 - `plugins/ideo-scrum/template/sprint-backlog-template.md:29`：将 `### Map` Mermaid 占位行改为 `A(["<Actor>"]) --> S1["<User Experience Step (PBI-xxx)>"] --> E(["<Realized Outcome>"])`，保持零 HTML 注释、零额外说明正文与纯骨架不变。
 - `scrum/sprint-57-template-unnumber/SprintBacklog.md`：将本冲刺 `### Map`（`T1–T4`）重写为 PO/AI 角色体验视角，并追加本节记录；保持 `## Test` 完全留空、`scrum/ScrumBoard.html` 零改动。
 - 增补本地快检：`sprint-map.md` 44 LF 行 / 0 CRLF、`LIVE_BOARD_OK`、`node --test dsh/test/bundle.test.mjs`、`node --test --test-concurrency=1 scripts/check_dsh.mjs` 与 `python -X utf8 -I scripts/check_docs.py` 全绿（全量测试交由 PR #9 Ubuntu CI 执行）。
+
+### 定向返工（Master 独立 Test 审阅 P0-1 / P1-1..P1-3）
+
+- **P0-1 & 第一章停章边界**：将 `plugins/ideo-scrum/hooks/lib/{render,tracks}.sh` 的 POSIX `awk` 字符类 `/` 转义为 `\/`（修复 macOS `/usr/bin/awk` 与 BusyBox `awk` 语法报错），并五端对等收紧 `is_past_ch1` / `_PB_PAST_CH1_RE` 非带号停章词边界（`render.sh`、`tracks.sh`、`dsh/src/commitments.js`、`scripts/stranger_test/verify.py`、`plugins/ideo-scrum/board/scrum-board-server.py`），仅在行尾、ATX 闭合 `#` 或标点分隔处截断，防止 `## Architecture Decision Record` / `## Backlog Items Notes` / `## 架构 原则讨论` / `## 待办 说明` 误截第一章。
+- **P1-1 & P1-2（看板与校验正则收紧）**：统一收紧 `scrum-board-server.py`（`PB_PRODUCT_HEADING_RE`、`PB_GOAL_HEADING_RE`、`ARCHITECTURE_HEADING_RE`、`CHAPTER3_HEADING_RE`）与 `scripts/board_check/constants.py` 边界，杜绝 `## Product Overview`/`### Product Vision`/`### Product Goal History`/`### 产品 目标`/`## 产品 待办`/`### Architecture Decision Record`/`## Backlog Items Policy`/`## Product Backlog Items Notes`/`## 待办 说明` 误命中，同时恢复 `### 1.1、产品` / `### 1.1：产品` / `### 1.2：产品目标` 旧中文标点兼容。
+- **P1-3（`## Product` 下乱序三级标题扫描）**：修复 `scrum-board-server.py` `_has_closed_1row_table_under()` 与 `tracks.sh` `read_product_card()` 在 `## Product` 下先遇 `### Product Goal` 或 `### Summary` 时提前终止导致假 `stale`、漏拦后方未闭合表或丢失多轨名片的问题。
+- **回归测试与边界**：在 `scrum-board-server.py --selftest`、`scripts/board_check/selftest_rules.py`、`scripts/hooks_test/{parity-dod-risks,monorepo-regressions}.test.mjs` 与 `scripts/stranger_test/driver.py` 补齐全部正反回归（含斜杠停章 `## 待办/事项`、散文负例、旧标点、乱序 `### Product` 闭合/未闭合、扁平未闭合表与 POSIX `awk` `\/` 转义守卫）；零改动模板、技能、方法卡、`ProductBacklog.md`、`AGENTS.md` 与 `scrum/ScrumBoard.html`，`## Test` 保持完全留空。
 
 - [ ] Gate (Increment → Test)
 

@@ -192,8 +192,8 @@ def _is_past_chapter_1(htext: str, lvl: int, ch1_lvl: int, dod_lvl: int, is_spri
         ):
             return True
         if not is_sprint and (
-            re.match(r"^(?:context|architecture|stakeholders|product backlog items|backlog items)(?:$|[^a-z])", htext, re.I)
-            or re.match(r"^(?:背景|上下文|架构|利益相关者|产品待办(?:事项|列表)?|产品日志条目|待办(?:事项|列表)?)(?:$|[ \t:：(（—–/-])", htext)
+            re.match(r"^(?:context|architecture|stakeholders|product[ \t]+backlog[ \t]+items|backlog[ \t]+items)(?=[ \t]*(?:$|[:：(（—–/-])|[ \t]+#+[ \t]*$)", htext, re.I)
+            or re.match(r"^(?:背景|上下文|架构|利益相关者|产品待办(?:事项|列表)?|产品日志条目|待办(?:事项|列表)?)(?=[ \t]*(?:$|[:：(（—–/-])|[ \t]+#+[ \t]*$)", htext)
         ):
             return True
     return False

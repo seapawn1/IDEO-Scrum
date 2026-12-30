@@ -129,39 +129,32 @@ UNPROMOTED_PBI_RE = re.compile(
 )
 CHAPTER3_HEADING_RE = re.compile(
     r"^(#{1,2})[ \t]*(?:"
-    r"3(?:\.|[ \t]|、|$)|三(?:、|\.|[ \t]|$)|Product[ \t]+Backlog[ \t]+Items\b|"
-    r"(?<=##)[ \t]+(?:Backlog[ \t]+Items(?=$|[ \t:：(（—–/-])|"
-    r"产品日志条目(?=$|[ \t:：(（—–/-])|"
-    r"产品待办(?:事项|列表)?(?=$|[ \t:：(（—–/-])|"
-    r"待办(?:事项|列表)?(?=$|[ \t:：(（—–/-]))"
+    r"3(?:\.|[ \t]|、|$)|三(?:、|\.|[ \t]|$)|"
+    r"Product[ \t]+Backlog[ \t]+Items(?=[ \t]*(?:$|[:：(（—–/-])|[ \t]+#+[ \t]*$)|"
+    r"(?<=##)[ \t]+(?:Backlog[ \t]+Items(?=[ \t]*(?:$|[:：(（—–/-])|[ \t]+#+[ \t]*$)|"
+    r"产品日志条目(?=[ \t]*(?:$|[:：(（—–/-])|[ \t]+#+[ \t]*$)|"
+    r"产品待办(?:事项|列表)?(?=[ \t]*(?:$|[:：(（—–/-])|[ \t]+#+[ \t]*$)|"
+    r"待办(?:事项|列表)?(?=[ \t]*(?:$|[:：(（—–/-])|[ \t]+#+[ \t]*$))"
     r")",
     re.I,
 )
 ARCHITECTURE_HEADING_RE = re.compile(
-    r"^#{2,3}[ \t]+(?:2\.2\b|Architecture(?=$|[ \t:：(（—–/-])|架构(?=$|[ \t:：(（—–/-]))",
+    r"^#{2,3}[ \t]+(?:2\.2\b|(?:Architecture|架构)(?=[ \t]*(?:$|[:：(（—–/-])|[ \t]+#+[ \t]*$))",
     re.I,
 )
 PB_PRODUCT_HEADING_RE = re.compile(
-    r"^#{2,3}[ \t]+(?:"
-    r"1\.1(?:\.|[ \t]|$)"
-    r"|Product(?=$|[ \t:：(（—–/-])(?![ \t]+(?:Goal|Backlog)\b)"
-    r"|产品(?=$|[ \t:：(（—–/-])(?!目标|待办|日志)"
-    r")",
+    r"^#{2,3}[ \t]+(?:1\.1(?:\.|、|[ \t:：(（—–/-]|$)|(?:Product|产品)(?=[ \t]*(?:$|[:：(（—–/-])|[ \t]+#+[ \t]*$))",
     re.I,
 )
 PB_GOAL_HEADING_RE = re.compile(
-    r"^#{2,3}[ \t]+(?:"
-    r"1\.2(?:\.|[ \t]|$)"
-    r"|Product[ \t]+Goal(?=$|[ \t:：(（—–/-])"
-    r"|产品目标(?=$|[ \t:：(（—–/-])"
-    r")",
+    r"^#{2,3}[ \t]+(?:1\.2(?:\.|、|[ \t:：(（—–/-]|$)|(?:Product[ \t]+Goal|产品目标)(?=[ \t]*(?:$|[:：(（—–/-])|[ \t]+#+[ \t]*$))",
     re.I,
 )
 _PB_PAST_CH1_RE = re.compile(
     r"^#{1,2}[ \t]+(?:[2-9](?:\.|[ \t]|、)|[二三四五六七八九十](?:、|\.|[ \t]))|"
     r"^##[ \t]+(?:"
-    r"(?:Context|Architecture|Stakeholders|Product[ \t]+Backlog[ \t]+Items|Backlog[ \t]+Items)(?=$|[^A-Za-z])|"
-    r"(?:背景|上下文|架构|利益相关者|产品待办(?:事项|列表)?|产品日志条目|待办(?:事项|列表)?)(?=$|[ \t:：(（—–/-])"
+    r"(?:Context|Architecture|Stakeholders|Product[ \t]+Backlog[ \t]+Items|Backlog[ \t]+Items)(?=[ \t]*(?:$|[:：(（—–/-])|[ \t]+#+[ \t]*$)|"
+    r"(?:背景|上下文|架构|利益相关者|产品待办(?:事项|列表)?|产品日志条目|待办(?:事项|列表)?)(?=[ \t]*(?:$|[:：(（—–/-])|[ \t]+#+[ \t]*$)"
     r")",
     re.I,
 )
@@ -2012,7 +2005,11 @@ def _has_closed_1row_table_under(
                     in_lvl = 3
                     prev_row_cols = 0
                     continue
-                return False, False
+                in_sec = False
+                in_lvl = 0
+                seen_pipe = False
+                prev_row_cols = 0
+                continue
             break
         if not s:
             prev_row_cols = 0
@@ -4759,21 +4756,53 @@ def selftest() -> int:
             bool(ARCHITECTURE_HEADING_RE.match("### Architecture"))
             and bool(ARCHITECTURE_HEADING_RE.match("## 架构"))
             and bool(ARCHITECTURE_HEADING_RE.match("### 架构：总览"))
+            and bool(ARCHITECTURE_HEADING_RE.match("### Architecture: Flow"))
+            and bool(ARCHITECTURE_HEADING_RE.match("### Architecture ###"))
             and bool(ARCHITECTURE_HEADING_RE.match("### 2.2 Architecture"))
             and bool(ARCHITECTURE_HEADING_RE.match("## 2.2 架构"))
             and not ARCHITECTURE_HEADING_RE.match("### Architectural notes")
+            and not ARCHITECTURE_HEADING_RE.match("### Architecture Decision Record")
             and not ARCHITECTURE_HEADING_RE.match("### 架构说明")
+            and not ARCHITECTURE_HEADING_RE.match("### 架构 原则讨论")
             and not ARCHITECTURE_HEADING_RE.match("### PBI-5: Architecture")
             and bool(CHAPTER3_HEADING_RE.match("## Product Backlog Items"))
+            and bool(CHAPTER3_HEADING_RE.match("## Product Backlog Items (Active)"))
             and bool(CHAPTER3_HEADING_RE.match("## Backlog Items"))
             and bool(CHAPTER3_HEADING_RE.match("## 产品待办"))
             and bool(CHAPTER3_HEADING_RE.match("## 产品待办事项"))
             and bool(CHAPTER3_HEADING_RE.match("## 待办"))
+            and bool(CHAPTER3_HEADING_RE.match("## 待办/事项"))
             and bool(CHAPTER3_HEADING_RE.match("## 待办事项：高优"))
             and bool(CHAPTER3_HEADING_RE.match("## 产品日志条目"))
             and not CHAPTER3_HEADING_RE.match("# 产品待办 — 甲乙")
-            and not CHAPTER3_HEADING_RE.match("## 待办状态说明"),
+            and not CHAPTER3_HEADING_RE.match("## 待办状态说明")
+            and not CHAPTER3_HEADING_RE.match("## 待办 说明")
+            and not CHAPTER3_HEADING_RE.match("## Backlog Items Policy")
+            and not CHAPTER3_HEADING_RE.match("## Product Backlog Items Notes"),
             "Sprint 57 ARCHITECTURE_HEADING_RE / CHAPTER3_HEADING_RE boundary check failed",
+        )
+        check(
+            "s57_pb_heading_and_past_ch1_regex_bounds",
+            bool(PB_PRODUCT_HEADING_RE.match("## Product"))
+            and bool(PB_PRODUCT_HEADING_RE.match("### Product ###"))
+            and bool(PB_PRODUCT_HEADING_RE.match("### 1.1、产品"))
+            and bool(PB_PRODUCT_HEADING_RE.match("### 1.1：产品"))
+            and not PB_PRODUCT_HEADING_RE.match("## Product Overview")
+            and not PB_PRODUCT_HEADING_RE.match("### Product Vision")
+            and not PB_PRODUCT_HEADING_RE.match("### 产品 目标")
+            and not PB_PRODUCT_HEADING_RE.match("## 产品 待办")
+            and not PB_PRODUCT_HEADING_RE.match("## 产品 日志")
+            and bool(PB_GOAL_HEADING_RE.match("### Product Goal"))
+            and bool(PB_GOAL_HEADING_RE.match("### 1.2：产品目标"))
+            and bool(PB_GOAL_HEADING_RE.match("### 1.2、产品目标"))
+            and not PB_GOAL_HEADING_RE.match("### Product Goal History")
+            and bool(_PB_PAST_CH1_RE.match("## 待办/事项"))
+            and bool(_PB_PAST_CH1_RE.match("## Context ###"))
+            and not _PB_PAST_CH1_RE.match("## Architecture Decision Record")
+            and not _PB_PAST_CH1_RE.match("## Backlog Items Notes")
+            and not _PB_PAST_CH1_RE.match("## 架构 原则讨论")
+            and not _PB_PAST_CH1_RE.match("## 待办 说明"),
+            "Sprint 57 PB_PRODUCT_HEADING_RE / PB_GOAL_HEADING_RE / _PB_PAST_CH1_RE boundary check failed",
         )
         s57_proj = tmp / "s57_unnumbered_pb_ideo"
         (s57_proj / "scrum" / "ideo-unnum").mkdir(parents=True)
@@ -4893,6 +4922,80 @@ def selftest() -> int:
             and snap_id_rec["stale"] is False
             and [g["signed"] for g in snap_id_rec["gates"]] == [True, True, False, False, False],
             str((snap_id_stale, snap_id_rec)),
+        )
+        # Reordered H3 under ## Product (Goal/Summary before ### Product), prose decoys, unclosed ### Product / flat ## Product, and legacy 1.1、/1.2：
+        s57_reord_proj = tmp / "s57_reordered_and_decoys"
+        (s57_reord_proj / "scrum").mkdir(parents=True)
+        s57_reord_f = s57_reord_proj / "scrum" / "ProductBacklog.md"
+        s57_reord_doc = (
+            "# Product Backlog — ReordApp\n\n"
+            "## Product Overview\n\nProse intro without table.\n\n"
+            "### Product Vision\n\nLong-term notes.\n\n"
+            "### Product Goal History\n\nPrevious goals.\n\n"
+            "## Product\n\n"
+            "### Summary\n\nShort summary before Product.\n\n"
+            "### Product Goal\n\n| Commitment | Reordered goal first. |\n| --- | --- |\n\n"
+            "### Product\n\n| Commitment | ReordApp — product after goal. |\n| --- | --- |\n\n"
+            "## Context\n\n"
+            "### Architecture Decision Record\n\n```mermaid\nflowchart TD\n    X[\"Fake A\"] --> Y[\"Fake B\"]\n```\n\n"
+            "### Architecture: Flow\n\n```mermaid\nflowchart TD\n    A[\"① Real Start\"] --> B[\"② Real End\"]\n```\n\n"
+            "## Backlog Items Policy\n\nPolicy prose with no items.\n\n"
+            "## Product Backlog Items Notes\n\nNotes prose with no items.\n\n"
+            "## Product Backlog Items (Active)\n\n"
+            "### PBI-10: Real Item\n\n- **Status**: next\n- **Size**: S\n"
+        )
+        s57_reord_f.write_text(s57_reord_doc, encoding="utf-8")
+        eng_s57_reord = BoardMonitorEngine(s57_reord_proj)
+        snap_r1 = eng_s57_reord.get_live_snapshot()
+        s57_reord_f.write_text(s57_reord_doc + "\n### PBI-11: Second Real\n\n- **Status**: later\n", encoding="utf-8")
+        snap_r2 = eng_s57_reord.get_live_snapshot()
+        check(
+            "s57_reordered_h3_and_prose_decoys_never_poison_or_stale",
+            snap_r1["stale"] is False
+            and snap_r2["stale"] is False
+            and [m["text"] for m in snap_r1["product"]["map"]] == ["Real Start", "Real End"]
+            and [x["id"] for x in snap_r2["items"]] == ["PBI-10", "PBI-11"],
+            str((snap_r1, snap_r2)),
+        )
+        # Unclosed ### Product after ### Product Goal must be caught on FIRST load AND refresh
+        s57_uncl_proj = tmp / "s57_reordered_unclosed"
+        (s57_uncl_proj / "scrum").mkdir(parents=True)
+        s57_uncl_f = s57_uncl_proj / "scrum" / "ProductBacklog.md"
+        s57_uncl_f.write_text(
+            "# Product Backlog — ReordUnclosed\n\n## Product\n\n"
+            "### Product Goal\n| Commitment | Goal ok. |\n| --- | --- |\n\n"
+            "### Product\n| Commitment | Half written product without sep\n\n"
+            "## 待办/事项\n\n### PBI-1: X\n- **Status**: next\n",
+            encoding="utf-8",
+        )
+        eng_s57_uncl = BoardMonitorEngine(s57_uncl_proj)
+        snap_u1 = eng_s57_uncl.get_live_snapshot()
+        # Flat unclosed ## Product table directly before ### Product Goal must also be caught
+        s57_uncl_f.write_text(
+            "# Product Backlog — FlatUnclosed\n\n## Product\n| Commitment | Flat half written\n\n"
+            "### Product Goal\n| Commitment | Goal ok. |\n| --- | --- |\n\n"
+            "## 待办/事项\n\n### PBI-1: X\n- **Status**: next\n",
+            encoding="utf-8",
+        )
+        snap_u2 = eng_s57_uncl.get_live_snapshot()
+        # Legacy CJK 1.1、产品 + 1.2：产品目标 recovers cleanly across two refreshes
+        s57_leg_doc = (
+            "# 产品日志 — 旧标点\n\n## 1、产品\n\n### 1.1、产品\n| 承诺 | 旧标点产品。 |\n| --- | --- |\n\n"
+            "### 1.2：产品目标\n| 承诺 | 旧标点目标。 |\n| --- | --- |\n\n"
+            "## 待办/事项\n\n### PBI-1：条目一\n- **状态**：待选\n"
+        )
+        s57_uncl_f.write_text(s57_leg_doc, encoding="utf-8")
+        snap_l1 = eng_s57_uncl.get_live_snapshot()
+        s57_uncl_f.write_text(s57_leg_doc + "\n### PBI-2：条目二\n- **状态**：待选\n", encoding="utf-8")
+        snap_l2 = eng_s57_uncl.get_live_snapshot()
+        check(
+            "s57_unclosed_reordered_or_flat_product_caught_and_legacy_punct_recovers",
+            snap_u1["stale"] is True
+            and snap_u2["stale"] is True
+            and snap_l1["stale"] is False
+            and snap_l2["stale"] is False
+            and [x["id"] for x in snap_l2["items"]] == ["PBI-1", "PBI-2"],
+            str((snap_u1["stale"], snap_u2["stale"], snap_l1["stale"], snap_l2["stale"], len(snap_l2["items"]))),
         )
 
     print(

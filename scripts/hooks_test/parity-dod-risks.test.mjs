@@ -440,7 +440,7 @@ test('PBI-113: commitments.sh and dsh/commitments.js extract §1.3 DoD anchors, 
 
   for (const [idx, zhStop] of [
     '## 产品待办', '## 产品待办事项：本季', '## 产品待办列表',
-    '## 产品日志条目', '## 待办', '## 待办事项（高优）', '## 待办列表',
+    '## 产品日志条目', '## 待办', '## 待办/事项', '## 待办事项（高优）', '## 待办列表',
   ].entries()) {
     s57Fix.put('scrum/ProductBacklog.md', [
       '# 产品日志 — 无序号测试',
@@ -488,4 +488,36 @@ test('PBI-113: commitments.sh and dsh/commitments.js extract §1.3 DoD anchors, 
   const s57GoalSh = runHook(s57Fix.dir, 'SessionStart', { CLAUDE_PLUGIN_DATA: stateBase }, 's57-pb-goal-only')
   assert.equal(s57GoalSh, s57GoalJs)
   assert.equal(s57GoalJs, '本项目日志里的承诺（原文）：\nProduct Goal：仅填产品目标时不误判。')
+
+  // Prose-extended H2 headings must NOT prematurely terminate Chapter 1 across CC and DSH, while `## 待办/事项` DOES stop
+  s57Fix.put('scrum/ProductBacklog.md', [
+    '# Product Backlog — ProseGuard',
+    '## Product',
+    '### Product',
+    '| Commitment | ProseGuard: tight stop boundaries. |',
+    '| --- | --- |',
+    '## Architecture Decision Record',
+    'Notes inside chapter 1.',
+    '## Backlog Items Notes',
+    'More notes.',
+    '## 架构 原则讨论',
+    '中文散文标题。',
+    '## 待办 说明',
+    '不提前截断第一章。',
+    '### Product Goal',
+    '| Commitment | Reached after prose H2 headings. |',
+    '| --- | --- |',
+    '## 待办/事项',
+    '### Product Goal',
+    '| Commitment | Decoy after slash stop |',
+    '| --- | --- |',
+  ].join('\n'))
+  const s57ProseJs = readCommitments(s57Fix.dir)
+  const s57ProseSh = runHook(s57Fix.dir, 'SessionStart', { CLAUDE_PLUGIN_DATA: stateBase }, 's57-pb-prose-nonstop')
+  assert.equal(s57ProseSh, s57ProseJs)
+  assert.equal(s57ProseJs, [
+    "Commitments from this project's logs (verbatim):",
+    'Product: ProseGuard: tight stop boundaries.',
+    'Product Goal: Reached after prose H2 headings.',
+  ].join('\n'))
 })

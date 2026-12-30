@@ -40,8 +40,8 @@ function isPastChapter1(htext, level, ch1Level, dodLevel, isSprint) {
       if (/^(?:refinement|what|how|increment|test)(?:$|[^a-z])/i.test(htext)) return true
       if (/^(?:精化|做什么|如何做|增量|测试)(?:$|[ \t:：(（])/.test(htext)) return true
     } else {
-      if (/^(?:context|architecture|stakeholders|product backlog items|backlog items)(?:$|[^a-z])/i.test(htext)) return true
-      if (/^(?:背景|上下文|架构|利益相关者|产品待办(?:事项|列表)?|产品日志条目|待办(?:事项|列表)?)(?:$|[ \t:：(（—–/-])/.test(htext)) return true
+      if (/^(?:context|architecture|stakeholders|product[ \t]+backlog[ \t]+items|backlog[ \t]+items)(?=[ \t]*(?:$|[:：(（—–\/-])|[ \t]+#+[ \t]*$)/i.test(htext)) return true
+      if (/^(?:背景|上下文|架构|利益相关者|产品待办(?:事项|列表)?|产品日志条目|待办(?:事项|列表)?)(?=[ \t]*(?:$|[:：(（—–\/-])|[ \t]+#+[ \t]*$)/.test(htext)) return true
     }
   }
   return false
