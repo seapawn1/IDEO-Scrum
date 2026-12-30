@@ -16,7 +16,7 @@
 | Risk | Question |
 | --- | --- |
 
-Gate (Why → What): <Pending, or timestamp — decision>
+- [ ] Gate (Why → What)
 
 ## 2. What
 
@@ -29,19 +29,19 @@ flowchart TD
 
 ### 2.2 Refinement
 
-Gate (What → How): <Pending, or timestamp — decision>
+- [ ] Gate (What → How)
 
 ## 3. How
 
 | Done | Slice | Actionable Plan |
 | :---: | --- | --- |
 
-Gate (How → Increment): <Pending, or timestamp — decision and git scope>
+- [ ] Gate (How → Increment)
 
 ## 4. Increment
 
-Gate (Increment → Test): <Pending, or timestamp — decision>
+- [ ] Gate (Increment → Test)
 
 ## 5. Test
 
-Gate (Test → Close): <Pending, or timestamp — decision>
+- [ ] Gate (Test → Close)

@@ -39,7 +39,7 @@ Ask the Scrum Master to open a Sprint and start Why. The Sprint has a branch and
 | Increment | Build and record developer checks | `Increment → Test` |
 | Test | Independently check the Increment | `Test → Close` |
 
-Each Gate needs explicit permission from you or a Master you have authorized. Read the How plan and state the permitted Git scope when signing `Gate (How → Increment)`; approving the plan alone does not authorize implementation.
+Each Gate is a Markdown checkbox (`- [ ] Gate (...)` → `- [x] Gate (...)`) that needs explicit permission from you or a Master you have authorized. Approving the How plan alone does not authorize implementation: check `Gate (How → Increment)` to authorize local-commit work (note any wider Git scope such as push or PR only when explicitly authorized).
 
 ## 4. Build and test
 
