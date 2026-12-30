@@ -2,6 +2,10 @@
 
 What changed in each release of IDEO-Scrum, newest first. Every release is a git tag named `vX.Y.Z`; the 1.x line is the tag `v1`. To upgrade, see the [README](README.md).
 
+## [0.10.5] — 2026-12-30
+
+- **Minimalist GFM checkbox Gates with read-only board & legacy compatibility (Sprint 55, `PBI-155`)**: replaced colon-based boilerplate Gates across `plugins/ideo-scrum/template/{sprint,ideo}-backlog-template.md` (all 5 Sprint Gates and 5 IDEO mode Gates) with plain unbolded GFM checkboxes (`- [ ] Gate (...)`) with zero HTML comments or default timestamp/signer/git-scope text, and aligned `docs/quick-start{.zh-CN,}.md`; updated `plugins/ideo-scrum/board/scrum-board-server.py`, `scripts/board_check/{constants,parser}.py`, and `scripts/stranger_test/verify.py` for 100% dual-parser parity on checkbox + legacy colon Gates, synchronized refusal/pending-prefix fail-closed guards, `WatcherSnapshotState` partial-write protection (`_is_how_close_anchor`, `_is_incomplete_gate_value`, `_GATE_TRUNCATED_LEAD_RE`, `_parse_ideo_gate`), and last-match-wins Go-ahead semantics; fixed empty-text signed Gate tooltips in `scrum-board-template.html` (`已放行`/`待放行`, `Signed`/`Pending`) while keeping the board strictly read-only (`GET`/`HEAD`) and binary (`signed: bool`); added exact 10-Gate template guards in `dsh/test/bundle.test.mjs`, updated `scripts/board_check/fixtures/acme/`, and expanded `board_check` (`291/291`), `scrum-board-server.py --selftest` (`75/75`), and `stranger_test` regressions.
+
 ## [0.10.4] — 2026-12-30
 
 - **Slim `ideo-kernel` Use Protocol (Sprint 54, `PBI-157`)**: narrowed `plugins/ideo-scrum/skills/ideo-kernel/SKILL.md` `## Use Protocol` to items 1–3 by removing items 4–6 (moving distilled personal working conventions out of core) and trimming the Sprint-specific `risk-questions.md` tail from item 3 while keeping `risk-questions.md` intact in `sprint-kernel/SKILL.md`.
