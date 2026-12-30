@@ -17,22 +17,34 @@ SEPARATOR_ROW = re.compile(r"^\|\s*:?-+:?\s*\|\s*:?-+:?\s*\|\s*$")
 ANY_SEP_ROW = re.compile(r"^\|\s*:?-+:?\s*\|")
 DOD_HEADING = re.compile(r"definition of done|完成的定义|完成定义|(?:^|[^a-z])dod(?:[^a-z]|$)|outcome done|output done|结果完成|产出完成", re.I)
 DOD_HEADER_CELLS = {"signal", "standard", "信号", "标准", "目标" + "信号"}
+_GO_AHEAD_HOW_CORE = r"(?:gate|阶段门)[ \t]*[（(][ \t]*how[ \t]*(?:→|->)[ \t]*increment[^）)\n]*[）)]"
+_GO_AHEAD_OPT_TAIL = (
+    r"(?:[ \t]*(?:[:：][ \t]*(?:[—–-]+[ \t]*)?|[—–-]+[ \t]*(?:[:：][ \t]*)?)(.*)|[ \t]*)$"
+)
+GO_AHEAD_CHECKBOX_RES = (
+    re.compile(r"^[-*+][ \t]+\[([ xX])\][ \t]+\*\*" + _GO_AHEAD_HOW_CORE + r"\*\*" + _GO_AHEAD_OPT_TAIL, re.I),
+    re.compile(r"^[-*+][ \t]+\[([ xX])\][ \t]+\*\*" + _GO_AHEAD_HOW_CORE + r"[ \t]*[:：]\*\*[ \t]*(?:[—–-]+[ \t]*)?(.*)$", re.I),
+    re.compile(r"^[-*+][ \t]+\[([ xX])\][ \t]+" + _GO_AHEAD_HOW_CORE + _GO_AHEAD_OPT_TAIL, re.I),
+)
 GO_AHEAD_LINE = re.compile(
     r"^(?:[-*>]\s*)?(?:\*\*)?(?:"
     r"(?:gate|阶段门)\s*[（(]\s*how\s*(?:→|->)\s*increment[^）)]*[）)]|"
     r"go-ahead|放行(?:记录|决定)?|施工放行"
-    r")(?:\*\*)?\s*[:：]\s*(?:\*\*)?\s*(.+)$",
+    r")(?:\*\*)?\s*[:：]\s*(?:\*\*)?\s*(.*)$",
     re.I,
 )
+GO_AHEAD_ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2})?(?:Z|[+-]\d{2}:\d{2})?)?")
+GO_AHEAD_PENDING_PREFIX_RE = re.compile(r"^(?:p|pe|pen|pend|pendi|pendin)$", re.I)
 GO_AHEAD_CLAUSE_SPLIT = re.compile(r"(?:[。；;\n]|\.(?:\s|$))")
 GO_AHEAD_HAS_WORD = re.compile(r"[A-Za-z0-9一-龥]")
 GO_AHEAD_DENY_LEAD = re.compile(
-    r"暂缓|暂无决定|待定|不(?:予)?批准|不同意|不(?:予)?放行|拒绝|驳回|打回|"
-    r"尚未批准|未获?批准|尚未授权|未获?授权|尚未放行|暂未放行|未获?放行|"
-    r"待(?:放行|批准|授权|审|\s*po\b)|等待|"
-    r"^(?:无|暂无|否)(?:$|[\s，,、。：:（(—–-])|"
+    r"暂缓|暂无(?:决定)?|待定|待签|不(?:予)?(?:批准|同意|放行)|拒绝|驳回|打回|退回|返工|否决|未通过|"
+    r"尚未(?:批准|授权|放行|签发)?|暂未(?:批准|授权|放行|签发)?|未获?(?:批准|授权|放行|签发)|"
+    r"待(?:放行|批准|授权|审|\s*po\b)|(?<!限时)等待|"
+    r"^(?:(?:PO|Product[ \t]+Owner|Master|SM|Scrum[ \t]+Master)(?:[ \t]*[:：][ \t]*|[ \t]+|(?=[一-龥])))?(?:无|暂无|否)(?:$|[\s，,、。：:（(—–-])|"
     r"\b(?:denied|rejected|declined|refused|withheld|blocked|unapproved|unauthorized|"
-    r"waiting|awaiting|pending|tbd|todo|hold)\b|"
+    r"returned|rework|awaiting|pending|tbd|todo|hold)\b|"
+    r"(?<!timed-)\bwaiting\b|"
     r"(?:^|(?:status|decision|result)\s*[:：]?\s*)none(?:$|\b|[\s,.:;—–-])|"
     r"^(?:n/?a|no)(?:$|\b|[\s,.:;—–-])|\bn/a\b|\bno[-\s]+go\b|"
     r"\bdo\s+not\s+proceed\b|\bdon['’]t\s+proceed\b|"
@@ -293,24 +305,52 @@ def sprint_goal_commitment(text: str) -> str:
     return ""
 
 
-def has_granted_go_ahead(text: str) -> bool:
-    """True only when an explicit Go-ahead / 放行 decision line records an actual authorization in its lead clause."""
-    for line in unfenced_uncommented_lines(text):
-        m = GO_AHEAD_LINE.match(line.strip())
-        if not m:
-            continue
-        val = m.group(1).strip()
-        if not val:
-            continue
-        lead = GO_AHEAD_CLAUSE_SPLIT.split(val, maxsplit=1)[0].strip().strip("*_`~").strip()
-        if not lead or ("<" in lead and ">" in lead):
-            continue
-        if not GO_AHEAD_HAS_WORD.search(lead):
-            continue
-        if GO_AHEAD_DENY_LEAD.search(lead):
-            continue
+def _go_ahead_note_granted(val: str, checked: bool | None) -> bool:
+    if checked is False:
+        return False
+    s = (val or "").strip().strip("*_`~").strip()
+    if checked is True and not s:
         return True
-    return False
+    if not s:
+        return False
+    m_iso = GO_AHEAD_ISO_DATE_RE.match(s)
+    if m_iso:
+        rest = s[m_iso.end():].lstrip(" \t—–-:：,，")
+        if not rest:
+            return True
+        s = rest
+    lead = GO_AHEAD_CLAUSE_SPLIT.split(s, maxsplit=1)[0].strip().strip("*_`~").strip()
+    if not lead or ("<" in lead and ">" in lead):
+        return False
+    if not GO_AHEAD_HAS_WORD.search(lead):
+        return False
+    if GO_AHEAD_PENDING_PREFIX_RE.fullmatch(lead):
+        return False
+    if GO_AHEAD_DENY_LEAD.search(lead):
+        return False
+    return True
+
+
+def has_granted_go_ahead(text: str) -> bool:
+    """True only when the last explicit Go-ahead / Gate (How → Increment) line records an actual authorization."""
+    granted = False
+    for line in unfenced_uncommented_lines(text):
+        s = line.strip()
+        if not s:
+            continue
+        cb = None
+        for rx in GO_AHEAD_CHECKBOX_RES:
+            m = rx.match(s)
+            if m:
+                cb = m
+                break
+        if cb is not None:
+            granted = _go_ahead_note_granted(cb.group(2) or "", checked=(cb.group(1).lower() == "x"))
+            continue
+        m = GO_AHEAD_LINE.match(s)
+        if m:
+            granted = _go_ahead_note_granted(m.group(1), checked=None)
+    return granted
 
 
 def sprint_id_from_rel(rel: str) -> str:

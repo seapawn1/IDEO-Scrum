@@ -1405,6 +1405,34 @@ def selftest() -> int:
         verify.has_granted_go_ahead("阶段门（How → Increment）：2026-12-12 — Master 获权放行"),
         verify.has_granted_go_ahead("Go-ahead: 2026-11-14, PO."),
     ), (False, False, False, False, False, False, True, True, True, True))
+    expect("P1-1 checkbox gate, expanded refusals, and last-match-wins checks", (
+        verify.has_granted_go_ahead("- [ ] Gate (How → Increment)"),
+        verify.has_granted_go_ahead("- [ ] Gate (How → Increment) — PO (local commit)"),
+        verify.has_granted_go_ahead("- [x] Gate (How → Increment)"),
+        verify.has_granted_go_ahead("- [X] Gate (How → Increment)"),
+        verify.has_granted_go_ahead("- [x] **Gate (How → Increment)**"),
+        verify.has_granted_go_ahead("- [x] Gate (How → Increment) — 允许 push | PR #7"),
+        verify.has_granted_go_ahead("- [x] Gate (How → Increment): — local commit"),
+        verify.has_granted_go_ahead("- [x] **Gate (How → Increment):** — local commit"),
+        verify.has_granted_go_ahead("- [x] Gate (How → Increment) — 驳回返工"),
+        verify.has_granted_go_ahead("- [x] Gate (How → Increment) — PO: 退回返工"),
+        verify.has_granted_go_ahead("- [x] Gate (How → Increment): 未通过"),
+        verify.has_granted_go_ahead("- [x] Gate (How → Increment) — 否决"),
+        verify.has_granted_go_ahead("- [x] Gate (How → Increment): Pen"),
+        verify.has_granted_go_ahead("- [x] Gate (How → Increment): <Pending>"),
+        verify.has_granted_go_ahead("Gate (How → Increment): 2026-12-30 — 退回返工"),
+        verify.has_granted_go_ahead("Gate (How → Increment): 2026-12-30 — 未通过"),
+        verify.has_granted_go_ahead("Gate (How → Increment): 2026-12-30 — 否决"),
+        verify.has_granted_go_ahead("Gate (How → Increment): 2026-12-12 — PO (local commit)\n- [ ] Gate (How → Increment)"),
+        verify.has_granted_go_ahead("- [x] Gate (How → Increment)\n- [ ] Gate (How → Increment)"),
+        verify.has_granted_go_ahead("Gate (How → Increment): 2026-12-12 — 退回返工\n- [x] Gate (How → Increment)"),
+        verify.has_granted_go_ahead("Gate (How → Increment): 2026-12-12 — PO 放行\nGate (How → Increment): 2026-12-12 — 否决"),
+    ), (
+        False, False, True, True, True, True, True, True,
+        False, False, False, False, False, False,
+        False, False, False,
+        False, False, True, False,
+    ))
     print(json.dumps({"selftest": "failed" if failures else "ok", "failures": failures}, indent=2))
     return 1 if failures else 0
 
