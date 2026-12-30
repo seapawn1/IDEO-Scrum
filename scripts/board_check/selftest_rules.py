@@ -732,5 +732,209 @@ def run_rules(ctx):
         )
         check("Sprint 49 negative guard " + neg_id, s49_ref, project=neg_proj, want_ok=False, expect=expect_msg)
 
+    # 8m. Sprint 55 (PBI-155): Checkbox Gates, P1-3 cross-parser parity, zero-blank-line How table boundary, and DOM tooltip.
+    import importlib.util as _ilu
+
+    _sbs_path = REPO / "plugins/ideo-scrum/board/scrum-board-server.py"
+    _sbs_spec = _ilu.spec_from_file_location("_sbs_parity_s55", _sbs_path)
+    _sbs_mod = _ilu.module_from_spec(_sbs_spec)
+    _sbs_spec.loader.exec_module(_sbs_mod)
+
+    # (1) P1-3 direct is_gate_signed parity across legacy (None), checked (True), unchecked (False)
+    s55_sign_matrix = [
+        ("", None, False),
+        ("", True, True),
+        ("", False, False),
+        ("Pen", None, False),
+        ("Pen", True, False),
+        ("Pen", False, False),
+        ("Pend", None, False),
+        ("Pend", True, False),
+        ("P", None, False),
+        ("P", True, False),
+        ("2026-12-30 — Pen", None, False),
+        ("2026-12-30 — Pen", True, False),
+        ("PO", None, True),
+        ("PO", True, True),
+        ("PO", False, False),
+        ("2026-12-30 — PO", None, True),
+        ("2026-12-30 — PO", True, True),
+        ("2026-12-30", None, True),
+        ("2026-12-30", True, True),
+        ("2026-12-30", False, False),
+        ("驳回返工", True, False),
+        ("PO: 退回返工", True, False),
+        ("未通过", True, False),
+        ("否决", True, False),
+        ("Rejected by PO", True, False),
+        ("rework needed", True, False),
+        ("<Pending>", True, False),
+        ("<Pending, or timestamp — decision>", True, False),
+        ("2026-12-30 — 驳回", True, False),
+        ("2026-12-30 — PO 放行（git push 等待收官）", True, True),
+        ("Approved via timed-waiting", True, True),
+        ("Approved by PO", False, False),
+    ]
+    cases += len(s55_sign_matrix)
+    for val_s, chk_s, want_s in s55_sign_matrix:
+        got_bc = is_gate_signed(val_s, checked=chk_s)
+        got_sbs = _sbs_mod.is_gate_signed(val_s, checked=chk_s)
+        if got_bc is not want_s or got_sbs is not want_s or got_bc is not got_sbs:
+            failures.append(
+                "Sprint 55 P1-3 is_gate_signed parity failed for (%r, %r): want=%r bc=%r sbs=%r"
+                % (val_s, chk_s, want_s, got_bc, got_sbs)
+            )
+
+    # (2) P1-3 direct full-array parity for Sprint Gates (bare, [X], bold, bold-colon-inside, double sep, pipe note adjacent to How table)
+    s55_sprint_doc_a = (
+        "# Sprint 55 Parity A\n\n"
+        "## 1. Why\n- [x] Gate (Why → What)\n\n"
+        "## 2. What\n- [X] **Gate (What → How)**\n\n"
+        "## 3. How\n\n"
+        "| Done | Slice | Actionable Plan |\n"
+        "| :---: | --- | --- |\n"
+        "| ✓ | (PBI-1) Slice 1 | Build parser |\n"
+        "- [x] **Gate (How → Increment):** scope: local | no push\n\n"
+        "## 4. Increment\n- [x] Gate (Increment → Test): — 2026-12-30 — PO\n\n"
+        "## 5. Test\n- [ ] Gate (Test → Close) — : 2026-12-30\n"
+    )
+    bc_sp_a = sprint_gates(s55_sprint_doc_a)
+    sbs_sp_a = _sbs_mod.sprint_gates(s55_sprint_doc_a)
+    bc_how_a, bc_he_a, _ = how_slices(s55_sprint_doc_a)
+    sbs_how_raw, sbs_he_a, _ = _sbs_mod._how_slices_with_lines(s55_sprint_doc_a)
+    sbs_how_a = [(b[0], b[1], b[2]) for b in sbs_how_raw]
+    want_sp_a = [
+        {"id": "why-what", "signed": True, "text": ""},
+        {"id": "what-how", "signed": True, "text": ""},
+        {"id": "how-increment", "signed": True, "text": "scope: local | no push"},
+        {"id": "increment-test", "signed": True, "text": "2026-12-30 — PO"},
+        {"id": "test-close", "signed": False, "text": "2026-12-30"},
+    ]
+    cases += 2
+    if bc_sp_a != want_sp_a or sbs_sp_a != want_sp_a:
+        failures.append("Sprint 55 P1-3 Sprint parity A failed: bc=%r sbs=%r" % (bc_sp_a, sbs_sp_a))
+    if bc_he_a != [] or sbs_he_a != [] or bc_how_a != [("1", "(PBI-1) Slice 1", True)] or sbs_how_a != bc_how_a:
+        failures.append(
+            "Sprint 55 zero-blank-line pipe-note Gate swallowed How table: bc=(%r,%r) sbs=(%r,%r)"
+            % (bc_how_a, bc_he_a, sbs_how_a, sbs_he_a)
+        )
+
+    # (3) P1-3 Sprint mixed legacy + checkbox last-match-wins, refusals, Pen, placeholder, Chinese 阶段门
+    s55_sprint_doc_b = (
+        "# Sprint 55 Parity B\n\n"
+        "Gate (Why → What): 2026-12-30 — PO\n"
+        "- [ ] Gate (Why → What)\n"
+        "- [x] 阶段门（What → How）— 2026-12-30 — PO\n"
+        "- [ ] 阶段门（What → How）— Approved by PO\n"
+        "- [x] Gate (How → Increment) — 驳回返工\n"
+        "- [x] Gate (Increment → Test) — Pen\n"
+        "- [x] Gate (Test → Close) — <Pending>\n"
+    )
+    bc_sp_b = sprint_gates(s55_sprint_doc_b)
+    sbs_sp_b = _sbs_mod.sprint_gates(s55_sprint_doc_b)
+    want_sp_b = [
+        {"id": "why-what", "signed": False, "text": ""},
+        {"id": "what-how", "signed": False, "text": "Approved by PO"},
+        {"id": "how-increment", "signed": False, "text": "驳回返工"},
+        {"id": "increment-test", "signed": False, "text": "Pen"},
+        {"id": "test-close", "signed": False, "text": "<Pending>"},
+    ]
+    s55_sprint_doc_c = (
+        "Gate (Why → What): 2026-12-30 — 驳回返工\n"
+        "- [x] Gate (Why → What)\n"
+        "- [ ] Gate (What → How)\n"
+        "Gate (What → How): 2026-12-30 — PO\n"
+    )
+    bc_sp_c = sprint_gates(s55_sprint_doc_c)
+    sbs_sp_c = _sbs_mod.sprint_gates(s55_sprint_doc_c)
+    cases += 2
+    if bc_sp_b != want_sp_b or sbs_sp_b != want_sp_b:
+        failures.append("Sprint 55 P1-3 Sprint parity B (last-match-wins/refusal/Pen) failed: bc=%r sbs=%r" % (bc_sp_b, sbs_sp_b))
+    if bc_sp_c != sbs_sp_c or not (bc_sp_c[0]["signed"] and bc_sp_c[1]["signed"] and not bc_sp_c[2]["signed"]):
+        failures.append("Sprint 55 P1-3 Sprint parity C (refusal->checked / legacy override) failed: bc=%r sbs=%r" % (bc_sp_c, sbs_sp_c))
+
+    # (4) P1-3 IDEO full-array parity (bare, [X] + bold + double sep + pipe, checked placeholder fail-closed, checked refusal, unchecked positive, mixed last-match-wins)
+    s55_ideo_doc = (
+        "# IDEO 55 Parity\n\n"
+        "## 1. Empathize\nGate (Empathize → Define): 2026-12-30 — Signed\n- [ ] Gate (Empathize → Define)\n"
+        "## 2. Define\n- [X] **Gate (Define → Ideate)** — : note | extra\n"
+        "## 3. Ideate\n- [x] Gate (Ideate → <Next mode or Close>)\n"
+        "## 4. Prototype\n- [x] Gate (Prototype → Test) — 退回返工\n"
+        "## 5. Test\n- [ ] Gate (Test → Close) — PO Approved\n"
+    )
+    bc_id = ideo_gates(s55_ideo_doc)
+    sbs_id = _sbs_mod.ideo_gates(s55_ideo_doc)
+    want_id = [
+        {"mode": "Empathize", "signed": False, "next": "Define", "text": ""},
+        {"mode": "Define", "signed": True, "next": "Ideate", "text": "note | extra"},
+        {"mode": "Ideate", "signed": False, "next": "", "text": ""},
+        {"mode": "Prototype", "signed": False, "next": "Test", "text": "退回返工"},
+        {"mode": "Test", "signed": False, "next": "Close", "text": "PO Approved"},
+    ]
+    cases += 1
+    if bc_id != want_id or sbs_id != want_id:
+        failures.append("Sprint 55 P1-3 IDEO parity failed: bc=%r sbs=%r" % (bc_id, sbs_id))
+
+    # (5) Node DOM tooltip & badge verification (zh & en) for empty-text checkbox Gates
+    for lang_key, pb_stmt, want_signed_tip, want_pending_tip in (
+        ("zh", "测试产品——极简复选框门禁验证。", "已放行", "待放行"),
+        ("en", "DemoProduct — Minimal checkbox gate check.", "Signed", "Pending"),
+    ):
+        s55_proj = pathlib.Path(tmp) / ("s55_dom_" + lang_key)
+        (s55_proj / "scrum/sprint-55-demo").mkdir(parents=True)
+        (s55_proj / "scrum/ideo-demo").mkdir(parents=True)
+        (s55_proj / "scrum/ProductBacklog.md").write_text(
+            "# Product Backlog — Demo\n\n"
+            "## 1. Product\n\n### 1.1 Product\n\n| Commitment | %s |\n| --- | --- |\n\n"
+            "### 1.2 Product Goal\n\n| Commitment | Clear gates. |\n| --- | --- |\n\n"
+            "## 3. Product Backlog Items\n\n"
+            "### PBI-1: Gate simplify\n\n- **Status**: in-sprint\n- **Size**: S\n" % pb_stmt,
+            encoding="utf-8",
+        )
+        (s55_proj / "scrum/sprint-55-demo/SprintBacklog.md").write_text(
+            "# Sprint Backlog — Sprint 55 (demo)\n\n"
+            "> Started: 2026-12-30 | Branch: sprint-55-demo\n> Now: Increment\n> Waiting for PO: None\n\n"
+            "## 1. Why\n### 1.1 Sprint Goal\n| Commitment | Clear gates. |\n| --- | --- |\n\n"
+            "- [x] Gate (Why → What)\n\n"
+            "## 2. What\n### 2.2 Refinement\nSelected PBIs: PBI-1\n\n"
+            "- [x] Gate (What → How)\n\n"
+            "## 3. How\n\n| Done | Slice | Actionable Plan |\n| :---: | --- | --- |\n"
+            "| ✓ | (PBI-1) Slice 1 | Checkbox gates |\n"
+            "- [x] Gate (How → Increment) — scope: local | no push\n\n"
+            "## 4. Increment\n\n- [ ] Gate (Increment → Test)\n\n"
+            "## 5. Test\n\n- [ ] Gate (Test → Close)\n",
+            encoding="utf-8",
+        )
+        (s55_proj / "scrum/ideo-demo/IdeoBacklog.md").write_text(
+            "# IDEO Backlog — demo\n\n"
+            "> Opened: 2026-12-30 | Question: Gate clarity? | For: ../ProductBacklog.md\n"
+            "> Now: Define\n> Waiting for PO: None\n\n"
+            "## 1. Empathize\nNotes.\n\n- [x] Gate (Empathize → Define)\n\n"
+            "## 2. Define\nNotes.\n\n- [ ] Gate (Define → <Next mode or Close>)\n",
+            encoding="utf-8",
+        )
+        s55_ref = reference_data(s55_proj, {}, generated="2026-12-30 08:15")
+        check("Sprint 55 checkbox board (" + lang_key + ") passes validator", s55_ref, project=s55_proj, forbid_warning=True)
+        s55_dom, _ = run_node_dom(tpl, s55_ref)
+        cases += 2
+        if len(s55_dom["gateStrips"]) != 2:
+            failures.append("Sprint 55 DOM (%s) expected 2 gateStrips: %r" % (lang_key, s55_dom["gateStrips"]))
+        else:
+            sp_strip, id_strip = s55_dom["gateStrips"][0], s55_dom["gateStrips"][1]
+            sp_expect = [
+                (True, want_signed_tip),
+                (True, want_signed_tip),
+                (True, "scope: local | no push"),
+                (False, want_pending_tip),
+                (False, want_pending_tip),
+            ]
+            sp_got = [(x["ok"], x["title"]) for x in sp_strip]
+            id_expect = [(True, want_signed_tip), (False, want_pending_tip)]
+            id_got = [(x["ok"], x["title"]) for x in id_strip]
+            if sp_got != sp_expect:
+                failures.append("Sprint 55 DOM (%s) Sprint gate tooltip mismatch: got=%r want=%r" % (lang_key, sp_got, sp_expect))
+            if id_got != id_expect:
+                failures.append("Sprint 55 DOM (%s) IDEO gate tooltip mismatch: got=%r want=%r" % (lang_key, id_got, id_expect))
+
 
     ctx['cases'] += cases

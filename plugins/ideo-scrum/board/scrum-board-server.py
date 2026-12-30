@@ -74,7 +74,8 @@ _HOW_INC_CORE = r"(?:Gate|阶段门)[ \t]*[（(][ \t]*How[ \t]*(?:→|->)[ \t]*I
 HOW_CLOSE_ANCHOR_RE = re.compile(
     r"^(?:"
     r"##\s*4\.|"
-    r"[-*+][ \t]+\[[ xX]\][ \t]+(?:\*\*" + _HOW_INC_CORE + r"(?:\*\*|[ \t]*[:：]\*\*)|" + _HOW_INC_CORE + r")(?:[ \t]*(?:[:：—–-].*)?|[ \t]*)$|"
+    r"[-*+][ \t]+\[[ xX]\][ \t]+(?:\*\*" + _HOW_INC_CORE + r"\*\*|" + _HOW_INC_CORE + r")(?:[ \t]*[:：—–-][ \t]*\S.*|[ \t]*)$|"
+    r"[-*+][ \t]+\[[ xX]\][ \t]+\*\*" + _HOW_INC_CORE + r"[ \t]*[:：]\*\*[ \t]*\S.*$|"
     r"(?:[-*>][ \t]*)?(?:\*\*" + _HOW_INC_CORE + r"(?:\*\*[ \t]*[:：]|[ \t]*[:：]\*\*)|" + _HOW_INC_CORE + r"[ \t]*[:：])[ \t]*\S.*$"
     r")",
     re.M | re.I,
@@ -4360,6 +4361,169 @@ def selftest() -> int:
             and snap_r2_cold_rec["stale"] is False
             and cold_rec_card["now"] == "NewerBranch",
             "wf=%r cf=%r wr=%r cr=%r" % (warm_fail_card, cold_fail_card, warm_rec_card, cold_rec_card),
+        )
+
+        # Sprint 55 (PBI-155) P1-2: checkbox Gate HOW_CLOSE_ANCHOR_RE & Sprint/IDEO WatcherSnapshotState partial-write & recovery
+        check(
+            "s55_p1_2_how_close_anchor_closed_vs_truncated",
+            bool(HOW_CLOSE_ANCHOR_RE.match("- [x] Gate (How → Increment)"))
+            and bool(HOW_CLOSE_ANCHOR_RE.match("- [ ] Gate (How → Increment)"))
+            and bool(HOW_CLOSE_ANCHOR_RE.match("- [X] **Gate (How → Increment)**"))
+            and bool(HOW_CLOSE_ANCHOR_RE.match("- [x] **Gate (How → Increment):** local | no push"))
+            and _is_how_close_anchor("- [x] Gate (How → Increment)")
+            and _is_how_close_anchor("- [ ] Gate (How → Increment)")
+            and not HOW_CLOSE_ANCHOR_RE.match("- [x] Gate (How → Incre")
+            and not HOW_CLOSE_ANCHOR_RE.match("- [x] Gate (How → Increment):")
+            and not HOW_CLOSE_ANCHOR_RE.match("- [x] Gate (How → Increment) — ")
+            and not HOW_CLOSE_ANCHOR_RE.match("- [x] **Gate (How → Increment):**")
+            and not _is_how_close_anchor("- [x] Gate (How → Incre")
+            and not _is_how_close_anchor("- [x] Gate (How → Increment):")
+            and not _is_how_close_anchor("- [x] Gate (How → Increment) — ")
+            and not _is_how_close_anchor("- [x] Gate (How → Increment) — Pen"),
+            "HOW_CLOSE_ANCHOR_RE / _is_how_close_anchor checkbox closure check failed",
+        )
+
+        s55_proj = tmp / "s55_checkbox_watcher"
+        (s55_proj / "scrum" / "sprint-55-live").mkdir(parents=True)
+        (s55_proj / "scrum" / "ideo-55-live").mkdir(parents=True)
+        (s55_proj / "scrum" / "ProductBacklog.md").write_text(_sample_pb("S55PB"), encoding="utf-8")
+        s55_sp_f = s55_proj / "scrum" / "sprint-55-live" / "SprintBacklog.md"
+        s55_id_f = s55_proj / "scrum" / "ideo-55-live" / "IdeoBacklog.md"
+
+        s55_sp_head = (
+            "# Sprint Backlog — Sprint 55 (live)\n\n"
+            "> Started: 2026-12-30 | Branch: sprint-55-live\n> Now: Increment\n> Waiting for PO: None\n\n"
+            "## 1. Why\n### 1.1 Sprint Goal\n| Commitment | Clear gates. |\n| --- | --- |\n\n"
+            "- [x] Gate (Why → What)\n\n"
+            "## 2. What\n### 2.2 Refinement\nSelected PBIs: PBI-1\n\n"
+            "- [x] Gate (What → How)\n\n"
+            "## 3. How\n\n"
+            "| Done | Slice | Actionable Plan |\n| :---: | --- | --- |\n"
+            "| ✓ | (PBI-1) Slice 1 | Template |\n"
+            "| | (PBI-1) Slice 2 | Parser |\n"
+        )
+        s55_sp_f.write_text(
+            s55_sp_head
+            + "- [x] Gate (How → Increment)\n\n"
+            + "## 4. Increment\n\n- [ ] Gate (Increment → Test)\n\n"
+            + "## 5. Test\n\n- [ ] Gate (Test → Close)\n",
+            encoding="utf-8",
+        )
+        s55_id_head = (
+            "# IDEO Backlog — live\n\n"
+            "> Opened: 2026-12-30 | Question: Checkbox watcher? | For: ../ProductBacklog.md\n"
+            "> Now: Define\n> Waiting for PO: None\n\n"
+            "## 1. Empathize\nNotes.\n\n- [x] Gate (Empathize → Define)\n\n"
+        )
+        s55_id_f.write_text(
+            s55_id_head + "## 2. Define\nNotes.\n\n- [ ] Gate (Define → Ideate)\n",
+            encoding="utf-8",
+        )
+
+        eng_s55 = BoardMonitorEngine(s55_proj)
+        snap_s55_0 = eng_s55.get_live_snapshot()
+        sp0 = next(x for x in snap_s55_0["sprints"] if x["id"] == "sprint-55-live")
+        id0 = next(x for x in snap_s55_0["ideos"] if x["id"] == "ideo-55-live")
+        check(
+            "s55_p1_2_bare_checkbox_clears_stale_initially",
+            sp0["stale"] is False
+            and [g["signed"] for g in sp0["gates"]] == [True, True, True, False, False]
+            and all(g["text"] == "" for g in sp0["gates"])
+            and len(sp0["blocks"]) == 2
+            and id0["stale"] is False
+            and [g["signed"] for g in id0["gates"]] == [True, False]
+            and all(g["text"] == "" for g in id0["gates"]),
+            "sp0=%r id0=%r" % (sp0, id0),
+        )
+
+        # Sprint truncated Gate (How → Incre (no ## 4.) holds stale & preserves prior blocks/gates
+        s55_sp_f.write_text(s55_sp_head + "- [x] Gate (How → Incre", encoding="utf-8")
+        snap_s55_sp_trunc = eng_s55.get_live_snapshot()
+        sp_trunc = next(x for x in snap_s55_sp_trunc["sprints"] if x["id"] == "sprint-55-live")
+        check(
+            "s55_p1_2_sprint_truncated_how_gate_holds_stale",
+            sp_trunc["stale"] is True
+            and len(sp_trunc["blocks"]) == 2
+            and [g["signed"] for g in sp_trunc["gates"]] == [True, True, True, False, False],
+            str(sp_trunc),
+        )
+
+        # Sprint dangling separator on Gate (How → Increment): holds stale
+        s55_sp_f.write_text(s55_sp_head + "- [x] Gate (How → Increment):", encoding="utf-8")
+        snap_s55_sp_dang = eng_s55.get_live_snapshot()
+        sp_dang = next(x for x in snap_s55_sp_dang["sprints"] if x["id"] == "sprint-55-live")
+        check(
+            "s55_p1_2_sprint_dangling_sep_how_gate_holds_stale",
+            sp_dang["stale"] is True and len(sp_dang["blocks"]) == 2,
+            str(sp_dang),
+        )
+
+        # Sprint trailing truncated Gate / Pen prefix after ## 5. Test holds stale
+        s55_sp_f.write_text(
+            s55_sp_head
+            + "- [x] Gate (How → Increment)\n\n## 4. Increment\n\n- [x] Gate (Increment → Test)\n\n"
+            + "## 5. Test\n\n- [ ] Gate (Test → Clo",
+            encoding="utf-8",
+        )
+        sp_tail_trunc = next(x for x in eng_s55.get_live_snapshot()["sprints"] if x["id"] == "sprint-55-live")
+        s55_sp_f.write_text(
+            s55_sp_head
+            + "- [x] Gate (How → Increment)\n\n## 4. Increment\n\n- [x] Gate (Increment → Test)\n\n"
+            + "## 5. Test\n\n- [x] Gate (Test → Close) — Pen",
+            encoding="utf-8",
+        )
+        sp_tail_pen = next(x for x in eng_s55.get_live_snapshot()["sprints"] if x["id"] == "sprint-55-live")
+        check(
+            "s55_p1_2_sprint_trailing_trunc_and_pen_hold_stale",
+            sp_tail_trunc["stale"] is True
+            and sp_tail_pen["stale"] is True
+            and sp_tail_pen["gates"][3]["signed"] is False,
+            "trunc=%r pen=%r" % (sp_tail_trunc, sp_tail_pen),
+        )
+
+        # Sprint clean recovery with bare checkbox Gate (Increment → Test) checked
+        s55_sp_f.write_text(
+            s55_sp_head
+            + "- [x] Gate (How → Increment)\n\n## 4. Increment\n\n- [x] Gate (Increment → Test)\n\n"
+            + "## 5. Test\n\n- [ ] Gate (Test → Close)\n",
+            encoding="utf-8",
+        )
+        sp_rec = next(x for x in eng_s55.get_live_snapshot()["sprints"] if x["id"] == "sprint-55-live")
+        check(
+            "s55_p1_2_sprint_bare_checkbox_recovers",
+            sp_rec["stale"] is False
+            and [g["signed"] for g in sp_rec["gates"]] == [True, True, True, True, False],
+            str(sp_rec),
+        )
+
+        # IDEO truncated Gate, final-mode body without Gate, dangling sep, and Pen prefix all hold stale; bare checkbox recovers
+        s55_id_f.write_text(s55_id_head + "## 2. Define\nNotes.\n\n- [ ] Gate (Define → Ide", encoding="utf-8")
+        id_trunc = next(x for x in eng_s55.get_live_snapshot()["ideos"] if x["id"] == "ideo-55-live")
+        s55_id_f.write_text(s55_id_head + "## 2. Define\nCompleted notes without gate yet.\n", encoding="utf-8")
+        id_nogate = next(x for x in eng_s55.get_live_snapshot()["ideos"] if x["id"] == "ideo-55-live")
+        s55_id_f.write_text(s55_id_head + "## 2. Define\nCompleted notes.\n\n- [x] Gate (Define → Ideate) — ", encoding="utf-8")
+        id_dang = next(x for x in eng_s55.get_live_snapshot()["ideos"] if x["id"] == "ideo-55-live")
+        s55_id_f.write_text(s55_id_head + "## 2. Define\nCompleted notes.\n\n- [x] Gate (Define → Ideate): Pen", encoding="utf-8")
+        id_pen = next(x for x in eng_s55.get_live_snapshot()["ideos"] if x["id"] == "ideo-55-live")
+        check(
+            "s55_p1_2_ideo_partial_writes_hold_stale",
+            id_trunc["stale"] is True
+            and id_nogate["stale"] is True
+            and id_dang["stale"] is True
+            and id_pen["stale"] is True
+            and [g["signed"] for g in id_pen["gates"]] == [True, False],
+            "trunc=%r nogate=%r dang=%r pen=%r" % (id_trunc, id_nogate, id_dang, id_pen),
+        )
+
+        s55_id_f.write_text(s55_id_head + "## 2. Define\nCompleted notes.\n\n- [x] Gate (Define → Ideate)\n", encoding="utf-8")
+        id_rec = next(x for x in eng_s55.get_live_snapshot()["ideos"] if x["id"] == "ideo-55-live")
+        check(
+            "s55_p1_2_ideo_bare_checkbox_recovers",
+            id_rec["stale"] is False
+            and [g["signed"] for g in id_rec["gates"]] == [True, True]
+            and id_rec["gates"][1]["next"] == "Ideate"
+            and id_rec["gates"][1]["text"] == "",
+            str(id_rec),
         )
 
     print(
