@@ -170,7 +170,7 @@ flowchart TD
 
 ### PBI-166：冲刺模板回归 5 章（`Refinement` 回 `What`、`Map & HMW` 合并、`Gate (Why → What)` 复归）与 `ideo-kernel` 映射回 `Why`
 
-- **状态**：待选
+- **状态**：在 sprint-59-what-refinement-template
 - **规模**：待估
 - **位置**：模板、双内核、双端钩子、看板与公开文档（`plugins/ideo-scrum/template/sprint-backlog-template.md`、`skills/{ideo-kernel,sprint-kernel}/`、`hooks/`、`dsh/`、`board/`、`scripts/`、`docs/quick-start*.md`）
 - **用户故事**：作为使用 IDEO-Scrum 冲刺模板的 PO，我想把 `Refinement` 收回 `## What` 作为第一小节、将 `Map` 与 `HMW` 合并为第二小节 `### Map & HMW`、把首道门禁放回 `Why` 与 `What` 之间（`Gate (Why → What)`），并把 `ideo-kernel` 方法目录里的 `Sprint Stage` 用 `Why` 取代 `Refinement`，以便冲刺日志回归简洁的 5 章结构且方法索引与阶段定义完全自洽
