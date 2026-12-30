@@ -290,49 +290,81 @@ test('the log templates and board files stay packed as pure zero-comment skeleto
       const text = readFileSync(join(root, rel), 'utf8').replaceAll('\r\n', '\n')
       if (folder === 'template') {
         assert.doesNotMatch(text, /<!--/, `${rel} must carry zero HTML guidance comments`)
+        const stripFences = s => s.replace(/^ {0,3}(`{3,}|~{3,})[^\n]*\n[\s\S]*?^ {0,3}\1[ \t]*$/gm, '')
         if (name === 'sprint-backlog-template.md') {
-          const howSkeletonRe = /^(?:[ \t]*\n)*\|[ \t]*Done[ \t]*\|[ \t]*Slice[ \t]*\|[ \t]*Actionable Plan[ \t]*\|[ \t]*\n\|[ \t]*:---:[ \t]*\|[ \t]*---[ \t]*\|[ \t]*---[ \t]*\|[ \t]*\n(?:[ \t]*\n)+Gate \(How (?:→|->) Increment\):[ \t]*\S[^\n]*(?:\n[ \t]*)*$/
+          const howSkeletonRe = /^(?:[ \t]*\n)*\|[ \t]*Done[ \t]*\|[ \t]*Slice[ \t]*\|[ \t]*Actionable Plan[ \t]*\|[ \t]*\n\|[ \t]*:---:[ \t]*\|[ \t]*---[ \t]*\|[ \t]*---[ \t]*\|[ \t]*\n(?:[ \t]*\n)+- \[ \] Gate \(How → Increment\)[ \t]*(?:\n[ \t]*)*$/
           const validateHowSec = sec => {
             if (typeof sec !== 'string' || /^ {0,3}(?:`{3,}|~{3,})/m.test(sec)) return false
-            const unfenced = sec.replace(/^ {0,3}(`{3,}|~{3,})[^\n]*\n[\s\S]*?^ {0,3}\1[ \t]*$/gm, '')
-            return howSkeletonRe.test(unfenced)
+            return howSkeletonRe.test(stripFences(sec))
           }
           const mHowSec = text.match(/^## 3\. How\b[^\n]*\n([\s\S]*?)(?=^## 4\. Increment\b)/m)
           assert.ok(
             mHowSec && validateHowSec(mHowSec[1]),
-            'sprint-backlog-template.md ## 3. How must carry pure 2-line 3-column | Done | Slice | Actionable Plan | skeleton directly above Gate (How → Increment)',
+            'sprint-backlog-template.md ## 3. How must carry pure 2-line 3-column | Done | Slice | Actionable Plan | skeleton directly above unchecked bare - [ ] Gate (How → Increment)',
           )
-          const legacy2ColSample = '\n| ' + 'Slice | Actionable Plan |\n| --- | --- |\n\nGate (How → Increment): <Pending>\n'
-          const placeholderRowSample = '\n| Done | Slice | Actionable Plan |\n| :---: | --- | --- |\n| | <Slice> | <Plan> |\n\nGate (How → Increment): <Pending>\n'
-          const fencedSpoofSample = '\n```markdown\n| Done | Slice | Actionable Plan |\n| :---: | --- | --- |\n\nGate (How → Increment): <Pending>\n```\n'
-          const multilineCellSample = '\n|\nDone | Slice | Actionable Plan |\n| :---: | --- | --- |\n\nGate (How → Increment): <Pending>\n'
-          const preTableProseSample = '\nExtra prose.\n\n| Done | Slice | Actionable Plan |\n| :---: | --- | --- |\n\nGate (How → Increment): <Pending>\n'
+          const legacy2ColSample = '\n| ' + 'Slice | Actionable Plan |\n| --- | --- |\n\n- [ ] Gate (How → Increment)\n'
+          const placeholderRowSample = '\n| Done | Slice | Actionable Plan |\n| :---: | --- | --- |\n| | <Slice> | <Plan> |\n\n- [ ] Gate (How → Increment)\n'
+          const fencedSpoofSample = '\n```markdown\n| Done | Slice | Actionable Plan |\n| :---: | --- | --- |\n\n- [ ] Gate (How → Increment)\n```\n'
+          const multilineCellSample = '\n|\nDone | Slice | Actionable Plan |\n| :---: | --- | --- |\n\n- [ ] Gate (How → Increment)\n'
+          const preTableProseSample = '\nExtra prose.\n\n| Done | Slice | Actionable Plan |\n| :---: | --- | --- |\n\n- [ ] Gate (How → Increment)\n'
+          const checkedGateSample = '\n| Done | Slice | Actionable Plan |\n| :---: | --- | --- |\n\n- [x] Gate (How → Increment)\n'
+          const trailingTextGateSample = '\n| Done | Slice | Actionable Plan |\n| :---: | --- | --- |\n\n- [ ] Gate (How → Increment): Pending\n'
           assert.equal(validateHowSec(legacy2ColSample), false, '3-column How skeleton guard must reject legacy 2-column table')
           assert.equal(validateHowSec(placeholderRowSample), false, '3-column How skeleton guard must reject placeholder rows')
           assert.equal(validateHowSec(fencedSpoofSample), false, '3-column How skeleton guard must reject fenced spoof blocks')
           assert.equal(validateHowSec(multilineCellSample), false, '3-column How skeleton guard must reject multiline cell padding')
           assert.equal(validateHowSec(preTableProseSample), false, '3-column How skeleton guard must reject extra pre-Gate prose or tables')
+          assert.equal(validateHowSec(checkedGateSample), false, '3-column How skeleton guard must reject pre-checked Gate')
+          assert.equal(validateHowSec(trailingTextGateSample), false, '3-column How skeleton guard must reject Gate with trailing text')
           assert.match(
             text,
-            /^## 4\. Increment\b[\s\S]*?^Gate \(Increment (?:→|->) Test\):[\s\S]*?^## 5\. Test\b/m,
-            'sprint-backlog-template.md must close ## 4. Increment with Gate (Increment → Test) before ## 5. Test',
+            /^## 4\. Increment\b[\s\S]*?^- \[ \] Gate \(Increment → Test\)$[\s\S]*?^## 5\. Test\b/m,
+            'sprint-backlog-template.md must close ## 4. Increment with bare unchecked - [ ] Gate (Increment → Test) before ## 5. Test',
           )
+          const sprintLines = stripFences(text).split('\n')
+          const expectedSprintGates = [
+            '- [ ] Gate (Why → What)',
+            '- [ ] Gate (What → How)',
+            '- [ ] Gate (How → Increment)',
+            '- [ ] Gate (Increment → Test)',
+            '- [ ] Gate (Test → Close)',
+          ]
+          for (const gLine of expectedSprintGates) {
+            const count = sprintLines.filter(l => l === gLine).length
+            assert.equal(count, 1, `sprint-backlog-template.md must contain exact bare unchecked '${gLine}' once (found ${count})`)
+          }
+          const sprintGateLike = sprintLines.filter(l => /Gate\s*\(/i.test(l))
+          assert.equal(sprintGateLike.length, 5, `sprint-backlog-template.md must contain exactly 5 Gate lines (found ${sprintGateLike.length})`)
         }
         if (name === 'ideo-backlog-template.md') {
           const mIdeateSec = text.match(/^## 3\. Ideate\b[^\n]*\n([\s\S]*?)(?=^##? |(?![\s\S]))/m)
           assert.ok(mIdeateSec, 'ideo-backlog-template.md must carry ## 3. Ideate')
-          const ideateUnfenced = mIdeateSec[1].replace(/^ {0,3}(`{3,}|~{3,})[^\n]*\n[\s\S]*?^ {0,3}\1[ \t]*$/gm, '')
+          const ideateUnfenced = stripFences(mIdeateSec[1])
           const propMatches = [...ideateUnfenced.matchAll(/^### Proposal$/gm)]
-          const mIdeateGate = /^Gate \(Ideate (?:→|->) <Next mode or Close>\):/m.exec(ideateUnfenced)
+          const mIdeateGate = /^- \[ \] Gate \(Ideate → <Next mode or Close>\)$/m.exec(ideateUnfenced)
           assert.ok(
             propMatches.length === 1 && mIdeateGate && propMatches[0].index < mIdeateGate.index,
-            'ideo-backlog-template.md must carry standalone unnumbered ### Proposal under ## 3. Ideate before Gate (Ideate → <Next mode or Close>)',
+            'ideo-backlog-template.md must carry standalone unnumbered ### Proposal under ## 3. Ideate before bare unchecked - [ ] Gate (Ideate → <Next mode or Close>)',
           )
           const mProtoSec = text.match(/^## 4\. Prototype\b[^\n]*\n([\s\S]*?)(?=^##? |(?![\s\S]))/m)
           assert.ok(
-            mProtoSec && /^Gate \(Prototype (?:→|->) <Next mode or Close>\):/m.test(mProtoSec[1]),
-            'ideo-backlog-template.md must close ## 4. Prototype with Gate (Prototype → <Next mode or Close>) before ## 5. Test',
+            mProtoSec && /^- \[ \] Gate \(Prototype → <Next mode or Close>\)$/m.test(mProtoSec[1]),
+            'ideo-backlog-template.md must close ## 4. Prototype with bare unchecked - [ ] Gate (Prototype → <Next mode or Close>) before ## 5. Test',
           )
+          const ideoLines = stripFences(text).split('\n')
+          const expectedIdeoGates = [
+            '- [ ] Gate (Empathize → <Next mode or Close>)',
+            '- [ ] Gate (Define → <Next mode or Close>)',
+            '- [ ] Gate (Ideate → <Next mode or Close>)',
+            '- [ ] Gate (Prototype → <Next mode or Close>)',
+            '- [ ] Gate (Test → <Next mode or Close>)',
+          ]
+          for (const gLine of expectedIdeoGates) {
+            const count = ideoLines.filter(l => l === gLine).length
+            assert.equal(count, 1, `ideo-backlog-template.md must contain exact bare unchecked '${gLine}' once (found ${count})`)
+          }
+          const ideoGateLike = ideoLines.filter(l => /Gate\s*\(/i.test(l))
+          assert.equal(ideoGateLike.length, 5, `ideo-backlog-template.md must contain exactly 5 Gate lines (found ${ideoGateLike.length})`)
         }
       }
     }

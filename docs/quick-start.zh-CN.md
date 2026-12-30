@@ -39,7 +39,7 @@ Scrum Master 和你一起写 `scrum/ProductBacklog.md`：产品、Product Goal�
 | Increment | 构建并记录开发者自检 | `Increment → Test` |
 | Test | 独立核验增量 | `Test → Close` |
 
-每道阶段门都需要你或获你授权的 Master 明确放行。签署 `Gate (How → Increment)` 时，先读 How 方案并说明获准的 Git 范围；认可方案本身不等于授权施工。
+每道阶段门都是极简复选框（`- [ ] Gate (...)` → `- [x] Gate (...)`），需要你或获你授权的 Master 明确放行。认可 How 方案本身不等于授权施工：勾选 `Gate (How → Increment)` 即默认授权本地提交范围（如需推送或开 PR 等更大 Git 范围，须另行明确授权并按需加简短备注）。
 
 ## 4. 施工与测试
 

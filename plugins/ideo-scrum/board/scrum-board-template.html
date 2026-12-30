@@ -284,6 +284,7 @@
       perItem: function (d, t) { return d ? ('✓ ' + d + ' / ' + t + ' 切片') : ('0 / ' + t + ' 切片'); },
       gateShort: { 'why-what': 'Why→What', 'what-how': 'What→How', 'how-increment': 'How→Inc', 'increment-test': 'Inc→Test', 'test-close': 'Test→Close' },
       gateCount: function (d, t) { return 'Gate ' + d + '/' + t; },
+      gateSigned: '已放行', gatePending: '待放行',
       waiting: '待 PO 拍板 · Waiting for PO', waitBadge: '等 PO',
       now: '现在 · Now', notHere: '不在这个工作区',
       emptyItems: '写好产品日志的条目，它们会从这里长出来', emptyNodes: '没有开着的冲刺',
@@ -310,6 +311,7 @@
       perItem: function (d, t) { return d ? ('✓ ' + d + ' / ' + t) : ('0 / ' + t); },
       gateShort: { 'why-what': 'Why→What', 'what-how': 'What→How', 'how-increment': 'How→Inc', 'increment-test': 'Inc→Test', 'test-close': 'Test→Close' },
       gateCount: function (d, t) { return 'Gate ' + d + '/' + t; },
+      gateSigned: 'Signed', gatePending: 'Pending',
       waiting: 'Waiting for PO', waitBadge: 'Waiting',
       now: 'Now', notHere: 'not in this working copy',
       emptyItems: 'Write items in the product log; they will grow from here.', emptyNodes: 'No Sprint is open.',
@@ -827,7 +829,7 @@
         ? (String(g.mode || '') + (g.signed && g.next ? ' → ' + g.next : ''))
         : (own(S.gateShort, g.id) ? S.gateShort[g.id] : String(g.id || ''));
       var el = h('span', 'gate' + (g.signed ? ' ok' : ''), label);
-      el.title = g.text || 'Pending';
+      el.title = g.text || (g.signed ? S.gateSigned : S.gatePending);
       box.appendChild(el);
     });
     return box;

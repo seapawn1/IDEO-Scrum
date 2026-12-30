@@ -17,7 +17,7 @@
 | --- | --- |
 | 状态列命名与店员日常叫法不一（一手） | 店员扫一眼列表能否不查说明就分清待发与异常单？ |
 
-Gate (Why → What): 2026-11-13T10:00:00+08:00 — PO 批准 Sprint Goal 与风险问题
+- [x] Gate (Why → What)
 
 ## 2. What
 
@@ -34,7 +34,7 @@ flowchart TD
 
 完整 DoD 见 `../ProductBacklog.md`（`§1.3`）；本期重点核验链接与列表状态展示。
 
-Gate (What → How): 2026-11-13T10:30:00+08:00 — PO 确认 PBI-1 范围并进入 How
+- [x] Gate (What → How)
 
 ## 3. How
 
@@ -46,16 +46,16 @@ Gate (What → How): 2026-11-13T10:30:00+08:00 — PO 确认 PBI-1 范围并进�
 
 先做骨架。
 
-Gate (How → Increment): Pending
+- [ ] Gate (How → Increment)
 
 ## 4. Increment
 
 无。
 
-Gate (Increment → Test): Pending
+- [ ] Gate (Increment → Test)
 
 ## 5. Test
 
 无。
 
-Gate (Test → Close): Pending
+- [ ] Gate (Test → Close)

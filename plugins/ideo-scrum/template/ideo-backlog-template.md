@@ -6,7 +6,7 @@
 
 ## 1. Empathize
 
-Gate (Empathize → <Next mode or Close>): <Pending, or timestamp — decision>
+- [ ] Gate (Empathize → <Next mode or Close>)
 
 ## 2. Define
 
@@ -22,18 +22,18 @@ Gate (Empathize → <Next mode or Close>): <Pending, or timestamp — decision>
 | # | How Might We |
 | --- | --- |
 
-Gate (Define → <Next mode or Close>): <Pending, or timestamp — decision>
+- [ ] Gate (Define → <Next mode or Close>)
 
 ## 3. Ideate
 
 ### Proposal
 
-Gate (Ideate → <Next mode or Close>): <Pending, or timestamp — decision>
+- [ ] Gate (Ideate → <Next mode or Close>)
 
 ## 4. Prototype
 
-Gate (Prototype → <Next mode or Close>): <Pending, or timestamp — decision>
+- [ ] Gate (Prototype → <Next mode or Close>)
 
 ## 5. Test
 
-Gate (Test → <Next mode or Close>): <Pending, or timestamp — decision>
+- [ ] Gate (Test → <Next mode or Close>)

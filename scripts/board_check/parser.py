@@ -26,6 +26,9 @@ from board_check.constants import (
     UNPROMOTED_PBI_RE,
     UNREGISTERED_NEW_RE,
     WORK_ITEM_COL_RE,
+    _PENDING_PREFIX_RE,
+    _parse_ideo_gate,
+    _parse_sprint_gate,
     match_ideo_gate,
     match_pbi_field,
     match_sprint_gate,
@@ -385,9 +388,29 @@ def sprint_selected_items(text, ident=""):
     return [], []
 
 
-def is_gate_signed(val):
-    """Determine whether a Gate line's decision value represents an actual sign-off (not Pending/placeholder/refusal)."""
+def is_gate_signed(val, checked=None):
+    """Determine whether a Gate line represents an actual sign-off (checkbox or legacy colon decision)."""
+    if checked is False:
+        return False
     s = (val or "").strip().strip("*_`~").strip()
+    if checked is True:
+        if not s:
+            return True
+        if PLACEHOLDER_VAL_RE.fullmatch(s):
+            return False
+        m_iso = GATE_ISO_DATE_RE.match(s)
+        if m_iso:
+            rest = s[m_iso.end():].lstrip(" \t—–-:：")
+            if not rest:
+                return True
+            head = re.split(r"[；;。\n]", rest, maxsplit=1)[0].strip().strip("*_`~").strip()
+            if head and (GATE_REFUSE_LEAD_RE.match(head) or _PENDING_PREFIX_RE.fullmatch(head)):
+                return False
+            return True
+        head = re.split(r"[；;。\n]", s, maxsplit=1)[0].strip().strip("*_`~").strip()
+        if head and (GATE_REFUSE_LEAD_RE.match(head) or _PENDING_PREFIX_RE.fullmatch(head)):
+            return False
+        return True
     if not s or PLACEHOLDER_VAL_RE.fullmatch(s) or PURE_DASH_RE.fullmatch(s):
         return False
     if not GATE_HAS_WORD_RE.search(s):
@@ -398,11 +421,11 @@ def is_gate_signed(val):
         if not rest:
             return True
         head = re.split(r"[；;。\n]", rest, maxsplit=1)[0].strip().strip("*_`~").strip()
-        if head and GATE_REFUSE_LEAD_RE.match(head):
+        if head and (GATE_REFUSE_LEAD_RE.match(head) or _PENDING_PREFIX_RE.fullmatch(head)):
             return False
         return True
     head = re.split(r"[；;。\n]", s, maxsplit=1)[0].strip().strip("*_`~").strip()
-    if not head or GATE_REFUSE_LEAD_RE.match(head):
+    if not head or GATE_REFUSE_LEAD_RE.match(head) or _PENDING_PREFIX_RE.fullmatch(head):
         return False
     return True
 
@@ -413,14 +436,14 @@ def sprint_gates(text):
     for line in iter_unfenced(text):
         if line is None:
             continue
-        m = match_sprint_gate(line.strip())
+        m = _parse_sprint_gate(line.strip())
         if not m:
             continue
         gid = SPRINT_GATE_MAP.get((m[0].lower(), m[1].lower()))
         if not gid:
             continue
         val = m[2].strip()
-        by_id[gid] = {"id": gid, "signed": is_gate_signed(val), "text": val}
+        by_id[gid] = {"id": gid, "signed": is_gate_signed(val, checked=m[3]), "text": val}
     return [by_id[gid] for gid, _, _ in SPRINT_GATE_SPECS]
 
 
@@ -430,7 +453,7 @@ def ideo_gates(text):
     for line in iter_unfenced(text):
         if line is None:
             continue
-        m = match_ideo_gate(line.strip())
+        m = _parse_ideo_gate(line.strip())
         if not m:
             continue
         mode = IDEO_MODE_MAP.get(m[0].lower())
@@ -441,7 +464,7 @@ def ideo_gates(text):
         if PLACEHOLDER_VAL_RE.fullmatch(raw_next):
             by_mode[mode] = {"mode": mode, "signed": False, "next": "", "text": val}
         else:
-            by_mode[mode] = {"mode": mode, "signed": is_gate_signed(val), "next": raw_next, "text": val}
+            by_mode[mode] = {"mode": mode, "signed": is_gate_signed(val, checked=m[3]), "next": raw_next, "text": val}
     return [by_mode[mode] for mode in IDEO_MODES if mode in by_mode]
 
 
