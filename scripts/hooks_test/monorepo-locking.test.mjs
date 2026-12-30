@@ -309,7 +309,7 @@ test('Sprint 47 (PBI-135) — locking & events: manifest, module loading, single
     assert.doesNotMatch(out, /ROOT_GOAL_9|ROOT_OUTC_9|SENSOR_GOAL_9|VIEWER_GOAL_9|DECEPTIVE_STRATEGY_LEAK|ROOT_SPRINT_GOAL/)
   })
 
-  await t.test('S47-08 (T-09b): Lane 1 slash role command locks child track with zero parent leak & qualified §1.3 pointer', () => {
+  await t.test('S47-08 (T-09b): Lane 1 slash role command locks child track with zero parent leak & qualified DoD pointer', () => {
     const pd = nextDir('pd08')
     const { out } = callHook(pcRepo, {
       hook_event_name: 'UserPromptSubmit',
@@ -318,7 +318,7 @@ test('Sprint 47 (PBI-135) — locking & events: manifest, module loading, single
     }, pd)
     assert.match(out, /Active Scrum track: plugins\/sensor/)
     assert.match(out, /SENSOR_GOAL_9/)
-    assert.match(out, /plugins\/sensor\/scrum\/ProductBacklog\.md §1\.3/)
+    assert.match(out, /\(See plugins\/sensor\/scrum\/ProductBacklog\.md for full DoD guardrail signals and standards\.\)/)
     assert.doesNotMatch(out, /RootWorkbench|ROOT_GOAL_9|ROOT_SPRINT_GOAL/)
   })
 

@@ -6,6 +6,7 @@ import re
 import subprocess
 
 from board_check.constants import (
+    ARCHITECTURE_HEADING_RE,
     BLOCK_RE,
     BROWSERS,
     GROUPS,
@@ -52,7 +53,7 @@ def read_project(root):
     items, item_errs = parse_product_items(text)
     fmt_errors.extend(item_errs)
     P["product"] = {"statement": c.get("product", ""), "goal": c.get("product_goal", ""), "items": items,
-                    "map_labels": map_labels(text, r"^#{2,3}\s*2\.2\b"), "source": product_source}
+                    "map_labels": map_labels(text, ARCHITECTURE_HEADING_RE), "source": product_source}
     known_pbi_ids = {i[0] for i in items}
     found = discover(root, security_errors=sec_errors)
     for (kind, ident) in sorted(found):

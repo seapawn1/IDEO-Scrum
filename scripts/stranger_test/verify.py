@@ -192,8 +192,8 @@ def _is_past_chapter_1(htext: str, lvl: int, ch1_lvl: int, dod_lvl: int, is_spri
         ):
             return True
         if not is_sprint and (
-            re.match(r"^(?:context|architecture|stakeholders|product backlog items|backlog items)(?:$|[^a-z])", htext, re.I)
-            or re.match(r"^(?:背景|上下文|架构|利益相关者)(?:$|[ \t:：(（])", htext)
+            re.match(r"^(?:context|architecture|stakeholders|product[ \t]+backlog[ \t]+items|backlog[ \t]+items)(?=[ \t]*(?:$|[:：(（—–/-])|[ \t]+#+[ \t]*$)", htext, re.I)
+            or re.match(r"^(?:背景|上下文|架构|利益相关者|产品待办(?:事项|列表)?|产品日志条目|待办(?:事项|列表)?)(?=[ \t]*(?:$|[:：(（—–/-])|[ \t]+#+[ \t]*$)", htext)
         ):
             return True
     return False
@@ -240,7 +240,7 @@ def _one_row_commitment_at(lines: list, idx: int) -> str:
 
 
 def product_commitments(text: str) -> dict:
-    """Extract distinct chapter-1 `product` (§1.1) and `product_goal` (§1.2) one-row commitments."""
+    """Extract distinct chapter-1 `product` and `product_goal` one-row commitments."""
     found: dict = {}
     section = ""
     ch1_level = 0
@@ -264,7 +264,7 @@ def product_commitments(text: str) -> dict:
                 section = ""
             elif re.search(r"product\s+goal|产品目标", htext, re.I):
                 section = "product_goal"
-            elif not re.search(r"product\s+backlog", htext, re.I) and re.search(r"product|产品", htext, re.I):
+            elif not re.search(r"product\s+backlog", htext, re.I) and not re.search(r"产品待办|产品日志", htext) and re.search(r"product|产品", htext, re.I):
                 section = "product"
             else:
                 section = ""

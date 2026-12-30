@@ -128,7 +128,34 @@ UNPROMOTED_PBI_RE = re.compile(
     r"^(?:`?[A-Za-z]+-\d+`?|`?#\d+`?|`?\d+`?)(?:[ \t]*[:：][ \t]*|[ \t]+(?:——|[—–-])[ \t]+)"
 )
 CHAPTER3_HEADING_RE = re.compile(
-    r"^(#{1,2})\s*(?:3(?:\.|[ \t]|、|$)|三(?:、|\.|[ \t]|$)|Product\s+Backlog\s+Items\b|产品日志条目|产品待办)",
+    r"^(#{1,2})[ \t]*(?:"
+    r"3(?:\.|[ \t]|、|$)|三(?:、|\.|[ \t]|$)|"
+    r"Product[ \t]+Backlog[ \t]+Items(?=[ \t]*(?:$|[:：(（—–/-])|[ \t]+#+[ \t]*$)|"
+    r"(?<=##)[ \t]+(?:Backlog[ \t]+Items(?=[ \t]*(?:$|[:：(（—–/-])|[ \t]+#+[ \t]*$)|"
+    r"产品日志条目(?=[ \t]*(?:$|[:：(（—–/-])|[ \t]+#+[ \t]*$)|"
+    r"产品待办(?:事项|列表)?(?=[ \t]*(?:$|[:：(（—–/-])|[ \t]+#+[ \t]*$)|"
+    r"待办(?:事项|列表)?(?=[ \t]*(?:$|[:：(（—–/-])|[ \t]+#+[ \t]*$))"
+    r")",
+    re.I,
+)
+ARCHITECTURE_HEADING_RE = re.compile(
+    r"^#{2,3}[ \t]+(?:2\.2\b|(?:Architecture|架构)(?=[ \t]*(?:$|[:：(（—–/-])|[ \t]+#+[ \t]*$))",
+    re.I,
+)
+PB_PRODUCT_HEADING_RE = re.compile(
+    r"^#{2,3}[ \t]+(?:1\.1(?:\.|、|[ \t:：(（—–/-]|$)|(?:Product|产品)(?=[ \t]*(?:$|[:：(（—–/-])|[ \t]+#+[ \t]*$))",
+    re.I,
+)
+PB_GOAL_HEADING_RE = re.compile(
+    r"^#{2,3}[ \t]+(?:1\.2(?:\.|、|[ \t:：(（—–/-]|$)|(?:Product[ \t]+Goal|产品目标)(?=[ \t]*(?:$|[:：(（—–/-])|[ \t]+#+[ \t]*$))",
+    re.I,
+)
+_PB_PAST_CH1_RE = re.compile(
+    r"^#{1,2}[ \t]+(?:[2-9](?:\.|[ \t]|、)|[二三四五六七八九十](?:、|\.|[ \t]))|"
+    r"^##[ \t]+(?:"
+    r"(?:Context|Architecture|Stakeholders|Product[ \t]+Backlog[ \t]+Items|Backlog[ \t]+Items)(?=[ \t]*(?:$|[:：(（—–/-])|[ \t]+#+[ \t]*$)|"
+    r"(?:背景|上下文|架构|利益相关者|产品待办(?:事项|列表)?|产品日志条目|待办(?:事项|列表)?)(?=[ \t]*(?:$|[:：(（—–/-])|[ \t]+#+[ \t]*$)"
+    r")",
     re.I,
 )
 PBI_HEADING_RE = re.compile(
@@ -795,7 +822,12 @@ def commitments(text: str) -> dict[str, str]:
             kind = (
                 "sprint_goal" if ("sprint goal" in h or "冲刺目标" in h)
                 else "product_goal" if ("product goal" in h or "产品目标" in h)
-                else "product" if ("product backlog" not in h and ("product" in h or "产品" in h))
+                else "product" if (
+                    "product backlog" not in h
+                    and "产品待办" not in h
+                    and "产品日志" not in h
+                    and ("product" in h or "产品" in h)
+                )
                 else ""
             )
             if kind and kind not in out:
@@ -1851,7 +1883,7 @@ def attribute_slices_to_pbis(
     return per, errors, warnings
 
 
-def map_labels(text: str, heading_re: str = r"^#{2,3}\s*2\.2\b") -> list[str]:
+def map_labels(text: str, heading_re: str | re.Pattern[str] = ARCHITECTURE_HEADING_RE) -> list[str]:
     lines = text.split("\n")
     fch, flen = "", 0
     in_section = False
@@ -1887,8 +1919,8 @@ def squash_label(s: str) -> str:
 
 
 def extract_backbone_map(text: str) -> list[dict]:
-    """Deterministically extract 2..10 concise map stops from `§2.2` Mermaid labels (or `[]` if fewer than 2)."""
-    raw_labels = map_labels(text, r"^#{2,3}\s*2\.2\b")
+    """Deterministically extract 2..10 concise map stops from Architecture (`### Architecture` / `2.2`) Mermaid labels (or `[]` if fewer than 2)."""
+    raw_labels = map_labels(text, ARCHITECTURE_HEADING_RE)
     if not raw_labels:
         return []
     flat_labels = [squash_label(x) for x in raw_labels]
@@ -1942,28 +1974,55 @@ def extract_backbone_map(text: str) -> list[dict]:
 
 # ---------------------------------------------------------------- WatcherSnapshotState
 
-def _has_closed_1row_table_under(unfenced_lines: list[str], heading_re: str) -> tuple[bool, bool]:
+def _has_closed_1row_table_under(
+    unfenced_lines: list[str],
+    heading_re: str | re.Pattern[str],
+    *,
+    allow_nested_same: bool = False,
+) -> tuple[bool, bool]:
     """Return `(found_heading, has_closed_table)` for a 1-row `Commitment` table under `heading_re`."""
     in_sec = False
+    in_lvl = 0
+    seen_pipe = False
     prev_row_cols = 0
     for ln in unfenced_lines:
         s = ln.strip()
         if not in_sec:
+            if _PB_PAST_CH1_RE.match(s):
+                break
             if re.match(heading_re, s):
+                hm = re.match(r"^(#{1,6})\s+", s)
                 in_sec = True
+                in_lvl = len(hm.group(1)) if hm else 2
+                seen_pipe = False
                 prev_row_cols = 0
             continue
         if s.startswith("#"):
+            hm = re.match(r"^(#{1,6})\s+", s)
+            nxt_lvl = len(hm.group(1)) if hm else 1
+            if allow_nested_same and in_lvl == 2 and nxt_lvl == 3 and not seen_pipe:
+                if re.match(heading_re, s):
+                    in_lvl = 3
+                    prev_row_cols = 0
+                    continue
+                in_sec = False
+                in_lvl = 0
+                seen_pipe = False
+                prev_row_cols = 0
+                continue
             break
         if not s:
             prev_row_cols = 0
             continue
         if s.startswith("|") and TRAILING_OUTER_PIPE_RE.search(s):
+            seen_pipe = True
             cells = split_gfm_table_row(s)
             if prev_row_cols >= 2 and len(cells) >= 2 and all(SEP_CELL_RE.match(c) for c in cells):
                 return True, True
             prev_row_cols = len(cells) if len(cells) >= 2 else 0
         else:
+            if s.startswith("|"):
+                seen_pipe = True
             prev_row_cols = 0
     return in_sec, False
 
@@ -2039,11 +2098,13 @@ class WatcherSnapshotState:
         elif self.kind == "product":
             has_legacy_31_32 = any(re.match(r"^#{2,4}\s*3\.[12]\b", ln) for ln in unfenced_lines)
             if not has_legacy_31_32:
-                h11_found, h11_closed = _has_closed_1row_table_under(unfenced_lines, r"^#{2,3}\s*1\.1\b")
-                h12_found, h12_closed = _has_closed_1row_table_under(unfenced_lines, r"^#{2,3}\s*1\.2\b")
+                h11_found, h11_closed = _has_closed_1row_table_under(
+                    unfenced_lines, PB_PRODUCT_HEADING_RE, allow_nested_same=True
+                )
+                h12_found, h12_closed = _has_closed_1row_table_under(unfenced_lines, PB_GOAL_HEADING_RE)
                 if (h11_found and not h11_closed) or (h12_found and not h12_closed):
                     return self._hold_or_empty(
-                        "transient partial write (unclosed 1.1/1.2 commitment table in ProductBacklog.md)",
+                        "transient partial write (unclosed Product/Product Goal (1.1/1.2) commitment table in ProductBacklog.md)",
                         empty_errors=[],
                     )
                 if self.last_good is not None:
@@ -2051,7 +2112,7 @@ class WatcherSnapshotState:
                         self.last_good.get("goal") and not h12_closed
                     ):
                         return self._hold_or_empty(
-                            "transient partial write (missing 1.1/1.2 commitment table in ProductBacklog.md)",
+                            "transient partial write (missing Product/Product Goal (1.1/1.2) commitment table in ProductBacklog.md)",
                             empty_errors=[],
                         )
                 ch3_idx = next((i for i, ln in enumerate(unfenced_lines) if CHAPTER3_HEADING_RE.match(ln)), None)
@@ -4688,6 +4749,254 @@ def selftest() -> int:
                 and len(sp56_zh_live["blocks"]) == 1,
                 str(sp56_zh_live),
             )
+
+        # Sprint 57 (PBI-164): unnumbered ProductBacklog.md & IdeoBacklog.md WatcherSnapshotState + Architecture map + Chinese Ch3 parity
+        check(
+            "s57_arch_and_ch3_regex_bounds",
+            bool(ARCHITECTURE_HEADING_RE.match("### Architecture"))
+            and bool(ARCHITECTURE_HEADING_RE.match("## 架构"))
+            and bool(ARCHITECTURE_HEADING_RE.match("### 架构：总览"))
+            and bool(ARCHITECTURE_HEADING_RE.match("### Architecture: Flow"))
+            and bool(ARCHITECTURE_HEADING_RE.match("### Architecture ###"))
+            and bool(ARCHITECTURE_HEADING_RE.match("### 2.2 Architecture"))
+            and bool(ARCHITECTURE_HEADING_RE.match("## 2.2 架构"))
+            and not ARCHITECTURE_HEADING_RE.match("### Architectural notes")
+            and not ARCHITECTURE_HEADING_RE.match("### Architecture Decision Record")
+            and not ARCHITECTURE_HEADING_RE.match("### 架构说明")
+            and not ARCHITECTURE_HEADING_RE.match("### 架构 原则讨论")
+            and not ARCHITECTURE_HEADING_RE.match("### PBI-5: Architecture")
+            and bool(CHAPTER3_HEADING_RE.match("## Product Backlog Items"))
+            and bool(CHAPTER3_HEADING_RE.match("## Product Backlog Items (Active)"))
+            and bool(CHAPTER3_HEADING_RE.match("## Backlog Items"))
+            and bool(CHAPTER3_HEADING_RE.match("## 产品待办"))
+            and bool(CHAPTER3_HEADING_RE.match("## 产品待办事项"))
+            and bool(CHAPTER3_HEADING_RE.match("## 待办"))
+            and bool(CHAPTER3_HEADING_RE.match("## 待办/事项"))
+            and bool(CHAPTER3_HEADING_RE.match("## 待办事项：高优"))
+            and bool(CHAPTER3_HEADING_RE.match("## 产品日志条目"))
+            and not CHAPTER3_HEADING_RE.match("# 产品待办 — 甲乙")
+            and not CHAPTER3_HEADING_RE.match("## 待办状态说明")
+            and not CHAPTER3_HEADING_RE.match("## 待办 说明")
+            and not CHAPTER3_HEADING_RE.match("## Backlog Items Policy")
+            and not CHAPTER3_HEADING_RE.match("## Product Backlog Items Notes"),
+            "Sprint 57 ARCHITECTURE_HEADING_RE / CHAPTER3_HEADING_RE boundary check failed",
+        )
+        check(
+            "s57_pb_heading_and_past_ch1_regex_bounds",
+            bool(PB_PRODUCT_HEADING_RE.match("## Product"))
+            and bool(PB_PRODUCT_HEADING_RE.match("### Product ###"))
+            and bool(PB_PRODUCT_HEADING_RE.match("### 1.1、产品"))
+            and bool(PB_PRODUCT_HEADING_RE.match("### 1.1：产品"))
+            and not PB_PRODUCT_HEADING_RE.match("## Product Overview")
+            and not PB_PRODUCT_HEADING_RE.match("### Product Vision")
+            and not PB_PRODUCT_HEADING_RE.match("### 产品 目标")
+            and not PB_PRODUCT_HEADING_RE.match("## 产品 待办")
+            and not PB_PRODUCT_HEADING_RE.match("## 产品 日志")
+            and bool(PB_GOAL_HEADING_RE.match("### Product Goal"))
+            and bool(PB_GOAL_HEADING_RE.match("### 1.2：产品目标"))
+            and bool(PB_GOAL_HEADING_RE.match("### 1.2、产品目标"))
+            and not PB_GOAL_HEADING_RE.match("### Product Goal History")
+            and bool(_PB_PAST_CH1_RE.match("## 待办/事项"))
+            and bool(_PB_PAST_CH1_RE.match("## Context ###"))
+            and not _PB_PAST_CH1_RE.match("## Architecture Decision Record")
+            and not _PB_PAST_CH1_RE.match("## Backlog Items Notes")
+            and not _PB_PAST_CH1_RE.match("## 架构 原则讨论")
+            and not _PB_PAST_CH1_RE.match("## 待办 说明"),
+            "Sprint 57 PB_PRODUCT_HEADING_RE / PB_GOAL_HEADING_RE / _PB_PAST_CH1_RE boundary check failed",
+        )
+        s57_proj = tmp / "s57_unnumbered_pb_ideo"
+        (s57_proj / "scrum" / "ideo-unnum").mkdir(parents=True)
+        s57_pb_f = s57_proj / "scrum" / "ProductBacklog.md"
+        s57_id_f = s57_proj / "scrum" / "ideo-unnum" / "IdeoBacklog.md"
+        s57_pb_en = (
+            "# Product Backlog — UnnumApp\n\n"
+            "## Product\n\n### Product\n\n| Commitment | UnnumApp — unified unnumbered log test. |\n| --- | --- |\n\n"
+            "### Product Goal\n\n| Commitment | Zero stale refreshes on unnumbered logs. |\n| --- | --- |\n\n"
+            "### Definition of Done\n\n**Output Done**\n\n| Guardrail | Standard |\n| --- | --- |\n| Parity | Checks pass |\n\n"
+            "## Context\n\n### Stakeholders\n\n| Who | What they want | When to summon |\n| --- | --- | --- |\n\n"
+            "### Architecture\n\n```mermaid\nflowchart TD\n"
+            '    A["① Write log"] --> B["② Refresh board"] --> C["③ Verify stops"]\n'
+            "```\n\n"
+            "## Product Backlog Items\n\n"
+            "### PBI-1: Unnumbered Product\n\n- **Status**: next\n- **Size**: S\n"
+        )
+        s57_id_unnum = (
+            "# IDEO Backlog — unnum\n\n"
+            "> Opened: 2026-12-30 | Question: Unnumbered IDEO refresh works? | For: ../ProductBacklog.md | Owner: PO\n"
+            "> Now: Define\n> Waiting for PO: None\n\n"
+            "## Empathize\n\nObserved friction.\n\n- [x] Gate (Empathize → Define)\n\n"
+            "## Define\n\n### Point of View\n\n| User | Need | Insight |\n| --- | --- |\n\n"
+            "### How Might We\n\n| # | How Might We |\n| --- | --- |\n\n"
+            "- [ ] Gate (Define → <Next mode or Close>)\n\n"
+            "## Ideate\n\n### Proposal\n\n- [ ] Gate (Ideate → <Next mode or Close>)\n\n"
+            "## Prototype\n\n- [ ] Gate (Prototype → <Next mode or Close>)\n\n"
+            "## Test\n\n- [ ] Gate (Test → <Next mode or Close>)\n"
+        )
+        s57_pb_f.write_text(s57_pb_en, encoding="utf-8")
+        s57_id_f.write_text(s57_id_unnum, encoding="utf-8")
+        eng_s57 = BoardMonitorEngine(s57_proj)
+        snap_s57_1 = eng_s57.get_live_snapshot()
+        check(
+            "s57_unnumbered_pb_and_ideo_initial_clean",
+            snap_s57_1["stale"] is False
+            and snap_s57_1["product"]["name"] == "UnnumApp"
+            and [m["text"] for m in snap_s57_1["product"]["map"]] == ["Write log", "Refresh board", "Verify stops"]
+            and len(snap_s57_1["items"]) == 1
+            and len(snap_s57_1["ideos"]) == 1
+            and snap_s57_1["ideos"][0]["stale"] is False
+            and [g["signed"] for g in snap_s57_1["ideos"][0]["gates"]] == [True, False, False, False, False],
+            str(snap_s57_1),
+        )
+        # Second refresh after a harmless edit MUST NOT stick in stale=True (guards against 1.1/1.2 hardcoding)
+        s57_pb_f.write_text(s57_pb_en + "\n### PBI-2: Second item\n\n- **Status**: later\n- **Size**: XS\n", encoding="utf-8")
+        snap_s57_2 = eng_s57.get_live_snapshot()
+        check(
+            "s57_unnumbered_pb_second_refresh_clears_stale",
+            snap_s57_2["stale"] is False and len(snap_s57_2["items"]) == 2,
+            str(snap_s57_2),
+        )
+        # Unclosed ### Product Goal table holds stale=True and preserves prior items
+        s57_pb_f.write_text(
+            "# Product Backlog — UnnumApp\n\n## Product\n\n### Product\n| Commitment | UnnumApp — unified. |\n| --- | --- |\n\n"
+            "### Product Goal\n| Commitment | Half written goal\n\n## Product Backlog Items\n\n### PBI-1: X\n- **Status**: next\n",
+            encoding="utf-8",
+        )
+        snap_s57_unclosed = eng_s57.get_live_snapshot()
+        check(
+            "s57_unnumbered_pb_unclosed_goal_holds_stale",
+            snap_s57_unclosed["stale"] is True and len(snap_s57_unclosed["items"]) == 2,
+            str(snap_s57_unclosed),
+        )
+        # Unnumbered Chinese ProductBacklog (## 产品 -> ### 产品, ### 架构, ## 产品待办) recovers cleanly
+        s57_pb_f.write_text(
+            "# 产品日志 — 中文无号\n\n## 产品\n\n### 产品\n| 承诺 | 中文无号——看板零退化。 |\n| --- | --- |\n\n"
+            "### 产品目标\n| 承诺 | 无序号架构与待办全命中。 |\n| --- | --- |\n\n"
+            "## 背景\n\n### 架构\n\n```mermaid\nflowchart TD\n"
+            '    A["① 立项"] --> B["② 交付"]\n```\n\n'
+            "## 产品待办\n\n### PBI-7：中文卡片\n\n- **状态**：待选\n- **规模**：S\n",
+            encoding="utf-8",
+        )
+        snap_s57_zh = eng_s57.get_live_snapshot()
+        check(
+            "s57_unnumbered_zh_pb_recovers_with_map_and_items",
+            snap_s57_zh["stale"] is False
+            and snap_s57_zh["product"]["name"] == "中文无号"
+            and [m["text"] for m in snap_s57_zh["product"]["map"]] == ["立项", "交付"]
+            and [x["id"] for x in snap_s57_zh["items"]] == ["PBI-7"],
+            str(snap_s57_zh),
+        )
+        # Goal-only unnumbered PB (## Product container -> ### Product Goal, no ### Product) must NOT falsely stall
+        s57_goal_proj = tmp / "s57_goal_only"
+        (s57_goal_proj / "scrum").mkdir(parents=True)
+        s57_goal_f = s57_goal_proj / "scrum" / "ProductBacklog.md"
+        s57_goal_doc = (
+            "# Product Backlog — GoalOnly\n\n## Product\n\n"
+            "### Product Goal\n\n| Commitment | Pure goal log loads cleanly. |\n| --- | --- |\n\n"
+            "## 待办事项\n\n### PBI-1: Only goal\n\n- **Status**: next\n"
+        )
+        s57_goal_f.write_text(s57_goal_doc, encoding="utf-8")
+        eng_s57_goal = BoardMonitorEngine(s57_goal_proj)
+        snap_g1 = eng_s57_goal.get_live_snapshot()
+        s57_goal_f.write_text(s57_goal_doc + "\n### PBI-2: Second\n\n- **Status**: next\n", encoding="utf-8")
+        snap_g2 = eng_s57_goal.get_live_snapshot()
+        check(
+            "s57_goal_only_unnumbered_pb_never_false_stale",
+            snap_g1["stale"] is False and snap_g2["stale"] is False and len(snap_g2["items"]) == 2,
+            str((snap_g1, snap_g2)),
+        )
+        # Unnumbered IDEO partial write (truncated before final Gate) holds stale=True then recovers
+        s57_id_f.write_text(
+            "# IDEO Backlog — unnum\n\n"
+            "> Opened: 2026-12-30 | Question: Unnumbered IDEO refresh works? | For: ../ProductBacklog.md | Owner: PO\n"
+            "> Now: Define\n\n"
+            "## Empathize\n\nObserved friction.\n\n- [x] Gate (Empathize → Define)\n\n"
+            "## Define\n\nHalf written without gate yet...\n",
+            encoding="utf-8",
+        )
+        snap_id_stale = eng_s57.get_live_snapshot()["ideos"][0]
+        s57_id_f.write_text(s57_id_unnum.replace("- [ ] Gate (Define → <Next mode or Close>)", "- [x] Gate (Define → Ideate)"), encoding="utf-8")
+        snap_id_rec = eng_s57.get_live_snapshot()["ideos"][0]
+        check(
+            "s57_unnumbered_ideo_partial_write_holds_and_recovers",
+            snap_id_stale["stale"] is True
+            and snap_id_rec["stale"] is False
+            and [g["signed"] for g in snap_id_rec["gates"]] == [True, True, False, False, False],
+            str((snap_id_stale, snap_id_rec)),
+        )
+        # Reordered H3 under ## Product (Goal/Summary before ### Product), prose decoys, unclosed ### Product / flat ## Product, and legacy 1.1、/1.2：
+        s57_reord_proj = tmp / "s57_reordered_and_decoys"
+        (s57_reord_proj / "scrum").mkdir(parents=True)
+        s57_reord_f = s57_reord_proj / "scrum" / "ProductBacklog.md"
+        s57_reord_doc = (
+            "# Product Backlog — ReordApp\n\n"
+            "## Product Overview\n\nProse intro without table.\n\n"
+            "### Product Vision\n\nLong-term notes.\n\n"
+            "### Product Goal History\n\nPrevious goals.\n\n"
+            "## Product\n\n"
+            "### Summary\n\nShort summary before Product.\n\n"
+            "### Product Goal\n\n| Commitment | Reordered goal first. |\n| --- | --- |\n\n"
+            "### Product\n\n| Commitment | ReordApp — product after goal. |\n| --- | --- |\n\n"
+            "## Context\n\n"
+            "### Architecture Decision Record\n\n```mermaid\nflowchart TD\n    X[\"Fake A\"] --> Y[\"Fake B\"]\n```\n\n"
+            "### Architecture: Flow\n\n```mermaid\nflowchart TD\n    A[\"① Real Start\"] --> B[\"② Real End\"]\n```\n\n"
+            "## Backlog Items Policy\n\nPolicy prose with no items.\n\n"
+            "## Product Backlog Items Notes\n\nNotes prose with no items.\n\n"
+            "## Product Backlog Items (Active)\n\n"
+            "### PBI-10: Real Item\n\n- **Status**: next\n- **Size**: S\n"
+        )
+        s57_reord_f.write_text(s57_reord_doc, encoding="utf-8")
+        eng_s57_reord = BoardMonitorEngine(s57_reord_proj)
+        snap_r1 = eng_s57_reord.get_live_snapshot()
+        s57_reord_f.write_text(s57_reord_doc + "\n### PBI-11: Second Real\n\n- **Status**: later\n", encoding="utf-8")
+        snap_r2 = eng_s57_reord.get_live_snapshot()
+        check(
+            "s57_reordered_h3_and_prose_decoys_never_poison_or_stale",
+            snap_r1["stale"] is False
+            and snap_r2["stale"] is False
+            and [m["text"] for m in snap_r1["product"]["map"]] == ["Real Start", "Real End"]
+            and [x["id"] for x in snap_r2["items"]] == ["PBI-10", "PBI-11"],
+            str((snap_r1, snap_r2)),
+        )
+        # Unclosed ### Product after ### Product Goal must be caught on FIRST load AND refresh
+        s57_uncl_proj = tmp / "s57_reordered_unclosed"
+        (s57_uncl_proj / "scrum").mkdir(parents=True)
+        s57_uncl_f = s57_uncl_proj / "scrum" / "ProductBacklog.md"
+        s57_uncl_f.write_text(
+            "# Product Backlog — ReordUnclosed\n\n## Product\n\n"
+            "### Product Goal\n| Commitment | Goal ok. |\n| --- | --- |\n\n"
+            "### Product\n| Commitment | Half written product without sep\n\n"
+            "## 待办/事项\n\n### PBI-1: X\n- **Status**: next\n",
+            encoding="utf-8",
+        )
+        eng_s57_uncl = BoardMonitorEngine(s57_uncl_proj)
+        snap_u1 = eng_s57_uncl.get_live_snapshot()
+        # Flat unclosed ## Product table directly before ### Product Goal must also be caught
+        s57_uncl_f.write_text(
+            "# Product Backlog — FlatUnclosed\n\n## Product\n| Commitment | Flat half written\n\n"
+            "### Product Goal\n| Commitment | Goal ok. |\n| --- | --- |\n\n"
+            "## 待办/事项\n\n### PBI-1: X\n- **Status**: next\n",
+            encoding="utf-8",
+        )
+        snap_u2 = eng_s57_uncl.get_live_snapshot()
+        # Legacy CJK 1.1、产品 + 1.2：产品目标 recovers cleanly across two refreshes
+        s57_leg_doc = (
+            "# 产品日志 — 旧标点\n\n## 1、产品\n\n### 1.1、产品\n| 承诺 | 旧标点产品。 |\n| --- | --- |\n\n"
+            "### 1.2：产品目标\n| 承诺 | 旧标点目标。 |\n| --- | --- |\n\n"
+            "## 待办/事项\n\n### PBI-1：条目一\n- **状态**：待选\n"
+        )
+        s57_uncl_f.write_text(s57_leg_doc, encoding="utf-8")
+        snap_l1 = eng_s57_uncl.get_live_snapshot()
+        s57_uncl_f.write_text(s57_leg_doc + "\n### PBI-2：条目二\n- **状态**：待选\n", encoding="utf-8")
+        snap_l2 = eng_s57_uncl.get_live_snapshot()
+        check(
+            "s57_unclosed_reordered_or_flat_product_caught_and_legacy_punct_recovers",
+            snap_u1["stale"] is True
+            and snap_u2["stale"] is True
+            and snap_l1["stale"] is False
+            and snap_l2["stale"] is False
+            and [x["id"] for x in snap_l2["items"]] == ["PBI-1", "PBI-2"],
+            str((snap_u1["stale"], snap_u2["stale"], snap_l1["stale"], snap_l2["stale"], len(snap_l2["items"]))),
+        )
 
     print(
         json.dumps(

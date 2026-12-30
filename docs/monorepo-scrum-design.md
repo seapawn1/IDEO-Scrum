@@ -74,7 +74,7 @@ flowchart TD
 3. **钩子重构：`(common_git_dir, product_root)` 跨 Worktree + 轨道化路径**
    - 仓外 `.track` 存 `(common_git_dir, product_root, mode)`（Windows MSYS2 下 `canon_dir_key` 必用 `pwd -W 2>/dev/null || pwd -P` 防 `/tmp` 与 `/c/Users/.../Temp` 别名漂移）；每次从实时 `$PWD`（回退 `$CLAUDE_PROJECT_DIR`）解算活检出根读取 `$live_checkout_root/$product_root/scrum/`，无缝跨越 `EnterWorktree`、`ExitWorktree` 与 `git worktree remove`。
    - 已锁态采用 $O(\text{depth})$ `is_locked_track_valid`（仅校验锁定轨道及可选 `.ideo-scrum-tracks`），绝不在已锁会话每轮跑全量 BFS。
-   - 承诺首行明示轨道与读写隔离声明，末尾引用带轨道前缀（`<track>/scrum/ProductBacklog.md §1.3`，锁根 `.` 保持 `scrum/ProductBacklog.md §1.3`）。
+   - 承诺首行明示轨道与读写隔离声明，末尾引用带轨道前缀（`<track>/scrum/ProductBacklog.md`，锁根 `.` 保持 `scrum/ProductBacklog.md`）。
 4. **仓外权威状态与三条硬不变量**
    - 复用 `$CLAUDE_PLUGIN_DATA/ideo-scrum-commitments/`，`.track`（先写胜出 `set -C` 原子创建、1000 上限 + 读取续活 mtime）与 `.fp`（正文去重、200 上限）分离；支持 `SessionStart(startup|resume|compact|clear)`（`clear` 清 `.track` 与 `.fp`）；空模板产品锁轨仍输出显式锁轨确认；Sprint Goal / Risks 从无到有、修改或删除在下一事件自动刷新。
    - **硬不变量 #1**：已确立的产品身份（含单根隐式 `mode=single`）永远优先于重新发现；单根会话中途新增子产品时同样拒绝同会话切轨；扫描超时/不全绝不判单根。

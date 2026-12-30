@@ -29,13 +29,13 @@ test('PBI-113: commitments.sh and dsh/commitments.js extract §1.3 DoD anchors, 
   const stateBase = mkdtempSync(join(tmpdir(), 'ideo-scrum-hook-state-'))
   t.after(() => rmSync(stateBase, { recursive: true, force: true }))
 
-  // 1. Live repository parity (Chinese §1.3 Outcome Done + Output Done guardrails + pointer)
+  // 1. Live repository parity (Chinese Outcome Done + Output Done guardrails + neutral DoD pointer)
   const liveJs = readCommitments(root)
   const liveSh = runHook(root, 'SessionStart', { CLAUDE_PLUGIN_DATA: stateBase }, 'live-repo')
   assert.equal(liveSh, liveJs)
   assert.match(liveJs, /Outcome Done：角色守规约、少靠口述；压缩重开与换端可续接/)
   assert.match(liveJs, /Output Done：源文忠实与授权合规；自足、无死链与旧值/)
-  assert.match(liveJs, /（DoD 护栏的信号与标准细则见 scrum\/ProductBacklog\.md §1\.3）/)
+  assert.match(liveJs, /（DoD 护栏的信号与标准细则见 scrum\/ProductBacklog\.md）/)
   assert.doesNotMatch(liveJs, /Outcome Done：信号|Output Done：标准|多项目日常按角色入口|第三方摘录忠实原版/)
 
   // 2. Bilingual, heading-subblock, single-table, escaped-pipe, legacy-header, Sprint Risks, template, and change-detection parity
@@ -76,7 +76,7 @@ test('PBI-113: commitments.sh and dsh/commitments.js extract §1.3 DoD anchors, 
     'Product Goal: Usable in five seconds: capture without friction.',
     'Outcome Done: Zero-setup first run; Pipe \\| and\ttab safe',
     'Output Done: Offline & strict tests',
-    '(See scrum/ProductBacklog.md §1.3 for full DoD guardrail signals and standards.)',
+    '(See scrum/ProductBacklog.md for full DoD guardrail signals and standards.)',
   ].join('\n'))
 
   // UserPromptSubmit: unchanged DoD outputs nothing; modified DoD guardrail triggers re-injection
@@ -199,7 +199,7 @@ test('PBI-113: commitments.sh and dsh/commitments.js extract §1.3 DoD anchors, 
   const onlyDodZhJs = readCommitments(dir)
   const onlyDodZhSh = runHook(dir, 'SessionStart', { CLAUDE_PLUGIN_DATA: stateBase }, 'only-dod-zh')
   assert.equal(onlyDodZhSh, onlyDodZhJs)
-  assert.equal(onlyDodZhJs, '本项目日志里的承诺（原文）：\nOutcome Done：仅填护栏甲；仅填护栏乙\n（DoD 护栏的信号与标准细则见 scrum/ProductBacklog.md §1.3）')
+  assert.equal(onlyDodZhJs, '本项目日志里的承诺（原文）：\nOutcome Done：仅填护栏甲；仅填护栏乙\n（DoD 护栏的信号与标准细则见 scrum/ProductBacklog.md）')
 
   put('scrum/ProductBacklog.md', '### 1.1 Product\n| Commitment | Legacy project. |\n| --- | --- |\n')
 
@@ -230,7 +230,7 @@ test('PBI-113: commitments.sh and dsh/commitments.js extract §1.3 DoD anchors, 
     'Product: Archive Guard Product.',
     'Product Goal: Zero archive bleed across hosts.',
     'Output Done: Clean archive boundary',
-    '(See scrum/ProductBacklog.md §1.3 for full DoD guardrail signals and standards.)',
+    '(See scrum/ProductBacklog.md for full DoD guardrail signals and standards.)',
   ].join('\n'))
 
   archiveFix.put(`${legacySprintArchiveDir}/sprint-00-closed.md`, '## 1. Why\n### 1.1 Sprint Goal\n| Commitment | ARCHIVED_FLAT_GOAL |\n| --- | --- |\n### 1.2 Risk & Fear Questions\n| Risk | Question |\n| --- | --- |\n| ARCHIVED_FLAT_RISK | Leak? |\n')
@@ -324,7 +324,7 @@ test('PBI-113: commitments.sh and dsh/commitments.js extract §1.3 DoD anchors, 
     'Product Goal：轻薄日志与忠实看板。',
     'Outcome Done：日志轻薄易读',
     'Output Done：双端逐字节一致',
-    '（DoD 护栏的信号与标准细则见 scrum/ProductBacklog.md §1.3）',
+    '（DoD 护栏的信号与标准细则见 scrum/ProductBacklog.md）',
     'Sprint Goal（sprint-40-sync）：轻薄产品日志与忠实看板。',
     '本期风险（sprint-40-sync）：产品日志重排波及双端承诺注入',
   ].join('\n'))
@@ -400,4 +400,124 @@ test('PBI-113: commitments.sh and dsh/commitments.js extract §1.3 DoD anchors, 
       '本期风险（sprint-56-s1）：真风险',
     ].join('\n'))
   }
+
+  // Sprint 57 (PBI-164): unnumbered ProductBacklog.md (EN & ZH nested ## Product -> ### Product, Goal-only, and Chinese Ch3 stops) parity across hosts
+  const s57Fix = fixture(t)
+  s57Fix.put('scrum/ProductBacklog.md', [
+    '# Product Backlog — Unified',
+    '## Product',
+    '### Product',
+    '| Commitment | Unified CLI: zero numbered log headers. |',
+    '| --- | --- |',
+    '### Product Goal',
+    '| Commitment | Every template shares one clean style. |',
+    '| --- | --- |',
+    '### Definition of Done',
+    '**Outcome Done**',
+    '| Guardrail | Signal |',
+    '| --- | --- |',
+    '| Smooth authoring | Authors edit headings without renumbering |',
+    '**Output Done**',
+    '| Guardrail | Standard |',
+    '| --- | --- |',
+    '| Dual host parity | CC and DSH match byte-for-byte |',
+    '## Context',
+    '| Commitment | Decoy in Context must not leak |',
+    '## Product Backlog Items',
+    '| Commitment | Decoy in Ch3 must not leak |',
+  ].join('\n'))
+  const s57EnJs = readCommitments(s57Fix.dir)
+  const s57EnSh = runHook(s57Fix.dir, 'SessionStart', { CLAUDE_PLUGIN_DATA: stateBase }, 's57-pb-en')
+  assert.equal(s57EnSh, s57EnJs)
+  assert.equal(s57EnJs, [
+    "Commitments from this project's logs (verbatim):",
+    'Product: Unified CLI: zero numbered log headers.',
+    'Product Goal: Every template shares one clean style.',
+    'Outcome Done: Smooth authoring',
+    'Output Done: Dual host parity',
+    '(See scrum/ProductBacklog.md for full DoD guardrail signals and standards.)',
+  ].join('\n'))
+
+  for (const [idx, zhStop] of [
+    '## 产品待办', '## 产品待办事项：本季', '## 产品待办列表',
+    '## 产品日志条目', '## 待办', '## 待办/事项', '## 待办事项（高优）', '## 待办列表',
+  ].entries()) {
+    s57Fix.put('scrum/ProductBacklog.md', [
+      '# 产品日志 — 无序号测试',
+      '## 产品',
+      '### 产品',
+      '| 承诺 | 无序号中文产品——开箱双兼容。 |',
+      '| --- | --- |',
+      '### 产品目标',
+      '| 承诺 | 零漂移跨章截断。 |',
+      '| --- | --- |',
+      '### 完成的定义',
+      '**产出完成**',
+      '| 护栏 | 标准 |',
+      '| --- | --- |',
+      '| 双端同构 | 逐字节一致 |',
+      zhStop,
+      '### 产品',
+      '| 承诺 | 绝不能泄露待办后伪承诺 |',
+      '| --- | --- |',
+    ].join('\n'))
+    const s57ZhJs = readCommitments(s57Fix.dir)
+    const s57ZhSh = runHook(s57Fix.dir, 'SessionStart', { CLAUDE_PLUGIN_DATA: stateBase }, `s57-pb-zh-${idx}`)
+    assert.equal(s57ZhSh, s57ZhJs, `Chinese ProductBacklog stop ${zhStop} must match across hosts`)
+    assert.equal(s57ZhJs, [
+      '本项目日志里的承诺（原文）：',
+      'Product：无序号中文产品——开箱双兼容。',
+      'Product Goal：零漂移跨章截断。',
+      'Output Done：双端同构',
+      '（DoD 护栏的信号与标准细则见 scrum/ProductBacklog.md）',
+    ].join('\n'))
+  }
+
+  // Goal-only unnumbered ProductBacklog with Chinese H1 `# 产品待办 — 纯目标` must not misclassify H1 as Product or stop early
+  s57Fix.put('scrum/ProductBacklog.md', [
+    '# 产品待办 — 纯目标',
+    '## 产品',
+    '### 产品目标',
+    '| 承诺 | 仅填产品目标时不误判。 |',
+    '| --- | --- |',
+    '## 产品待办',
+    '| 承诺 | 绝不能把待办当产品 |',
+    '| --- | --- |',
+  ].join('\n'))
+  const s57GoalJs = readCommitments(s57Fix.dir)
+  const s57GoalSh = runHook(s57Fix.dir, 'SessionStart', { CLAUDE_PLUGIN_DATA: stateBase }, 's57-pb-goal-only')
+  assert.equal(s57GoalSh, s57GoalJs)
+  assert.equal(s57GoalJs, '本项目日志里的承诺（原文）：\nProduct Goal：仅填产品目标时不误判。')
+
+  // Prose-extended H2 headings must NOT prematurely terminate Chapter 1 across CC and DSH, while `## 待办/事项` DOES stop
+  s57Fix.put('scrum/ProductBacklog.md', [
+    '# Product Backlog — ProseGuard',
+    '## Product',
+    '### Product',
+    '| Commitment | ProseGuard: tight stop boundaries. |',
+    '| --- | --- |',
+    '## Architecture Decision Record',
+    'Notes inside chapter 1.',
+    '## Backlog Items Notes',
+    'More notes.',
+    '## 架构 原则讨论',
+    '中文散文标题。',
+    '## 待办 说明',
+    '不提前截断第一章。',
+    '### Product Goal',
+    '| Commitment | Reached after prose H2 headings. |',
+    '| --- | --- |',
+    '## 待办/事项',
+    '### Product Goal',
+    '| Commitment | Decoy after slash stop |',
+    '| --- | --- |',
+  ].join('\n'))
+  const s57ProseJs = readCommitments(s57Fix.dir)
+  const s57ProseSh = runHook(s57Fix.dir, 'SessionStart', { CLAUDE_PLUGIN_DATA: stateBase }, 's57-pb-prose-nonstop')
+  assert.equal(s57ProseSh, s57ProseJs)
+  assert.equal(s57ProseJs, [
+    "Commitments from this project's logs (verbatim):",
+    'Product: ProseGuard: tight stop boundaries.',
+    'Product Goal: Reached after prose H2 headings.',
+  ].join('\n'))
 })

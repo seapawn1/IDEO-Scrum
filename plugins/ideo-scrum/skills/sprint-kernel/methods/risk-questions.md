@@ -19,7 +19,7 @@ An optimistic goal states where the work should land, while AI sessions tend to 
 
 ### Steps
 
-1. **Assume future failure**: look at the drafted goal and ask what real-world workflow, user reaction, edge boundary, or maintenance burden is most likely to break it after delivery. Leave standing baseline quality rules in `ProductBacklog.md` `§1.3` Definition of Done rather than repeating them here.
+1. **Assume future failure**: look at the drafted goal and ask what real-world workflow, user reaction, edge boundary, or maintenance burden is most likely to break it after delivery. Leave standing baseline quality rules in `ProductBacklog.md` `### Definition of Done` rather than repeating them here.
 2. **Write a short `Risk` anchor (column 1)**: distill each fragile premise into a concise, self-contained phrase (noting whether it comes from first-hand observation or second-hand inference when helpful); in a single open Sprint, the commitments hook injects column 1 (`Risk` / `风险`) as a non-commitment risk reminder.
 3. **Pair each risk with a checkable `Question` (column 2)**: phrase a neutral question answerable as `yes`, `no`, or `not yet observed` from concrete behavior or evidence rather than opinion.
 4. **Close the loop at Test**: in a Sprint's `## Test` (or at the end of a discovery run), mark each question `yes`, `no`, or `not yet observed` with brief evidence so unverified assumptions stay visible.
@@ -40,5 +40,5 @@ Continuing the local **Bookmark Checker** CLI example:
 
 ## Do Not Use When
 
-- Do not pad the table with generic software hygiene checks already covered by `ProductBacklog.md` `§1.3` Output Done.
+- Do not pad the table with generic software hygiene checks already covered by `ProductBacklog.md` `### Definition of Done` (`Output Done`).
 - For a tiny mechanical fix with no genuine premise uncertainty, omit the table and write one short risk line (`None beyond baseline Output Done`).

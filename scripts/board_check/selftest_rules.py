@@ -8,6 +8,8 @@ import shutil
 import subprocess
 
 from board_check.constants import (
+    ARCHITECTURE_HEADING_RE,
+    CHAPTER3_HEADING_RE,
     HOW_SECTION_RE,
     LEGACY_SPRINT_ARCHIVE_DIR,
     PRODUCT_LOG,
@@ -1071,6 +1073,120 @@ def run_rules(ctx):
         sp_labels = [x["label"] for x in s56_dom["gateStrips"][0]] if s56_dom["gateStrips"] else []
         if sp_labels != ["Ref→What", "What→How", "How→Inc", "Inc→Test", "Test→Close"]:
             failures.append("Sprint 56 DOM (%s) S1 gate labels mismatch: %r" % (lang_key, sp_labels))
+
+    # 8n. Sprint 57 (PBI-164): unnumbered ProductBacklog.md & IdeoBacklog.md (EN & ZH, Architecture map, Chinese Ch3 stops, cropped/nested IDEO)
+    s57_arch_pos = ["### Architecture", "## Architecture", "### Architecture: Flow", "### Architecture ###", "### 架构", "## 架构", "### 架构（全局）", "### 2.2 Architecture", "## 2.2 架构"]
+    s57_arch_neg = ["### Architectural notes", "### Architecture Decision Record", "### 架构说明", "### 架构 原则讨论", "### PBI-5: Architecture", "#### Architecture"]
+    s57_ch3_pos = ["## Product Backlog Items", "## Product Backlog Items (Active)", "## Backlog Items", "## 3. Product Backlog Items", "# 三、Product Backlog Items", "## 产品待办", "## 产品待办事项", "## 产品待办列表", "## 产品日志条目", "## 待办", "## 待办/事项", "## 待办事项：高优", "## 待办列表"]
+    s57_ch3_neg = ["# 产品待办 — 甲乙", "## 待办状态说明", "## 待办 说明", "## Backlog Items Policy", "## Product Backlog Items Notes", "## Context"]
+    cases += 4
+    for h in s57_arch_pos:
+        if not ARCHITECTURE_HEADING_RE.match(h) or not _sbs_mod.ARCHITECTURE_HEADING_RE.match(h):
+            failures.append("Sprint 57 ARCHITECTURE_HEADING_RE missed %r" % (h,))
+    for h in s57_arch_neg:
+        if ARCHITECTURE_HEADING_RE.match(h) or _sbs_mod.ARCHITECTURE_HEADING_RE.match(h):
+            failures.append("Sprint 57 ARCHITECTURE_HEADING_RE false-matched %r" % (h,))
+    for h in s57_ch3_pos:
+        if not CHAPTER3_HEADING_RE.match(h) or not _sbs_mod.CHAPTER3_HEADING_RE.match(h):
+            failures.append("Sprint 57 CHAPTER3_HEADING_RE missed %r" % (h,))
+    for h in s57_ch3_neg:
+        if CHAPTER3_HEADING_RE.match(h) or _sbs_mod.CHAPTER3_HEADING_RE.match(h):
+            failures.append("Sprint 57 CHAPTER3_HEADING_RE false-matched %r" % (h,))
+    # Prose decoy headings before real Architecture / Product Backlog Items must not steal map or items
+    s57_decoy_pb = (
+        "# Product Backlog — DecoyGuard\n\n"
+        "## Product\n\n### Product\n| Commitment | DecoyGuard — real headings win. |\n| --- | --- |\n\n"
+        "### Product Goal\n| Commitment | Prose decoys never steal sections. |\n| --- | --- |\n\n"
+        "## Context\n\n"
+        "### Architecture Decision Record\n\n```mermaid\nflowchart TD\n    X[\"Decoy A\"] --> Y[\"Decoy B\"]\n```\n\n"
+        "### Architecture\n\n```mermaid\nflowchart TD\n    A[\"① Alpha\"] --> B[\"② Beta\"]\n```\n\n"
+        "## Backlog Items Policy\n\n### PBI-99: Policy Decoy\n- **Status**: next\n\n"
+        "## Product Backlog Items (Active)\n\n### PBI-1: Real Item\n- **Status**: next\n- **Size**: S\n"
+    )
+    s57_decoy_proj = pathlib.Path(tmp) / "s57_prose_decoy"
+    (s57_decoy_proj / "scrum").mkdir(parents=True)
+    (s57_decoy_proj / "scrum/ProductBacklog.md").write_text(s57_decoy_pb, encoding="utf-8")
+    s57_decoy_bc = read_project(s57_decoy_proj)
+    s57_decoy_sbs_items, s57_decoy_sbs_errs = _sbs_mod.parse_product_items(s57_decoy_pb)
+    s57_decoy_stops = [m["text"] for m in _sbs_mod.extract_backbone_map(s57_decoy_pb)]
+    cases += 1
+    if (
+        s57_decoy_stops != ["Alpha", "Beta"]
+        or s57_decoy_bc["product"]["map_labels"] != ["① Alpha", "② Beta"]
+        or [x[0] for x in s57_decoy_bc["product"]["items"]] != ["PBI-1"]
+        or [x[0] for x in s57_decoy_sbs_items] != ["PBI-1"]
+        or s57_decoy_sbs_errs
+    ):
+        failures.append(
+            "Sprint 57 prose decoy stole map/items: stops=%r bc_map=%r bc_items=%r sbs_items=%r errs=%r"
+            % (s57_decoy_stops, s57_decoy_bc["product"]["map_labels"], [x[0] for x in s57_decoy_bc["product"]["items"]], [x[0] for x in s57_decoy_sbs_items], s57_decoy_sbs_errs)
+        )
+
+    for lang_key, pb_doc, id_doc, want_stops, want_name in (
+        (
+            "en",
+            "# Product Backlog — UnifiedApp\n\n"
+            "## Product\n\n### Product\n\n| Commitment | UnifiedApp — unnumbered templates everywhere. |\n| --- | --- |\n\n"
+            "### Product Goal\n\n| Commitment | Three logs share one unnumbered style. |\n| --- | --- |\n\n"
+            "### Definition of Done\n\n**Output Done**\n\n| Guardrail | Standard |\n| --- | --- |\n| Parity | Checks pass |\n\n"
+            "## Context\n\n### Stakeholders\n\n| Who | What they want | When to summon |\n| --- | --- | --- |\n\n"
+            "### Architecture\n\n```mermaid\nflowchart TD\n"
+            '    A["① Draft"] --> B["② Check"] --> C["③ Ship"]\n```\n\n'
+            "## Product Backlog Items\n\n"
+            "### PBI-1: Unify templates\n\n- **Status**: in-sprint\n- **Size**: S\n- **Place**: ①\n",
+            "# IDEO Backlog — unnum-en\n\n"
+            "> Opened: 2026-12-30 | Question: Does unnumbered IDEO parse cleanly? | For: ../SprintBacklog.md | Owner: PO\n"
+            "> Now: Ideate\n> Waiting for PO: None\n\n"
+            "## Empathize\n\nNotes.\n\n- [x] Gate (Empathize → Define)\n\n"
+            "## Define\n\n### Point of View\n\n| User | Need | Insight |\n| --- | --- | --- |\n\n"
+            "### How Might We\n\n| # | How Might We |\n| --- | --- |\n\n"
+            "- [x] Gate (Define → Ideate)\n\n"
+            "## Ideate\n\n### Proposal\n\nDraft.\n\n- [ ] Gate (Ideate → <Next mode or Close>)\n",
+            ["Draft", "Check", "Ship"],
+            "UnifiedApp",
+        ),
+        (
+            "zh",
+            "# 产品日志 — 统一应用\n\n"
+            "## 产品\n\n### 产品\n\n| 承诺 | 统一应用——三模板无序号同步。 |\n| --- | --- |\n\n"
+            "### 产品目标\n\n| 承诺 | 新旧中英文日志开箱双兼容。 |\n| --- | --- |\n\n"
+            "## 背景\n\n### 架构\n\n```mermaid\nflowchart TD\n"
+            '    A["① 摸底"] --> B["② 校验"]\n```\n\n'
+            "## 产品待办\n\n"
+            "### PBI-1：统一模板\n\n- **状态**：在冲刺中\n- **规模**：S\n- **位置**：①\n",
+            "# IDEO Backlog — unnum-zh\n\n"
+            "> Opened: 2026-12-30 | Question: 中文无序号 IDEO 能否正常解析？ | For: ../SprintBacklog.md | Owner: PO\n"
+            "> Now: 原型\n> Waiting for PO: None\n\n"
+            "## 共情\n\n观察记录。\n\n- [x] 阶段门（Empathize → Prototype）\n\n"
+            "## 原型\n\n低保真草图。\n\n- [ ] 阶段门（Prototype → <Next mode or Close>）\n",
+            ["摸底", "校验"],
+            "统一应用",
+        ),
+    ):
+        s57_proj = pathlib.Path(tmp) / ("s57_unnum_" + lang_key)
+        (s57_proj / "scrum/sprint-57-demo/ideo-nested").mkdir(parents=True)
+        (s57_proj / "scrum/ProductBacklog.md").write_text(pb_doc, encoding="utf-8")
+        (s57_proj / "scrum/sprint-57-demo/SprintBacklog.md").write_text(
+            "# Sprint Backlog — Sprint 57 (demo)\n\n"
+            "> Started: 2026-12-30 | Branch: sprint-57-demo\n> Now: Increment\n> Waiting for PO: None\n\n"
+            "## Why\n### Sprint Goal\n| Commitment | Unify all three templates. |\n| --- | --- |\n\n"
+            "## Refinement\nSelected PBIs: PBI-1\n\n- [x] Gate (Refinement → What)\n\n"
+            "## What\n\n- [x] Gate (What → How)\n\n"
+            "## How\n| Done | Slice | Actionable Plan |\n| :---: | --- | --- |\n| ✓ | (PBI-1) Unify | Done |\n\n"
+            "- [x] Gate (How → Increment)\n\n"
+            "## Increment\n\n- [ ] Gate (Increment → Test)\n\n## Test\n\n- [ ] Gate (Test → Close)\n",
+            encoding="utf-8",
+        )
+        (s57_proj / "scrum/sprint-57-demo/ideo-nested/IdeoBacklog.md").write_text(id_doc, encoding="utf-8")
+        s57_ref = reference_data(s57_proj, {"map": [{"text": s} for s in want_stops]}, generated="2026-12-30 21:40")
+        check("Sprint 57 unnumbered PB + Architecture map + nested IDEO (" + lang_key + ") passes validator", s57_ref, project=s57_proj, forbid_warning=True)
+        s57_sbs_stops = [m["text"] for m in _sbs_mod.extract_backbone_map(pb_doc)]
+        s57_dom, _ = run_node_dom(tpl, s57_ref)
+        cases += 2
+        if s57_ref["product"]["name"] != want_name or s57_sbs_stops != want_stops:
+            failures.append("Sprint 57 (%s) product name/map mismatch: name=%r stops=%r" % (lang_key, s57_ref["product"]["name"], s57_sbs_stops))
+        if len(s57_dom["gateStrips"]) != 2:
+            failures.append("Sprint 57 DOM (%s) expected 2 gateStrips: %r" % (lang_key, s57_dom["gateStrips"]))
 
 
     ctx['cases'] += cases

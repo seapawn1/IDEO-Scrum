@@ -1,18 +1,18 @@
 # Product Backlog — <product>
 
-## 1. Product
+## Product
 
-### 1.1 Product
+### Product
 
 | Commitment | <product statement> |
 | --- | --- |
 
-### 1.2 Product Goal
+### Product Goal
 
 | Commitment | <Product Goal> |
 | --- | --- |
 
-### 1.3 Definition of Done
+### Definition of Done
 
 **Outcome Done**
 
@@ -24,21 +24,21 @@
 | Guardrail | Standard |
 | --- | --- |
 
-## 2. Context
+## Context
 
-### 2.1 Stakeholders
+### Stakeholders
 
 | Who | What they want | When to summon |
 | --- | --- | --- |
 
-### 2.2 Architecture
+### Architecture
 
 ```mermaid
 flowchart TD
     A(["<Actor>"]) --> S1["<Step>"] --> E(["<Outcome>"])
 ```
 
-## 3. Product Backlog Items
+## Product Backlog Items
 
 ### <ID>: <Title>
 

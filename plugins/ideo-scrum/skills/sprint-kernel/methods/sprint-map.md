@@ -9,7 +9,7 @@
 
 ## Use Before
 
-When opening Sprint `### Map` on demand after `### Sprint Goal` and `## Refinement` are aligned and candidate PBIs exist in `ProductBacklog.md` `## 3`.
+When opening Sprint `### Map` on demand after `### Sprint Goal` and `## Refinement` are aligned and candidate PBIs exist in `ProductBacklog.md` `## Product Backlog Items`.
 
 ## Method
 
@@ -21,7 +21,7 @@ Copying full rows from `ProductBacklog.md` into every Sprint log duplicates text
 
 1. **Frame actors and realized outcome**: place the human and AI/system actors who trigger or experience the flow at the top, and the realized user outcome aligned with `### Sprint Goal` at the bottom.
 2. **Sketch the 5–15 step target main backbone (`flowchart TD`)**: connect the end-to-end main flow steps between actors and outcome; optionally append `(PBI-xxx)` inside affected node labels (always quoting labels that contain parentheses or punctuation).
-3. **Verify scope coherence**: check that every tagged `PBI-xxx` exists in `ProductBacklog.md` `## 3` and directly serves `### Sprint Goal`; if the flow exposes an essential missing step, register it as a new PBI with the Product Owner before closing `What`.
+3. **Verify scope coherence**: check that every tagged `PBI-xxx` exists in `ProductBacklog.md` `## Product Backlog Items` and directly serves `### Sprint Goal`; if the flow exposes an essential missing step, register it as a new PBI with the Product Owner before closing `What`.
 
 ### Neutral Example
 
@@ -29,8 +29,8 @@ Local **Bookmark Checker** CLI example:
 
 ```mermaid
 flowchart TD
-    U(["Notes Author"]) --> S1["1. Run checker on local Markdown folder"] --> S2["2. Resolve local links and #heading slugs (PBI-004)"]
-    S2 --> S3["3. Probe external URLs with rate-limit classification (PBI-006)"] --> E(["4. Author fixes broken links without false-alarm noise"])
+    U(["Notes Author"]) --> S1["1. Run checker on local Markdown folder"] --> S2["2. See valid local links and #heading anchors pass cleanly (PBI-004)"]
+    S2 --> S3["3. See rate-limited URLs flagged separately from confirmed dead links (PBI-006)"] --> E(["4. Author fixes genuinely broken links without false-alarm noise"])
 ```
 
 ## Use Notes
@@ -40,5 +40,5 @@ flowchart TD
 
 ## Do Not Use When
 
-- Do not turn the Sprint Map into a class diagram, module dependency graph, or exhaustive branching tree; technical design belongs in `## How` and the Increment.
+- Do not turn the Sprint Map into a class diagram, module dependency graph, exhaustive branching tree, developer implementation slices, task checklists, or verification steps; keep every node an actor-observable experience step or visible system response.
 - When Empathy/Define research needs to trace lived emotional highs, lows, and multi-channel user friction before a goal is clear, use `../ideo-kernel/methods/journey-map.md` instead.

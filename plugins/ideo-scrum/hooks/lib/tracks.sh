@@ -380,8 +380,8 @@ read_product_card() {
       if (htext ~ /^(二|三|四|五|六|七|八|九|十)(\343\200\201|\.|[ \t])/) return 1
       if (lvl <= 2) {
         low_h = tolower(htext)
-        if (low_h ~ /^(context|architecture|stakeholders|product backlog items|backlog items)($|[^a-z])/) return 1
-        if (htext ~ /^(背景|上下文|架构|利益相关者)($|[ \t:(]|\357\274\232|\357\274\210)/) return 1
+        if (low_h ~ /^(context|architecture|stakeholders|product[ \t]+backlog[ \t]+items|backlog[ \t]+items)[ \t]*($|[:(\/-]|\357\274\232|\357\274\210|\342\200\224|\342\200\223)/) return 1
+        if (htext ~ /^(背景|上下文|架构|利益相关者|产品待办(事项|列表)?|产品日志条目|待办(事项|列表)?)[ \t]*($|[:(\/-]|\357\274\232|\357\274\210|\342\200\224|\342\200\223)/) return 1
       }
       return 0
     }
@@ -410,7 +410,7 @@ read_product_card() {
     BEGIN {
       UTF8_CONT = ""
       for (__bi = 128; __bi < 192; __bi++) UTF8_CONT = UTF8_CONT sprintf("%c", __bi)
-      fence_ch = ""; fence_len = 0; past_ch1 = 0; ch1_lvl = 0; in_prod = 0; seen_prod_tbl = 0; done_prod = 0; found = ""
+      fence_ch = ""; fence_len = 0; past_ch1 = 0; ch1_lvl = 0; in_prod = 0; prod_lvl = 0; seen_prod_tbl = 0; done_prod = 0; found = ""
     }
     {
       gsub(/\r/, "")
@@ -439,11 +439,20 @@ read_product_card() {
         sub(/[ \t]+$/, "", __hashes)
         __lvl = length(__hashes)
         __htext = trim(substr($0, RLENGTH + 1)); sub(/[ \t]+#+[ \t]*$/, "", __htext)
-        if (in_prod) { in_prod = 0; done_prod = 1; next }
+        if (in_prod) {
+          if (prod_lvl == 2 && __lvl == 3 && !seen_prod_tbl) {
+            if (is_strict_product_heading(__htext)) {
+              prod_lvl = 3
+              next
+            }
+            in_prod = 0; prod_lvl = 0; next
+          }
+          in_prod = 0; done_prod = 1; next
+        }
         if (is_past_ch1(__htext, __lvl, ch1_lvl)) { past_ch1 = 1; in_prod = 0; next }
         if (ch1_lvl == 0 && is_ch1_heading(__htext, __lvl)) ch1_lvl = __lvl
-        if ((__lvl == 2 || __lvl == 3) && is_strict_product_heading(__htext)) in_prod = 1
-        else in_prod = 0
+        if ((__lvl == 2 || __lvl == 3) && is_strict_product_heading(__htext)) { in_prod = 1; prod_lvl = __lvl }
+        else { in_prod = 0; prod_lvl = 0 }
         next
       }
       if (in_prod && $0 ~ /^[ \t]*#/) {

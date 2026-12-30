@@ -773,4 +773,117 @@ test('Sprint 47 (PBI-135) — regressions & retention: off switch, large-repo ti
     assert.deepEqual(stakeholderCard.disallowedTools, [])
     assert.match(stakeholderCard.body, /Keep the boundary/)
   })
+
+  await t.test('S57-01 (PBI-164): unnumbered nested ## Product -> ### Product (EN/ZH/mixed/indented/flat) yields exact monorepo cards & never leaks Product Goal or Chinese backlog decoys', () => {
+    const repo = nextDir('r57_cards')
+    const pd = nextDir('pd57_cards')
+    wf(repo, 'apps/en-nested/scrum/ProductBacklog.md', [
+      '# Product Backlog — EnNested',
+      '## Product',
+      '### Product',
+      '| Commitment | EnNestedApp: unnumbered nested card. |',
+      '| --- | --- |',
+      '### Product Goal',
+      '| Commitment | EN_NESTED_GOAL_57 |',
+      '| --- | --- |',
+      '## Product Backlog Items',
+      '| Commitment | EN_CH3_DECOY_57 |',
+    ].join('\n'))
+    wf(repo, 'apps/zh-nested/scrum/ProductBacklog.md', [
+      '# 产品日志 — 中文嵌套',
+      '## 产品',
+      '### 产品',
+      '| 承诺 | 中文嵌套产品——开箱名片无遗漏。 |',
+      '| --- | --- |',
+      '### 产品目标',
+      '| 承诺 | ZH_NESTED_GOAL_57 |',
+      '| --- | --- |',
+      '## 产品待办',
+      '| 承诺 | ZH_CH3_DECOY_57 |',
+    ].join('\n'))
+    wf(repo, 'apps/mixed-indented/scrum/ProductBacklog.md', [
+      '# Product Backlog — Mixed',
+      '  ## 产品',
+      '   ### Product',
+      '| 承诺 | MixedIndented: 缩进双语嵌套。 |',
+      '| --- | --- |',
+      '  ### Product Goal',
+      '| 承诺 | MIXED_GOAL_57 |',
+      '| --- | --- |',
+    ].join('\n'))
+    wf(repo, 'apps/flat-en/scrum/ProductBacklog.md', [
+      '# Product Backlog — Flat',
+      '## Product',
+      '| Commitment | FlatProductApp: direct table under H2. |',
+      '| --- | --- |',
+      '## Context',
+      '| Commitment | FLAT_CTX_DECOY_57 |',
+    ].join('\n'))
+    wf(repo, 'apps/goal-only/scrum/ProductBacklog.md', [
+      '# Product Backlog — GoalOnly',
+      '## Product',
+      '### Product Goal',
+      '| Commitment | GOAL_ONLY_MUST_NOT_LEAK_57 |',
+      '| --- | --- |',
+      '## 待办事项',
+      '| Commitment | GOAL_ONLY_CH3_DECOY_57 |',
+    ].join('\n'))
+    wf(repo, 'apps/placeholder-nested/scrum/ProductBacklog.md', [
+      '# Product Backlog — PlaceholderNested',
+      '## Product',
+      '### Product',
+      '| Commitment | <product statement> |',
+      '| --- | --- |',
+      '### Product Goal',
+      '| Commitment | PLACEHOLDER_GOAL_MUST_NOT_LEAK_57 |',
+      '| --- | --- |',
+    ].join('\n'))
+    wf(repo, 'apps/reordered-nested/scrum/ProductBacklog.md', [
+      '# Product Backlog — Reordered',
+      '## Product',
+      '### Product Goal',
+      '| Commitment | REORDERED_GOAL_MUST_NOT_LEAK_57 |',
+      '| --- | --- |',
+      '### Product',
+      '| Commitment | ReorderedApp: product card after goal. |',
+      '| --- | --- |',
+      '## 待办/事项',
+      '| Commitment | REORDERED_SLASH_DECOY_57 |',
+    ].join('\n'))
+    wf(repo, 'apps/summary-before-prod/scrum/ProductBacklog.md', [
+      '# 产品日志 — 摘要前置',
+      '## 产品',
+      '### 摘要',
+      '先写摘要再写产品声明。',
+      '### 产品',
+      '| 承诺 | 摘要前置产品——顺序调整仍提取名片。 |',
+      '| --- | --- |',
+      '## 待办/事项',
+      '| 承诺 | SUMMARY_SLASH_DECOY_57 |',
+    ].join('\n'))
+    gitInit(repo)
+
+    const { out: ssCard } = callHook(repo, { hook_event_name: 'SessionStart', session_id: 's57-card', source: 'startup' }, pd)
+    assert.match(ssCard, /- apps\/en-nested｜EnNestedApp: unnumbered nested card\./)
+    assert.match(ssCard, /- apps\/zh-nested｜中文嵌套产品——开箱名片无遗漏。/)
+    assert.match(ssCard, /- apps\/mixed-indented｜MixedIndented: 缩进双语嵌套。/)
+    assert.match(ssCard, /- apps\/flat-en｜FlatProductApp: direct table under H2\./)
+    assert.match(ssCard, /- apps\/goal-only\n/)
+    assert.match(ssCard, /- apps\/placeholder-nested\n/)
+    assert.match(ssCard, /- apps\/reordered-nested｜ReorderedApp: product card after goal\./)
+    assert.match(ssCard, /- apps\/summary-before-prod｜摘要前置产品——顺序调整仍提取名片。/)
+    assert.doesNotMatch(
+      ssCard,
+      /EN_NESTED_GOAL_57|ZH_NESTED_GOAL_57|MIXED_GOAL_57|GOAL_ONLY_MUST_NOT_LEAK_57|PLACEHOLDER_GOAL_MUST_NOT_LEAK_57|REORDERED_GOAL_MUST_NOT_LEAK_57|DECOY_57/,
+    )
+    // POSIX awk portability guard: render.sh & tracks.sh must escape `/` as `\/` inside awk `/.../` bracket classes
+    for (const shRel of ['plugins/ideo-scrum/hooks/lib/render.sh', 'plugins/ideo-scrum/hooks/lib/tracks.sh']) {
+      const shSrc = readFileSync(shRel, 'utf8')
+      assert.doesNotMatch(
+        shSrc,
+        /~[ \t]*\/[^\n]*\[[^\]]*(?<!\\)\/[^\]]*\]/,
+        `${shRel} must escape / as \\/ inside POSIX awk bracket expressions`,
+      )
+    }
+  })
 })
