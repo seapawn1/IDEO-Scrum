@@ -76,7 +76,8 @@ render_commitments_for_track() {
       if (lvl <= 2) {
         low_h = tolower(htext)
         if (is_sp) {
-          if (low_h ~ /^(what|how|increment|test)($|[^a-z])/) return 1
+          if (low_h ~ /^(refinement|what|how|increment|test)($|[^a-z])/) return 1
+          if (htext ~ /^(精化|做什么|如何做|增量|测试)($|[ \t:(]|\357\274\232|\357\274\210)/) return 1
         } else {
           if (low_h ~ /^(context|architecture|stakeholders|product backlog items|backlog items)($|[^a-z])/) return 1
           if (htext ~ /^(背景|上下文|架构|利益相关者)($|[ \t:(]|\357\274\232|\357\274\210)/) return 1

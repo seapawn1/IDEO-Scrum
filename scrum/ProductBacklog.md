@@ -159,3 +159,27 @@ flowchart TD
 - **位置**：文档与双端插件分发：`docs/` 及 CC / DSH `wiki` 技能
 - **用户故事**：作为 PO 与 AI 协作者，我想由 PO 像写论文与开发者文档一样亲自体系化编写整套 IDEO + Scrum 方法论与工作规约（采用 Diátaxis 四象限结构），并双路分发——整体替换本仓 `docs/`，同时将精简硬规格与动作层分发为面向 Claude Code 与 DSH 双端的 `wiki` 插件技能，以便人类深度思考与 AI 低税运行彻底解耦、共用同一真源
 - **精化**：**2026-12-30 PO 拍板立项（来源：Sprint 20 取消复盘与个人亲笔维护定案）**：① **写作方式与四象限骨架**：由 PO 亲自逐篇编写、追求论文级严谨度与开发者文档清晰度，参考 Diátaxis 四象限物理隔离——`reference/`（AI 必读冷酷硬规格：角色权限、阶段门禁、IDEO 模式与先共情红线、日志/worktree/看板契约）、`how-to/`（AI 按需单跳动作手册）、`explanation/`（人读深度原理、设计决策与反模式，AI 运行时零加载）、`tutorials/`（新人端到端走完首个冲刺）；② **双路分发目标**：一份源稿双路落地——(a) 整体替换本仓 `docs/`；(b) 将精简可机读层同步分发为 CC 与 DSH 双端 `wiki` 插件技能（衔接伴生插件仓替换或单源构建）；③ **开放点（待后续计划与精化定案）**：单源构建与公私内容边界（本公开仓 `docs/` vs 伴生插件仓 `wiki` 技能如何拆分/同步）、与 `PBI-12`（方法论公开分享）及 `1.0.0` 发版前置条件的协同排期；起草时参考现有 [docs/archive/ideo-scrum-wiki-zh/](../docs/archive/ideo-scrum-wiki-zh/README.md) 归档原料。
+
+### PBI-160：调整冲刺模板结构——`Refinement` 居中承接 `Why` 与 `What` 并衔接 `Map`/`HMW`
+
+- **状态**：在 sprint-56-refinement-stakeholder
+- **规模**：待估
+- **位置**：插件：`plugins/ideo-scrum/template/sprint-backlog-template.md`、`plugins/ideo-scrum/skills/sprint-kernel/`、双端钩子与看板解析
+- **用户故事**：作为 PO 与 AI 团队，我想把冲刺日志模板里的 `Refinement` 放在 `Why` 与 `What` 之间承前启后、并在 `What` 中衔接 `Map` 与 `HMW`，以便复杂条目先经精化对齐再自然引出后续发散与方案，减少直接掉进平庸 `How` 的卡手体验
+- **精化**：**2026-12-30 PO 拍板立项**：① **结构方向**：按 PO 意见把 `Refinement` 置于冲刺日志中段、一头承接 `Why` 一头承接 `What`，`What` 衔接目标体验 `Map` 与 `HMW`；② **方法边界**：不新增独立「专家会议」方法卡；不把 `HMW` 复制进 `sprint-kernel`（角色已加载 `ideo-kernel`，直接在冲刺日志模板/指引里衔接 `HMW` 即可，守住 `sprint-kernel` 零 `CC BY-NC-SA` 边界）；③ **开放点（待冲刺精化定案）**：`Refinement` 的具体章节/Gate 形态、小改动免假 HMW 仪式税的平衡（回看 Sprint 37 `PBI-127` 教训）、以及 `hooks/lib/render.sh`、`dsh/src/commitments.js`、`board/scrum-board-server.py`、`scripts/board_check/` 与既有活跃冲刺日志的解析兼容与迁移；与 `PBI-161` 配套。来源：2026-12-30 PO 冲刺结构拍板。
+
+### PBI-161：精简 `ideo-kernel` 使用协议并将 `Sprint Stage` 与 `Refinement` 对齐
+
+- **状态**：在 sprint-56-refinement-stakeholder
+- **规模**：待估
+- **位置**：插件：`plugins/ideo-scrum/skills/ideo-kernel/SKILL.md` 及相关校验
+- **用户故事**：作为 PO 与 AI 会话，我想精简 `ideo-kernel` 的使用协议、将方法目录中原标 `Why` 的 `Sprint Stage` 改为 `Refinement` 呼应新冲刺结构，并去掉正文里对「4 篇原创方法」的反复区分，以便内核更短更顺读、与冲刺新节拍对齐
+- **精化**：**2026-12-30 PO 拍板立项**：① **三项改动决定**：(a) 方法目录 `Sprint Stage` 列中原标 `Why` 的条目改为 `Refinement` 以呼应 `PBI-160`（开工精化逐条复核）；(b) 删掉 `## Use Protocol` 第 1 条（匹配 `Modes` / `Sprint Stage` / `Trigger` 段），或将其与第 2 条精简融合成更短条款；(c) 正文（`The Shared Toolbox` / `Use Protocol`）中不再反复区分强调「38 篇 Bootleg vs 4 篇原创」，42 篇方法在用法上统一归拢呈现；② **合规红线与开放点**：顶栏 `> Source:` / `> License:`、`ATTRIBUTION.md` 与单卡文件头仍须忠实保留真实著作归属与许可边界（d.school `CC BY-NC-SA` vs 插件作者 `MIT`），避免反向误署版权；同步核查 `scripts/check_docs.py` 与 `dsh/test/` 断言。来源：2026-12-30 PO 拍板。
+
+### PBI-162：前移 Stakeholder 至冲刺前中段并给 `stakeholder.md` 本体微调减负
+
+- **状态**：在 sprint-56-refinement-stakeholder
+- **规模**：待估
+- **位置**：插件：`plugins/ideo-scrum/agents/stakeholder.md`、`plugins/ideo-scrum/skills/sprint-kernel/SKILL.md`、`plugins/ideo-scrum/commands/{master,developer}.md`、`dsh/src/index.js`
+- **用户故事**：作为 PO 与 AI 团队，我想在冲刺前中段（`Refinement`、风险前提检查与关键方案取舍）接通 Stakeholder 召唤链路，并把 `stakeholder.md` 本体调顺减负，以便需要外部视角时能低成本、低摩擦地尽早暴露 satisfaction gap，而不是拖到收尾才想起
+- **精化**：**2026-12-30 PO 拍板立项（整合 2026-12-30 熟手 Stakeholder 独立审阅一手证据）**：① **主插件调用链必改**：在 `sprint-kernel/SKILL.md` 接住 SGEP `Refinement` 原文中的 Stakeholder 参与及前中段关键节点；在 `commands/master.md`（Code of Conduct）与 `commands/developer.md` 补齐精炼行为线索；放宽 `dsh/src/index.js:66` 提示语支持按当下问题动态赋身份而不限于 `§2.1` 角色卡表；② **`agents/stakeholder.md` 本体微调**：拓宽 `# Code of Conduct` 第 25–26 行（*every review* / *inspect the deliverable*）覆盖前中段形成性咨询（问题、风险、Refinement、方案草稿）；③ **熟手 Stakeholder 一手实测补充（待开工精化拍板）**：(a) 第 6 行改为**默认不无条件预载双内核**（仅评审对象涉及方法论规约本身时按需加载），消减前段短咨询冷启动税（实测单次短审因强制加载双内核耗 160 s / 107k tokens，DSH 端另叠分片重载）；(b) 第 29 行正向写明前段/中途 PO/SM/Dev 皆可拉起形成性咨询、正式 Sprint Review 仅 PO/SM 发起；(c) 验收对照须含「机械小改不打扰」负例防保姆噪音；配套私有 `ideo-scrum-wiki` 召唤动机（原 `PBI-163`）已于 `SeaPawn-Plugins` Sprint 21 合入落地。来源：2026-12-30 PO 拍板与熟手 Stakeholder 审阅。

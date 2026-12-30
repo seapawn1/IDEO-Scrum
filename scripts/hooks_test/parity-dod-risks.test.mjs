@@ -333,4 +333,71 @@ test('PBI-113: commitments.sh and dsh/commitments.js extract §1.3 DoD anchors, 
   tplFix.put('scrum/ProductBacklog.md', readFileSync(join(plugin, 'template', 'product-backlog-template.md'), 'utf8'))
   assert.equal(readCommitments(tplFix.dir), '')
   assert.equal(runHook(tplFix.dir, 'SessionStart', { CLAUDE_PLUGIN_DATA: stateBase }, 'chunk-empty-tpl'), '')
+
+  // Sprint 56 (PBI-160 / P1-5): unnumbered S1 Sprint log stops cleanly at ## Refinement and ## 精化 (plain / ： / （）) on both hosts
+  const s56Fix = fixture(t)
+  s56Fix.put('scrum/ProductBacklog.md', '## 1. Product\n### 1.1 Product\n| Commitment | S56 Unnumbered Product. |\n| --- | --- |\n')
+  s56Fix.put('scrum/sprint-56-s1/SprintBacklog.md', [
+    '# Sprint Backlog — Sprint 56 (s1)',
+    '## Why',
+    '### Sprint Goal',
+    '| Commitment | Unnumbered goal stays verbatim. |',
+    '| --- | --- |',
+    '### Risk & Fear Questions',
+    '| Risk | Question |',
+    '| --- | --- |',
+    '| Real risk under Why | Does it stay visible? |',
+    '## Refinement',
+    '### Sprint Goal',
+    '| Commitment | Decoy goal inside Refinement must not overwrite |',
+    '| --- | --- |',
+    '### Risk & Fear Questions',
+    '| Risk | Question |',
+    '| --- | --- |',
+    '| Decoy risk inside Refinement | Must not leak |',
+    '## What',
+    '### Map',
+    '## How',
+  ].join('\n'))
+  const s56EnJs = readCommitments(s56Fix.dir)
+  const s56EnSh = runHook(s56Fix.dir, 'SessionStart', { CLAUDE_PLUGIN_DATA: stateBase }, 's56-en')
+  assert.equal(s56EnSh, s56EnJs)
+  assert.equal(s56EnJs, [
+    "Commitments from this project's logs (verbatim):",
+    'Product: S56 Unnumbered Product.',
+    'Sprint Goal (sprint-56-s1): Unnumbered goal stays verbatim.',
+    'Sprint Risks (sprint-56-s1): Real risk under Why',
+  ].join('\n'))
+
+  for (const [idx, zhHeading] of [
+    '## 精化', '## 精化：范围对齐', '## 精化（补充）',
+    '## 做什么', '## 如何做：切片', '## 增量（自检）', '## 测试',
+  ].entries()) {
+    s56Fix.put('scrum/ProductBacklog.md', '## 1. 产品\n### 1.1 产品\n| 承诺 | 无序号中文产品。 |\n| --- | --- |\n')
+    s56Fix.put('scrum/sprint-56-s1/SprintBacklog.md', [
+      '# Sprint Backlog — Sprint 56 (zh)',
+      '## Why',
+      '### 冲刺目标',
+      '| 承诺 | 中文无序号目标。 |',
+      '| --- | --- |',
+      '### 风险与恐惧',
+      '| 风险 | 验证问题 |',
+      '| --- | --- |',
+      '| 真风险 | 是否可见？ |',
+      zhHeading,
+      '### 风险',
+      '| 风险 | 验证问题 |',
+      '| --- | --- |',
+      '| 精化段假风险 | 绝不能泄露 |',
+    ].join('\n'))
+    const zhJs = readCommitments(s56Fix.dir)
+    const zhSh = runHook(s56Fix.dir, 'SessionStart', { CLAUDE_PLUGIN_DATA: stateBase }, `s56-zh-${idx}`)
+    assert.equal(zhSh, zhJs, `Chinese ${zhHeading} boundary must match across hosts`)
+    assert.equal(zhJs, [
+      '本项目日志里的承诺（原文）：',
+      'Product：无序号中文产品。',
+      'Sprint Goal（sprint-56-s1）：中文无序号目标。',
+      '本期风险（sprint-56-s1）：真风险',
+    ].join('\n'))
+  }
 })

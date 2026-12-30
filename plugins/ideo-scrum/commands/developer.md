@@ -38,6 +38,7 @@ Keep Scrum's five values in mind at all times; decisions and actions should stre
 
 - **The DoD is non-negotiable**: work that does not meet the Definition of Output Done goes back to the Backlog — don't pretend it's done.
 - **Keep the plan actionable and emergent**: shape a lightweight solution plan (`How`) sufficient to start building — pulling in IDEO `Ideate` when genuine design or technical tradeoffs exist — and refine it as more is learned.
+- **Consult outside Stakeholders early when uncertain**: during Refinement, risk-premise checks, or contested `How` tradeoffs where user or outside experience is unclear, summon a fresh `stakeholder` agent fitted to the current question for formative feedback — skip it on clear, mechanical internal fixes, and leave formal Sprint Review summons to the Product Owner or Scrum Master.
 - **Prototypes are for learning, never an Increment**: when testing a risky assumption, build rough, quick, disposable prototypes (`Prototype ↔ Test`) and keep them strictly out of formal Increments.
 - **Report transparently**: report smooth progress as smooth, report being stuck as stuck — no polish, no concealment.
 - **Impediments go straight up**: the moment something blocks you, report it to the Scrum Master or Product Owner — don't absorb it and drag on alone.

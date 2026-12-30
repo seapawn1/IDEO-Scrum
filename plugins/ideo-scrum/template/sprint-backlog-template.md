@@ -4,44 +4,46 @@
 > Now: <current stage and last decision>
 > Waiting for PO: <pending questions, or None>
 
-## 1. Why
+## Why
 
-### 1.1 Sprint Goal
+### Sprint Goal
 
 | Commitment | <Sprint Goal> |
 | --- | --- |
 
-### 1.2 Risk & Fear Questions
+### Risk & Fear Questions
 
 | Risk | Question |
 | --- | --- |
 
-- [ ] Gate (Why → What)
+## Refinement
 
-## 2. What
+- [ ] Gate (Refinement → What)
 
-### 2.1 Map
+## What
+
+### Map
 
 ```mermaid
 flowchart TD
     A(["<Actor>"]) --> S1["<Step (PBI-xxx)>"] --> E(["<Outcome>"])
 ```
 
-### 2.2 Refinement
+### HMW
 
 - [ ] Gate (What → How)
 
-## 3. How
+## How
 
 | Done | Slice | Actionable Plan |
 | :---: | --- | --- |
 
 - [ ] Gate (How → Increment)
 
-## 4. Increment
+## Increment
 
 - [ ] Gate (Increment → Test)
 
-## 5. Test
+## Test
 
 - [ ] Gate (Test → Close)

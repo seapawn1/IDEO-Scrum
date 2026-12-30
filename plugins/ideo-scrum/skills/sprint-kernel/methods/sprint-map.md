@@ -9,19 +9,19 @@
 
 ## Use Before
 
-When opening Sprint `### 2.1 Map` on demand after `§1.1` Sprint Goal is set and candidate PBIs exist in `ProductBacklog.md` `## 3`.
+When opening Sprint `### Map` on demand after `### Sprint Goal` and `## Refinement` are aligned and candidate PBIs exist in `ProductBacklog.md` `## 3`.
 
 ## Method
 
 ### Purpose
 
-Copying full rows from `ProductBacklog.md` into every Sprint log duplicates text without showing how selected items fit into the user experience. Drawn on demand in `### 2.1 Map`, a **Sprint Map** is one Mermaid `flowchart TD` diagram of the **target end-to-end main experience flow once this Sprint succeeds**, making clear where selected PBIs land along the path from actor to realized outcome.
+Copying full rows from `ProductBacklog.md` into every Sprint log duplicates text without showing how selected items fit into the user experience. Drawn on demand in `### Map`, a **Sprint Map** is one Mermaid `flowchart TD` diagram of the **target end-to-end main experience flow once this Sprint succeeds**, making clear where selected PBIs land along the path from actor to realized outcome.
 
 ### Steps
 
-1. **Frame actors and realized outcome**: place the human and AI/system actors who trigger or experience the flow at the top, and the realized user outcome aligned with `§1.1` Sprint Goal at the bottom.
+1. **Frame actors and realized outcome**: place the human and AI/system actors who trigger or experience the flow at the top, and the realized user outcome aligned with `### Sprint Goal` at the bottom.
 2. **Sketch the 5–15 step target main backbone (`flowchart TD`)**: connect the end-to-end main flow steps between actors and outcome; optionally append `(PBI-xxx)` inside affected node labels (always quoting labels that contain parentheses or punctuation).
-3. **Verify scope coherence**: check that every tagged `PBI-xxx` exists in `ProductBacklog.md` `## 3` and directly serves `§1.1` Sprint Goal; if the flow exposes an essential missing step, register it as a new PBI with the Product Owner before closing `What`.
+3. **Verify scope coherence**: check that every tagged `PBI-xxx` exists in `ProductBacklog.md` `## 3` and directly serves `### Sprint Goal`; if the flow exposes an essential missing step, register it as a new PBI with the Product Owner before closing `What`.
 
 ### Neutral Example
 
@@ -35,10 +35,10 @@ flowchart TD
 
 ## Use Notes
 
-- Draw `### 2.1 Map` on demand when seeing the target experience flow clarifies how items connect; for a tiny, self-evident single-spot fix, keep it minimal or omit the diagram.
-- Keep `### 2.1` a clean experience map without extra tables; leave `### 2.2 Refinement` free-form for Scrum scope decisions, acceptance criteria, and Definition of Done verification focus.
+- Draw `### Map` on demand when seeing the target experience flow clarifies how items connect; for a tiny, self-evident single-spot fix, keep it minimal or omit the diagram.
+- Keep `### Map` a clean experience map without extra tables; leave `## Refinement` free-form for Scrum scope decisions, acceptance criteria, and Definition of Done verification focus, and use `### HMW` on demand when uncertainty calls for ideation.
 
 ## Do Not Use When
 
-- Do not turn the Sprint Map into a class diagram, module dependency graph, or exhaustive branching tree; technical design belongs in `## 3. How` and the Increment.
+- Do not turn the Sprint Map into a class diagram, module dependency graph, or exhaustive branching tree; technical design belongs in `## How` and the Increment.
 - When Empathy/Define research needs to trace lived emotional highs, lows, and multi-channel user friction before a goal is clear, use `../ideo-kernel/methods/journey-map.md` instead.

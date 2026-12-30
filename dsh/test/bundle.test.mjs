@@ -297,10 +297,10 @@ test('the log templates and board files stay packed as pure zero-comment skeleto
             if (typeof sec !== 'string' || /^ {0,3}(?:`{3,}|~{3,})/m.test(sec)) return false
             return howSkeletonRe.test(stripFences(sec))
           }
-          const mHowSec = text.match(/^## 3\. How\b[^\n]*\n([\s\S]*?)(?=^## 4\. Increment\b)/m)
+          const mHowSec = text.match(/^## How\b[^\n]*\n([\s\S]*?)(?=^## Increment\b)/m)
           assert.ok(
             mHowSec && validateHowSec(mHowSec[1]),
-            'sprint-backlog-template.md ## 3. How must carry pure 2-line 3-column | Done | Slice | Actionable Plan | skeleton directly above unchecked bare - [ ] Gate (How → Increment)',
+            'sprint-backlog-template.md ## How must carry pure 2-line 3-column | Done | Slice | Actionable Plan | skeleton directly above unchecked bare - [ ] Gate (How → Increment)',
           )
           const legacy2ColSample = '\n| ' + 'Slice | Actionable Plan |\n| --- | --- |\n\n- [ ] Gate (How → Increment)\n'
           const placeholderRowSample = '\n| Done | Slice | Actionable Plan |\n| :---: | --- | --- |\n| | <Slice> | <Plan> |\n\n- [ ] Gate (How → Increment)\n'
@@ -318,12 +318,19 @@ test('the log templates and board files stay packed as pure zero-comment skeleto
           assert.equal(validateHowSec(trailingTextGateSample), false, '3-column How skeleton guard must reject Gate with trailing text')
           assert.match(
             text,
-            /^## 4\. Increment\b[\s\S]*?^- \[ \] Gate \(Increment → Test\)$[\s\S]*?^## 5\. Test\b/m,
-            'sprint-backlog-template.md must close ## 4. Increment with bare unchecked - [ ] Gate (Increment → Test) before ## 5. Test',
+            /^## Why\n[\s\S]*?^### Sprint Goal\n[\s\S]*?^### Risk & Fear Questions\n[\s\S]*?^## Refinement\n\n- \[ \] Gate \(Refinement → What\)\n\n## What\n\n### Map\n[\s\S]*?^### HMW\n\n- \[ \] Gate \(What → How\)\n\n## How\n/m,
+            'sprint-backlog-template.md must follow S1 unnumbered structure (Why without Gate -> Refinement -> What with Map & bare HMW -> How)',
+          )
+          const mWhySec = text.match(/^## Why\n([\s\S]*?)(?=^## Refinement\b)/m)
+          assert.ok(mWhySec && !/Gate\s*\(/i.test(stripFences(mWhySec[1])), 'sprint-backlog-template.md ## Why must not contain a Gate')
+          assert.match(
+            text,
+            /^## Increment\b[\s\S]*?^- \[ \] Gate \(Increment → Test\)$[\s\S]*?^## Test\b/m,
+            'sprint-backlog-template.md must close ## Increment with bare unchecked - [ ] Gate (Increment → Test) before ## Test',
           )
           const sprintLines = stripFences(text).split('\n')
           const expectedSprintGates = [
-            '- [ ] Gate (Why → What)',
+            '- [ ] Gate (Refinement → What)',
             '- [ ] Gate (What → How)',
             '- [ ] Gate (How → Increment)',
             '- [ ] Gate (Increment → Test)',
@@ -418,5 +425,87 @@ test('S53-02: scripts/check_dsh.mjs aggregator imports the exact on-disk *.test.
       m => (m.startsWith('/') ? ' ' : '""'),
     )
     assert.match(stripped, /\btest\(/, `${rel} must register at least one uncommented test()`)
+  }
+})
+
+test('Sprint 56 (PBI-160, PBI-161, PBI-162): ideo-kernel trim/stage alignment, sprint-kernel budget/license boundary, and Stakeholder cold-start/call-chain guards', () => {
+  const { skills, dispose } = mount()
+  try {
+    const ideoRaw = readFileSync(skillFile('ideo-kernel'), 'utf8')
+    const sprintRaw = readFileSync(skillFile('sprint-kernel'), 'utf8')
+    const ideoBody = canonical(skillFile('ideo-kernel')).content.replace(/\r\n?/g, '\n')
+    const sprintBody = canonical(skillFile('sprint-kernel')).content.replace(/\r\n?/g, '\n')
+
+    // Risk #3 hot-path & DSH chunk budget: ideo-kernel strictly shrinks (<18190 B / <16925 cp / <=3 chunks),
+    // sprint-kernel stays <=2 chunks, and combined ideo+sprint bytes stay strictly below baseline (31267 B).
+    assert.ok(Buffer.byteLength(ideoRaw, 'utf8') < 18190, `ideo-kernel bytes (${Buffer.byteLength(ideoRaw, 'utf8')}) must stay < 18190`)
+    assert.ok(cpLen(ideoBody) < 16925, `ideo-kernel body cp (${cpLen(ideoBody)}) must stay < 16925`)
+    assert.ok(collectParts(skills, 'ideo-kernel').length <= 3, 'ideo-kernel must stay <= 3 DSH chunks')
+    assert.equal(collectParts(skills, 'sprint-kernel').length, 2, 'sprint-kernel must stay strictly 2 DSH chunks')
+    assert.ok(
+      Buffer.byteLength(ideoRaw, 'utf8') + Buffer.byteLength(sprintRaw, 'utf8') < 31267,
+      `combined ideo+sprint bytes (${Buffer.byteLength(ideoRaw, 'utf8') + Buffer.byteLength(sprintRaw, 'utf8')}) must stay < 31267`,
+    )
+
+    // PBI-161: Use Protocol has exactly 2 rules, uniform body (no 38-vs-4 or Bootleg prose distinction below ## The Shared Toolbox),
+    // while top > Source: / > License: retain exact d.school CC BY-NC-SA + MIT attribution.
+    assert.match(ideoBody, /^> Source: Stanford d\.school \*Design Process Mini-Guide\*[\s\S]*?38 of 42 `methods\/`/m)
+    assert.match(ideoBody, /^> License: d\.school 2010 material CC BY-NC-SA 3\.0 Unported, 2018 \*Bootleg\* CC BY-NC-SA 4\.0/m)
+    const afterToolbox = ideoBody.slice(ideoBody.indexOf('## The Shared Toolbox'))
+    assert.doesNotMatch(afterToolbox, /38 of 42|4 original|Bootleg `Cleaned Transcription`|CC BY-NC-SA/i)
+    const useProto = ideoBody.match(/^## Use Protocol\n([\s\S]*?)(?=^## )/m)?.[1] ?? ''
+    const protoItems = useProto.match(/^\d+\.\s+\*\*/gm) ?? []
+    assert.equal(protoItems.length, 2, `ideo-kernel Use Protocol must have exactly 2 numbered rules (got ${protoItems.length})`)
+
+    // PBI-161: 5 former Why methods aligned to Refinement + How Might We Questions aligned to What
+    for (const [methodName, expectedStage] of [
+      ['Interview for Empathy', 'Refinement'],
+      ['Journey Map', 'Refinement, What'],
+      ['Scope the Challenge', 'Refinement'],
+      ['Why-How Laddering', 'Refinement, What'],
+      ['Point of View', 'Refinement'],
+      ['How Might We Questions', 'What'],
+    ]) {
+      const escaped = methodName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      assert.match(
+        ideoBody,
+        new RegExp(`^\\| ${escaped} \\| [^|]+ \\| ${expectedStage} \\|`, 'm'),
+        `ideo-kernel Method Catalog must tag ${methodName} as ${expectedStage}`,
+      )
+    }
+
+    // PBI-160: zero CC BY-NC-SA leak in sprint-kernel, <=50 LF lines in sprint-kernel/methods/*.md,
+    // and dual-track HMW + anti-self-exemption + early Stakeholder cues present.
+    assert.doesNotMatch(sprintRaw, /CC BY-NC-SA/i, 'sprint-kernel/SKILL.md must contain zero CC BY-NC-SA material')
+    for (const mf of readdirSync(join(plugin, 'skills', 'sprint-kernel', 'methods')).filter(f => f.endsWith('.md'))) {
+      const mText = readFileSync(join(plugin, 'skills', 'sprint-kernel', 'methods', mf), 'utf8')
+      assert.doesNotMatch(mText, /CC BY-NC-SA/i, `sprint-kernel/methods/${mf} must contain zero CC BY-NC-SA`)
+      const lfLines = mText.replace(/\r\n/g, '\n').replace(/\n$/, '').split('\n').length
+      assert.ok(lfLines <= 50, `sprint-kernel/methods/${mf} (${lfLines} lines) must stay <= 50 LF lines`)
+    }
+    assert.match(sprintBody, /how-might-we-questions\.md/)
+    assert.match(sprintBody, /may not self-exempt/i)
+    assert.match(sprintBody, /skip on mechanical internal fixes/i)
+
+    // PBI-162: stakeholder.md conditional kernel preload, formative vs formal Sprint Review boundary, intact # Identity,
+    // plus master/developer Code of Conduct cues and DSH dynamic Stakeholder identity wording.
+    const stakeholderText = readFileSync(join(plugin, 'agents', 'stakeholder.md'), 'utf8')
+    assert.doesNotMatch(stakeholderText, /\*\*Load the kernels first\.\*\*/)
+    assert.match(stakeholderText, /\*\*Load kernels only when needed\.\*\*[\s\S]*Skip loading/)
+    assert.match(stakeholderText, /early or mid-Sprint formative consultations[\s\S]*Product Owner, Scrum Master, or Developers/i)
+    assert.match(stakeholderText, /formal Sprint Review remains Product Owner- or Scrum Master-initiated/i)
+    for (const cat of ['Customers', 'Users', 'Decision-makers', 'Legislators and policy makers', 'Financial sponsors', 'Subject matter experts', 'Governance', 'Non-human Stakeholders']) {
+      assert.match(stakeholderText, new RegExp(`- \\*\\*${cat}\\*\\*`), `stakeholder.md # Identity must keep ${cat}`)
+    }
+    const masterText = readFileSync(join(plugin, 'commands', 'master.md'), 'utf8')
+    const devText = readFileSync(join(plugin, 'commands', 'developer.md'), 'utf8')
+    assert.match(masterText, /stakeholder.*fitted to the current question[\s\S]*mechanical internal fixes/i)
+    assert.match(devText, /stakeholder.*fitted to the current question[\s\S]*mechanical internal fixes/i)
+    const dshIndexText = readFileSync(join(root, 'dsh', 'src', 'index.js'), 'utf8')
+    const cordisText = readFileSync(join(root, 'cordis.patch.yml'), 'utf8')
+    assert.match(dshIndexText, /one specific identity fitted to the current question/i)
+    assert.match(cordisText, /one specific identity fitted to the current question/i)
+  } finally {
+    dispose()
   }
 })

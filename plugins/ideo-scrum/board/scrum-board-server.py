@@ -69,11 +69,35 @@ TRAILING_OUTER_PIPE_RE = re.compile(r"(?<!\\)(?:\\\\)*\|$")
 INLINE_CODE_SPAN_RE = re.compile(r"(`+)(?!`)(.*?)(?<!`)\1(?!`)")
 LIST_MARKER_RE = re.compile(r"^(?:[-*+]|\d+[.)])[ \t]")
 GATE_LEAD_RE = re.compile(r"^(?:[-*+][ \t]+\[[ xX]\][ \t]+)?\*{0,2}(?:Gate|阶段门)\s*[（(]", re.I)
-HOW_SECTION_RE = re.compile(r"^##\s*3\.", re.M)
+HOW_SECTION_RE = re.compile(
+    r"^##[ \t]+(?:"
+    r"(?:[34]\.[ \t]*)?How(?=[ \t]*(?:$|[^A-Za-z0-9 \t-])|[ \t]+-(?![A-Za-z0-9]))"
+    r"|(?:[34]\.[ \t]*)?(?:如何做|方案)(?=$|[ \t:：(（—–/-])"
+    r"|3\.(?![ \t]*(?:What|Refinement|HMW)(?:$|[^A-Za-z])|[ \t]*How(?:[ \t]+[A-Za-z]|-))"
+    r")",
+    re.M | re.I,
+)
+_INCREMENT_HEADING_CORE = (
+    r"##[ \t]+(?:"
+    r"(?:[45]\.[ \t]*)?Increment(?=[ \t]*(?:$|[^A-Za-z0-9 \t-])|[ \t]+-(?![A-Za-z0-9]))"
+    r"|(?:[45]\.[ \t]*)?增量(?=$|[ \t:：(（—–/-])"
+    r"|4\.(?![ \t]*(?:How(?=[ \t]*(?:$|[^A-Za-z0-9 \t-])|[ \t]+-(?![A-Za-z0-9]))|(?:如何做|方案)(?=$|[ \t:：(（—–/-])))"
+    r")"
+)
+INCREMENT_SECTION_RE = re.compile(r"^" + _INCREMENT_HEADING_CORE, re.M | re.I)
+REFINEMENT_SECTION_RE = re.compile(
+    r"^##[ \t]+(?:(?:2(?:\.[ \t]*|[ \t]+))?(?:Refinement(?=[ \t]*(?:$|[^A-Za-z0-9 \t]))|精化(?=$|[ \t:：(（])))",
+    re.I,
+)
+WHAT_OR_CH2_SECTION_RE = re.compile(
+    r"^##[ \t]+(?:(?:[23]\.[ \t]*)?What(?=[ \t]*(?:$|[^A-Za-z0-9 \t]))|2(?:\b|\.))",
+    re.I,
+)
 _HOW_INC_CORE = r"(?:Gate|阶段门)[ \t]*[（(][ \t]*How[ \t]*(?:→|->)[ \t]*Increment[ \t]*[）)]"
 HOW_CLOSE_ANCHOR_RE = re.compile(
     r"^(?:"
-    r"##\s*4\.|"
+    + _INCREMENT_HEADING_CORE
+    + r"|"
     r"[-*+][ \t]+\[[ xX]\][ \t]+(?:\*\*" + _HOW_INC_CORE + r"\*\*|" + _HOW_INC_CORE + r")(?:[ \t]*[:：—–-][ \t]*\S.*|[ \t]*)$|"
     r"[-*+][ \t]+\[[ xX]\][ \t]+\*\*" + _HOW_INC_CORE + r"[ \t]*[:：]\*\*[ \t]*\S.*$|"
     r"(?:[-*>][ \t]*)?(?:\*\*" + _HOW_INC_CORE + r"(?:\*\*[ \t]*[:：]|[ \t]*[:：]\*\*)|" + _HOW_INC_CORE + r"[ \t]*[:：])[ \t]*\S.*$"
@@ -132,16 +156,19 @@ PBI_FIELD_CANON = {
 }
 
 SPRINT_GATE_SPECS = (
-    ("why-what", "why", "what"),
+    ("refinement-what", "refinement", "what"),
     ("what-how", "what", "how"),
     ("how-increment", "how", "increment"),
     ("increment-test", "increment", "test"),
     ("test-close", "test", "close"),
 )
-SPRINT_GATE_MAP = {(a, b): gid for gid, a, b in SPRINT_GATE_SPECS}
+SPRINT_GATE_MAP = {
+    **{(a, b): gid for gid, a, b in SPRINT_GATE_SPECS},
+    ("why", "what"): "why-what",
+}
 _SPRINT_GATE_CORE = (
     r"(?:Gate|阶段门)[ \t]*[（(][ \t]*"
-    r"(Why|What|How|Increment|Test)[ \t]*(?:→|->)[ \t]*(What|How|Increment|Test|Close)"
+    r"(Refinement|Why|What|How|Increment|Test)[ \t]*(?:→|->)[ \t]*(What|How|Increment|Test|Close)"
     r"[ \t]*[）)]"
 )
 _GATE_CHECKBOX_LEAD = r"^[-*+][ \t]+\[([ xX])\][ \t]+"
@@ -986,9 +1013,9 @@ def _is_incomplete_gate_value(raw_line: str, val: str, checked: bool | None) -> 
 
 
 def _is_how_close_anchor(line: str) -> bool:
-    """True only for `## 4.` or a completely closed `Gate (How → Increment)` line (never half-written)."""
+    """True only for `## Increment` / `## 4.` or a completely closed `Gate (How → Increment)` line (never half-written)."""
     s = line.strip()
-    if re.match(r"^##\s*4\.", s):
+    if INCREMENT_SECTION_RE.match(s):
         return True
     m = _parse_sprint_gate(s)
     if not m or m[0].lower() != "how" or m[1].lower() != "increment":
@@ -1039,6 +1066,8 @@ def is_gate_signed(val: str, checked: bool | None = None) -> bool:
 
 def sprint_gates(text: str) -> list[dict]:
     by_id = {gid: {"id": gid, "signed": False, "text": ""} for gid, _, _ in SPRINT_GATE_SPECS}
+    seen_ref_what = False
+    why_what_entry = None
     for line in iter_unfenced(text):
         if line is None:
             continue
@@ -1049,8 +1078,15 @@ def sprint_gates(text: str) -> list[dict]:
         if not gid:
             continue
         val = m[2].strip()
-        by_id[gid] = {"id": gid, "signed": is_gate_signed(val, checked=m[3]), "text": val}
-    return [by_id[gid] for gid, _, _ in SPRINT_GATE_SPECS]
+        entry = {"id": gid, "signed": is_gate_signed(val, checked=m[3]), "text": val}
+        if gid == "why-what":
+            why_what_entry = entry
+        else:
+            if gid == "refinement-what":
+                seen_ref_what = True
+            by_id[gid] = entry
+    slot0 = by_id["refinement-what"] if (seen_ref_what or why_what_entry is None) else why_what_entry
+    return [slot0] + [by_id[gid] for gid, _, _ in SPRINT_GATE_SPECS[1:]]
 
 
 def ideo_gates(text: str) -> list[dict]:
@@ -1323,33 +1359,7 @@ def _consume_pbi_tokens(
             items.append(tok)
 
 
-def sprint_selected_items(text: str, ident: str = "") -> tuple[list[str], list[str]]:
-    unfenced = list(iter_unfenced(text))
-    start_idx = None
-    start_is_h2 = False
-    for i, line in enumerate(unfenced):
-        if line is None:
-            continue
-        if re.match(r"^##\s*2(?:\b|\.)", line):
-            start_idx = i + 1
-            start_is_h2 = True
-            break
-        if re.match(r"^###\s*2\.[12]\b", line):
-            start_idx = i + 1
-            start_is_h2 = False
-            break
-    if start_idx is None:
-        return [], []
-
-    section_lines: list[str] = []
-    for line in unfenced[start_idx:]:
-        if line is not None:
-            if start_is_h2 and re.match(r"^#{1,2}\s+", line):
-                break
-            if not start_is_h2 and re.match(r"^#{1,2}\s+(?!2(?:\b|\.))|^###\s+(?![2]\.)", line):
-                break
-        section_lines.append("" if line is None else line)
-
+def _extract_selected_from_section(section_lines: list[str], ident: str) -> tuple[list[str], list[str], bool]:
     tables: list[list[str]] = []
     cur: list[str] = []
     for line in section_lines:
@@ -1380,7 +1390,7 @@ def sprint_selected_items(text: str, ident: str = "") -> tuple[list[str], list[s
             if not raw:
                 continue
             _consume_pbi_tokens(raw, ident, items, warns, seen, warned_new, strip_parens=False)
-        return items, warns
+        return items, warns, True
 
     items = []
     warns = []
@@ -1395,8 +1405,48 @@ def sprint_selected_items(text: str, ident: str = "") -> tuple[list[str], list[s
             matched_line = True
             _consume_pbi_tokens(m.group(1).strip(), ident, items, warns, seen, warned_new, strip_parens=True)
     if matched_line:
-        return items, warns
-    return [], []
+        return items, warns, True
+    return [], [], False
+
+
+def _slice_section_lines(unfenced: list[str | None], start_idx: int, stop_re: re.Pattern[str]) -> list[str]:
+    section_lines: list[str] = []
+    for line in unfenced[start_idx:]:
+        if line is not None and stop_re.match(line):
+            break
+        section_lines.append("" if line is None else line)
+    return section_lines
+
+
+def sprint_selected_items(text: str, ident: str = "") -> tuple[list[str], list[str]]:
+    unfenced = list(iter_unfenced(text))
+    h2_stop = re.compile(r"^#{1,2}\s+")
+    legacy_h3_stop = re.compile(r"^#{1,2}\s+(?!2(?:\b|\.))|^###\s+(?![2]\.)")
+
+    candidates: list[list[str]] = []
+    seen_starts: set[int] = set()
+    for i, line in enumerate(unfenced):
+        if line is not None and REFINEMENT_SECTION_RE.match(line):
+            seen_starts.add(i)
+            candidates.append(_slice_section_lines(unfenced, i + 1, h2_stop))
+    for i, line in enumerate(unfenced):
+        if line is not None and i not in seen_starts and WHAT_OR_CH2_SECTION_RE.match(line):
+            seen_starts.add(i)
+            candidates.append(_slice_section_lines(unfenced, i + 1, h2_stop))
+    if not seen_starts:
+        for i, line in enumerate(unfenced):
+            if line is not None and re.match(r"^###\s*2\.[12]\b", line):
+                candidates.append(_slice_section_lines(unfenced, i + 1, legacy_h3_stop))
+                break
+
+    first_empty_hit: tuple[list[str], list[str]] | None = None
+    for sec_lines in candidates:
+        items, warns, matched = _extract_selected_from_section(sec_lines, ident)
+        if items:
+            return items, warns
+        if matched and first_empty_hit is None:
+            first_empty_hit = (items, warns)
+    return first_empty_hit if first_empty_hit is not None else ([], [])
 
 
 def _unescape_gfm_table_cell(cell: str) -> str:
@@ -1452,7 +1502,7 @@ def extract_how_table_blocks(text: str) -> list[list[tuple[int, str]]]:
     unfenced = list(iter_unfenced(text))
     start_idx = None
     for i, line in enumerate(unfenced):
-        if line is not None and re.match(r"^##\s*3\.", line):
+        if line is not None and HOW_SECTION_RE.match(line):
             start_idx = i + 1
             break
     if start_idx is None:
@@ -1962,12 +2012,12 @@ class WatcherSnapshotState:
             any_unfenced_close = any(_is_how_close_anchor(ln) for ln in unfenced_lines)
             if has_how and not has_close_after_how:
                 return self._hold_or_empty(
-                    "transient partial write (closing Gate (How -> Increment) / ## 4. anchor missing)",
+                    "transient partial write (closing Gate (How -> Increment) / ## Increment anchor missing)",
                     empty_errors=[],
                 )
             if self.last_good is not None and self.last_good.get("blocks") and not has_how and not any_unfenced_close:
                 return self._hold_or_empty(
-                    "transient partial write (stream truncated before ## 3. How)",
+                    "transient partial write (stream truncated before ## How)",
                     empty_errors=[],
                 )
             if self.last_good is not None:
@@ -3541,7 +3591,7 @@ def selftest() -> int:
             "watcher_survives_pre_how_truncation",
             s_pre_how["stale"] is True
             and len(s_pre_how["sprints"][0]["blocks"]) == 2
-            and "before ## 3. How" in s_pre_how["staleReason"],
+            and "before ## How" in s_pre_how["staleReason"],
             str(s_pre_how),
         )
         sp_file.write_text(
@@ -4525,6 +4575,119 @@ def selftest() -> int:
             and id_rec["gates"][1]["text"] == "",
             str(id_rec),
         )
+
+        # Sprint 56 (PBI-160 P0-1/P0-2/P0-3 + P1-1/P1-2): S1 unnumbered WatcherSnapshotState, ## How Might We / ## How-to guard, Chinese ## 如何做/## 增量/## 5. 增量, ## 2. Refinement & emptyPlaceholder
+        check(
+            "s56_p0_1_how_and_increment_anchors",
+            bool(HOW_SECTION_RE.match("## How"))
+            and bool(HOW_SECTION_RE.match("## How — Plan"))
+            and bool(HOW_SECTION_RE.match("## How / 方案"))
+            and bool(HOW_SECTION_RE.match("## 3. How"))
+            and bool(HOW_SECTION_RE.match("## 如何做"))
+            and bool(HOW_SECTION_RE.match("## 方案"))
+            and bool(HOW_SECTION_RE.match("## 4. 如何做"))
+            and not HOW_SECTION_RE.match("## How Might We")
+            and not HOW_SECTION_RE.match("## How-to")
+            and not HOW_SECTION_RE.match("## How-to Guide")
+            and not HOW_SECTION_RE.match("## 3. What")
+            and not HOW_SECTION_RE.match("## 3. How Might We")
+            and not HOW_SECTION_RE.match("## 3. How-to")
+            and bool(HOW_CLOSE_ANCHOR_RE.match("## Increment"))
+            and bool(HOW_CLOSE_ANCHOR_RE.match("## 4. Increment"))
+            and bool(HOW_CLOSE_ANCHOR_RE.match("## 5. Increment"))
+            and bool(HOW_CLOSE_ANCHOR_RE.match("## 增量"))
+            and bool(HOW_CLOSE_ANCHOR_RE.match("## 增量：自检"))
+            and bool(HOW_CLOSE_ANCHOR_RE.match("## 5. 增量"))
+            and not HOW_CLOSE_ANCHOR_RE.match("## 4. How")
+            and not HOW_CLOSE_ANCHOR_RE.match("## 4. 如何做")
+            and not HOW_CLOSE_ANCHOR_RE.match("## 4. 方案")
+            and _is_how_close_anchor("## Increment")
+            and _is_how_close_anchor("## 增量")
+            and _is_how_close_anchor("## 5. 增量")
+            and not _is_how_close_anchor("## 4. How")
+            and not _is_how_close_anchor("## 4. 如何做")
+            and not _is_how_close_anchor("## Incremental notes")
+            and not _is_how_close_anchor("## Increment-based")
+            and bool(REFINEMENT_SECTION_RE.match("## 2. Refinement"))
+            and bool(REFINEMENT_SECTION_RE.match("## 2. 精化")),
+            "Sprint 56 P0-1/P1-1/P1-2 HOW/INCREMENT/REFINEMENT regex check failed",
+        )
+        s56_proj = tmp / "s56_unnumbered_watcher"
+        (s56_proj / "scrum" / "sprint-56-s1").mkdir(parents=True)
+        (s56_proj / "scrum" / "ProductBacklog.md").write_text(_sample_pb("S56PB"), encoding="utf-8")
+        s56_sp_f = s56_proj / "scrum" / "sprint-56-s1" / "SprintBacklog.md"
+        s56_full = (
+            "# Sprint Backlog — Sprint 56 (s1)\n\n"
+            "> Started: 2026-12-30 | Branch: sprint-56-s1\n> Now: Increment\n> Waiting for PO: None\n\n"
+            "## Why\n### Sprint Goal\n| Commitment | Unnumbered flow. |\n| --- | --- |\n\n"
+            "## Refinement\n\n- [x] Gate (Refinement → What)\n\n"
+            "## What\n### Map\nSelected PBIs: PBI-1\n### HMW\n\n- [x] Gate (What → How)\n\n"
+            "## How\n\n| Done | Slice | Actionable Plan |\n| :---: | --- | --- |\n"
+            "| ✓ | (PBI-1) S1 slice | Ship S1 |\n\n"
+            "- [x] Gate (How → Increment)\n\n"
+            "## Increment\n\n- [ ] Gate (Increment → Test)\n\n"
+            "## Test\n\n- [ ] Gate (Test → Close)\n"
+        )
+        s56_sp_f.write_text("", encoding="utf-8")
+        eng_s56 = BoardMonitorEngine(s56_proj)
+        snap_s56_empty = eng_s56.get_live_snapshot()
+        sp56_empty = next(x for x in snap_s56_empty["sprints"] if x["id"] == "sprint-56-s1")
+        check(
+            "s56_p0_3_empty_placeholder_defaults_refinement_what",
+            sp56_empty["stale"] is True
+            and [g["id"] for g in sp56_empty["gates"]]
+            == ["refinement-what", "what-how", "how-increment", "increment-test", "test-close"],
+            str(sp56_empty),
+        )
+        s56_sp_f.write_text(s56_full, encoding="utf-8")
+        sp56_ok = next(x for x in eng_s56.get_live_snapshot()["sprints"] if x["id"] == "sprint-56-s1")
+        check(
+            "s56_unnumbered_initial_clean",
+            sp56_ok["stale"] is False
+            and sp56_ok["items"] == ["PBI-1"]
+            and len(sp56_ok["blocks"]) == 1
+            and [g["id"] for g in sp56_ok["gates"]]
+            == ["refinement-what", "what-how", "how-increment", "increment-test", "test-close"]
+            and [g["signed"] for g in sp56_ok["gates"]] == [True, True, True, False, False],
+            str(sp56_ok),
+        )
+        s56_sp_f.write_text(
+            "# Sprint Backlog — Sprint 56 (s1)\n\n## Why\n## Refinement\n## What\n## How Might We\n\n"
+            "## How\n| Done | Slice | Actionable Plan |\n| :---: | --- | --- |\n| ✓ | (PBI-1) Partial | Writing |\n",
+            encoding="utf-8",
+        )
+        sp56_unclosed = next(x for x in eng_s56.get_live_snapshot()["sprints"] if x["id"] == "sprint-56-s1")
+        check(
+            "s56_unnumbered_unclosed_how_holds_stale",
+            sp56_unclosed["stale"] is True and len(sp56_unclosed["blocks"]) == 1 and "anchor missing" in sp56_unclosed["staleReason"],
+            str(sp56_unclosed),
+        )
+        s56_sp_f.write_text(s56_full.replace("- [ ] Gate (Increment → Test)", "- [x] Gate (Increment → Test)"), encoding="utf-8")
+        sp56_rec = next(x for x in eng_s56.get_live_snapshot()["sprints"] if x["id"] == "sprint-56-s1")
+        check(
+            "s56_unnumbered_recovers_cleanly",
+            sp56_rec["stale"] is False and [g["signed"] for g in sp56_rec["gates"]] == [True, True, True, True, False],
+            str(sp56_rec),
+        )
+        # P1-1 live WatcherSnapshotState: unnumbered Chinese ## 如何做 closed solely by ## 增量 (and 6-ch ## 4. 如何做 closed by ## 5. 增量) must NOT stick in stale=True
+        for zh_tag, how_hdr, inc_hdr in (("zh_unnumbered", "## 如何做", "## 增量"), ("zh_6ch", "## 4. 如何做", "## 5. 增量")):
+            s56_sp_f.write_text(
+                "# Sprint Backlog — Sprint 56 (zh)\n\n> Started: 2026-12-30 | Branch: sprint-56-s1\n> Now: 施工\n> Waiting for PO: None\n\n"
+                "## Why\n### 冲刺目标\n| 承诺 | 中文无序号看板不卡护快照。 |\n| --- | --- |\n\n"
+                "## 2. 精化\n选中条目：PBI-1\n\n- [x] 阶段门（Refinement → What）\n\n"
+                "## 做什么\n\n- [x] 阶段门（What → How）\n\n"
+                + how_hdr + "\n\n| 完成 | 切片 | 行动计划 |\n| :---: | --- | --- |\n| ✓ | (PBI-1) 中文切片 | 闭环 |\n\n"
+                + inc_hdr + "\n\n- [ ] 阶段门（Increment → Test）\n\n## 测试\n\n- [ ] 阶段门（Test → Close）\n",
+                encoding="utf-8",
+            )
+            sp56_zh_live = next(x for x in eng_s56.get_live_snapshot()["sprints"] if x["id"] == "sprint-56-s1")
+            check(
+                "s56_p1_1_watcher_" + zh_tag + "_clears_stale",
+                sp56_zh_live["stale"] is False
+                and sp56_zh_live["items"] == ["PBI-1"]
+                and len(sp56_zh_live["blocks"]) == 1,
+                str(sp56_zh_live),
+            )
 
     print(
         json.dumps(

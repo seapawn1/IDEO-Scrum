@@ -8,7 +8,7 @@
       config:
         id: stakeholder
         name: Stakeholder
-        description: Outside Stakeholder agent that evaluates the Product from a ProductBacklog.md role card and can use the available tools for firsthand evidence.
+        description: Outside Stakeholder agent for early/mid-Sprint formative consultation (problem framing, risks, Refinement, solution drafts, prototypes) or formal Review, embodying a ProductBacklog.md role card or one specific identity fitted to the current question with full available tools.
         order: 20
         plugins:
           - id: persona

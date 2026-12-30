@@ -29,6 +29,22 @@ TRAILING_OUTER_PIPE_RE = re.compile(r"(?<!\\)(?:\\\\)*\|$")
 INLINE_CODE_SPAN_RE = re.compile(r"(`+)(?!`)(.*?)(?<!`)\1(?!`)")
 LIST_MARKER_RE = re.compile(r"^(?:[-*+]|\d+[.)])[ \t]")
 GATE_LEAD_RE = re.compile(r"^(?:[-*+][ \t]+\[[ xX]\][ \t]+)?\*{0,2}(?:Gate|阶段门)\s*[（(]", re.I)
+HOW_SECTION_RE = re.compile(
+    r"^##[ \t]+(?:"
+    r"(?:[34]\.[ \t]*)?How(?=[ \t]*(?:$|[^A-Za-z0-9 \t-])|[ \t]+-(?![A-Za-z0-9]))"
+    r"|(?:[34]\.[ \t]*)?(?:如何做|方案)(?=$|[ \t:：(（—–/-])"
+    r"|3\.(?![ \t]*(?:What|Refinement|HMW)(?:$|[^A-Za-z])|[ \t]*How(?:[ \t]+[A-Za-z]|-))"
+    r")",
+    re.M | re.I,
+)
+REFINEMENT_SECTION_RE = re.compile(
+    r"^##[ \t]+(?:(?:2(?:\.[ \t]*|[ \t]+))?(?:Refinement(?=[ \t]*(?:$|[^A-Za-z0-9 \t]))|精化(?=$|[ \t:：(（])))",
+    re.I,
+)
+WHAT_OR_CH2_SECTION_RE = re.compile(
+    r"^##[ \t]+(?:(?:[23]\.[ \t]*)?What(?=[ \t]*(?:$|[^A-Za-z0-9 \t]))|2(?:\b|\.))",
+    re.I,
+)
 NUMERIC_PAREN_PBI_RE = re.compile(r"(?<![A-Za-z0-9_])\(\s*(\d+(?:[ \t]*[,/，、;；][ \t]*\d+)*)\s*\)")
 COL2_LEGACY_TICK_RE = re.compile(
     r"^(?:(?:\([^)\n]+\)|\[[^\]\n]+\])[ \t,;/，、；]*)*\*{0,2}(?:✓|✔|✅|☑|\[[xX ]\])\*{0,2}"
@@ -73,16 +89,19 @@ PBI_FIELD_CANON = {
     "refinement": "refinement", "精化": "refinement",
 }
 SPRINT_GATE_SPECS = (
-    ("why-what", "why", "what"),
+    ("refinement-what", "refinement", "what"),
     ("what-how", "what", "how"),
     ("how-increment", "how", "increment"),
     ("increment-test", "increment", "test"),
     ("test-close", "test", "close"),
 )
-SPRINT_GATE_MAP = {(a, b): gid for gid, a, b in SPRINT_GATE_SPECS}
+SPRINT_GATE_MAP = {
+    **{(a, b): gid for gid, a, b in SPRINT_GATE_SPECS},
+    ("why", "what"): "why-what",
+}
 _SPRINT_GATE_CORE = (
     r"(?:Gate|阶段门)[ \t]*[（(][ \t]*"
-    r"(Why|What|How|Increment|Test)[ \t]*(?:→|->)[ \t]*(What|How|Increment|Test|Close)"
+    r"(Refinement|Why|What|How|Increment|Test)[ \t]*(?:→|->)[ \t]*(What|How|Increment|Test|Close)"
     r"[ \t]*[）)]"
 )
 _GATE_CHECKBOX_LEAD = r"^[-*+][ \t]+\[([ xX])\][ \t]+"

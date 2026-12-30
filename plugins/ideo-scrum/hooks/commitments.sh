@@ -1,6 +1,6 @@
 #!/bin/sh
 # IDEO-Scrum: put the commitments written in this project's logs (Product, Product Goal, section 1.3 DoD
-# guardrails, the open Sprint Goal, and section 1.2 Sprint Risks) into Claude's context, enforce single-session
+# guardrails, the open Sprint Goal, and Sprint Risks) into Claude's context, enforce single-session
 # Scrum track locking across multi-product Git monorepos and worktrees, and on SessionStart(compact) remind
 # active roles (detected from transcript_path) to verify and reload only missing or truncated core skills.
 #

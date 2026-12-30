@@ -7,6 +7,7 @@ from board_check.constants import (
     DONE_COL_RE,
     DONE_WHEN_COL_RE,
     GATE_LEAD_RE,
+    HOW_SECTION_RE,
     INLINE_CODE_SPAN_RE,
     LIST_MARKER_RE,
     NUMERIC_PAREN_PBI_RE,
@@ -75,7 +76,7 @@ def extract_how_table_blocks(text):
     unfenced = list(iter_unfenced(text))
     start_idx = None
     for i, line in enumerate(unfenced):
-        if line is not None and re.match(r"^##\s*3\.", line):
+        if line is not None and HOW_SECTION_RE.match(line):
             start_idx = i + 1
             break
     if start_idx is None:
