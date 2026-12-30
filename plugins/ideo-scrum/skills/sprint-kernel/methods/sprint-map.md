@@ -29,8 +29,8 @@ Local **Bookmark Checker** CLI example:
 
 ```mermaid
 flowchart TD
-    U(["Notes Author"]) --> S1["1. Run checker on local Markdown folder"] --> S2["2. Resolve local links and #heading slugs (PBI-004)"]
-    S2 --> S3["3. Probe external URLs with rate-limit classification (PBI-006)"] --> E(["4. Author fixes broken links without false-alarm noise"])
+    U(["Notes Author"]) --> S1["1. Run checker on local Markdown folder"] --> S2["2. See valid local links and #heading anchors pass cleanly (PBI-004)"]
+    S2 --> S3["3. See rate-limited URLs flagged separately from confirmed dead links (PBI-006)"] --> E(["4. Author fixes genuinely broken links without false-alarm noise"])
 ```
 
 ## Use Notes
@@ -40,5 +40,5 @@ flowchart TD
 
 ## Do Not Use When
 
-- Do not turn the Sprint Map into a class diagram, module dependency graph, or exhaustive branching tree; technical design belongs in `## How` and the Increment.
+- Do not turn the Sprint Map into a class diagram, module dependency graph, exhaustive branching tree, developer implementation slices, task checklists, or verification steps; keep every node an actor-observable experience step or visible system response.
 - When Empathy/Define research needs to trace lived emotional highs, lows, and multi-channel user friction before a goal is clear, use `../ideo-kernel/methods/journey-map.md` instead.

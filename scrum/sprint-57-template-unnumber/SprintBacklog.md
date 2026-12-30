@@ -1,7 +1,7 @@
 # Sprint Backlog — Sprint 57 (template-unnumber)
 
 > Started: 2026-12-30 | Branch: claude/sprint-57-template-unnumber-3d4da1 | PO: SeaPawn | SM: Master | Dev: Developer
-> Now: S1–S4 施工与全量本地自检完成（源码 SHA 5a7d384 全绿），待推分支开 PR 触发 Ubuntu CI 后停在 Gate (Increment → Test) 前交 Master 独立验收
+> Now: S1–S4 与 PO 增补（`sprint-map.md`、`sprint-backlog-template.md`、`### Map` 体验视角重写）均已完成并推送至 PR #9，停在 Gate (Increment → Test) 前交 Master 独立验收
 > Waiting for PO: None（PO 全权授权 Master 统筹 ## Test 独立验收，PR 合并前向 PO 总汇报）
 
 ## Why
@@ -68,12 +68,12 @@
 
 ```mermaid
 flowchart TD
-    PO(["PO / AI 角色新建或读取产品与 IDEO 日志"])
-    T1["1. 复制无序号 ProductBacklog / IdeoBacklog 纯骨架模板 (PBI-164)"]
-    T2["2. 双端钩子与多轨名片零退化解析新旧中英文承诺与 DoD 护栏 (PBI-164)"]
-    T3["3. 常驻看板与 board_check 准确提取架构地图、PBI 卡片与 IDEO 门禁且防半写假 stale (PBI-164)"]
-    T4["4. 技能、方法卡、归属与公开文档引用同步去编号且全量校验绿灯 (PBI-164)"]
-    E(["三份日志模板风格统一，增删章节不再连环改号，新旧日志开箱双兼容"])
+    PO(["PO / AI 角色打开、新建或切换产品与 IDEO 日志"])
+    T1["1. 新建或翻阅产品/IDEO/冲刺日志时，三份模板均为统一无序号结构且增删章节无需改号 (PBI-164)"]
+    T2["2. 单根与多轨会话开场即见准确产品名片、承诺与语言中性 DoD 提示，新旧中英文日志零错漏 (PBI-164)"]
+    T3["3. 打开本地看板即时看到完整架构地图站点、PBI 卡片与 IDEO 门禁，编辑保存不卡假 stale (PBI-164)"]
+    T4["4. 查阅技能、方法卡与公开文档时，所有章节指引均直指无序号小节名 (PBI-164)"]
+    E(["人与 AI 跨日志与看板顺畅读写协作，无需记旧编号或担心兼容退化"])
 
     PO --> T1 --> T2 --> T3 --> T4 --> E
 ```
@@ -130,6 +130,13 @@ flowchart TD
 | `python -X utf8 -I scripts/stranger_test/driver.py selftest` | **PASS** | `selftest: ok`（0 失败；新增中英文无序号 `product_commitments` 与后章截断用例） |
 | `sh -n` + LF 核查（`commitments.sh` + 8 个 `hooks/lib/*.sh`） | **PASS** | 0 语法错，0 CRLF，POSIX `dash+mawk` 八进制卫生合规 |
 | 不变量与活文件残余扫描 | **PASS** | DSH 分片 `3/2/2`（`ideo` `[4825,7357,4421]` / `scrum` `[6496,6874]` / `sprint` `[6279,6373]` cp），描述 `476/476/455 ≤ 480`；6 篇方法卡 `48/44/44/48/32/32 ≤ 50` LF 行；活文件非兼容测试残余旧引用 0 处；`AGENTS.md` / `scrum/ScrumBoard.html` 0 改动 |
+
+### PO 增补（PR #9 追加提交）
+
+- `plugins/ideo-scrum/skills/sprint-kernel/methods/sprint-map.md`：在 `## Do Not Use When` 第 1 条明确禁止将开发者施工切片、任务清单或校验步骤写入 Sprint Map，要求每个节点保持行动者可观察体验步骤或可见系统响应（无括号旁白），并将 Neutral Example `S2`/`S3` 调整为行动者可见反馈；保留 `5–15 step`、版权头、44 LF 行（≤ 50）与零 `CC BY-NC-SA`，未触碰 `sprint-kernel/SKILL.md`。
+- `plugins/ideo-scrum/template/sprint-backlog-template.md:29`：将 `### Map` Mermaid 占位行改为 `A(["<Actor>"]) --> S1["<User Experience Step (PBI-xxx)>"] --> E(["<Realized Outcome>"])`，保持零 HTML 注释、零额外说明正文与纯骨架不变。
+- `scrum/sprint-57-template-unnumber/SprintBacklog.md`：将本冲刺 `### Map`（`T1–T4`）重写为 PO/AI 角色体验视角，并追加本节记录；保持 `## Test` 完全留空、`scrum/ScrumBoard.html` 零改动。
+- 增补本地快检：`sprint-map.md` 44 LF 行 / 0 CRLF、`LIVE_BOARD_OK`、`node --test dsh/test/bundle.test.mjs`、`node --test --test-concurrency=1 scripts/check_dsh.mjs` 与 `python -X utf8 -I scripts/check_docs.py` 全绿（全量测试交由 PR #9 Ubuntu CI 执行）。
 
 - [ ] Gate (Increment → Test)
 

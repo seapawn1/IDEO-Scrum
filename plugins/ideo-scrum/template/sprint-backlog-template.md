@@ -26,7 +26,7 @@
 
 ```mermaid
 flowchart TD
-    A(["<Actor>"]) --> S1["<Step (PBI-xxx)>"] --> E(["<Outcome>"])
+    A(["<Actor>"]) --> S1["<User Experience Step (PBI-xxx)>"] --> E(["<Realized Outcome>"])
 ```
 
 ### HMW
