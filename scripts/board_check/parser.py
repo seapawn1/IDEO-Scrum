@@ -93,7 +93,12 @@ def commitments(text):
                 continue
             kind = ("sprint_goal" if ("sprint goal" in h or "冲刺目标" in h)
                     else "product_goal" if ("product goal" in h or "产品目标" in h)
-                    else "product" if ("product backlog" not in h and ("product" in h or "产品" in h)) else "")
+                    else "product" if (
+                        "product backlog" not in h
+                        and "产品待办" not in h
+                        and "产品日志" not in h
+                        and ("product" in h or "产品" in h)
+                    ) else "")
             if kind and kind not in out:
                 out[kind] = m.group(1)
     return out

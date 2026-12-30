@@ -1445,7 +1445,39 @@ def selftest() -> int:
         verify._is_past_chapter_1("Refinement", 3, 0, 0, True),
         verify._is_past_chapter_1("Refinement", 2, 0, 0, False),
         verify._is_past_chapter_1("做什么", 2, 0, 0, False),
-    ), (True, True, True, True, True, True, True, True, False, False, False))
+        verify._is_past_chapter_1("产品待办", 2, 0, 0, False),
+        verify._is_past_chapter_1("产品待办事项：本季", 2, 0, 0, False),
+        verify._is_past_chapter_1("产品待办列表", 2, 0, 0, False),
+        verify._is_past_chapter_1("产品日志条目", 2, 0, 0, False),
+        verify._is_past_chapter_1("待办", 2, 0, 0, False),
+        verify._is_past_chapter_1("待办事项（高优）", 2, 0, 0, False),
+        verify._is_past_chapter_1("待办列表", 2, 0, 0, False),
+        verify._is_past_chapter_1("待办状态说明", 2, 0, 0, False),
+        verify._is_past_chapter_1("产品待办", 2, 0, 0, True),
+    ), (
+        True, True, True, True, True, True, True, True, False, False, False,
+        True, True, True, True, True, True, True, False, False,
+    ))
+    expect("verify_unnumbered_product_commitments_en_zh", (
+        verify.product_commitments(
+            "# Product Backlog — Alpha\n\n## Product\n\n### Product\n| Commitment | Alpha CLI: fast tool. |\n| --- | --- |\n\n"
+            "### Product Goal\n| Commitment | Reliable daily flow. |\n| --- | --- |\n\n"
+            "## Context\n| Commitment | Decoy in context |\n| --- | --- |\n"
+        ),
+        verify.product_commitments(
+            "# 产品日志 — 甲乙\n\n## 产品\n\n### 产品\n| 承诺 | 甲乙——轻量本地工具。 |\n| --- | --- |\n\n"
+            "### 产品目标\n| 承诺 | 零摩擦日常交付。 |\n| --- | --- |\n\n"
+            "## 产品待办\n| 承诺 | 绝不能把待办当产品 |\n| --- | --- |\n"
+        ),
+        verify.product_commitments(
+            "# 产品待办 — 纯目标\n\n## 产品\n\n### 产品目标\n| 承诺 | 仅填产品目标。 |\n| --- | --- |\n\n"
+            "## 待办事项\n| 承诺 | 越界泄露 |\n| --- | --- |\n"
+        ),
+    ), (
+        {"product": "Alpha CLI: fast tool.", "product_goal": "Reliable daily flow."},
+        {"product": "甲乙——轻量本地工具。", "product_goal": "零摩擦日常交付。"},
+        {"product_goal": "仅填产品目标。"},
+    ))
     print(json.dumps({"selftest": "failed" if failures else "ok", "failures": failures}, indent=2))
     return 1 if failures else 0
 

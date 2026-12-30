@@ -10,10 +10,10 @@ flowchart TD
     AG["AGENTS.md<br/>每轮在场的施工手册、命令与硬禁令"]
     MEM["项目记忆（Auto Memory）<br/>按需召回的跨期教训、负结果与真值"]
 
-    INC["4. Increment<br/>Dev 在分支/worktree 边写边本地自测 + 本地 commit"]
+    INC["Increment<br/>Dev 在分支/worktree 边写边本地自测 + 本地 commit"]
     PR["交卷开 PR（经 PO 授权 push 分支）"]
     CI["CI（.github/workflows/ci.yml）<br/>干净云端自动跑确定性校验与回归"]
-    TEST["5. Test（独立验收）<br/>云端 CI 绿灯 + 非构建者审 Diff + 必要实机探针 / PO 试用"]
+    TEST["Test（独立验收）<br/>云端 CI 绿灯 + 非构建者审 Diff + 必要实机探针 / PO 试用"]
     REV["Review（收官评审）<br/>PO 拍板合入 main + 删头分支 + 刷新 ProductBacklog"]
     CD["CD（按需：release.yml）<br/>推 tag 后自动打包、建 GitHub Release / 发包"]
     OUT["Outcome Done<br/>发出去后 PO / 用户真实使用产生的价值反馈"]
@@ -40,7 +40,7 @@ flowchart TD
 | **`AGENTS.md`** | **施工手册 & 厂区禁令**：常用命令、目录地图、每轮必守边界 | 干活的 AI | **每轮无条件加载**（永久上下文税） | 极低（须 PO 点头） |
 | **`.github/workflows/ci.yml`（CI）** | **自动安检门**：在干净云端环境强制跑测试与静态护栏 | GitHub Runner / 审阅者 | 每次开 PR / push `main` 自动跑 | 低（漏网坑补进脚本） |
 | **`release.yml`（CD，按需）** | **自动装车发货**：打包、建 Release、发布到包源或上线 | 发布流水线 | 仅显式推送发版 tag（如 `v1.0.0`）时 | 极低（自用仓可不配） |
-| **`ProductBacklog.md §1.3`（DoD）** | **出厂合格证**：单产品级的 `Output Done`（压薄 2–3 行）+ `Outcome Done` | PO、Stakeholder、验货人 | 钩子抽薄锚点注入；验收/评审对照 | 低（Retro 校准） |
+| **`ProductBacklog.md`（`### Definition of Done`）** | **出厂合格证**：单产品级的 `Output Done`（压薄 2–3 行）+ `Outcome Done` | PO、Stakeholder、验货人 | 钩子抽薄锚点注入；验收/评审对照 | 低（Retro 校准） |
 | **项目记忆（Auto Memory）** | **情境经验库**：跨期教训、踩坑、负结果、阶段真值 | 新开 AI 会话 | 仅索引常驻，命中情境再按需读取 | 中（Retro 按条沉淀） |
 | **`SprintBacklog.md`** | **单次交付账本**：Goal、风险验证、Map/AC、3 列 How、Test 证据 | 当期 SM / Dev / PO | 冲刺期间活跃，收官即删活跃夹 | 高（仅冲刺内存在） |
 
@@ -65,7 +65,7 @@ flowchart TD
 
 ### 3.3 拆小 PR vs DoD
 
-- **拆成多个小 PR** ≠ DoD；它对应 Scrum **Refinement 拆细 PBI** 与 IDEO-Scrum **`## 3. How` 的 Slice / 小步 Increment**（是要交付的**“货”**）。
+- **拆成多个小 PR** ≠ DoD；它对应 Scrum **Refinement 拆细 PBI** 与 IDEO-Scrum **`## How` 的 Slice / 小步 Increment**（是要交付的**“货”**）。
 - **CI 绿灯 + 审阅门槛** = **Definition of Output Done 的机械化落地**（是每批货的**“出厂质检标准”**）。
 - **注意边界**：单凭“小 PR + CI 绿灯 + 合并”不自动等于 Increment——按 SGEP 原典，只有满足**完整的** Output Done、可用并与既有成果集成，合并结果才是 Increment。
 
@@ -78,11 +78,11 @@ flowchart TD
 | **CD（Release）** | 把合格的 Output 打包发给用户（**只是触发 Outcome 的前提，不是 Outcome 本身**） | 推 `v1.0.0` tag 后自动建 GitHub Release 挂 `.tgz`、发布到 npm 或自动部署演示页 |
 | **Outcome Done** | 发出去后，**真实用户或 PO 用上是否产生价值** | 日常顺手少口述、陌生人凭文档走通首冲刺、核心指标切实提升 |
 
-### 3.5 PR Review（`## 5. Test`）vs Sprint Review vs Sprint Retrospective
+### 3.5 PR Review（`## Test`）vs Sprint Review vs Sprint Retrospective
 
 | 环节 | 核心问题 | 面向对象与职责 |
 | --- | --- | --- |
-| **`## 5. Test`（含 PR CI + 独立审 Diff）** | **这批货做对没？** | 验代码正确性、防 AI 改松或删减测试断言、补跑本地实机探针与风险问题（**Code Reviewer 不等同 `stakeholder` 用户体验挑刺**） |
+| **`## Test`（含 PR CI + 独立审 Diff）** | **这批货做对没？** | 验代码正确性、防 AI 改松或删减测试断言、补跑本地实机探针与风险问题（**Code Reviewer 不等同 `stakeholder` 用户体验挑刺**） |
 | **Sprint Review（评审）** | **这批货值不值？下一步干嘛？** | 对着真实增量验价值与 Product Goal、合入主干、调整 `ProductBacklog.md`（**向前看，不是回顾总结**） |
 | **Sprint Retrospective（回顾）** | **以后怎么把活干得更好？** | 改**人和 AI 共同的协作方式、流程、工具与质量线** |
 
@@ -102,7 +102,7 @@ flowchart TD
 > **为什么不把 DoD 删掉、也不把 `ProductBacklog.md` 全文写进 `AGENTS.md`？**
 > 1. **同源但不同层**：单人 + AI 时代，技术底线确实与 `AGENTS.md` 高度重合，但 `AGENTS.md` 管施工过程（每轮全量加载、永久上下文税），`DoD` 管产品出厂与 Outcome 价值（单产品级、由承诺钩子抽薄锚点注入）。
 > 2. **防四重反优化**：把动态 `ProductBacklog.md` 塞进静态 `AGENTS.md` 会带来永久上下文税、高频改 PBI 打碎 Prompt Cache、多 worktree 合并撞车并击穿 `AGENTS.md` 修改门禁。
-> 3. **零重复写法**：`AGENTS.md` 只放命令与施工禁令 → `ci.yml` 扛机械检查 → `§1.3 Output Done` 压成 2–3 行出厂总纲，并在通用质量标准中要求非施工方独立审阅；不写死厂商模型名。
+> 3. **零重复写法**：`AGENTS.md` 只放命令与施工禁令 → `ci.yml` 扛机械检查 → `### Definition of Done`（`Output Done`）压成 2–3 行出厂总纲，并在通用质量标准中要求非施工方独立审阅；不写死厂商模型名。
 
 ---
 
@@ -110,7 +110,7 @@ flowchart TD
 
 ### 5.1 什么时候开 PR、1 PR 还是多 PR？
 
-- **开 PR 精确时机**：Dev 在 `## 4. Increment` 本地边写边测全绿、准备「交卷」进入 `## 5. Test` 时；若 CI 或审阅查出问题，Dev 在**原分支修完再 `git push`**，同一个 PR 会自动刷新 diff 并重跑 CI，无需关闭重开。
+- **开 PR 精确时机**：Dev 在 `## Increment` 本地边写边测全绿、准备「交卷」进入 `## Test` 时；若 CI 或审阅查出问题，Dev 在**原分支修完再 `git push`**，同一个 PR 会自动刷新 diff 并重跑 CI，无需关闭重开。
 - **默认 `1 Sprint = 1 PR`**：每片 Slice 做完随时本地 `git commit`；只有大改造拆出的多片**各自独立可用**且合在一起 diff 过大难审时，才拆多 PR（或拆多个先后衔接的迷你 Sprint）。
 
 ### 5.2 GitHub 三种合并按钮区别
@@ -135,7 +135,7 @@ flowchart TD
 | --- | --- | --- |
 | **1. 踩坑教训、负结果、节奏反思** | **项目记忆（Auto Memory）** | 默认主力出口，按条记、PO 未挑不写 |
 | **2. 漏网的重复性技术坑** | **CI / 校验脚本 / 最小 E2E 脚本** | **最治本**：高频主干与真 bug 用 E2E 脚本模拟真实入口防回归；强依赖复杂 GUI / 主观手感的不硬写脚本，留给 PO 真用 1 分钟 |
-| **3. 全产品出厂合格线变化** | **`DoD`（`ProductBacklog.md §1.3`）** | 仅通用质量或价值底线变严/校准时改 |
+| **3. 全产品出厂合格线变化** | **`DoD`（`ProductBacklog.md` `### Definition of Done`）** | 仅通用质量或价值底线变严/校准时改 |
 | **4. 每轮必在场的硬禁令 / 入口命令** | **`AGENTS.md`** | 门槛最高、最低频，须 PO 点头 |
 
 > **定期反过拟合体检**：规约应随经验定期复核——删除重复且没有约束价值的条文，只保留能解决真实问题的少数核心规则。

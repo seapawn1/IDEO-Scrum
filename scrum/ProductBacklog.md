@@ -1,15 +1,15 @@
 # Product Backlog — IDEO-Scrum
 
-## 1. 产品
+## 产品
 
-### 1.1 Product
+### Product
 
 | 承诺 | IDEO-Scrum——面向单人与 AI 协同的跨宿主方法论插件，以 Scrum Sprint 为唯一交付主轨、IDEO 五模式为按需探索工具箱，引导人与多 AI 会话把项目从想法推进到可验收增量。 |
 | --- | --- |
 
 > **形态与边界**：当前作为 Claude Code 单插件市场（核心插件 `ideo-scrum`）与 DeepSeek Harness（DSH）bundle 分发、共用同一份方法论正文；只提供方法论引导与轻量化辅助工具（3 个角色命令、全权限 `stakeholder` 外部评审 Agent、三核心内核 Skill、纯格式骨架日志模板、承诺／护栏／风险双端注入、本地常驻自刷与离线双模只读看板），不做项目管理软件或团队协同平台（不接 JIRA / Linear，不另存任务状态），也不做通用大模型执行或编排底座。个人工作约定层由外部私有仓自行维护，所有事实与状态只留在项目的 Markdown 日志与 Git 历史中。
 
-### 1.2 Product Goal
+### Product Goal
 
 | 承诺 | 实战可用与机制自洽：让插件在多项目、多会话的真实日常使用中（Claude Code 与 DSH）稳定运转——AI 少靠口述也能守住承诺与角色边界、长会话不因篇幅与检索失控，且 IDEO 探索与 Scrum 交付同样成熟顺手。 |
 | --- | --- |
@@ -17,7 +17,7 @@
 > **长期愿景（表外，不进承诺）**：成为单人与 AI 长期协同的随身方法论底座——从规则集演进为结构化、可互链、忠于原文的方法论知识库，让懂或想学 Scrum 与设计思维的人都能直接拿来用。
 > **常态**：日常使用中攒下的小修小补随时登记、按需开小冲刺处理，不单列为目标。
 
-### 1.3 Definition of Done
+### Definition of Done
 
 **Outcome Done**
 
@@ -39,9 +39,9 @@
 
 > 全产品通用底线；无头回归、触发与陌生人体验测试仅在 PO 点名或单条 PBI 要求时运行；日期用 UTC+8，操作细则见 [AGENTS.md](../AGENTS.md)。
 
-## 2. Context
+## Context
 
-### 2.1 Stakeholders
+### Stakeholders
 
 > 召唤独立 Stakeholder 子代理时指定一行作为角色卡，它按所给「视角与边界」以宿主完整工具权限开展外部评审或端到端实测（不替 Developer 改源码、不替 PO 拍板）；Supporter 为常驻支持会话（SGEP 中 Stakeholder 的一种），不替代独立外部审阅。
 
@@ -55,7 +55,7 @@
 | **下游项目 AI 会话**（Master / Dev / 子代理） | 入口顺序明确、原文按需直达、描述与正文不被关键截断、上下文可控 | 仅靠主插件三核心内核与所在项目日志运作，不依赖作者私人配置 | 回归、触发测试、跨宿主加载与长会话上下文验证 |
 | **AI 宿主平台**（CC / DSH，非人） | 清单、frontmatter、hook（POSIX `sh`）、bundle 入口及描述/上下文预算符合宿主契约 | Claude Code marketplace 规范与 DeepSeek Harness bundle 规范 | 改结构/清单/hook、改分发适配、宿主版本升级前后 |
 
-### 2.2 Architecture
+### Architecture
 
 ```mermaid
 flowchart TD
@@ -112,13 +112,13 @@ flowchart TD
 | --- | --- | --- | --- |
 | 核心方法论内核 | `plugins/ideo-scrum/skills/{ideo-kernel,scrum-kernel,sprint-kernel}/` | 单向独立核心：`ideo-kernel`（开放触发，精简 2 条 `## Use Protocol`，`modes/` 5 篇 + `methods/` 42 篇按 `Refinement / What / How / Increment / Test` 对齐，支持任意落位、冲刺嵌套与自由裁剪模式）、`scrum-kernel`（召唤触发，SG2020／SGEP v2026.1 与 4 份工件摘录）、`sprint-kernel`（召唤触发，5 份事件摘录、`methods/` 3 篇原创 MIT 冲刺专属方法、双轨 `What`/`HMW`/`Ideate` 防自免与前中段 Stakeholder 线索，零 `CC BY-NC-SA`） | CC & DSH 共用 |
 | 角色命令与全权限 Stakeholder | `plugins/ideo-scrum/commands/`、`plugins/ideo-scrum/agents/stakeholder.md`、`dsh/{src,locale}/`、`cordis.patch.yml` | `master`、`developer`、`supporter` 三个薄核命令 + 全权限外部 `stakeholder` Agent（默认免预载双内核轻装启动，覆盖前中段形成性咨询与正式 Sprint Review，CC 继承主对话全工具集，DSH `preset-stakeholder` 解锁文件读写编辑并按平台挂 shell/web 工具、支持按当下问题动态赋身份）；DSH 由 `dsh/src/chunks.js` 承担 ≤480 字符短描述与按 7,200 码点预算切分（保渲染正文 <8,192 cp）、`dsh/src/index.js` 承担纯三核挂载与条件式 `ideo-scrum:core` 重装提示（含 `dsh/locale/{en,zh}.json`） | 正文共用；入口与预算各自适配 |
-| 纯骨架模板与只读看板 | `plugins/ideo-scrum/template/`、`plugins/ideo-scrum/board/` | 零 HTML 备注的产品（分块卡片 `## 3`）／冲刺（全篇无序号 6 节 `Why → Refinement → What(Map/HMW) → How → Increment → Test` + 5 道复选框 `Gate` + `## How` 正式 3 列 `\| Done \| Slice \| Actionable Plan \|`）／IDEO（可裁剪五模式 + `### Proposal` 方案小节，兼容冲刺嵌套 `For: ../SprintBacklog.md`）三份纯格式骨架模板，与 `board/scrum-board-server.py` 本地常驻单/多轨自刷只读看板服务（`127.0.0.1`，双兼容无序号新冲刺与旧 5 章有号日志、中英文标题、嵌套 `scrum/sprint-*/ideo-*/` 与动态裁剪 Gate、软链防线、非原子落盘快照保护与 `--write-static` 导出）及 `board/scrum-board-template.html` 双模单页无状态看板 | CC & DSH 共用 |
-| 承诺与风险注入 | `plugins/ideo-scrum/hooks/`（`hooks.json`、`commitments.sh`、`lib/*.sh`）、`dsh/src/commitments.js` | 注入 `Product`、`Product Goal`、`§1.3` DoD 护栏（仅认 `Guardrail`／`护栏`）与单开冲刺 `Sprint Goal` 及 `§1.2` 本期风险（`Risk`／`风险`首列，仅扫本轨 `<track>/scrum/sprint-*/` 活动路径；CC 5 事件钩子以 87 行 POSIX 薄入口 + 8 个 `hooks/lib/*.sh` 库模块支持真 Monorepo 多产品开场中立名片、单会话选轨与仓外跨 Worktree 锁轨及 `SubagentStart` 通用跳过 `*:advisor \| advisor` 护栏，单根仓保零感知快车道）；可用 `IDEO_SCRUM_COMMITMENTS=off` 关闭 | CC & DSH 各自适配 |
+| 纯骨架模板与只读看板 | `plugins/ideo-scrum/template/`、`plugins/ideo-scrum/board/` | 零 HTML 备注的产品（全篇无序号 + 分块卡片 `## Product Backlog Items`）／冲刺（全篇无序号 6 节 `Why → Refinement → What(Map/HMW) → How → Increment → Test` + 5 道复选框 `Gate` + `## How` 正式 3 列 `\| Done \| Slice \| Actionable Plan \|`）／IDEO（全篇无序号可裁剪五模式 + `### Proposal` 方案小节，兼容冲刺嵌套 `For: ../SprintBacklog.md`）三份纯格式骨架模板，与 `board/scrum-board-server.py` 本地常驻单/多轨自刷只读看板服务（`127.0.0.1`，双兼容无序号新模板与既有带编号产品/冲刺/IDEO 日志、中英文标题、嵌套 `scrum/sprint-*/ideo-*/` 与动态裁剪 Gate、软链防线、非原子落盘快照保护与 `--write-static` 导出）及 `board/scrum-board-template.html` 双模单页无状态看板 | CC & DSH 共用 |
+| 承诺与风险注入 | `plugins/ideo-scrum/hooks/`（`hooks.json`、`commitments.sh`、`lib/*.sh`）、`dsh/src/commitments.js` | 注入 `Product`、`Product Goal`、`Definition of Done` 护栏（仅认 `Guardrail`／`护栏`）与单开冲刺 `Sprint Goal` 及本期风险（`Risk`／`风险`首列，仅扫本轨 `<track>/scrum/sprint-*/` 活动路径；CC 5 事件钩子以 87 行 POSIX 薄入口 + 8 个 `hooks/lib/*.sh` 库模块支持真 Monorepo 多产品开场中立名片、单会话选轨与仓外跨 Worktree 锁轨及 `SubagentStart` 通用跳过 `*:advisor \| advisor` 护栏，单根仓保零感知快车道）；可用 `IDEO_SCRUM_COMMITMENTS=off` 关闭 | CC & DSH 各自适配 |
 | 清单、归档参考、文档与校验 | `.claude-plugin/marketplace.json`、`plugins/ideo-scrum/.claude-plugin/plugin.json`、`package.json`、`.github/`、`ATTRIBUTION.md`、`CHANGELOG.md`、`README*.md`、`docs/`、`dsh/test/`、`scripts/` | CC 单插件市场／清单、DSH 包配置（正向白名单 `cordis.patch.yml` / `dsh/src/` / `dsh/locale/`，物理排除 `dsh/test/`、`docs/`、`scrum/`、`scripts/`）与云端 Ubuntu（真实 `dash` + `mawk`）8 项确定性 CI + PR 模板 + 不可变 SHA `Release` 工作流；授权署名、更新记录、中英 README、`docs/`（含 `ExpertNotes.md`、`monorepo-scrum-design.md`、`pr-ci-dod-agents-guide.md` 与 `docs/archive/{raws,ideo-scrum-wiki-zh}/` 历史参考原料）；模块化校验套件（`dsh/test/`、`scripts/hooks_test/`、薄聚合 `scripts/check_dsh.mjs`、`check_docs.py`、`check_pack.mjs`、`check_release.mjs`、模块化包 `scripts/board_check/`、`stranger_test/`） | 仓库级 |
 
-## 3. Product Backlog Items
+## Product Backlog Items
 
-> 编号仅作唯一枚举，不代表优先级（取新号须同时核对 `## 3` 与 Git 提交历史——`git log -p -- scrum/ProductBacklog.md`，兼容既有带 PBI 编号的 `sprint-*` tag 附注——取历史最大号 `+ 1`）；精化只记决定、来源与开放点，做法留到冲刺日志（PO 2026-11-13）。历史冲刺回溯靠 `git` 提交历史（及永久保留的既有或 PO 显式指定 `sprint-*` annotated tag，日常收官默认不自动打 tag），持久架构／规格入 `docs/`，跨冲刺教训与被否决／做废 PBI 负结果按适用性归位（DoD / `AGENTS.md` / `docs/` / 项目记忆）。
+> 编号仅作唯一枚举，不代表优先级（取新号须同时核对 `## Product Backlog Items` 与 Git 提交历史——`git log -p -- scrum/ProductBacklog.md`，兼容既有带 PBI 编号的 `sprint-*` tag 附注——取历史最大号 `+ 1`）；精化只记决定、来源与开放点，做法留到冲刺日志（PO 2026-11-13）。历史冲刺回溯靠 `git` 提交历史（及永久保留的既有或 PO 显式指定 `sprint-*` annotated tag，日常收官默认不自动打 tag），持久架构／规格入 `docs/`，跨冲刺教训与被否决／做废 PBI 负结果按适用性归位（DoD / `AGENTS.md` / `docs/` / 项目记忆）。
 
 ### PBI-12：方法论分享——公开系列
 

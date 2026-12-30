@@ -29,4 +29,4 @@ You can translate your insights and observations into design guidelines by stati
 
 ## Do Not Use When
 
-- Do not write implementation checklists, API schemas, or standing repo hygiene rules as design guidelines (product-wide quality baselines live in `ProductBacklog.md` `§1.3` DoD); to spark open ideation questions first, use `methods/how-might-we-questions.md`.
+- Do not write implementation checklists, API schemas, or standing repo hygiene rules as design guidelines (product-wide quality baselines live in `ProductBacklog.md` `### Definition of Done`); to spark open ideation questions first, use `methods/how-might-we-questions.md`.

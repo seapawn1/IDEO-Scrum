@@ -62,7 +62,17 @@ UNPROMOTED_PBI_RE = re.compile(
     r"^(?:`?[A-Za-z]+-\d+`?|`?#\d+`?|`?\d+`?)(?:[ \t]*[:：][ \t]*|[ \t]+(?:——|[—–-])[ \t]+)"
 )
 CHAPTER3_HEADING_RE = re.compile(
-    r"^(#{1,2})\s*(?:3(?:\.|[ \t]|、|$)|三(?:、|\.|[ \t]|$)|Product\s+Backlog\s+Items\b|产品日志条目|产品待办)",
+    r"^(#{1,2})[ \t]*(?:"
+    r"3(?:\.|[ \t]|、|$)|三(?:、|\.|[ \t]|$)|Product[ \t]+Backlog[ \t]+Items\b|"
+    r"(?<=##)[ \t]+(?:Backlog[ \t]+Items(?=$|[ \t:：(（—–/-])|"
+    r"产品日志条目(?=$|[ \t:：(（—–/-])|"
+    r"产品待办(?:事项|列表)?(?=$|[ \t:：(（—–/-])|"
+    r"待办(?:事项|列表)?(?=$|[ \t:：(（—–/-]))"
+    r")",
+    re.I,
+)
+ARCHITECTURE_HEADING_RE = re.compile(
+    r"^#{2,3}[ \t]+(?:2\.2\b|Architecture(?=$|[ \t:：(（—–/-])|架构(?=$|[ \t:：(（—–/-]))",
     re.I,
 )
 PBI_HEADING_RE = re.compile(

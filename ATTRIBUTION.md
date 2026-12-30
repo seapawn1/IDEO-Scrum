@@ -2,7 +2,7 @@
 
 本仓库是方法论插件，内容分为两类：
 
-1. **原创部分** —— 单插件结构（主插件 `plugins/ideo-scrum/`）、skill 组织方式、日志与看板模板（`template/`、`board/`，除 `ideo-backlog-template.md` `§2.1` 四段式 POV 句式框架外）、7 份作者原创方法（`plugins/ideo-scrum/skills/ideo-kernel/methods/` 下的 `scope-the-challenge.md`、`cross-domain-reference-scan.md`、`independent-solution-sketches.md`、`interaction-storyboard.md` 4 份，与 `plugins/ideo-scrum/skills/sprint-kernel/methods/` 下的 `end-state-goal.md`、`risk-questions.md`、`sprint-map.md` 3 份）、历史方法论原料归档（`docs/archive/raws/`），以及工作记录（`scrum/`）。以 [MIT](LICENSE) 发布。
+1. **原创部分** —— 单插件结构（主插件 `plugins/ideo-scrum/`）、skill 组织方式、日志与看板模板（`template/`、`board/`，除 `ideo-backlog-template.md` `### Point of View` 四段式 POV 句式框架外）、7 份作者原创方法（`plugins/ideo-scrum/skills/ideo-kernel/methods/` 下的 `scope-the-challenge.md`、`cross-domain-reference-scan.md`、`independent-solution-sketches.md`、`interaction-storyboard.md` 4 份，与 `plugins/ideo-scrum/skills/sprint-kernel/methods/` 下的 `end-state-goal.md`、`risk-questions.md`、`sprint-map.md` 3 份）、历史方法论原料归档（`docs/archive/raws/`），以及工作记录（`scrum/`）。以 [MIT](LICENSE) 发布。
 2. **第三方内容** —— 来自下列公开方法论材料。各自的许可条款以本文件所列为准，**不受 MIT 覆盖**。
 
 本仓库**不包含任何未授权商业书籍全文或原始出版物**；所有第三方内容均为遵循对应公开许可（CC BY-SA / CC BY-NC-SA）的署名全文或方法摘录。若这些方法论对你有价值，请通过官方渠道获取原作。
@@ -61,8 +61,8 @@
 | 出品 | Hasso Plattner Institute of Design at Stanford University (d.school) |
 | 许可 | **CC BY-NC-SA 4.0** — https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode |
 | 原始出处 | https://dschool.stanford.edu/tools/design-thinking-bootleg（许可标注在这个页面上；它指向的 PDF 本身没写许可，第 90 页标 Bootleg 2018） |
-| 本仓库位置 | `plugins/ideo-scrum/skills/ideo-kernel/modes/`（五模式的补料，见下表）<br>`plugins/ideo-scrum/skills/ideo-kernel/methods/`（其中 38 篇 Bootleg 方法，文件头均标 Stanford d.school / CC BY-NC-SA 4.0；同目录另 4 篇作者原创 MIT 方法除外）<br>`plugins/ideo-scrum/template/ideo-backlog-template.md`（`§2.1 Point of View` 四段式句式框架 *We met … / We were surprised to notice … / We wonder if this means … / It would be game-changing to …*，源自 Bootleg `Point of View` 卡片 Madlib 句式，见 `skills/ideo-kernel/methods/point-of-view.md`） |
-| 修改说明 | 方法库条目补充 Use Before / Use Notes / Do Not Use When 字段；`ideo-backlog-template.md` `§2.1` 将单人称 *I met / I was surprised / I wonder* 调整为团队复数 *We met / We were surprised / We wonder* 填空骨架。 |
+| 本仓库位置 | `plugins/ideo-scrum/skills/ideo-kernel/modes/`（五模式的补料，见下表）<br>`plugins/ideo-scrum/skills/ideo-kernel/methods/`（其中 38 篇 Bootleg 方法，文件头均标 Stanford d.school / CC BY-NC-SA 4.0；同目录另 4 篇作者原创 MIT 方法除外）<br>`plugins/ideo-scrum/template/ideo-backlog-template.md`（`### Point of View` 四段式句式框架 *We met … / We were surprised to notice … / We wonder if this means … / It would be game-changing to …*，源自 Bootleg `Point of View` 卡片 Madlib 句式，见 `skills/ideo-kernel/methods/point-of-view.md`） |
+| 修改说明 | 方法库条目补充 Use Before / Use Notes / Do Not Use When 字段；`ideo-backlog-template.md` `### Point of View` 将单人称 *I met / I was surprised / I wonder* 调整为团队复数 *We met / We were surprised / We wonder* 填空骨架。 |
 
 五模式里 2018 补料的对应（对 2018 PDF 逐词比对）：
 

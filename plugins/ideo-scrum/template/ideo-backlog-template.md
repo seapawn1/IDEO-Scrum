@@ -4,36 +4,36 @@
 > Now: <current mode and next step>
 > Waiting for PO: <pending questions, or None>
 
-## 1. Empathize
+## Empathize
 
 - [ ] Gate (Empathize → <Next mode or Close>)
 
-## 2. Define
+## Define
 
-### 2.1 Point of View
+### Point of View
 
 | User | Need | Insight |
 | --- | --- | --- |
 
 **We met** <user>. **We were surprised to notice** <observation>. **We wonder if this means** <insight>. **It would be game-changing to** <direction>.
 
-### 2.2 How Might We
+### How Might We
 
 | # | How Might We |
 | --- | --- |
 
 - [ ] Gate (Define → <Next mode or Close>)
 
-## 3. Ideate
+## Ideate
 
 ### Proposal
 
 - [ ] Gate (Ideate → <Next mode or Close>)
 
-## 4. Prototype
+## Prototype
 
 - [ ] Gate (Prototype → <Next mode or Close>)
 
-## 5. Test
+## Test
 
 - [ ] Gate (Test → <Next mode or Close>)

@@ -41,7 +41,7 @@ function isPastChapter1(htext, level, ch1Level, dodLevel, isSprint) {
       if (/^(?:精化|做什么|如何做|增量|测试)(?:$|[ \t:：(（])/.test(htext)) return true
     } else {
       if (/^(?:context|architecture|stakeholders|product backlog items|backlog items)(?:$|[^a-z])/i.test(htext)) return true
-      if (/^(?:背景|上下文|架构|利益相关者)(?:$|[ \t:：(（])/.test(htext)) return true
+      if (/^(?:背景|上下文|架构|利益相关者|产品待办(?:事项|列表)?|产品日志条目|待办(?:事项|列表)?)(?:$|[ \t:：(（—–/-])/.test(htext)) return true
     }
   }
   return false
@@ -199,7 +199,7 @@ function logCommitments(path, isSprint = false) {
         section = 'productGoal'
         sub = ''
         tbl = ''
-      } else if (!/Product Backlog/i.test(htext) && /Product|产品/i.test(htext)) {
+      } else if (!/Product Backlog/i.test(htext) && !/产品待办|产品日志/.test(htext) && /Product|产品/i.test(htext)) {
         section = 'product'
         sub = ''
         tbl = ''
@@ -364,8 +364,8 @@ export function readCommitments(cwd) {
     if (dod.dod.length) lines.push(`DoD${colon}${dod.dod.join(sep)}`)
     if (hasDod) {
       lines.push(zh
-        ? '（DoD 护栏的信号与标准细则见 scrum/ProductBacklog.md §1.3）'
-        : '(See scrum/ProductBacklog.md §1.3 for full DoD guardrail signals and standards.)')
+        ? '（DoD 护栏的信号与标准细则见 scrum/ProductBacklog.md）'
+        : '(See scrum/ProductBacklog.md for full DoD guardrail signals and standards.)')
     }
     if (open.length > 1) {
       lines.push(zh ? `有 ${open.length} 个冲刺开着，见看板` : `${open.length} Sprints are open; see the board`)

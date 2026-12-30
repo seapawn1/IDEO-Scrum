@@ -343,20 +343,44 @@ test('the log templates and board files stay packed as pure zero-comment skeleto
           const sprintGateLike = sprintLines.filter(l => /Gate\s*\(/i.test(l))
           assert.equal(sprintGateLike.length, 5, `sprint-backlog-template.md must contain exactly 5 Gate lines (found ${sprintGateLike.length})`)
         }
+        if (name === 'product-backlog-template.md') {
+          const pbUnfenced = stripFences(text)
+          assert.doesNotMatch(
+            pbUnfenced,
+            /^#{2,3}[ \t]+[1-9](?:\.[1-9])?(?:\.|[ \t]|、)/m,
+            'product-backlog-template.md must carry zero numbered ##/### headings',
+          )
+          assert.match(
+            pbUnfenced,
+            /^# Product Backlog — <product>\n\n## Product\n\n### Product\n[\s\S]*?^### Product Goal\n[\s\S]*?^### Definition of Done\n\n\*\*Outcome Done\*\*\n\n\| Guardrail \| Signal \|\n\| --- \| --- \|\n\n\*\*Output Done\*\*\n\n\| Guardrail \| Standard \|\n\| --- \| --- \|\n\n## Context\n\n### Stakeholders\n[\s\S]*?^### Architecture\n[\s\S]*?^## Product Backlog Items\n\n### <ID>: <Title>\n/m,
+            'product-backlog-template.md must follow unified unnumbered structure (Product -> Context -> Product Backlog Items)',
+          )
+        }
         if (name === 'ideo-backlog-template.md') {
-          const mIdeateSec = text.match(/^## 3\. Ideate\b[^\n]*\n([\s\S]*?)(?=^##? |(?![\s\S]))/m)
-          assert.ok(mIdeateSec, 'ideo-backlog-template.md must carry ## 3. Ideate')
+          const ideoUnfenced = stripFences(text)
+          assert.doesNotMatch(
+            ideoUnfenced,
+            /^#{2,3}[ \t]+[1-9](?:\.[1-9])?(?:\.|[ \t]|、)/m,
+            'ideo-backlog-template.md must carry zero numbered ##/### headings',
+          )
+          assert.match(
+            ideoUnfenced,
+            /^# IDEO Backlog — <suffix>\n[\s\S]*?^## Empathize\n[\s\S]*?^## Define\n\n### Point of View\n[\s\S]*?\*\*We met\*\* <user>\. \*\*We were surprised to notice\*\* <observation>\. \*\*We wonder if this means\*\* <insight>\. \*\*It would be game-changing to\*\* <direction>\.\n\n### How Might We\n[\s\S]*?^## Ideate\n[\s\S]*?^## Prototype\n[\s\S]*?^## Test\n/m,
+            'ideo-backlog-template.md must follow unified unnumbered five-mode structure preserving Bootleg POV frame',
+          )
+          const mIdeateSec = text.match(/^## Ideate\b[^\n]*\n([\s\S]*?)(?=^##? |(?![\s\S]))/m)
+          assert.ok(mIdeateSec, 'ideo-backlog-template.md must carry ## Ideate')
           const ideateUnfenced = stripFences(mIdeateSec[1])
           const propMatches = [...ideateUnfenced.matchAll(/^### Proposal$/gm)]
           const mIdeateGate = /^- \[ \] Gate \(Ideate → <Next mode or Close>\)$/m.exec(ideateUnfenced)
           assert.ok(
             propMatches.length === 1 && mIdeateGate && propMatches[0].index < mIdeateGate.index,
-            'ideo-backlog-template.md must carry standalone unnumbered ### Proposal under ## 3. Ideate before bare unchecked - [ ] Gate (Ideate → <Next mode or Close>)',
+            'ideo-backlog-template.md must carry standalone unnumbered ### Proposal under ## Ideate before bare unchecked - [ ] Gate (Ideate → <Next mode or Close>)',
           )
-          const mProtoSec = text.match(/^## 4\. Prototype\b[^\n]*\n([\s\S]*?)(?=^##? |(?![\s\S]))/m)
+          const mProtoSec = text.match(/^## Prototype\b[^\n]*\n([\s\S]*?)(?=^##? |(?![\s\S]))/m)
           assert.ok(
             mProtoSec && /^- \[ \] Gate \(Prototype → <Next mode or Close>\)$/m.test(mProtoSec[1]),
-            'ideo-backlog-template.md must close ## 4. Prototype with bare unchecked - [ ] Gate (Prototype → <Next mode or Close>) before ## 5. Test',
+            'ideo-backlog-template.md must close ## Prototype with bare unchecked - [ ] Gate (Prototype → <Next mode or Close>) before ## Test',
           )
           const ideoLines = stripFences(text).split('\n')
           const expectedIdeoGates = [

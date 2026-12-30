@@ -80,7 +80,7 @@ render_commitments_for_track() {
           if (htext ~ /^(精化|做什么|如何做|增量|测试)($|[ \t:(]|\357\274\232|\357\274\210)/) return 1
         } else {
           if (low_h ~ /^(context|architecture|stakeholders|product backlog items|backlog items)($|[^a-z])/) return 1
-          if (htext ~ /^(背景|上下文|架构|利益相关者)($|[ \t:(]|\357\274\232|\357\274\210)/) return 1
+          if (htext ~ /^(背景|上下文|架构|利益相关者|产品待办(事项|列表)?|产品日志条目|待办(事项|列表)?)($|[ \t:(/-]|\357\274\232|\357\274\210|\342\200\224|\342\200\223)/) return 1
         }
       }
       return 0
@@ -159,7 +159,7 @@ render_commitments_for_track() {
           else if (low ~ /output done/ || __htext ~ /产出完成/) { section = "dod"; sub_kind = "output"; tbl = ("output" in done_sub) ? "done" : "await_hdr"; got_row = 0 }
           else { section = ""; sub_kind = ""; tbl = ""; got_row = 0 }
         } else if (low ~ /product goal/ || __htext ~ /产品目标/) { section = "productgoal"; sub_kind = ""; tbl = "" }
-        else if (low !~ /product backlog/ && (low ~ /product/ || __htext ~ /产品/)) { section = "product"; sub_kind = ""; tbl = "" }
+        else if (low !~ /product backlog/ && __htext !~ /产品待办|产品日志/ && (low ~ /product/ || __htext ~ /产品/)) { section = "product"; sub_kind = ""; tbl = "" }
         else { section = ""; sub_kind = ""; tbl = "" }
         next
       }
@@ -312,7 +312,7 @@ EOF
     承诺 | 护栏 | 风险)
       head_line='本项目日志里的承诺（原文）：'
       colon='：' open='（' close='）'
-      dod_hint="（DoD 护栏的信号与标准细则见 $__scrum_prefix/ProductBacklog.md §1.3）"
+      dod_hint="（DoD 护栏的信号与标准细则见 $__scrum_prefix/ProductBacklog.md）"
       risk_label='本期风险'
       many_sprints_pre='有 ' many_sprints_post=' 个冲刺开着，见看板'
       if [ "$__rtrack" = "." ]; then
@@ -324,7 +324,7 @@ EOF
     *)
       head_line="Commitments from this project's logs (verbatim):"
       colon=': ' open=' (' close=')'
-      dod_hint="(See $__scrum_prefix/ProductBacklog.md §1.3 for full DoD guardrail signals and standards.)"
+      dod_hint="(See $__scrum_prefix/ProductBacklog.md for full DoD guardrail signals and standards.)"
       risk_label='Sprint Risks'
       many_sprints_pre='' many_sprints_post=' Sprints are open; see the board'
       if [ "$__rtrack" = "." ]; then
