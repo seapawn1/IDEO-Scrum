@@ -1,8 +1,8 @@
 # Sprint Backlog — Sprint 55 (gate-simplify)
 
 > Started: 2026-12-30 | Branch: claude/sprint-55-gate-simplify-98a04c | PO: SeaPawn | SM: Master | Dev: Developer (Sprint 55)
-> Now: Increment — PO 已按 4 项 Stakeholder P1 预审修订签发 Gate (How → Increment)，Developer 正在执行 5 切片施工
-> Waiting for PO: None（待 Developer 交付 Increment 并经 Master 独立 ## 5. Test 后呈 PO Review）
+> Now: Increment 完成 — 5 切片 + 4 项 P1 预审修订已冻结于 `8d3c34c` 并通过全量自检，停步待 Master 签发 Gate (Increment → Test) 启动独立 Test
+> Waiting for PO: None（待 Master 签发 Gate (Increment → Test) 并完成独立 ## 5. Test 后呈 PO Review）
 
 ## 1. Why
 
@@ -65,11 +65,11 @@ Gate (What → How): 2026-12-30T07:51:50+08:00 — PO 批准 What（规模 S，�
 
 | Done | Slice | Actionable Plan |
 | :---: | --- | --- |
-| | 1. 模板与公开文档校准 (PBI-155) | 将 `plugins/ideo-scrum/template/sprint-backlog-template.md`（5 道 Sprint Gate）与 `ideo-backlog-template.md`（5 道 IDEO 模式 Gate）改为极简无加粗 GFM 复选框 `- [ ] Gate (...)`；同步校准 `docs/quick-start.md` 与 `docs/quick-start.zh-CN.md` 中 `Gate (How → Increment)` 默认本地提交边界措辞。 |
-| | 2. 双解析器与常驻半写护栏 (PBI-155) | 同步更新 `plugins/ideo-scrum/board/scrum-board-server.py` 与 `scripts/board_check/{constants,parser,how_table}.py`：支持 `- [ ]` / `- [x]`（含可选加粗与可选 `—` / `:` 短注）及旧冒号格式双解析；`[ ]` 恒判 `signed=False`，`[x]` 保留拒签词（`GATE_REFUSE_LEAD_RE`）与 IDEO `<...>` 目标占位符 fail-closed；更新 `GATE_LEAD_RE`、`HOW_CLOSE_ANCHOR_RE` 与 IDEO `WatcherSnapshotState`（允许复选框空尾文不清错 `stale`，半截未闭合与旧冒号半写继续锁 `stale`）；保持 `check.py` 公开门面导出不变。 |
-| | 3. 只读看板 tooltip 修复 (PBI-155) | 更新 `plugins/ideo-scrum/board/scrum-board-template.html`（`:830` 与 zh/en `STR`），空尾文已签门悬停显示已放行文案而非 `Pending`，严格保持看板只读与二态 `signed: bool` schema 不变。 |
-| | 4. DSH 骨架守卫与陌生人验真对齐 (PBI-155) | 更新 `dsh/test/bundle.test.mjs`（`:294-336`）模板骨架正则与负例；更新 `scripts/stranger_test/verify.py`（`GO_AHEAD_LINE` / `has_granted_go_ahead`）及 `driver.py` selftest 支持复选框 Gate 并防未勾误放行。 |
-| | 5. 夹具更新与全量专项回归 (PBI-155) | 刷新 `scripts/board_check/fixtures/acme/` 示例日志，在 `selftest_rules.py`、`scrum-board-server.py --selftest`、`driver.py selftest` 补齐复选框/空尾文/半写/DOM tooltip/旧兼容专项回归，并跑通 `AGENTS.md` 全部确定性校验集（不动 `scrum/ScrumBoard.html`、冻结文件与 `docs/archive/`）。 |
+| ✓ | 1. 模板与公开文档校准 (PBI-155) | 将 `plugins/ideo-scrum/template/sprint-backlog-template.md`（5 道 Sprint Gate）与 `ideo-backlog-template.md`（5 道 IDEO 模式 Gate）改为极简无加粗 GFM 复选框 `- [ ] Gate (...)`；同步校准 `docs/quick-start.md` 与 `docs/quick-start.zh-CN.md` 中 `Gate (How → Increment)` 默认本地提交边界措辞。 |
+| ✓ | 2. 双解析器与常驻半写护栏 (PBI-155) | 同步更新 `plugins/ideo-scrum/board/scrum-board-server.py` 与 `scripts/board_check/{constants,parser,how_table}.py`：支持 `- [ ]` / `- [x]`（含可选加粗与可选 `—` / `:` 短注）及旧冒号格式双解析；`[ ]` 恒判 `signed=False`，`[x]` 保留拒签词（`GATE_REFUSE_LEAD_RE`）与 IDEO `<...>` 目标占位符 fail-closed；更新 `GATE_LEAD_RE`、`HOW_CLOSE_ANCHOR_RE` 与 IDEO `WatcherSnapshotState`（允许复选框空尾文不清错 `stale`，半截未闭合与旧冒号半写继续锁 `stale`）；保持 `check.py` 公开门面导出不变。 |
+| ✓ | 3. 只读看板 tooltip 修复 (PBI-155) | 更新 `plugins/ideo-scrum/board/scrum-board-template.html`（`:830` 与 zh/en `STR`），空尾文已签门悬停显示已放行文案而非 `Pending`，严格保持看板只读与二态 `signed: bool` schema 不变。 |
+| ✓ | 4. DSH 骨架守卫与陌生人验真对齐 (PBI-155) | 更新 `dsh/test/bundle.test.mjs`（`:294-336`）模板骨架正则与负例；更新 `scripts/stranger_test/verify.py`（`GO_AHEAD_LINE` / `has_granted_go_ahead`）及 `driver.py` selftest 支持复选框 Gate 并防未勾误放行。 |
+| ✓ | 5. 夹具更新与全量专项回归 (PBI-155) | 刷新 `scripts/board_check/fixtures/acme/` 示例日志，在 `selftest_rules.py`、`scrum-board-server.py --selftest`、`driver.py selftest` 补齐复选框/空尾文/半写/DOM tooltip/旧兼容专项回归，并跑通 `AGENTS.md` 全部确定性校验集（不动 `scrum/ScrumBoard.html`、冻结文件与 `docs/archive/`）。 |
 
 - **PO 原型拍板（原型 A，无加粗极简 GFM 复选框）**：PO 于 `prototype/gate-checkbox-prototype.md` 实测点击勾选后确认采用无加粗默认版——Sprint 为 `- [ ] Gate (Why → What)` 等 5 行，IDEO 为 `- [ ] Gate (Empathize → <Next mode or Close>)` 等 5 行；默认不填时间戳、签发人、git 范围（默认本地提交）与驳回长文（退回保持未勾、原因留正文/`Now`/对话）；极少数例外可附 `— <短注>` 或 `: <短注>` 收入 `text`；解析器同步兼容无加粗/加粗复选框与旧式冒号 Gate。（一次性原型文件 `prototype/gate-checkbox-prototype.md` 不进入正式增量，开工前清理。）
 - **审查比例计划**：本冲刺规模 `S`、改动聚焦且冻结确定性验证与专项边界矩阵；已于开工前完成 1 轮 `fable/max` 独立 Stakeholder 预审（结论 `PASS WITH P1 REVISIONS`，0 P0，下述 4 项 P1 强制纳入现有切片），随后 Developer 执行施工并在 `## 4. Increment` 记录全量校验实证、留空 `## 5. Test` 交 Master 独立验收。
@@ -84,6 +84,43 @@ Gate (What → How): 2026-12-30T07:51:50+08:00 — PO 批准 What（规模 S，�
 Gate (How → Increment): 2026-12-30T08:08+08:00 — PO 按 4 项 Stakeholder P1 修订签发开工；git scope：仅在当前工作树分支 `claude/sprint-55-gate-simplify-98a04c` 本地按切片提交（不 push、不开 PR、不动 `AGENTS.md`/`CLAUDE.md`/`scrum/ProductBacklog.md`/`scrum/ScrumBoard.html`/`docs/archive/`，一次性原型已于开工前清理）
 
 ## 4. Increment
+
+### 4.1 冻结产物提交与切片清单
+
+- **分支与工作树**：`claude/sprint-55-gate-simplify-98a04c`（`S:\IDEO-Scrum\.claude\worktrees\sprint-55-gate-simplify-98a04c`），全部仅本地提交（无 push、无 PR、无 tag）。
+- **冻结产物代码 SHA**：`8d3c34c`（自开工基线 `666447b` 起共 5 个产品代码切片提交，`15 files changed, +738/-106`；本章节记录单列为后续日志提交，不修改任何产品代码）。
+
+| 切片 | 提交 SHA | 核心变更与对应 P1 修订 |
+| :---: | --- | --- |
+| 1 | `7d0f4d0` | `sprint-backlog-template.md`（5 道）与 `ideo-backlog-template.md`（5 道）切换为无加粗 GFM 复选框 `- [ ] Gate (...)`；校准 `docs/quick-start.md` 与 `docs/quick-start.zh-CN.md` 的 `Gate (How → Increment)` 默认本地提交边界说明。 |
+| 2 | `082d989` | `plugins/ideo-scrum/board/scrum-board-server.py` 与 `scripts/board_check/{constants,parser}.py` 同步支持复选框与旧冒号双解析、`GATE_LEAD_RE` 紧邻 `How` 截断、P1-2 常驻半写护栏（`_is_how_close_anchor` / `_is_incomplete_gate_value` / `_GATE_TRUNCATED_LEAD_RE` / IDEO `gate_modes_seen` 同源 `_parse_ideo_gate`）与 P1-3 `_PENDING_PREFIX_RE` 双端语义同步；保持 `scripts/board_check/check.py` 公开门面导出不变。 |
+| 3 | `3983d68` | `plugins/ideo-scrum/board/scrum-board-template.html` 增补 zh/en `gateSigned`（`已放行` / `Signed`）与 `gatePending`（`待放行` / `Pending`），修复空尾文已签门 tooltip 不再误显 `Pending`；维持看板纯只读与二态 `signed: bool` schema。 |
+| 4 | `da1a1ed` | `dsh/test/bundle.test.mjs` 实现 P1-4（断言 Sprint 5 道 + IDEO 5 道全部 10 道 Gate 各出现一次、默认未勾且零尾文，保留原有 `How` 负例与 `Proposal` 顺序并新增已勾/尾文负例）；`scripts/stranger_test/{verify,driver}.py` 实现 P1-1（复选框 Go-ahead、对齐拒签词表含 `退回`/`返工`/`未通过`/`否决`/`Pen`、末次生效，及 21 条专项自测）。 |
+| 5 | `8d3c34c` | 刷新 `scripts/board_check/fixtures/acme/` 3 份示例日志为复选框 Gate；收紧 `HOW_CLOSE_ANCHOR_RE` 防悬空分隔符；在 `scripts/board_check/selftest_rules.py` 补齐 P1-3 双解析器同输入完整数组一致性断言（含 `Pen`/`PO`/日期前缀/`[X]`/加粗/双分隔符/紧邻 `How` 表带竖线短注/旧兼容末次生效）与 zh/en Node DOM 悬停提示校验；在 `scrum-board-server.py --selftest` 补齐 P1-2 Sprint & IDEO 复选框半写截断、末模式无 Gate、悬空分隔符、`Pen` 前缀与恢复校验。 |
+
+### 4.2 冻结产物全量自检实证（全部运行于 SHA `8d3c34c`）
+
+| 校验项 | 结果 | 实测摘要 |
+| --- | :---: | --- |
+| `claude plugin validate --strict plugins/ideo-scrum` | PASS | `Validation passed`（`nothing to report`） |
+| `claude plugin validate --strict .` | PASS | `Validation passed` |
+| `node --test "dsh/test/*.test.mjs" "scripts/hooks_test/*.test.mjs"` | PASS | `73/73` passed，`0` failed |
+| `node --test scripts/check_dsh.mjs` | PASS | `73/73` passed，`0` failed |
+| `node scripts/check_release.mjs` / `--selftest` | PASS | `ok: true`（`0.10.4`），selftest `12/12` |
+| `node scripts/check_pack.mjs` / `--selftest` | PASS | `ok: true`（`85` entries，`4` skillReferenceFiles），selftest `37/37` |
+| `npm pack --dry-run --json --ignore-scripts` | PASS | `@seapawn/ideo-scrum@0.10.4`，`entryCount: 85`，`unpackedSize: 711143` |
+| `python -X utf8 -I scripts/check_docs.py` / `--selftest` | PASS | `7` docs，`53` links checked，`0` errors；selftest `17/17` |
+| `python -X utf8 -I scripts/board_check/check.py selftest` | PASS | `ok`，`291/291` cases，`0` failures（较基线 `248` 新增 `+43`） |
+| `python -X utf8 -I plugins/ideo-scrum/board/scrum-board-server.py --selftest` | PASS | `ok`，`75/75` cases，`0` failures（较基线 `67` 新增 `+8` 组 P1-2 护栏） |
+| `python -X utf8 -I scripts/stranger_test/driver.py selftest` | PASS | `ok`，`0` failures（含 P1-1 新增 `21` 条复选框/拒签/末次生效断言） |
+| `scrum-board-server.py --project . --dump-json` & `board_check.validator.read_project('.')` | PASS | `stale: false`，`errors: []` |
+
+### 4.3 边界与红线核对
+
+- **禁止修改文件**：`git diff --name-only df89c9d..8d3c34c -- AGENTS.md CLAUDE.md scrum/ProductBacklog.md scrum/ScrumBoard.html docs/archive/` 输出为空（`0 B` 改动）。
+- **纯核心零反向耦合**：`git diff 666447b..8d3c34c -- plugins/ideo-scrum/` 对 `ideo-scrum-wiki` / `SeaPawn-Memory` / `rules-layer` / `seapawn-plugins` 命中 `0` 条；`git diff --check 666447b..8d3c34c` 无空白或冲突问题。
+- **看板只读与门面不变**：`scrum-board-server.py` 仅保留 `GET`/`HEAD`、`signed: bool` 二态 schema，未引入前端点签或写回；`scripts/board_check/check.py` 公开门面导出由 `selftest_live.py` 校验通过。
+- **停步边界**：`## 5. Test` 保持完全空白，停于 `Gate (Increment → Test): Pending` 交回 Master 启动独立 Test。
 
 Gate (Increment → Test): Pending
 
