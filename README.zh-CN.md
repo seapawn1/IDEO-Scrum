@@ -8,7 +8,7 @@
 
 > **授权提示。** 本插件中的 d.school 材料只许非商业使用，所以本仓库不算 OSI 意义上的开源软件。见[授权与署名](#授权与署名)。
 
-> **状态：已暂停于 `v0.10.6`。** 当前已暂停主动开发，未计划发布 `0.11.0` 或 `1.0.0`，本仓库已按可随时解除的 GitHub 只读归档（Archive / Unarchive）状态准备。`plugins/ideo-scrum/skills/ideo-kernel/` 与 [ATTRIBUTION.md](ATTRIBUTION.md) 中的全部署名与条款均予保留；暂停理由见 [docs/archive-note.md](docs/archive-note.md)。
+> **状态：已暂停于 `v0.10.6`。** 当前已暂停主动开发（待完整审阅后再定后续），未计划在此发布 `0.11.0` 或 `1.0.0`，本仓库已按可随时解除的 GitHub 只读归档（Archive / Unarchive）状态准备。`plugins/ideo-scrum/skills/ideo-kernel/` 与 [ATTRIBUTION.md](ATTRIBUTION.md) 中的全部声明与署名均予保留；暂停理由见 [docs/archive-note.md](docs/archive-note.md)。
 
 ## 这是什么
 
