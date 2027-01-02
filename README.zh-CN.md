@@ -8,6 +8,8 @@
 
 > **授权提示。** 本插件中的 d.school 材料只许非商业使用，所以本仓库不算 OSI 意义上的开源软件。见[授权与署名](#授权与署名)。
 
+> **状态：已暂停于 `v0.10.6`。** 当前已暂停主动开发，未计划发布 `0.11.0` 或 `1.0.0`，本仓库已按可随时解除的 GitHub 只读归档（Archive / Unarchive）状态准备。`plugins/ideo-scrum/skills/ideo-kernel/` 与 [ATTRIBUTION.md](ATTRIBUTION.md) 中的全部署名与条款均予保留；暂停理由见 [docs/archive-note.md](docs/archive-note.md)。
+
 ## 这是什么
 
 IDEO-Scrum 把产品、冲刺和探索工作写进 Markdown 日志，让新会话读完就能接着做。它提供三个角色命令——Scrum Master、Developer 和 Supporter，三个方法论内核、纯骨架日志模板、看板与 Stakeholder Agent。Stakeholder 使用宿主为该角色配置的工具，提供外部评估；它不会接管实现工作或 Product Owner 的决策。

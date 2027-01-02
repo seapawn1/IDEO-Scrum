@@ -8,6 +8,8 @@ A plugin for Claude Code and DeepSeek Harness (DSH) that brings Design Thinking 
 
 > **License note.** The d.school material in this plugin is licensed for non-commercial use only, so this repository is not open-source software in the OSI sense. See [License and attribution](#license-and-attribution).
 
+> **Status: paused at `v0.10.6`.** Active development is paused pending full review; no `0.11.0` or `1.0.0` release is planned here, and this repository is prepared for reversible read-only GitHub Archive status. `plugins/ideo-scrum/skills/ideo-kernel/` and all notices in [ATTRIBUTION.md](ATTRIBUTION.md) remain preserved; see [docs/archive-note.md](docs/archive-note.md) for the rationale.
+
 ## What it is
 
 IDEO-Scrum keeps the product, Sprint, and discovery work in Markdown logs that a new session can read and continue. It provides three role commands — Scrum Master, Developer, and Supporter — three methodology kernels, pure log templates, a board, and a Stakeholder agent. The Stakeholder has the tools configured by the host and provides an outside evaluation; it does not take over implementation or Product Owner decisions.

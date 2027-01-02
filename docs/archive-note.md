@@ -1,0 +1,45 @@
+# Pause and Archive Note (`v0.10.6`)
+
+- **Date:** `2027-01-02T11:26:55+08:00`
+- **Frozen release:** `v0.10.6` (tag `v0.10.6`, commit `4245ce1`)
+- **Repository tip before this note:** `8bd5cec` (6 backlog-only commits in `4245ce1..8bd5cec` touching only `scrum/ProductBacklog.md`; zero plugin source changes relative to `v0.10.6`)
+- **Tracking issue:** [seapawn1/IDEO-Scrum#10](https://github.com/seapawn1/IDEO-Scrum/issues/10)
+
+## Status
+
+Active development of `IDEO-Scrum` is paused at `v0.10.6`, and the repository is prepared for GitHub's reversible read-only **Archive** status. Version metadata (`plugins/ideo-scrum/.claude-plugin/plugin.json`, `package.json`, `.claude-plugin/marketplace.json`, `CHANGELOG.md`), plugin source code, hooks, board tooling, DSH compatibility ranges (`engines.dsh`: `>=0.2.2-rc.5 <0.3.0`), and license notices remain unchanged.
+
+## Rationale for Pausing at `v0.10.6`
+
+1. **`v1.0.0` is not ready.** Releasing `1.0.0` requires a complete manual review of every component and the documentation/wiki architecture, which has not been completed.
+2. **`v0.11.0` would be an empty bump.** No plugin, hook, board, or DSH source changes have landed since `v0.10.6` — only Sprint 58/59 planning and cancellation updates inside `scrum/ProductBacklog.md`.
+3. **Maintenance footprint vs. core value.** GitHub language statistics show substantial runtime and UI scaffolding relative to the methodology content (`Python` 55.1%, `JavaScript` 23.8%, `Shell` 11.0%, `HTML` 10.1%) spread across 3 role commands, 1 Stakeholder agent, 10 files under `plugins/ideo-scrum/hooks/` (covering 5 lifecycle events), the local board server/template, and the DSH adapter.
+4. **Reversible read-only signaling.** Enabling GitHub **Archive** communicates that the repository is paused without ongoing maintenance burden while preserving all commits, tags, releases, and issues. The repository can be reopened at any time via **Settings → General → Danger Zone → Unarchive this repository**.
+
+## Preserved Reusable Asset and Attribution
+
+The standalone design-thinking kernel remains intact at [`plugins/ideo-scrum/skills/ideo-kernel/`](../plugins/ideo-scrum/skills/ideo-kernel/SKILL.md):
+
+- **5 modes** (`modes/`)
+- **42 method cards** (`methods/`): 38 derived from Stanford d.school *Design Thinking Bootleg* (2018) under **CC BY-NC-SA 4.0**, and 4 original plugin-author methods under **MIT**
+- **No script or hook coupling**, so the methodology content can be referenced or reused cleanly in future work
+
+All existing license and attribution terms remain intact in [ATTRIBUTION.md](../ATTRIBUTION.md) and [LICENSE](../LICENSE):
+
+| Source | License |
+| --- | --- |
+| Original plugin material (including 4 original `ideo-kernel` methods and 3 original `sprint-kernel` methods) | MIT |
+| *The Scrum Guide* 2020 | CC BY-SA 4.0 |
+| *Scrum Guide Expansion Pack* 2026.1 | CC BY-SA 4.0 |
+| Stanford d.school *Design Process Mini-Guide* (2010) | CC BY-NC-SA 3.0 Unported (non-commercial) |
+| Stanford d.school *Design Thinking Bootleg* (2018) | CC BY-NC-SA 4.0 (non-commercial) |
+
+Because the d.school materials carry non-commercial terms, this repository is not open-source software in the OSI sense.
+
+## Remaining Backlog Items
+
+Six uncompleted items remain recorded as `待选` (backlog) in [scrum/ProductBacklog.md](../scrum/ProductBacklog.md) for reference if development resumes: `PBI-12`, `PBI-111`, `PBI-124`, `PBI-100`, `PBI-158`, and `PBI-165`.
+
+## Resuming Work
+
+After unarchiving on GitHub, review the open backlog items in [scrum/ProductBacklog.md](../scrum/ProductBacklog.md), check DSH compatibility (`engines.dsh`: `>=0.2.2-rc.5 <0.3.0`) against current host releases, and decide whether to simplify the runtime scaffolding or resume toward a reviewed `1.0.0`.
